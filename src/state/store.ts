@@ -293,13 +293,19 @@ export const actions = {
   updateMeta,
 
   setSchema(schema: ParamSchema, values?: ParamValues) {
+    const prev = state.schema;
     setState({ schema });
     const cur = state.current;
-    if (cur && values) {
-      const params = { ...values, ...(cur.meta.params || {}) };
-      for (const k of Object.keys(params)) if (!(k in schema)) delete params[k];
-      updateMeta((m) => ({ ...m, params }), false);
+    if (!cur || !values) return;
+    const params = { ...values, ...(cur.meta.params || {}) };
+    const changed: ParamValues = {};
+    for (const [k, spec] of Object.entries(schema)) {
+      if (prev[k] && !sameValue(prev[k].value, spec.value)) params[k] = changed[k] = spec.value;
     }
+    for (const k of Object.keys(params)) if (!(k in schema)) delete params[k];
+    const hasChanges = Object.keys(changed).length > 0;
+    updateMeta((m) => ({ ...m, params }), hasChanges);
+    if (hasChanges) sendLive({ type: "setParams", values: changed });
   },
 
   setParam(key: string, value: ParamValue) {
@@ -435,6 +441,10 @@ export const actions = {
 };
 
 function sameParams(a: ParamValues, b: ParamValues) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function sameValue(a: ParamValue, b: ParamValue) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
