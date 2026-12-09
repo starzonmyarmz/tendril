@@ -73,6 +73,8 @@
   --sidebar-w: 232px;
   --panel-w: 280px;
   --toolbox-w: 136px;
+  --traffic-lights-w: 72px;
+  --control-h: 28px;
 }
 
 @media (prefers-color-scheme: dark) {

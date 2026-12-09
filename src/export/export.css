@@ -16,7 +16,7 @@
 .export-format {
   display: grid;
   gap: 1px;
-  padding: 6px var(--space-2);
+  padding: var(--space-2);
   border-radius: var(--radius-m);
   text-align: left;
   transition: background var(--fast) var(--ease);
