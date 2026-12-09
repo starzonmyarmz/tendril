@@ -163,6 +163,23 @@ describe("presets", () => {
   });
 });
 
+describe("openSketch", () => {
+  const reduceMotion = (reduce: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: reduce }));
+
+  test("opens a sketch playing", async () => {
+    reduceMotion(false);
+    actions.pause();
+    await open();
+    expect(getState().paused).toBe(false);
+  });
+
+  test("opens a sketch paused when the system asks for reduced motion", async () => {
+    reduceMotion(true);
+    await open();
+    expect(getState().paused).toBe(true);
+  });
+});
+
 describe("animations", () => {
   const anim: ParamAnimation = { kind: "oscillate", from: 0, to: 1 };
 
@@ -172,6 +189,13 @@ describe("animations", () => {
     expect(meta().animations).toEqual({ size: anim });
     expect(getState().paused).toBe(false);
     expect(live).toHaveBeenCalledWith({ type: "setAnimations", animations: { size: anim } });
+  });
+
+  test("adding one leaves a paused sketch paused when the system asks for reduced motion", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    actions.pause();
+    actions.setAnimation("size", anim);
+    expect(getState().paused).toBe(true);
   });
 
   test("setting one to null removes it", () => {

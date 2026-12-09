@@ -94,7 +94,7 @@ Small values (1–9) inside one component's own stacking context stay raw.
 
 ## Motion
 
-Small and calm: `--fast` 150ms for hover, press and small fades; `--calm` 200ms for panels, dialogs and the canvas frame changing aspect ratio. Both use `--ease` (ease-out). No bounce, no spring overshoot. Respect `prefers-reduced-motion` by dropping movement and keeping fades: entrances fade without rising, toggles and panels snap, the canvas frame resizes at once, and animated block previews hold still.
+Small and calm: `--fast` 150ms for hover, press and small fades; `--calm` 200ms for panels, dialogs and the canvas frame changing aspect ratio. Both use `--ease` (ease-out). No bounce, no spring overshoot. Respect `prefers-reduced-motion` by dropping movement and keeping fades: entrances fade without rising, toggles and panels snap, the canvas frame resizes at once, and animated block previews hold still. Animated sketches open paused on their first frame, and adding an animation to a knob doesn't start them; only Play does.
 
 ## Icons
 
