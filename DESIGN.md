@@ -66,7 +66,7 @@ The scale is strict: `--space-1` 4px, `--space-2` 8px, `--space-3` 12px, `--spac
 
 When a value falls between steps, snap it to the nearest one. If it's halfway, use the larger step for padding around text and the smaller step for gaps between an icon and its label.
 
-Not spacing, so exempt: borders and hairline offsets (1–3px), and fixed component sizes such as control heights, icon sizes and panel widths. Panel sizes live in tokens (`--titlebar-h`, `--sidebar-w`, `--panel-w`).
+Not spacing, so exempt: borders and hairline offsets (1–3px), and fixed component sizes such as control heights, icon sizes and panel widths. Sizes other values are measured from live in tokens: panels (`--titlebar-h`, `--sidebar-w`, `--panel-w`, `--toolbox-w`), the 28px control height (`--control-h`), pane toolbars (`--toolbar-h`) and the macOS traffic-light inset (`--traffic-lights-w`).
 
 ## Shape
 
@@ -140,12 +140,12 @@ The tints share one lightness and chroma (`--cat-l` 58%, 72% in dark mode; `--ca
 
 Canvas uses `--ink` and Code uses `--ink-3`: neutral, and told apart by lightness. A new category takes a free hue only if it stays at least 0.05 from every other tint; otherwise it shares one.
 
+## Enforcement
+
+Stylelint (`.stylelintrc.json`, `npm run lint:css`) holds the CSS to these rules: no raw colors or easing curves outside `tokens.css`, logical properties only, spacing from the scale (1–3px exempt), font sizes, radii and layers from tokens, and weights of 400 or 600. It runs on staged CSS before each commit, before each push, and in CI.
+
 ## Not yet in the code
 
 These were decided in December 2026 and the CSS hasn't caught up:
 
-- Add `--title-s`, `--title-m`, `--title-l` and the `--layer-*` tokens, and replace the raw values in `app.css`, `blocks.css`, `palette.css`, `tutorials.css` and `data.css`.
-- Snap 6px, 10px and 14px spacing to the scale (about 25 places).
-- Change `font-weight: 500` to 600 or 400, and drop the Instrument Sans 500 and DM Mono 500 imports from `src/main.tsx`. Code keywords lose their 500 weight.
 - Nothing handles `prefers-reduced-motion` yet.
-- Fold the 19px title into `--title-s` and the 12.5px code size into `--text-s`.

@@ -1,0 +1,33 @@
+{
+  "reportNeedlessDisables": true,
+  "reportInvalidScopeDisables": true,
+  "rules": {
+    "color-no-hex": true,
+    "color-named": "never",
+    "function-disallowed-list": ["rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color", "cubic-bezier"],
+    "property-disallowed-list": ["/^(top|right|bottom|left)$/", "/^(margin|padding|border)-(top|right|bottom|left)/"],
+    "declaration-property-value-disallowed-list": {
+      "/^(padding|margin|gap|row-gap|column-gap|inset)/": ["/(^|[^\\w.-])([4-9]|\\d{2,})(\\.\\d+)?px/", "/rem\\b/"]
+    },
+    "declaration-property-unit-disallowed-list": {
+      "font-size": ["px", "rem"],
+      "/^transition/": ["ms", "s"]
+    },
+    "declaration-property-value-allowed-list": {
+      "border-radius": ["/^((var\\(--radius-[sml]\\)|0|50%|999px)\\s*)+$/"],
+      "z-index": ["/^var\\(--layer-/", "/^-?\\d$/"],
+      "font-weight": ["400", "600"],
+      "font-family": ["/^var\\(--font-/", "inherit"]
+    },
+    "declaration-block-no-duplicate-properties": true,
+    "no-duplicate-selectors": true
+  },
+  "overrides": [
+    {
+      "files": ["src/styles/tokens.css"],
+      "rules": {
+        "function-disallowed-list": ["rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "color"]
+      }
+    }
+  ]
+}
