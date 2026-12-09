@@ -262,7 +262,7 @@ export function Editor({ ws }: EditorProps) {
       if (block.outputConnection) {
         for (const el of world.querySelectorAll<HTMLElement>("[data-value]")) {
           if (!outside(el)) continue;
-          const [id, name] = el.dataset.value!.split(":");
+          const [id, name] = splitInputKey(el.dataset.value!);
           const parent = ws.getBlockById(id);
           const part = parent?.getInput(name);
           if (!parent || part?.kind !== "value" || !canConnect(block, { kind: "value", check: part.check })) continue;
@@ -282,7 +282,7 @@ export function Editor({ ws }: EditorProps) {
       }
       for (const el of world.querySelectorAll<HTMLElement>("[data-stmt]")) {
         if (!outside(el)) continue;
-        const [id, name] = el.dataset.stmt!.split(":");
+        const [id, name] = splitInputKey(el.dataset.stmt!);
         const parent = ws.getBlockById(id);
         if (!parent) continue;
         const r = el.getBoundingClientRect();
@@ -735,6 +735,12 @@ function ContextMenu({ menu, ws, onClose, onDuplicate, onDelete, onComment, onCl
       ))}
     </div>
   );
+}
+
+/** Splits a `data-value`/`data-stmt` key. Block ids can contain `:`, input names can't. */
+function splitInputKey(key: string): [id: string, name: string] {
+  const i = key.lastIndexOf(":");
+  return [key.slice(0, i), key.slice(i + 1)];
 }
 
 /** `b` and the blocks inside it, which go when it's deleted (the blocks after it stay). */
