@@ -3,6 +3,7 @@ import * as Blockly from "blockly/core";
 import { Stage } from "../app/Stage";
 import { actions, getState, toast, useStore } from "../state/store";
 import { Button } from "../ui/controls";
+import { Divider, useSplit } from "../ui/Divider";
 import { buildTheme, gridColour } from "./theme";
 import { compileWorkspace, ensureBlocks, toolboxJson } from "./registry";
 import { blocksFile, workspaceFor } from "./sync";
@@ -13,6 +14,12 @@ import type { CompileResult } from "./generator";
 import "./blocks.css";
 
 const SAVE_DELAY = 400;
+const DEFAULT_VIEW_SPLIT = 64.29;
+const DEFAULT_CANVAS_SPLIT = 60;
+const MIN_VIEW = 360;
+const MIN_STAGE = 280;
+const MIN_CANVAS = 160;
+const MIN_CODE = 120;
 
 let helpPatched = false;
 function patchHelpMenu() {
@@ -33,6 +40,8 @@ export function BlocksView() {
   const blocksJson = useStore((s) => s.current?.files["blocks.json"]);
   const sketchJs = useStore((s) => s.current?.files["sketch.js"]);
   const showCode = useBlocksUi((u) => u.showCode);
+  const [viewSplit, setViewSplit] = useSplit("tendril.blocks.viewSplit", DEFAULT_VIEW_SPLIT);
+  const [canvasSplit, setCanvasSplit] = useSplit("tendril.blocks.canvasSplit", DEFAULT_CANVAS_SPLIT);
   const hostRef = useRef<HTMLDivElement>(null);
   const wsRef = useRef<Blockly.WorkspaceSvg | null>(null);
   const lastJson = useRef<string | null>(null);
@@ -192,7 +201,7 @@ export function BlocksView() {
 
   return (
     <div className="split">
-      <div className="blocks-view">
+      <div className="blocks-view" style={{ flex: `0 0 ${viewSplit}%` }}>
         <header className="blocks-bar">
           <Button variant="ghost" icon="code" aria-pressed={showCode} onClick={() => setBlocksUi({ showCode: !showCode })}>
             {showCode ? "Hide code" : "Show code"}
@@ -201,13 +210,40 @@ export function BlocksView() {
           {fromCode && <span className="dim blocks-bar-note">Read from sketch.js. Changing a block rewrites the file.</span>}
         </header>
         <div className="blocks-main">
-          <div className="blocks-canvas" onPointerOver={onPointerOver} onPointerLeave={() => setHoverId(null)}>
+          <div
+            className="blocks-canvas"
+            style={showCode && result ? { flex: `0 0 ${canvasSplit}%` } : undefined}
+            onPointerOver={onPointerOver}
+            onPointerLeave={() => setHoverId(null)}
+          >
             <div ref={hostRef} className="blocks-host" />
             {selected && <BlockInfo type={selected.type} onClose={() => setSelected(null)} />}
           </div>
-          {showCode && result && <CodePanel result={result} litIds={litIds} onPickBlock={pickBlock} />}
+          {showCode && result && (
+            <>
+              <Divider
+                orientation="horizontal"
+                label="Resize code panel"
+                value={canvasSplit}
+                defaultValue={DEFAULT_CANVAS_SPLIT}
+                minBefore={MIN_CANVAS}
+                minAfter={MIN_CODE}
+                onChange={setCanvasSplit}
+              />
+              <CodePanel result={result} litIds={litIds} onPickBlock={pickBlock} />
+            </>
+          )}
         </div>
       </div>
+      <Divider
+        orientation="vertical"
+        label="Resize canvas"
+        value={viewSplit}
+        defaultValue={DEFAULT_VIEW_SPLIT}
+        minBefore={MIN_VIEW}
+        minAfter={MIN_STAGE}
+        onChange={setViewSplit}
+      />
       <Stage compact />
     </div>
   );
