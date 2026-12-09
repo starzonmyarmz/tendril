@@ -14,7 +14,7 @@
  *   data()                the loaded data file (an array of records)
  *
  * Inside Tendril it talks to the app over postMessage. Anywhere else (a
- * browser, CodePen) it shows a small panel so the sketch can still be tweaked.
+ * browser) it shows a small panel so the sketch can still be tweaked.
  */
 (function () {
   "use strict";

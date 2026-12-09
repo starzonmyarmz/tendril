@@ -4,7 +4,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { isMac } from "../app/commands";
 import { backend, inTauri, invoke } from "../lib/backend";
-import { DEFAULT_STYLE, P5_CDN, escapeHtml, indexHtml, type Sketch } from "../lib/sketchFormat";
+import { DEFAULT_STYLE, escapeHtml, indexHtml, type Sketch } from "../lib/sketchFormat";
 import { liveController, parseData } from "../sketch/LiveFrame";
 import { mountExportFrame, renderSvg } from "../sketch/offscreen";
 import { currentParams, getState, runtimeJs } from "../state/store";
@@ -287,36 +287,6 @@ export async function exportSingleHtml(): Promise<ExportResult> {
   if (!path) return null;
   await backend.writeTextFile(path, html);
   return { path };
-}
-
-export async function exportCodePen() {
-  const cur = requireSketch();
-  const runtime = await runtimeJs();
-  const data = dataJs(cur);
-  const js = [initJs(cur), runtime, data, cur.files["sketch.js"] || ""].filter((s) => s != null).join("\n\n");
-  const payload = JSON.stringify({
-    title: cur.meta.title,
-    html: "<main></main>",
-    css: cur.files["style.css"] || DEFAULT_STYLE,
-    js,
-    js_external: P5_CDN,
-  });
-  if (inTauri) {
-    await invoke("open_codepen", { data: payload });
-    return;
-  }
-  const form = document.createElement("form");
-  form.action = "https://codepen.io/pen/define";
-  form.method = "POST";
-  form.target = "_blank";
-  const input = document.createElement("input");
-  input.type = "hidden";
-  input.name = "data";
-  input.value = payload;
-  form.appendChild(input);
-  document.body.appendChild(form);
-  form.submit();
-  form.remove();
 }
 
 // ---------- open the sketch folder ----------

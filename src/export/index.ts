@@ -2,7 +2,7 @@ import { registerCommands } from "../app/commands";
 import { registerDialog } from "../app/registry";
 import { actions, errorMessage, getState, toast } from "../state/store";
 import ExportDialog, { type ExportFormat } from "./ExportDialog";
-import { exportCodePen, exportFolder, exportSingleHtml, revealLabel, revealPath, revealSketch } from "./exporters";
+import { exportFolder, exportSingleHtml, revealLabel, revealPath, revealSketch } from "./exporters";
 import { listEditors, openInEditor } from "./editors";
 import "./watch";
 
@@ -45,13 +45,6 @@ registerCommands("export", () => {
     { id: "export.png", title: "Export PNG", group, keywords: "image picture save render print", run: () => openExport("png") },
     { id: "export.svg", title: "Export SVG", group, keywords: "vector plotter pen plot", run: () => openExport("svg") },
     { id: "export.video", title: "Export video", group, keywords: "mp4 webm gif movie animation frames", run: () => openExport("video") },
-    {
-      id: "export.codepen",
-      title: "Export to CodePen",
-      group,
-      keywords: "share web pen",
-      run: () => attempt(exportCodePen),
-    },
     {
       id: "export.folder",
       title: "Export folder",

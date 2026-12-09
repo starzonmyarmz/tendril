@@ -26,7 +26,6 @@ pub fn run() {
             export::video_frame,
             export::video_finish,
             export::video_cancel,
-            export::open_codepen,
             editors::list_editors,
             editors::open_in_editor,
             watch::watch_sketch,

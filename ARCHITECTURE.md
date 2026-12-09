@@ -34,7 +34,7 @@ Inside the app the runtime reads `window.__TENDRIL_INIT__` (`FrameInit` in `src/
 - host → sketch (`{source: "tendril-host", type, …}`): `setParams`, `setSeed`, `setAnimations`, `play`, `pause`, `step`, `setTime`, `setSpeed`, `restart`, `capture {scale, time, requestId}`, `renderFrame {time, requestId}`, `getSvg`.
 - sketch → host (`{source: "tendril-sketch", frameId, type, …}`): `ready`, `schema`, `loop`, `tick`, `error`, `firstFrame`, `thumbnail`, `svg`, `frame`.
 
-Outside the app (browser, CodePen) it shows a lil-gui panel instead.
+Outside the app (in a browser) it shows a lil-gui panel instead.
 
 ## Front end
 

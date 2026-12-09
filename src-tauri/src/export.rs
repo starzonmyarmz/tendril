@@ -7,7 +7,6 @@ use std::sync::{Arc, Mutex};
 
 use tauri::ipc::{InvokeBody, Request};
 use tauri::State;
-use tauri_plugin_opener::OpenerExt;
 
 struct Session {
     child: Child,
@@ -267,46 +266,6 @@ pub fn video_cancel(state: State<'_, VideoSessions>, session: u32) -> Result<(),
     Ok(())
 }
 
-fn escape_attr(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for c in s.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#39;"),
-            _ => out.push(c),
-        }
-    }
-    out
-}
-
-/// Writes a page that POSTs `data` to CodePen's prefill endpoint and opens it in the default browser.
-#[tauri::command]
-pub fn open_codepen(app: tauri::AppHandle, data: String) -> Result<(), String> {
-    let html = format!(
-        r#"<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><title>Opening CodePen…</title></head>
-<body style="font-family:system-ui,sans-serif;padding:2rem;color:#57544e">
-<form id="f" action="https://codepen.io/pen/define" method="POST">
-<input type="hidden" name="data" value="{}">
-<p>Opening CodePen… <button type="submit">Continue</button></p>
-</form>
-<script>document.getElementById("f").submit();</script>
-</body>
-</html>
-"#,
-        escape_attr(&data)
-    );
-    let path = std::env::temp_dir().join(format!("tendril-codepen-{}.html", std::process::id()));
-    std::fs::write(&path, html).map_err(|e| e.to_string())?;
-    app.opener()
-        .open_path(path.to_string_lossy(), None::<&str>)
-        .map_err(|e| e.to_string())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -358,15 +317,6 @@ mod tests {
             let err = output_args(format).unwrap_err();
             assert_eq!(err, format!("Unknown video format: {format}"));
         }
-    }
-
-    #[test]
-    fn escape_attr_escapes_html_special_characters() {
-        assert_eq!(
-            escape_attr(r#"<a href="x" onclick='y'>&"#),
-            "&lt;a href=&quot;x&quot; onclick=&#39;y&#39;&gt;&amp;"
-        );
-        assert_eq!(escape_attr("plain… text"), "plain… text");
     }
 
     #[test]
