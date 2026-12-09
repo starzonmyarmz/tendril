@@ -306,3 +306,75 @@ pub fn open_codepen(app: tauri::AppHandle, data: String) -> Result<(), String> {
         .open_path(path.to_string_lossy(), None::<&str>)
         .map_err(|e| e.to_string())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const EVEN_SCALE: &str = "scale=trunc(iw/2)*2:trunc(ih/2)*2";
+
+    fn value_after<'a>(args: &[&'a str], flag: &str) -> Option<&'a str> {
+        let i = args.iter().position(|a| *a == flag)?;
+        args.get(i + 1).copied()
+    }
+
+    #[test]
+    fn mp4_encodes_h264_with_even_dimensions() {
+        let args = output_args("mp4").unwrap();
+        assert_eq!(value_after(&args, "-vf"), Some(EVEN_SCALE));
+        assert_eq!(value_after(&args, "-c:v"), Some("libx264"));
+        assert_eq!(value_after(&args, "-pix_fmt"), Some("yuv420p"));
+        assert_eq!(value_after(&args, "-movflags"), Some("+faststart"));
+    }
+
+    #[test]
+    fn webm_encodes_vp9_with_even_dimensions() {
+        let args = output_args("webm").unwrap();
+        assert_eq!(value_after(&args, "-vf"), Some(EVEN_SCALE));
+        assert_eq!(value_after(&args, "-c:v"), Some("libvpx-vp9"));
+        assert_eq!(value_after(&args, "-b:v"), Some("0"));
+        assert_eq!(value_after(&args, "-pix_fmt"), Some("yuv420p"));
+    }
+
+    #[test]
+    fn gif_builds_a_palette_and_loops_forever() {
+        let args = output_args("gif").unwrap();
+        let filter = value_after(&args, "-vf").unwrap();
+        assert!(filter.contains("palettegen") && filter.contains("paletteuse"));
+        assert_eq!(value_after(&args, "-loop"), Some("0"));
+        assert!(!args.contains(&"-c:v"));
+    }
+
+    #[test]
+    fn every_flag_in_output_args_has_a_value() {
+        for format in ["mp4", "webm", "gif"] {
+            assert_eq!(output_args(format).unwrap().len() % 2, 0, "{format}");
+        }
+    }
+
+    #[test]
+    fn unknown_formats_are_rejected() {
+        for format in ["", "mov", "MP4"] {
+            let err = output_args(format).unwrap_err();
+            assert_eq!(err, format!("Unknown video format: {format}"));
+        }
+    }
+
+    #[test]
+    fn escape_attr_escapes_html_special_characters() {
+        assert_eq!(
+            escape_attr(r#"<a href="x" onclick='y'>&"#),
+            "&lt;a href=&quot;x&quot; onclick=&#39;y&#39;&gt;&amp;"
+        );
+        assert_eq!(escape_attr("plain… text"), "plain… text");
+    }
+
+    #[test]
+    fn candidate_dirs_include_path_entries_first() {
+        let dirs = candidate_dirs();
+        let path_dirs: Vec<_> = std::env::var_os("PATH")
+            .map(|p| std::env::split_paths(&p).collect())
+            .unwrap_or_default();
+        assert_eq!(&dirs[..path_dirs.len()], &path_dirs[..]);
+    }
+}
