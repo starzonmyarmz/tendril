@@ -346,6 +346,21 @@ const dataProgram = (opts: { loop?: boolean; circle?: InputValue[] | null; x?: b
   });
 };
 
+const mazeProgram = (opts: { grid?: boolean; inside?: boolean; place?: boolean; turn?: Record<string, InputValue> }): object => {
+  const tile = block("transform_saved", {}, {
+    DO: [
+      block("transform_move", {}, opts.place ? { X: row("x"), Y: row("y") } : { X: 540, Y: 540 }),
+      ...(opts.turn ? [block("transform_rotate", {}, { ANGLE: block("random_pick", {}, opts.turn) })] : []),
+      block("shape_line", {}, { X1: -60, Y1: -60, X2: 60, Y2: 60 }),
+    ],
+  });
+  const grid = (DO: BlockState[]) => block("repeat_grid", { X: "x", Y: "y", SIZE: "cell", I: "i" }, { COLS: 9, ROWS: 9, DO });
+  const draw: BlockState[] = [paper(), block("color_stroke", {}, { COLOR: "#1a1917" }), block("color_stroke_weight", {}, { W: 8 })];
+  if (opts.inside) draw.push(grid([tile]));
+  else draw.push(tile, ...(opts.grid ? [grid([])] : []));
+  return buildWorkspaceJson({ mode: "still", draw });
+};
+
 const WEATHER = JSON.stringify([{ high: 21, sky: "sunny" }]);
 
 interface Solution {
@@ -399,7 +414,32 @@ const SOLUTIONS: Record<string, Solution[]> = {
     { solve: load(dataProgram({ loop: true, x: true, y: true, fillInside: true })) },
     {},
   ],
+  "tile-maze": [
+    {},
+    { solve: load(mazeProgram({ grid: true })) },
+    { solve: load(mazeProgram({ inside: true })) },
+    { solve: load(mazeProgram({ inside: true, place: true })) },
+    { solve: load(mazeProgram({ inside: true, place: true, turn: { A: 0, B: 90 } })) },
+    { solve: () => setSeed(getState().current!.meta.seed + 1) },
+    {},
+  ],
 };
+
+test("the maze only turns tiles by quarter turns", () => {
+  const step = TUTORIALS.find((t) => t.id === "tile-maze")!.steps.find((s) => s.title === "Turn some tiles")!;
+  const passes = (turn: Record<string, InputValue>) => {
+    const ws = new Workspace();
+    ws.load(mazeProgram({ inside: true, place: true, turn }) as never);
+    return step.check!({ ws, state: getState(), startSeed: 0, paramChanged: () => false });
+  };
+  expect(passes({ A: 0, B: 90 })).toBe(true);
+  expect(passes({ A: 90, B: 180, C: 0 })).toBe(true);
+  expect(passes({ A: 10, B: 20, C: 40 })).toBe(false);
+  expect(passes({ A: 0, B: 90, C: 40 })).toBe(false);
+  expect(passes({ A: 90, B: 90 })).toBe(false);
+  expect(passes({ A: 0, B: 180 })).toBe(false);
+  expect(passes({ A: 90, B: 270, C: -90 })).toBe(false);
+});
 
 describe("every tutorial can be completed", () => {
   test.each(TUTORIALS.map((t) => [t.id, t] as const))("%s", async (id, tutorial) => {

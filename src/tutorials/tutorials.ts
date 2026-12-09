@@ -325,4 +325,83 @@ const yourData: Tutorial = {
   ],
 };
 
-export const TUTORIALS: Tutorial[] = [firstPiece, makeItLoop, yourData];
+const inGrid = (b: Block) => within(b, "repeat_grid");
+
+function gridOfNine(ws: Workspace | null) {
+  return blocksOf(ws, "repeat_grid").some((g) => numberIn(g, "COLS") === 9 && numberIn(g, "ROWS") === 9);
+}
+
+function picksQuarterTurns(ws: Workspace | null) {
+  return blocksOf(ws, "transform_rotate").some((t) => {
+    const pick = t.getInputTargetBlock("ANGLE");
+    if (!inGrid(t) || pick?.type !== "random_pick") return false;
+    const angles = ["A", "B", "C", "D"].filter((k) => pick.getInputTargetBlock(k)).map((k) => numberIn(pick, k));
+    if (angles.length < 2 || !angles.every((a) => a != null && a % 90 === 0)) return false;
+    return new Set(angles.map((a) => (((a ?? 0) % 180) + 180) % 180)).size > 1;
+  });
+}
+
+const tileMaze: Tutorial = {
+  id: "tile-maze",
+  title: "A maze of tiles",
+  summary: "Fill a grid with one tile and turn each copy at random. Two ways of turning make a maze.",
+  minutes: 8,
+  sketchTitle: "My first maze",
+  start: () =>
+    buildWorkspaceJson({
+      mode: "still",
+      draw: [
+        paperKnob(),
+        block("color_stroke", {}, { COLOR: "#1a1917" }),
+        block("color_stroke_weight", {}, { W: 8 }),
+        block("transform_saved", {}, {
+          DO: [block("transform_move", {}, { X: 540, Y: 540 }), block("shape_line", {}, { X1: -60, Y1: -60, X2: 60, Y2: 60 })],
+        }),
+      ],
+    }),
+  steps: [
+    {
+      title: "One tile",
+      body: "This sketch draws one tile: a slanted line in the middle of the canvas. “with saved position” keeps the move inside it, so blocks after it start from the corner again.",
+      learn: learn("transform_saved"),
+    },
+    {
+      title: "Add a grid",
+      body: "Open Repeat and drag “grid of 8 columns and 8 rows” into draw, under the tile. Then make it 9 columns and 9 rows. The canvas is 1080 wide, so each cell is 120, the same size as the tile.",
+      highlight: { category: "repeat", block: "repeat_grid" },
+      learn: learn("repeat_grid"),
+      check: ({ ws }) => gridOfNine(ws),
+    },
+    {
+      title: "Put the tile inside",
+      body: "Drag “with saved position” into the grid's gap. The tile is now drawn 81 times, but every copy lands in the middle.",
+      highlight: { block: "transform_saved" },
+      check: ({ ws }) => isInside(ws, "transform_saved", "repeat_grid"),
+    },
+    {
+      title: "Move to each cell",
+      body: "The grid hands you x and y, the middle of each cell. Drop “x” from Variables onto the 540 in “move by” x, and “y” onto the 540 in y. Now every cell gets its own tile.",
+      highlight: { block: "transform_move" },
+      check: ({ ws }) =>
+        blocksOf(ws, "transform_move").some((m) => inGrid(m) && inputContains(m, "X", "variables_get") && inputContains(m, "Y", "variables_get")),
+    },
+    {
+      title: "Turn some tiles",
+      body: "Drag “turn by” from Move and turn under “move by”. Drop “pick one of” from Randomness onto its angle, make it 0 and 90, and drag the 40 out. Each tile now leans one way or the other, and the lines join up into a maze.",
+      highlight: { category: "random", block: "random_pick" },
+      learn: learn("random_pick"),
+      check: ({ ws }) => picksQuarterTurns(ws),
+    },
+    {
+      title: "Try another seed",
+      body: "Which way each tile turns comes from the seed. Click New seed in the parameters panel for a different maze.",
+      check: ({ state, startSeed }) => !!state.current && state.current.meta.seed !== startSeed,
+    },
+    {
+      title: "Your maze",
+      body: "Any tile works the same way. Try a smaller grid, a thicker outline, or swap the line for a quarter circle or two.",
+    },
+  ],
+};
+
+export const TUTORIALS: Tutorial[] = [firstPiece, makeItLoop, yourData, tileMaze];
