@@ -22,7 +22,11 @@ struct SketchChanged {
 }
 
 #[tauri::command]
-pub fn watch_sketch(app: AppHandle, state: State<'_, SketchWatch>, id: Option<String>) -> Result<(), String> {
+pub fn watch_sketch(
+    app: AppHandle,
+    state: State<'_, SketchWatch>,
+    id: Option<String>,
+) -> Result<(), String> {
     let mut slot = state.0.lock().map_err(|e| e.to_string())?;
     *slot = None;
     let Some(id) = id else {
@@ -61,7 +65,13 @@ pub fn watch_sketch(app: AppHandle, state: State<'_, SketchWatch>, id: Option<St
                 }
             }
             for file in files {
-                let _ = app.emit("sketch-changed", SketchChanged { id: id.clone(), file });
+                let _ = app.emit(
+                    "sketch-changed",
+                    SketchChanged {
+                        id: id.clone(),
+                        file,
+                    },
+                );
             }
         }
     });

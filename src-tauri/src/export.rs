@@ -9,7 +9,6 @@ use tauri::ipc::{InvokeBody, Request};
 use tauri::State;
 use tauri_plugin_opener::OpenerExt;
 
-
 struct Session {
     child: Child,
     stdin: Option<ChildStdin>,
@@ -48,10 +47,19 @@ pub(crate) fn candidate_dirs() -> Vec<PathBuf> {
             dirs.push(local.join("Microsoft").join("WinGet").join("Links"));
             let packages = local.join("Microsoft").join("WinGet").join("Packages");
             for pkg in std::fs::read_dir(&packages).into_iter().flatten().flatten() {
-                if !pkg.file_name().to_string_lossy().to_lowercase().contains("ffmpeg") {
+                if !pkg
+                    .file_name()
+                    .to_string_lossy()
+                    .to_lowercase()
+                    .contains("ffmpeg")
+                {
                     continue;
                 }
-                for inner in std::fs::read_dir(pkg.path()).into_iter().flatten().flatten() {
+                for inner in std::fs::read_dir(pkg.path())
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                {
                     dirs.push(inner.path().join("bin"));
                 }
             }
@@ -64,7 +72,13 @@ pub(crate) fn candidate_dirs() -> Vec<PathBuf> {
             dirs.push(home.join("scoop").join("shims"));
         }
     } else {
-        for d in ["/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin", "/usr/bin", "/snap/bin"] {
+        for d in [
+            "/opt/homebrew/bin",
+            "/usr/local/bin",
+            "/opt/local/bin",
+            "/usr/bin",
+            "/snap/bin",
+        ] {
             dirs.push(PathBuf::from(d));
         }
         if let Some(home) = dirs::home_dir() {
@@ -118,7 +132,12 @@ fn output_args(format: &str) -> Result<Vec<&'static str>, String> {
 }
 
 #[tauri::command]
-pub fn video_start(state: State<'_, VideoSessions>, path: String, fps: u32, format: String) -> Result<u32, String> {
+pub fn video_start(
+    state: State<'_, VideoSessions>,
+    path: String,
+    fps: u32,
+    format: String,
+) -> Result<u32, String> {
     let ffmpeg = locate_ffmpeg().ok_or("Couldn't find ffmpeg.")?;
     let mut cmd = Command::new(ffmpeg);
     cmd.args(["-y", "-hide_banner", "-loglevel", "error", "-nostats"])
@@ -131,7 +150,9 @@ pub fn video_start(state: State<'_, VideoSessions>, path: String, fps: u32, form
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
     hide_console(&mut cmd);
-    let mut child = cmd.spawn().map_err(|e| format!("Couldn't start ffmpeg: {e}"))?;
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("Couldn't start ffmpeg: {e}"))?;
     let stdin = child.stdin.take();
     let stderr = Arc::new(Mutex::new(String::new()));
     let reader = child.stderr.take().map(|mut err| {
@@ -180,7 +201,11 @@ fn take_session(state: &VideoSessions, id: u32) -> Result<Arc<Mutex<Session>>, S
 }
 
 fn ffmpeg_error(session: &Session, fallback: &str) -> String {
-    let msg = session.stderr.lock().map(|s| s.trim().to_string()).unwrap_or_default();
+    let msg = session
+        .stderr
+        .lock()
+        .map(|s| s.trim().to_string())
+        .unwrap_or_default();
     if msg.is_empty() {
         fallback.to_string()
     } else {
@@ -190,7 +215,10 @@ fn ffmpeg_error(session: &Session, fallback: &str) -> String {
 
 /// Raw PNG bytes in the body; session id in the `x-session` header.
 #[tauri::command]
-pub async fn video_frame(state: State<'_, VideoSessions>, request: Request<'_>) -> Result<(), String> {
+pub async fn video_frame(
+    state: State<'_, VideoSessions>,
+    request: Request<'_>,
+) -> Result<(), String> {
     let id: u32 = request
         .headers()
         .get("x-session")

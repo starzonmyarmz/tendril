@@ -101,7 +101,8 @@ pub fn list_sketches() -> Result<Vec<SketchSummary>, String> {
             .ok()
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or(serde_json::json!({ "title": id }));
-        let modified = modified_secs(&path.join("sketch.js")).max(modified_secs(&path.join("tendril.json")));
+        let modified =
+            modified_secs(&path.join("sketch.js")).max(modified_secs(&path.join("tendril.json")));
         out.push(SketchSummary {
             id,
             path: path.to_string_lossy().into_owned(),
