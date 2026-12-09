@@ -9,7 +9,6 @@ use tauri::ipc::{InvokeBody, Request};
 use tauri::State;
 use tauri_plugin_opener::OpenerExt;
 
-
 struct Session {
     child: Child,
     stdin: Option<ChildStdin>,
@@ -48,10 +47,19 @@ pub(crate) fn candidate_dirs() -> Vec<PathBuf> {
             dirs.push(local.join("Microsoft").join("WinGet").join("Links"));
             let packages = local.join("Microsoft").join("WinGet").join("Packages");
             for pkg in std::fs::read_dir(&packages).into_iter().flatten().flatten() {
-                if !pkg.file_name().to_string_lossy().to_lowercase().contains("ffmpeg") {
+                if !pkg
+                    .file_name()
+                    .to_string_lossy()
+                    .to_lowercase()
+                    .contains("ffmpeg")
+                {
                     continue;
                 }
-                for inner in std::fs::read_dir(pkg.path()).into_iter().flatten().flatten() {
+                for inner in std::fs::read_dir(pkg.path())
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                {
                     dirs.push(inner.path().join("bin"));
                 }
             }
@@ -64,7 +72,13 @@ pub(crate) fn candidate_dirs() -> Vec<PathBuf> {
             dirs.push(home.join("scoop").join("shims"));
         }
     } else {
-        for d in ["/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin", "/usr/bin", "/snap/bin"] {
+        for d in [
+            "/opt/homebrew/bin",
+            "/usr/local/bin",
+            "/opt/local/bin",
+            "/usr/bin",
+            "/snap/bin",
+        ] {
             dirs.push(PathBuf::from(d));
         }
         if let Some(home) = dirs::home_dir() {
@@ -118,7 +132,12 @@ fn output_args(format: &str) -> Result<Vec<&'static str>, String> {
 }
 
 #[tauri::command]
-pub fn video_start(state: State<'_, VideoSessions>, path: String, fps: u32, format: String) -> Result<u32, String> {
+pub fn video_start(
+    state: State<'_, VideoSessions>,
+    path: String,
+    fps: u32,
+    format: String,
+) -> Result<u32, String> {
     let ffmpeg = locate_ffmpeg().ok_or("Couldn't find ffmpeg.")?;
     let mut cmd = Command::new(ffmpeg);
     cmd.args(["-y", "-hide_banner", "-loglevel", "error", "-nostats"])
@@ -131,7 +150,9 @@ pub fn video_start(state: State<'_, VideoSessions>, path: String, fps: u32, form
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
     hide_console(&mut cmd);
-    let mut child = cmd.spawn().map_err(|e| format!("Couldn't start ffmpeg: {e}"))?;
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("Couldn't start ffmpeg: {e}"))?;
     let stdin = child.stdin.take();
     let stderr = Arc::new(Mutex::new(String::new()));
     let reader = child.stderr.take().map(|mut err| {
@@ -180,7 +201,11 @@ fn take_session(state: &VideoSessions, id: u32) -> Result<Arc<Mutex<Session>>, S
 }
 
 fn ffmpeg_error(session: &Session, fallback: &str) -> String {
-    let msg = session.stderr.lock().map(|s| s.trim().to_string()).unwrap_or_default();
+    let msg = session
+        .stderr
+        .lock()
+        .map(|s| s.trim().to_string())
+        .unwrap_or_default();
     if msg.is_empty() {
         fallback.to_string()
     } else {
@@ -190,7 +215,10 @@ fn ffmpeg_error(session: &Session, fallback: &str) -> String {
 
 /// Raw PNG bytes in the body; session id in the `x-session` header.
 #[tauri::command]
-pub async fn video_frame(state: State<'_, VideoSessions>, request: Request<'_>) -> Result<(), String> {
+pub async fn video_frame(
+    state: State<'_, VideoSessions>,
+    request: Request<'_>,
+) -> Result<(), String> {
     let id: u32 = request
         .headers()
         .get("x-session")
@@ -277,4 +305,76 @@ pub fn open_codepen(app: tauri::AppHandle, data: String) -> Result<(), String> {
     app.opener()
         .open_path(path.to_string_lossy(), None::<&str>)
         .map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const EVEN_SCALE: &str = "scale=trunc(iw/2)*2:trunc(ih/2)*2";
+
+    fn value_after<'a>(args: &[&'a str], flag: &str) -> Option<&'a str> {
+        let i = args.iter().position(|a| *a == flag)?;
+        args.get(i + 1).copied()
+    }
+
+    #[test]
+    fn mp4_encodes_h264_with_even_dimensions() {
+        let args = output_args("mp4").unwrap();
+        assert_eq!(value_after(&args, "-vf"), Some(EVEN_SCALE));
+        assert_eq!(value_after(&args, "-c:v"), Some("libx264"));
+        assert_eq!(value_after(&args, "-pix_fmt"), Some("yuv420p"));
+        assert_eq!(value_after(&args, "-movflags"), Some("+faststart"));
+    }
+
+    #[test]
+    fn webm_encodes_vp9_with_even_dimensions() {
+        let args = output_args("webm").unwrap();
+        assert_eq!(value_after(&args, "-vf"), Some(EVEN_SCALE));
+        assert_eq!(value_after(&args, "-c:v"), Some("libvpx-vp9"));
+        assert_eq!(value_after(&args, "-b:v"), Some("0"));
+        assert_eq!(value_after(&args, "-pix_fmt"), Some("yuv420p"));
+    }
+
+    #[test]
+    fn gif_builds_a_palette_and_loops_forever() {
+        let args = output_args("gif").unwrap();
+        let filter = value_after(&args, "-vf").unwrap();
+        assert!(filter.contains("palettegen") && filter.contains("paletteuse"));
+        assert_eq!(value_after(&args, "-loop"), Some("0"));
+        assert!(!args.contains(&"-c:v"));
+    }
+
+    #[test]
+    fn every_flag_in_output_args_has_a_value() {
+        for format in ["mp4", "webm", "gif"] {
+            assert_eq!(output_args(format).unwrap().len() % 2, 0, "{format}");
+        }
+    }
+
+    #[test]
+    fn unknown_formats_are_rejected() {
+        for format in ["", "mov", "MP4"] {
+            let err = output_args(format).unwrap_err();
+            assert_eq!(err, format!("Unknown video format: {format}"));
+        }
+    }
+
+    #[test]
+    fn escape_attr_escapes_html_special_characters() {
+        assert_eq!(
+            escape_attr(r#"<a href="x" onclick='y'>&"#),
+            "&lt;a href=&quot;x&quot; onclick=&#39;y&#39;&gt;&amp;"
+        );
+        assert_eq!(escape_attr("plain… text"), "plain… text");
+    }
+
+    #[test]
+    fn candidate_dirs_include_path_entries_first() {
+        let dirs = candidate_dirs();
+        let path_dirs: Vec<_> = std::env::var_os("PATH")
+            .map(|p| std::env::split_paths(&p).collect())
+            .unwrap_or_default();
+        assert_eq!(&dirs[..path_dirs.len()], &path_dirs[..]);
+    }
 }

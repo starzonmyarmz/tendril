@@ -1,0 +1,205 @@
+import { describe, expect, test } from "vitest";
+import examples from "../../examples/index.json";
+import { decompile } from "./decompile";
+import { compileWorkspaceJson } from "./registry";
+
+const files = import.meta.glob<string>("../../examples/*/sketch.js", { query: "?raw", import: "default", eager: true });
+
+interface Found {
+  type: string;
+  fields?: Record<string, unknown>;
+  icons?: { comment?: { text: string } };
+}
+
+function collect(node: unknown, out: Found[] = []) {
+  if (Array.isArray(node)) node.forEach((n) => collect(n, out));
+  else if (node && typeof node === "object") {
+    if (typeof (node as Found).type === "string") out.push(node as Found);
+    Object.values(node).forEach((v) => collect(v, out));
+  }
+  return out;
+}
+
+const blocksOf = (code: string) => collect(decompile(code));
+const typesOf = (code: string) => blocksOf(code).map((b) => b.type);
+const ofType = (code: string, type: string) => blocksOf(code).filter((b) => b.type === type);
+const regenerate = (code: string) => compileWorkspaceJson(decompile(code));
+
+describe("examples", () => {
+  test.each(examples)("%s regenerates to code that decompiles to itself", (name) => {
+    const once = regenerate(files[`../../examples/${name}/sketch.js`]);
+    expect(regenerate(once)).toBe(once);
+  });
+});
+
+describe("hand-written code that blocks generate exactly", () => {
+  test.each([
+    ["shapes", "function draw() {\n  circle(10, 20, 30);\n  ellipse(1, 2, 3, 4);\n  line(1, 2, 3, 4);\n  point(1, 2);\n}\n", ["shape_circle", "shape_ellipse", "shape_line", "shape_point"]],
+    ["colors", 'function draw() {\n  fill("#ff0000");\n  stroke("#00ff00");\n  strokeWeight(2);\n  noFill();\n  noStroke();\n  background("#112233");\n}\n', ["color_fill", "color_stroke", "color_stroke_weight", "color_no_fill", "color_no_stroke", "canvas_background"]],
+    ["transforms", "function draw() {\n  translate(1, 2);\n  scale(2);\n}\n", ["transform_move", "transform_scale"]],
+    ["time", "function draw() {\n  circle(time(), phase(), osc(0, 1, 2));\n  circle(frameCount, 1, 2);\n}\n", ["time_seconds", "time_phase", "time_osc", "time_frame"]],
+    ["random", "function draw() {\n  circle(rand(0, 5), 1, 2);\n}\n", ["random_between"]],
+    ["data", "function draw() {\n  circle(data().length, 1, map(2, 0, 1, 0, 100));\n}\n", ["data_count", "data_map"]],
+  ])("%s", (_name, code, expected) => {
+    expect(typesOf(code)).toEqual(expect.arrayContaining(expected));
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("numbers in a block's inputs become number fields", () => {
+    expect(ofType("function draw() {\n  circle(10, 20, 30);\n}\n", "math_number").map((b) => b.fields?.NUM)).toEqual([10, 20, 30]);
+  });
+
+  test("hex strings become swatch fields", () => {
+    expect(ofType('function draw() {\n  fill("#ff0000");\n}\n', "color_value").map((b) => b.fields?.COLOR)).toEqual(["#ff0000"]);
+  });
+
+  test("a closed custom shape keeps its vertices", () => {
+    const code = "function draw() {\n  beginShape();\n    vertex(1, 2);\n    vertex(3, 4);\n  endShape(CLOSE);\n}\n";
+    expect(ofType(code, "shape_custom").map((b) => b.fields?.CLOSED)).toEqual(["TRUE"]);
+    expect(ofType(code, "shape_vertex")).toHaveLength(2);
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("push and pop wrap the statements between them", () => {
+    const code = "function draw() {\n  push();\n    translate(1, 2);\n  pop();\n}\n";
+    expect(typesOf(code)).toEqual(expect.arrayContaining(["transform_saved", "transform_move"]));
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("a value with no matching block stays a code value inside the block that takes it", () => {
+    const code = "function draw() {\n  circle(row.x, 0, 5);\n}\n";
+    expect(typesOf(code)).toContain("shape_circle");
+    expect(ofType(code, "code_value").map((b) => b.fields?.CODE)).toEqual(["row.x"]);
+  });
+});
+
+describe("angle and rect modes", () => {
+  test("rotate only becomes a block once angleMode(DEGREES) is set", () => {
+    expect(typesOf("function draw() {\n  rotate(30);\n}\n")).not.toContain("transform_rotate");
+    expect(typesOf("angleMode(DEGREES);\n\nfunction draw() {\n  rotate(30);\n}\n")).toContain("transform_rotate");
+  });
+
+  test("rect and square only become blocks once rectMode(CENTER) is set", () => {
+    const body = "function draw() {\n  rect(1, 2, 3, 4);\n  square(1, 2, 3);\n}\n";
+    expect(typesOf(body)).not.toContain("shape_rect");
+    expect(typesOf(body)).not.toContain("shape_square");
+    const centered = `rectMode(CENTER);\n\n${body}`;
+    expect(typesOf(centered)).toEqual(expect.arrayContaining(["shape_rect", "shape_square"]));
+    expect(regenerate(centered)).toBe(centered);
+  });
+});
+
+describe("structure", () => {
+  test("code before the first function lands in a top-of-sketch block", () => {
+    const code = "let x = 5;\n\nfunction draw() {\n  circle(x, 1, 2);\n}\n";
+    expect(typesOf(code).slice(0, 2)).toEqual(["code_global", "code_line"]);
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("each function becomes a function block headed by its signature", () => {
+    const code = "function setup() {\n  createCanvas(400, 400);\n}\n\nfunction draw() {\n  background(\"#fff\");\n}\n";
+    expect(ofType(code, "code_function").map((b) => b.fields?.HEADER)).toEqual(["function setup()", "function draw()"]);
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("const P = params({...}) becomes a params block with one line per property", () => {
+    const code = "const P = params({\n  size: 10,\n  gap: 2,\n});\n\nfunction draw() {\n  circle(P.size, 0, P.gap);\n}\n";
+    expect(typesOf(code)).toContain("code_params");
+    expect(ofType(code, "code_line").map((b) => b.fields?.CODE)).toEqual(["size: 10,", "gap: 2,"]);
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("a params call that isn't const P = params({...}) is plain code", () => {
+    const code = "const Q = params({\n  size: 10,\n});\n";
+    expect(typesOf(code)).not.toContain("code_params");
+  });
+
+  test("loops and while become code blocks with their body inside", () => {
+    const code = "function draw() {\n  for (let i = 0; i < 10; i++) {\n    circle(i, 0, 5);\n  }\n  while (x < 9) {\n    x++;\n  }\n}\n";
+    expect(ofType(code, "code_block").map((b) => b.fields?.HEADER)).toEqual(["for (let i = 0; i < 10; i++)", "while (x < 9)"]);
+    expect(typesOf(code)).toContain("shape_circle");
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("for...of over data() stays a code block", () => {
+    const code = "function draw() {\n  for (const row of data()) {\n    circle(row.x, 0, 5);\n  }\n}\n";
+    expect(ofType(code, "code_block").map((b) => b.fields?.HEADER)).toEqual(["for (const row of data())"]);
+  });
+
+  test("an if / else if / else chain becomes one code block per branch", () => {
+    const code = "function draw() {\n  if (x > 1) {\n    x = 2;\n  } else if (x < 0) {\n    x = 3;\n  } else {\n    x = 4;\n  }\n}\n";
+    expect(ofType(code, "code_block").map((b) => b.fields?.HEADER)).toEqual(["if (x > 1)", "else if (x < 0)", "else"]);
+    const again = regenerate(code);
+    expect(regenerate(again)).toBe(again);
+  });
+
+  test("a braceless body is wrapped in braces", () => {
+    expect(regenerate("function draw() {\n  while (x < 9) x++;\n}\n")).toBe("function draw() {\n  while (x < 9) {\n    x++;\n  }\n}\n");
+  });
+});
+
+describe("comments", () => {
+  test("a comment before a statement becomes a comment on its block", () => {
+    const code = "function draw() {\n  // dots\n  circle(1, 2, 3);\n}\n";
+    expect(blocksOf(code).flatMap((b) => (b.icons?.comment ? [b.icons.comment.text] : []))).toEqual(["dots"]);
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("a comment before a function sits on the function block", () => {
+    const code = "// the frame\nfunction draw() {\n  circle(1, 2, 3);\n}\n";
+    const [fn] = ofType(code, "code_function");
+    expect(fn.icons?.comment?.text).toBe("the frame");
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("a block comment is split into one line comment per line", () => {
+    const code = "function draw() {\n  /* one\n   * two */\n  circle(1, 2, 3);\n}\n";
+    expect(regenerate(code)).toBe("function draw() {\n  // one\n  // two\n  circle(1, 2, 3);\n}\n");
+  });
+
+  test("a comment at the end of a body is kept as a comment line", () => {
+    const code = "function draw() {\n  circle(1, 2, 3);\n  // done\n}\n";
+    expect(regenerate(code)).toBe(code);
+  });
+});
+
+describe("code with no matching block", () => {
+  test.each([
+    ["a method call", "foo.bar(1);\n"],
+    ["a declaration with an arrow function", "const double = (x) => x * 2;\n"],
+    ["a statement inside a function", "function draw() {\n  foo.bar(1);\n}\n"],
+  ])("%s becomes code blocks and survives a round trip unchanged", (_name, code) => {
+    expect(typesOf(code).every((t) => t.startsWith("code_"))).toBe(true);
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("a multi-line statement keeps its lines when joining them would change it", () => {
+    const code = "const s = `a\nb`;\n";
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("a multi-line statement without comments or template strings joins onto one line", () => {
+    expect(regenerate("const o = {\n  k: 1,\n};\n")).toBe("const o = { k: 1, };\n");
+  });
+});
+
+describe("code that doesn't parse", () => {
+  const broken = "function draw( {\n  background(\"#fff\");\n";
+
+  test("is kept line for line in one top-of-sketch block", () => {
+    const blocks = blocksOf(broken);
+    expect(blocks.filter((b) => b.type === "code_global")).toHaveLength(1);
+    expect(blocks.filter((b) => b.type === "code_line").map((b) => b.fields?.CODE)).toEqual(["function draw( {", '  background("#fff");']);
+  });
+
+  test("survives a round trip unchanged", () => {
+    expect(regenerate(broken)).toBe(broken);
+  });
+});
+
+describe("empty code", () => {
+  test("round trips to the same output twice", () => {
+    const once = regenerate("");
+    expect(regenerate(once)).toBe(once);
+  });
+});

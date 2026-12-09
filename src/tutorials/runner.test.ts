@@ -1,0 +1,431 @@
+// @vitest-environment happy-dom
+import { act, renderHook } from "@testing-library/react";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { block, buildWorkspaceJson, ensureBlocks, knob, math, type InputValue } from "../blocks";
+import { Workspace, type BlockState } from "../blocks/engine/model";
+import { setActiveWorkspace } from "../blocks/workspace";
+import { backend } from "../lib/backend";
+import { getState, setState } from "../state/store";
+import { back, exitTutorial, next, readProgress, returnToLesson, startTutorial, useRunner } from "./runner";
+import { TUTORIALS, type Tutorial } from "./tutorials";
+
+vi.mock("../lib/backend", () => ({
+  inTauri: false,
+  backend: {
+    writeSketchFiles: vi.fn(async () => {}),
+    createSketch: vi.fn(async () => "lesson-sketch"),
+    listSketches: vi.fn(async () => []),
+    readSketch: vi.fn(async (id: string) => ({ id, path: "", files: { "tendril.json": JSON.stringify({ title: "Lesson" }) } })),
+  },
+}));
+
+ensureBlocks();
+
+const SETTLE = 60;
+const ADVANCE = 1100;
+
+function updateSketch(patch: (s: NonNullable<ReturnType<typeof getState>["current"]>) => object) {
+  setState((s) => ({ current: { ...s.current!, ...patch(s.current!) } }));
+}
+
+const setSeed = (seed: number) => updateSketch((c) => ({ meta: { ...c.meta, seed } }));
+const setParams = (params: Record<string, number>) => updateSketch((c) => ({ meta: { ...c.meta, params } }));
+const setFile = (name: string, text: string) => updateSketch((c) => ({ files: { ...c.files, [name]: text } }));
+
+function tick(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+}
+
+function mountWorkspace(start: object) {
+  const ws = new Workspace();
+  ws.load(start as never);
+  act(() => setActiveWorkspace(ws));
+  return ws;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  localStorage.clear();
+  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, text: async () => "/* runtime */" })));
+  setState({ current: null, library: [], view: "canvas", dialog: null, dialogProps: {} });
+});
+
+afterEach(() => {
+  vi.mocked(backend.listSketches).mockResolvedValue([]);
+  act(() => exitTutorial());
+  act(() => {
+    vi.runAllTimers();
+  });
+  vi.useRealTimers();
+  setActiveWorkspace(null);
+});
+
+describe("the runner", () => {
+  const checks = { passes: false, throws: false };
+  const demo: Tutorial = {
+    id: "runner-demo",
+    title: "Runner demo",
+    summary: "",
+    minutes: 1,
+    sketchTitle: "Demo sketch",
+    start: () => buildWorkspaceJson({ draw: [] }),
+    steps: [
+      { title: "Read", body: "" },
+      { title: "Wait", body: "", check: () => checks.passes },
+      { title: "Boom", body: "", check: () => (checks.throws ? (() => { throw new Error("bad check"); })() : false) },
+      { title: "Last", body: "" },
+    ],
+  };
+
+  beforeAll(() => {
+    TUTORIALS.push(demo);
+  });
+
+  afterAll(() => {
+    TUTORIALS.splice(TUTORIALS.indexOf(demo), 1);
+  });
+
+  beforeEach(() => {
+    checks.passes = false;
+    checks.throws = false;
+  });
+
+  const begin = async (opts: { fresh?: boolean } = { fresh: true }) => {
+    const hook = renderHook(() => useRunner());
+    await act(() => startTutorial("runner-demo", opts));
+    return hook;
+  };
+
+  test("starts idle", () => {
+    const { result } = renderHook(() => useRunner());
+    expect(result.current).toEqual({ tutorial: null, step: 0, sketchId: null, satisfied: false });
+  });
+
+  test("starting opens a fresh sketch in the block view on step 0 and saves progress", async () => {
+    const { result } = await begin();
+    expect(result.current).toMatchObject({ tutorial: demo, step: 0, sketchId: "lesson-sketch", satisfied: false });
+    expect(getState()).toMatchObject({ view: "blocks", current: { id: "lesson-sketch" } });
+    expect(readProgress()["runner-demo"]).toEqual({ step: 0, done: false, sketchId: "lesson-sketch" });
+  });
+
+  test("an unknown tutorial id does nothing", async () => {
+    const { result } = renderHook(() => useRunner());
+    await act(() => startTutorial("nope"));
+    expect(result.current.tutorial).toBeNull();
+    expect(readProgress()).toEqual({});
+  });
+
+  test("next and back move between steps and save the step", async () => {
+    const { result } = await begin();
+    act(() => next());
+    expect(result.current.step).toBe(1);
+    expect(readProgress()["runner-demo"]).toMatchObject({ step: 1, done: false });
+    act(() => back());
+    expect(result.current.step).toBe(0);
+  });
+
+  test("back does nothing on the first step", async () => {
+    const { result } = await begin();
+    act(() => back());
+    expect(result.current.step).toBe(0);
+  });
+
+  test("next and back do nothing without a lesson", () => {
+    const { result } = renderHook(() => useRunner());
+    act(() => {
+      next();
+      back();
+    });
+    expect(result.current.tutorial).toBeNull();
+    expect(readProgress()).toEqual({});
+  });
+
+  test("next on the last step finishes the lesson and marks it done", async () => {
+    const { result } = await begin();
+    act(() => {
+      next();
+      next();
+      next();
+    });
+    expect(result.current.step).toBe(3);
+    act(() => next());
+    expect(result.current).toEqual({ tutorial: null, step: 0, sketchId: null, satisfied: false });
+    expect(readProgress()["runner-demo"]).toMatchObject({ done: true, step: 0 });
+  });
+
+  test("exiting keeps the progress", async () => {
+    const { result } = await begin();
+    act(() => next());
+    act(() => exitTutorial());
+    expect(result.current.tutorial).toBeNull();
+    expect(readProgress()["runner-demo"]).toMatchObject({ step: 1, done: false });
+  });
+
+  test("starting again resumes the saved step on the same sketch, unless fresh", async () => {
+    vi.mocked(backend.listSketches).mockResolvedValue([{ id: "lesson-sketch" } as never]);
+    const first = await begin();
+    act(() => next());
+    act(() => exitTutorial());
+    first.unmount();
+
+    const resumed = await begin({});
+    expect(resumed.result.current).toMatchObject({ step: 1, sketchId: "lesson-sketch" });
+    act(() => exitTutorial());
+
+    const fresh = await begin({ fresh: true });
+    expect(fresh.result.current.step).toBe(0);
+  });
+
+  test("a finished lesson starts over instead of resuming", async () => {
+    vi.mocked(backend.listSketches).mockResolvedValue([{ id: "lesson-sketch" } as never]);
+    const { result } = await begin();
+    act(() => {
+      next();
+      next();
+      next();
+      next();
+    });
+    await act(() => startTutorial("runner-demo"));
+    expect(result.current.step).toBe(0);
+    expect(readProgress()["runner-demo"]).toMatchObject({ done: false });
+  });
+
+  test("a passing check marks the step satisfied, then moves on by itself", async () => {
+    const { result } = await begin();
+    act(() => next());
+    expect(result.current.satisfied).toBe(false);
+
+    checks.passes = true;
+    act(() => setSeed(getState().current!.meta.seed + 1));
+    tick(SETTLE);
+    expect(result.current).toMatchObject({ step: 1, satisfied: true });
+    tick(ADVANCE - 1);
+    expect(result.current.step).toBe(1);
+    tick(1);
+    expect(result.current).toMatchObject({ step: 2, satisfied: false });
+  });
+
+  test("a failing check leaves the step waiting", async () => {
+    const { result } = await begin();
+    act(() => next());
+    act(() => setSeed(getState().current!.meta.seed + 1));
+    tick(SETTLE + ADVANCE * 2);
+    expect(result.current).toMatchObject({ step: 1, satisfied: false });
+  });
+
+  test("a check that throws counts as not passed", async () => {
+    const { result } = await begin();
+    act(() => {
+      next();
+      next();
+    });
+    checks.throws = true;
+    act(() => setSeed(getState().current!.meta.seed + 1));
+    tick(SETTLE + ADVANCE * 2);
+    expect(result.current).toMatchObject({ step: 2, satisfied: false });
+  });
+
+  test("checks are ignored while the learner is on another sketch", async () => {
+    const { result } = await begin();
+    act(() => next());
+    checks.passes = true;
+    act(() => setState((s) => ({ current: { ...s.current!, id: "other" } })));
+    tick(SETTLE + ADVANCE * 2);
+    expect(result.current).toMatchObject({ step: 1, satisfied: false });
+  });
+
+  test("leaving the step before the timer fires cancels the auto-advance", async () => {
+    const { result } = await begin();
+    act(() => next());
+    checks.passes = true;
+    act(() => setSeed(getState().current!.meta.seed + 1));
+    tick(SETTLE);
+    act(() => back());
+    tick(ADVANCE * 2);
+    expect(result.current.step).toBe(0);
+  });
+
+  test("checks get no workspace outside the block view", async () => {
+    let seen: unknown = "unset";
+    demo.steps[1].check = ({ ws }) => {
+      seen = ws;
+      return false;
+    };
+    try {
+      const { result } = await begin();
+      mountWorkspace(demo.start());
+      act(() => next());
+      expect(seen).toBeInstanceOf(Workspace);
+      act(() => setState({ view: "canvas" }));
+      act(() => setSeed(99));
+      tick(SETTLE);
+      expect(seen).toBeNull();
+      expect(result.current.step).toBe(1);
+    } finally {
+      demo.steps[1].check = () => checks.passes;
+    }
+  });
+
+  test("returnToLesson reopens the lesson sketch in the block view", async () => {
+    await begin();
+    setState({ view: "canvas" });
+    await act(() => returnToLesson());
+    expect(getState()).toMatchObject({ view: "blocks", current: { id: "lesson-sketch" } });
+  });
+});
+
+const circle = (inputs: Record<string, InputValue> = { X: 200, Y: 0, SIZE: 160 }) => block("shape_circle", {}, inputs);
+const paper = () => block("canvas_background", {}, { COLOR: block("knob_color", { NAME: "paper", COLOR: "#f4f2ee" }) });
+const center = () => block("transform_move", {}, { X: block("canvas_value", { WHICH: "cx" }), Y: block("canvas_value", { WHICH: "cy" }) });
+const palette = () => block("knob_palette", { NAME: "palette", C1: "#1d3557", C2: "#457b9d", C3: "#e63946", C4: "#f1c453", C5: "#2a9d8f" });
+const row = (name: string) => block("variables_get", { VAR: name });
+
+type Solve = (ws: Workspace) => void;
+const load = (json: object): Solve => (ws) => ws.load(json as never);
+
+const firstPiece = (opts: { repeat?: "empty" | "full"; turn?: number; times?: number; size?: InputValue; color?: boolean }): object => {
+  const inner: BlockState[] = [];
+  if (opts.color) inner.push(block("color_fill", {}, { COLOR: block("color_random_from_palette", {}, { PALETTE: palette() }) }));
+  inner.push(circle({ X: 200, Y: 0, SIZE: opts.size ?? 160 }));
+  if (opts.turn) inner.push(block("transform_rotate", {}, { ANGLE: opts.turn }));
+  return buildWorkspaceJson({
+    mode: "still",
+    draw: [
+      paper(),
+      block("color_stroke", {}, { COLOR: "#1a1917" }),
+      block("color_stroke_weight", {}, { W: 2 }),
+      block("color_fill", {}, { COLOR: "#f4f2ee" }),
+      center(),
+      ...(opts.repeat === "empty"
+        ? [circle(), block("repeat_times", { VAR: "i" }, { TIMES: 10 })]
+        : [block("repeat_times", { VAR: "i" }, { TIMES: opts.times ?? 10, DO: inner })]),
+    ],
+  });
+};
+
+const loopProgram = (opts: { animated?: boolean; loop?: boolean; spin?: InputValue; size?: InputValue }): object => {
+  const draw: BlockState[] = [paper(), block("color_no_stroke"), center()];
+  if (opts.spin !== undefined) draw.push(block("transform_rotate", {}, { ANGLE: opts.spin }));
+  draw.push(
+    block("repeat_times", { VAR: "i" }, {
+      TIMES: 12,
+      DO: [
+        block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: row("i"), PALETTE: palette() }) }),
+        circle({ X: 220, Y: 0, SIZE: opts.size ?? 70 }),
+        block("transform_rotate", {}, { ANGLE: 30 }),
+      ],
+    }),
+  );
+  return buildWorkspaceJson({
+    mode: opts.animated ? "animated" : "still",
+    setup: opts.loop ? [block("canvas_loop_length", { SECONDS: 6 })] : [],
+    draw,
+  });
+};
+
+const dataProgram = (opts: { loop?: boolean; circle?: InputValue[] | null; x?: boolean; y?: boolean; fillInside?: boolean }): object => {
+  const inputs: Record<string, InputValue> = {
+    X: opts.x ? block("data_map", {}, { V: row("n"), A: 0, B: 365, C: 0, D: 1080 }) : 0,
+    Y: opts.y
+      ? block("data_map", {}, { V: block("data_field", { FIELD: "high" }, { ROW: row("row") }), A: -10, B: 35, C: 1000, D: 80 })
+      : 0,
+    SIZE: 14,
+  };
+  const fill = block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: block("data_category", { FIELD: "sky" }, { ROW: row("row") }), PALETTE: palette() }) });
+  const inside = [...(opts.fillInside ? [fill] : []), ...(opts.circle === null ? [] : [circle(inputs)])];
+  return buildWorkspaceJson({
+    mode: "still",
+    draw: [
+      paper(),
+      block("color_no_stroke"),
+      ...(opts.fillInside ? [] : [block("color_fill", {}, { COLOR: "#1a1917" })]),
+      ...(opts.loop ? [block("data_each_row_numbered", { ROW: "row", I: "n" }, { DO: inside })] : []),
+    ],
+  });
+};
+
+const WEATHER = JSON.stringify([{ high: 21, sky: "sunny" }]);
+
+interface Solution {
+  /** What the learner does on this step; omitted for read-only steps that offer Next. */
+  solve?: Solve;
+}
+
+const SOLUTIONS: Record<string, Solution[]> = {
+  "first-piece": [
+    {},
+    { solve: load(firstPiece({ repeat: "empty" })) },
+    { solve: load(firstPiece({})) },
+    { solve: load(firstPiece({ turn: 45 })) },
+    { solve: load(firstPiece({ turn: 15, times: 24 })) },
+    {
+      solve: (ws) => {
+        ws.load(firstPiece({ turn: 15, times: 24, size: knob("size", 160, 10, 300) }) as never);
+        setParams({ size: 160 });
+      },
+    },
+    { solve: () => setParams({ size: 220 }) },
+    { solve: load(firstPiece({ turn: 15, times: 24, size: knob("size", 160, 10, 300), color: true })) },
+    { solve: () => setSeed(getState().current!.meta.seed + 1) },
+    {},
+  ],
+  "make-it-loop": [
+    {},
+    { solve: load(loopProgram({ animated: true })) },
+    { solve: load(loopProgram({ animated: true, loop: true })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: block("time_phase") })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: math("MULTIPLY", block("time_phase"), 360) })) },
+    {
+      solve: load(
+        loopProgram({
+          animated: true,
+          loop: true,
+          spin: math("MULTIPLY", block("time_phase"), 360),
+          size: block("time_osc", {}, { A: 40, B: 110, PERIOD: 6 }),
+        }),
+      ),
+    },
+    {},
+    {},
+  ],
+  "your-data": [
+    { solve: () => setFile("data.json", WEATHER) },
+    { solve: load(dataProgram({ loop: true, circle: null })) },
+    { solve: load(dataProgram({ loop: true })) },
+    { solve: load(dataProgram({ loop: true, x: true })) },
+    { solve: load(dataProgram({ loop: true, x: true, y: true })) },
+    { solve: load(dataProgram({ loop: true, x: true, y: true, fillInside: true })) },
+    {},
+  ],
+};
+
+describe("every tutorial can be completed", () => {
+  test.each(TUTORIALS.map((t) => [t.id, t] as const))("%s", async (id, tutorial) => {
+    const solutions = SOLUTIONS[id];
+    expect(solutions, `no solutions written for ${id}`).toHaveLength(tutorial.steps.length);
+
+    const { result } = renderHook(() => useRunner());
+    await act(() => startTutorial(id, { fresh: true }));
+    const ws = mountWorkspace(tutorial.start());
+
+    for (const [i, step] of tutorial.steps.entries()) {
+      expect(result.current, `step ${i + 1} "${step.title}" is current`).toMatchObject({ step: i, satisfied: false });
+      tick(ADVANCE);
+      expect(result.current.step, `step ${i + 1} "${step.title}" must not pass before the learner acts`).toBe(i);
+
+      if (!step.check) {
+        act(() => next());
+        continue;
+      }
+      solutions[i].solve!(ws);
+      tick(SETTLE);
+      expect(result.current.satisfied, `step ${i + 1} "${step.title}" is satisfied by its solution`).toBe(true);
+      tick(ADVANCE);
+    }
+
+    expect(result.current.tutorial).toBeNull();
+    expect(readProgress()[id]).toMatchObject({ done: true });
+  });
+});

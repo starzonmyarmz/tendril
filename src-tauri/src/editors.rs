@@ -81,7 +81,11 @@ fn find(def: &EditorDef) -> Option<Launcher> {
             }
         }
     }
-    let exts: &[&str] = if cfg!(windows) { &[".cmd", ".exe", ""] } else { &[""] };
+    let exts: &[&str] = if cfg!(windows) {
+        &[".cmd", ".exe", ""]
+    } else {
+        &[""]
+    };
     for dir in candidate_dirs() {
         for cli in def.clis {
             for ext in exts {
@@ -111,11 +115,10 @@ fn launch(launcher: &Launcher, dir: &Path) -> bool {
     };
     cmd.arg(dir);
     crate::export::hide_console(&mut cmd);
-    cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-    match cmd.spawn() {
-        Ok(_) => true,
-        Err(_) => false,
-    }
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    cmd.spawn().is_ok()
 }
 
 /// Code editors installed on this computer, in Tendril's order of preference.
@@ -124,14 +127,21 @@ pub fn list_editors() -> Vec<Editor> {
     EDITORS
         .iter()
         .filter(|d| find(d).is_some())
-        .map(|d| Editor { id: d.id, name: d.name })
+        .map(|d| Editor {
+            id: d.id,
+            name: d.name,
+        })
         .collect()
 }
 
 /// Opens the sketch folder in `editor` (or the first installed editor). Returns the
 /// editor's id, or "folder" when none was found and the folder opened instead.
 #[tauri::command]
-pub async fn open_in_editor(app: tauri::AppHandle, id: String, editor: Option<String>) -> Result<String, String> {
+pub async fn open_in_editor(
+    app: tauri::AppHandle,
+    id: String,
+    editor: Option<String>,
+) -> Result<String, String> {
     let dir = sketch_dir(&id)?;
     let preferred = editor.as_deref();
     let ordered = EDITORS

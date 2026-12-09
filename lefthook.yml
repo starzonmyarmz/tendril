@@ -7,6 +7,10 @@ pre-commit:
       glob: "package-lock.json"
       run: perl -pi -e 's#https://npm-registry\.pco\.dev/[0-9a-f]+/#https://registry.npmjs.org/#g' {staged_files}
       stage_fixed: true
+    - name: rustfmt
+      glob: "*.rs"
+      root: "src-tauri/"
+      run: rustfmt --check --edition 2021 {staged_files}
 
 pre-push:
   parallel: true
@@ -17,3 +21,8 @@ pre-push:
       run: npm run lint:css
     - name: test
       run: npm test
+    - name: rust
+      glob:
+        - "src-tauri/**"
+        - "rust-toolchain.toml"
+      run: cargo fmt --manifest-path src-tauri/Cargo.toml --check && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml
