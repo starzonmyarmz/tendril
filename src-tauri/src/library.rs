@@ -240,3 +240,211 @@ pub fn write_text_file(path: String, contents: String) -> Result<(), String> {
 pub fn read_text_file(path: String) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| e.to_string())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::TempDir;
+
+    fn files(pairs: &[(&str, &str)]) -> HashMap<String, String> {
+        pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect()
+    }
+
+    fn root() -> TempDir {
+        tempfile::tempdir().unwrap()
+    }
+
+    #[test]
+    fn slugify_lowercases_and_dashes() {
+        assert_eq!(slugify("My Cool Sketch!"), "my-cool-sketch");
+        assert_eq!(slugify("  --Hello   World--  "), "hello-world");
+        assert_eq!(slugify("a_b.c"), "a-b-c");
+    }
+
+    #[test]
+    fn slugify_falls_back_to_sketch() {
+        assert_eq!(slugify(""), "sketch");
+        assert_eq!(slugify("***"), "sketch");
+        assert_eq!(slugify("日本語"), "sketch");
+    }
+
+    #[test]
+    fn sketch_dir_rejects_unsafe_ids() {
+        let root = root();
+        for id in ["", ".hidden", "..", "a/b", "a\\b"] {
+            assert!(sketch_dir_in(root.path(), id).is_err(), "{id:?}");
+        }
+        assert_eq!(
+            sketch_dir_in(root.path(), "ok").unwrap(),
+            root.path().join("ok")
+        );
+    }
+
+    #[test]
+    fn create_writes_files_into_a_slugged_folder() {
+        let root = root();
+        let id = create_sketch_in(
+            root.path(),
+            "My Sketch",
+            files(&[("sketch.js", "draw()"), ("tendril.json", "{}")]),
+        )
+        .unwrap();
+        assert_eq!(id, "my-sketch");
+        assert_eq!(
+            fs::read_to_string(root.path().join("my-sketch/sketch.js")).unwrap(),
+            "draw()"
+        );
+        assert!(root.path().join("my-sketch/tendril.json").is_file());
+    }
+
+    #[test]
+    fn create_picks_a_unique_id_when_the_name_is_taken() {
+        let root = root();
+        let make = || create_sketch_in(root.path(), "Dup", files(&[("sketch.js", "")])).unwrap();
+        assert_eq!(make(), "dup");
+        assert_eq!(make(), "dup-2");
+        assert_eq!(make(), "dup-3");
+    }
+
+    #[test]
+    fn write_overwrites_existing_files_and_keeps_others() {
+        let root = root();
+        write_sketch_files_in(
+            root.path(),
+            "s",
+            files(&[("sketch.js", "a"), ("style.css", "b")]),
+        )
+        .unwrap();
+        write_sketch_files_in(root.path(), "s", files(&[("sketch.js", "c")])).unwrap();
+        let read = read_sketch_in(root.path(), "s".into()).unwrap();
+        assert_eq!(read.files["sketch.js"], "c");
+        assert_eq!(read.files["style.css"], "b");
+    }
+
+    #[test]
+    fn write_rejects_file_names_that_escape_the_folder() {
+        let root = root();
+        for name in ["../evil.js", "a/b.js", "a\\b.js", ".hidden"] {
+            let err = write_sketch_files_in(root.path(), "s", files(&[(name, "x")])).unwrap_err();
+            assert!(err.contains("Invalid file name"), "{name:?}");
+        }
+        assert!(!root.path().join("evil.js").exists());
+    }
+
+    #[test]
+    fn read_returns_known_text_files_only() {
+        let root = root();
+        write_sketch_files_in(
+            root.path(),
+            "s",
+            files(&[
+                ("sketch.js", "js"),
+                ("blocks.json", "[]"),
+                ("notes.txt", "ignored"),
+            ]),
+        )
+        .unwrap();
+        let read = read_sketch_in(root.path(), "s".into()).unwrap();
+        assert_eq!(read.id, "s");
+        assert_eq!(read.path, root.path().join("s").to_string_lossy());
+        let mut names: Vec<_> = read.files.keys().cloned().collect();
+        names.sort();
+        assert_eq!(names, ["blocks.json", "sketch.js"]);
+    }
+
+    #[test]
+    fn read_fails_without_sketch_js_or_folder() {
+        let root = root();
+        write_sketch_files_in(root.path(), "s", files(&[("style.css", "")])).unwrap();
+        let err = read_sketch_in(root.path(), "s".into()).err().unwrap();
+        assert!(err.contains("no sketch.js"));
+        assert!(read_sketch_in(root.path(), "missing".into()).is_err());
+        assert!(read_sketch_in(root.path(), "../s".into()).is_err());
+    }
+
+    #[test]
+    fn list_skips_folders_without_sketch_js_and_loose_files() {
+        let root = root();
+        write_sketch_files_in(root.path(), "real", files(&[("sketch.js", "")])).unwrap();
+        write_sketch_files_in(root.path(), "empty", files(&[("style.css", "")])).unwrap();
+        fs::write(root.path().join("stray.txt"), "").unwrap();
+        let list = list_sketches_in(root.path()).unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].id, "real");
+    }
+
+    #[test]
+    fn list_uses_tendril_json_as_meta_with_a_title_fallback() {
+        let root = root();
+        write_sketch_files_in(
+            root.path(),
+            "with-meta",
+            files(&[("sketch.js", ""), ("tendril.json", r#"{"title":"Pretty"}"#)]),
+        )
+        .unwrap();
+        write_sketch_files_in(
+            root.path(),
+            "bad-meta",
+            files(&[("sketch.js", ""), ("tendril.json", "not json")]),
+        )
+        .unwrap();
+        write_sketch_files_in(root.path(), "no-meta", files(&[("sketch.js", "")])).unwrap();
+        let list = list_sketches_in(root.path()).unwrap();
+        let meta = |id: &str| list.iter().find(|s| s.id == id).unwrap().meta.clone();
+        assert_eq!(meta("with-meta")["title"], "Pretty");
+        assert_eq!(meta("bad-meta")["title"], "bad-meta");
+        assert_eq!(meta("no-meta")["title"], "no-meta");
+    }
+
+    #[test]
+    fn list_inlines_the_thumbnail_as_a_data_url() {
+        let root = root();
+        write_sketch_files_in(root.path(), "s", files(&[("sketch.js", "")])).unwrap();
+        assert!(list_sketches_in(root.path()).unwrap()[0].thumb.is_none());
+        fs::write(root.path().join("s/thumb.png"), [1u8, 2, 3]).unwrap();
+        assert_eq!(
+            list_sketches_in(root.path()).unwrap()[0].thumb.as_deref(),
+            Some("data:image/png;base64,AQID")
+        );
+    }
+
+    #[test]
+    fn list_sorts_most_recently_modified_first() {
+        let root = root();
+        write_sketch_files_in(root.path(), "old", files(&[("sketch.js", "")])).unwrap();
+        write_sketch_files_in(root.path(), "new", files(&[("sketch.js", "")])).unwrap();
+        let day = std::time::Duration::from_secs(86_400);
+        let old = fs::File::options()
+            .write(true)
+            .open(root.path().join("old/sketch.js"))
+            .unwrap();
+        old.set_modified(std::time::SystemTime::now() - day)
+            .unwrap();
+        let ids: Vec<_> = list_sketches_in(root.path())
+            .unwrap()
+            .into_iter()
+            .map(|s| s.id)
+            .collect();
+        assert_eq!(ids, ["new", "old"]);
+    }
+
+    #[test]
+    fn delete_removes_the_whole_folder() {
+        let root = root();
+        write_sketch_files_in(root.path(), "s", files(&[("sketch.js", "")])).unwrap();
+        delete_sketch_in(root.path(), "s").unwrap();
+        assert!(!root.path().join("s").exists());
+        assert!(delete_sketch_in(root.path(), "s").is_err());
+        assert!(delete_sketch_in(root.path(), "../s").is_err());
+    }
+
+    #[test]
+    fn decode_b64_accepts_data_urls_and_plain_base64() {
+        assert_eq!(decode_b64("AQID").unwrap(), [1, 2, 3]);
+        assert_eq!(decode_b64("data:image/png;base64,AQID").unwrap(), [1, 2, 3]);
+        assert!(decode_b64("!!!").is_err());
+    }
+}
