@@ -62,12 +62,17 @@ function clamp(v: number, min: number, max: number) {
 function initialAnimation(spec: NumericSpec, value: number, existing: ParamAnimation | undefined, period: number): ParamAnimation {
   if (existing) return { ...existing, period: existing.period || period };
   const span = spec.max - spec.min;
-  return {
-    kind: "oscillate",
-    from: clamp(value - span * 0.25, spec.min, spec.max),
-    to: clamp(value + span * 0.25, spec.min, spec.max),
-    period,
+  const snap = (v: number) => {
+    const c = clamp(v, spec.min, spec.max);
+    return spec.type === "int" ? Math.round(c) : c;
   };
+  let from = snap(value - span * 0.25);
+  let to = snap(value + span * 0.25);
+  if (from === to) {
+    if (to < spec.max) to = Math.min(spec.max, to + spec.step);
+    else from = Math.max(spec.min, from - spec.step);
+  }
+  return { kind: "oscillate", from, to, period };
 }
 
 function convert(anim: ParamAnimation, kind: Kind, spec: NumericSpec): ParamAnimation {

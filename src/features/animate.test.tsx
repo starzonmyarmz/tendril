@@ -15,6 +15,7 @@ const onClose = vi.fn();
 const schema: ParamSchema = {
   size: { type: "range", min: 0, max: 100, step: 1, value: 50, label: "Size" },
   count: { type: "int", min: 0, max: 10, step: 1, value: 5, label: "Count" },
+  flag: { type: "int", min: 0, max: 1, step: 1, value: 0, label: "Flag" },
   wavy: { type: "bool", value: false, label: "Wavy" },
 };
 
@@ -134,8 +135,14 @@ describe("AnimateDialog", () => {
     expect(animation()).toEqual({ kind: "oscillate", from: 10, to: 100, period: 0.2 });
   });
 
+  test("a whole-number knob with a narrow range still starts with some movement", () => {
+    show("flag");
+    expect(animation("flag")).toMatchObject({ from: 0, to: 1 });
+  });
+
   test("whole-number knobs only animate between whole numbers", async () => {
     show("count", { params: { count: 5 } });
+    expect(animation("count")).toMatchObject({ from: 3, to: 8 });
     await userEvent.click(screen.getByRole("button", { name: /^From:/ }));
     const input = screen.getByRole("textbox", { name: "From" });
     await userEvent.clear(input);
