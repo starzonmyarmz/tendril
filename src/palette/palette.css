@@ -38,6 +38,7 @@
   font-size: var(--text-l);
   color: var(--ink);
   outline: 0;
+  -webkit-user-select: text;
   user-select: text;
 
   &::placeholder {

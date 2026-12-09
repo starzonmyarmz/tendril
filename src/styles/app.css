@@ -17,6 +17,7 @@ body {
   background: var(--paper);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -27,6 +28,8 @@ button {
   border: 0;
   padding: 0;
   cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 input,
@@ -235,6 +238,7 @@ code,
     background: var(--paper-raised);
     outline: 0;
     cursor: text;
+    -webkit-user-select: text;
     user-select: text;
   }
 }
@@ -308,6 +312,7 @@ code,
   background: var(--paper-raised);
   font-size: var(--text-s);
   outline: 0;
+  -webkit-user-select: text;
   user-select: text;
 
   &:focus {
@@ -432,6 +437,7 @@ kbd {
   color: var(--ink);
   text-overflow: ellipsis;
   outline: 0;
+  -webkit-user-select: text;
   user-select: text;
 
   &:hover {
@@ -735,6 +741,7 @@ kbd {
   .mono {
     max-width: 440px;
     color: var(--danger);
+    -webkit-user-select: text;
     user-select: text;
   }
 }
@@ -1152,6 +1159,7 @@ kbd {
   font-size: 12.5px;
   line-height: 1.65;
   tab-size: 2;
+  -webkit-user-select: text;
   user-select: text;
   color: var(--ink);
 }

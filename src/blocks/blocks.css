@@ -89,6 +89,7 @@
   margin-right: var(--space-3);
   color: var(--ink-4);
   text-align: right;
+  -webkit-user-select: none;
   user-select: none;
 }
 

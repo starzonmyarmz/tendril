@@ -96,6 +96,7 @@
 .export-error {
   font-size: var(--text-s);
   color: var(--danger);
+  -webkit-user-select: text;
   user-select: text;
 }
 
@@ -113,6 +114,7 @@
   padding: 3px 8px;
   border-radius: var(--radius-s);
   background: var(--paper-sunken);
+  -webkit-user-select: all;
   user-select: all;
 }
 
