@@ -10,6 +10,7 @@
     "build": "tsc --noEmit && npm run lint:css && vite build",
     "typecheck": "tsc --noEmit",
     "lint:css": "stylelint \"src/**/*.css\"",
+    "test": "vitest run",
     "tauri": "tauri",
     "app": "tauri dev",
     "bundle": "tauri build",
@@ -39,6 +40,7 @@
     "lefthook": "^2.2.3",
     "stylelint": "^18.1.0",
     "typescript": "^5.9.3",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
   }
 }
