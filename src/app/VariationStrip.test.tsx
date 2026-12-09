@@ -32,8 +32,8 @@ function show(meta: Partial<SketchMeta> = {}, s: ParamSchema = schema) {
 }
 
 const tab = (name: string) => screen.getByRole("radio", { name });
-const thumbs = () => screen.getAllByRole("listitem");
-const seedOf = (el: HTMLElement) => Number(el.getAttribute("title")!.replace("Seed ", ""));
+const thumbs = (name = /^(Seed|Mutation|Version) /) => screen.getAllByRole("button", { name });
+const seedOf = (el: HTMLElement) => Number(/seed (\d+)/i.exec(el.getAttribute("title")!)![1]);
 
 beforeEach(() => {
   live.mockClear();
@@ -48,6 +48,7 @@ describe("VariationStrip", () => {
     const pick = thumbs()[3];
     await userEvent.click(pick);
     expect(getState().current!.meta.seed).toBe(seedOf(pick));
+    expect(pick).toHaveAttribute("aria-pressed", "true");
     expect(live).toHaveBeenCalledWith({ type: "setSeed", seed: seedOf(pick) });
     expect(getState().current!.meta.history![0].seed).toBe(seedOf(pick));
   });
@@ -63,14 +64,14 @@ describe("VariationStrip", () => {
     show();
     await userEvent.click(tab("History"));
     expect(screen.getByText("Every seed you try and every preset you load is kept here.")).toBeInTheDocument();
-    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(Seed|Mutation|Version) / })).not.toBeInTheDocument();
   });
 
   test("History counts its entries and clicking one restores it", async () => {
     show({ history: entries });
     await userEvent.click(tab("History · 3"));
     expect(thumbs().map(seedOf)).toEqual([101, 102, 103]);
-    await userEvent.click(screen.getByRole("listitem", { name: "Seed 102" }));
+    await userEvent.click(screen.getByRole("button", { name: "Version 2, seed 102" }));
     expect(getState().current!.meta).toMatchObject({ seed: 102, params: { size: 20 } });
     expect(live).toHaveBeenCalledWith({ type: "setParams", values: { size: 20 } });
   });
@@ -80,9 +81,9 @@ describe("VariationStrip", () => {
     await userEvent.click(tab("History · 3"));
     expect(screen.getByText("Shift-click two versions to compare")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("listitem", { name: "Seed 101" }), { shiftKey: true });
+    fireEvent.click(screen.getByRole("button", { name: "Version 3, seed 101" }), { shiftKey: true });
     expect(screen.getByText("Pick another version to compare")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("listitem", { name: "Seed 103" }), { shiftKey: true });
+    fireEvent.click(screen.getByRole("button", { name: "Version 1, seed 103" }), { shiftKey: true });
     expect(getState().compare).toEqual([entries[0], entries[2]]);
     expect(getState().current!.meta.seed).toBe(7);
 
@@ -94,13 +95,14 @@ describe("VariationStrip", () => {
     show({}, {});
     await userEvent.click(tab("Mutations"));
     expect(screen.getByText(/Mutations nudge a sketch’s parameters/)).toBeInTheDocument();
-    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(Seed|Mutation|Version) / })).not.toBeInTheDocument();
   });
 
   test("Mutations offers eight variations and adopting one records it in history", async () => {
     show();
     await userEvent.click(tab("Mutations"));
-    expect(thumbs()).toHaveLength(8);
+    expect(thumbs().map((t) => t.title)).toEqual(["Mutation 1", "Mutation 2", "Mutation 3", "Mutation 4", "Mutation 5", "Mutation 6", "Mutation 7", "Mutation 8"]);
+    for (const t of thumbs()) expect(t).not.toHaveAttribute("aria-pressed");
     expect(screen.getByRole("slider", { name: "Mutation strength" })).toBeInTheDocument();
     await userEvent.click(thumbs()[0]);
     const meta = getState().current!.meta;
