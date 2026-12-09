@@ -1,0 +1,13 @@
+pre-commit:
+  jobs:
+    - name: stylelint
+      glob: "*.css"
+      run: npx stylelint {staged_files}
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: typecheck
+      run: npm run typecheck
+    - name: stylelint
+      run: npm run lint:css
