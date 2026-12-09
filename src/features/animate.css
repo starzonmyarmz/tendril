@@ -53,6 +53,11 @@
     &.is-selected {
       fill: var(--ink);
     }
+
+    &:focus-visible {
+      outline: 0;
+      stroke-width: 3;
+    }
   }
 }
 

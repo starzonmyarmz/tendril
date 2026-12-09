@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { ParamAnimation, ParamSchema } from "../../runtime/tendril.d.ts";
@@ -201,6 +201,42 @@ describe("AnimateDialog", () => {
     const keys = (animation() as Extract<ParamAnimation, { kind: "keyframes" }>).keys;
     expect(keys).toEqual([{ t: 0.5, value: 75 }]);
     expect(screen.getByText("Select a key to edit it, or click the timeline to add one.")).toBeInTheDocument();
+  });
+
+  test("keys can be chosen, added and deleted from the keyboard", async () => {
+    show("size", { animations: { size: keyed } });
+    const second = screen.getByRole("button", { name: "Key 2: 75 at 50%" });
+    expect(screen.getByRole("button", { name: "Key 1: 25 at 0%" })).toHaveAttribute("aria-pressed", "true");
+
+    act(() => second.focus());
+    expect(second).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Key 2")).toBeInTheDocument();
+
+    await userEvent.keyboard("{Delete}");
+    expect((animation() as Extract<ParamAnimation, { kind: "keyframes" }>).keys).toEqual([{ t: 0, value: 25 }]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Add a key" }));
+    expect((animation() as Extract<ParamAnimation, { kind: "keyframes" }>).keys).toEqual([
+      { t: 0, value: 25 },
+      { t: 0.5, value: 25 },
+    ]);
+    expect(screen.getByRole("button", { name: "Key 2: 25 at 50%" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("a key pressed with the pointer can then be deleted with Delete", async () => {
+    show("size", { animations: { size: keyed } });
+    const second = screen.getByRole("button", { name: "Key 2: 75 at 50%" });
+    fireEvent.pointerDown(second);
+    fireEvent.pointerUp(window);
+    expect(second).toHaveFocus();
+    await userEvent.keyboard("{Delete}");
+    expect((animation() as Extract<ParamAnimation, { kind: "keyframes" }>).keys).toEqual([{ t: 0, value: 25 }]);
+  });
+
+  test("a new key goes in the widest gap, including the one before the first key", async () => {
+    show("size", { animations: { size: { ...keyed, keys: [{ t: 0.9, value: 25 }] } } });
+    await userEvent.click(screen.getByRole("button", { name: "Add a key" }));
+    expect((animation() as Extract<ParamAnimation, { kind: "keyframes" }>).keys[1].t).toBeCloseTo(0.45);
   });
 
   test("switching back from keyframes uses the lowest and highest key values", async () => {
