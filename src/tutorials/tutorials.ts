@@ -1,5 +1,5 @@
 import type { Block, Workspace } from "../blocks/engine/model";
-import { block, buildWorkspaceJson, LEARN, type LearnLink } from "../blocks";
+import { block, buildWorkspaceJson, knob, LEARN, math, type LearnLink } from "../blocks";
 import type { AppState } from "../state/store";
 import { blocksOf, hasBlock, inputContains, isInside, numberIn, within } from "./checks";
 
@@ -30,11 +30,16 @@ export interface Tutorial {
   minutes: number;
   sketchTitle: string;
   start: () => object;
+  /** The program a learner ends with, drawn as the lesson's picture. */
+  finished: () => object;
+  /** A file in public/sample-data that the finished program draws from. */
+  sampleData?: string;
   steps: TutorialStep[];
 }
 
 const learn = (type: string, index = 0): LearnLink | undefined => LEARN[type]?.links[index];
 const paperKnob = () => block("canvas_background", {}, { COLOR: block("knob_color", { NAME: "paper", COLOR: "#f4f2ee" }) });
+const palette = () => block("knob_palette", { NAME: "palette", C1: "#1d3557", C2: "#457b9d", C3: "#e63946", C4: "#f1c453", C5: "#2a9d8f" });
 const center = () => block("transform_move", {}, { X: block("canvas_value", { WHICH: "cx" }), Y: block("canvas_value", { WHICH: "cy" }) });
 
 function goesAllTheWayRound(ws: Workspace | null) {
@@ -57,6 +62,24 @@ const firstPiece: Tutorial = {
   summary: "Repeat one circle, turn it, add a knob and color. You'll end with a finished piece.",
   minutes: 8,
   sketchTitle: "My first rosette",
+  finished: () =>
+    buildWorkspaceJson({
+      mode: "still",
+      draw: [
+        paperKnob(),
+        block("color_stroke", {}, { COLOR: "#1a1917" }),
+        block("color_stroke_weight", {}, { W: 2 }),
+        center(),
+        block("repeat_times", { VAR: "i" }, {
+          TIMES: 24,
+          DO: [
+            block("color_fill", {}, { COLOR: block("color_random_from_palette", {}, { PALETTE: palette() }) }),
+            block("shape_circle", {}, { X: 200, Y: 0, SIZE: knob("size", 160, 10, 300) }),
+            block("transform_rotate", {}, { ANGLE: 15 }),
+          ],
+        }),
+      ],
+    }),
   start: () =>
     buildWorkspaceJson({
       mode: "still",
@@ -172,6 +195,25 @@ const makeItLoop: Tutorial = {
   summary: "Turn a still ring into an animation that loops seamlessly, using loop progress and a swing.",
   minutes: 7,
   sketchTitle: "My first loop",
+  finished: () =>
+    buildWorkspaceJson({
+      mode: "animated",
+      setup: [block("canvas_loop_length", { SECONDS: 6 })],
+      draw: [
+        paperKnob(),
+        block("color_no_stroke"),
+        center(),
+        block("transform_rotate", {}, { ANGLE: math("MULTIPLY", block("time_phase"), 360) }),
+        block("repeat_times", { VAR: "i" }, {
+          TIMES: 12,
+          DO: [
+            block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: block("variables_get", { VAR: "i" }), PALETTE: palette() }) }),
+            block("shape_circle", {}, { X: 220, Y: 0, SIZE: block("time_osc", {}, { A: 40, B: 110, PERIOD: 6 }) }),
+            block("transform_rotate", {}, { ANGLE: 30 }),
+          ],
+        }),
+      ],
+    }),
   start: () =>
     buildWorkspaceJson({
       mode: "still",
@@ -185,7 +227,7 @@ const makeItLoop: Tutorial = {
             block("color_fill", {}, {
               COLOR: block("color_from_palette", {}, {
                 INDEX: block("variables_get", { VAR: "i" }),
-                PALETTE: block("knob_palette", { NAME: "palette", C1: "#1d3557", C2: "#457b9d", C3: "#e63946", C4: "#f1c453", C5: "#2a9d8f" }),
+                PALETTE: palette(),
               }),
             }),
             block("shape_circle", {}, { X: 220, Y: 0, SIZE: 70 }),
@@ -262,6 +304,30 @@ const yourData: Tutorial = {
   summary: "Load a dataset, draw one dot per row and place each dot with map range.",
   minutes: 10,
   sketchTitle: "My first data piece",
+  sampleData: "weather-2025.json",
+  finished: () =>
+    buildWorkspaceJson({
+      mode: "still",
+      draw: [
+        paperKnob(),
+        block("color_no_stroke"),
+        block("data_each_row_numbered", { ROW: "row", I: "n" }, {
+          DO: [
+            block("color_fill", {}, {
+              COLOR: block("color_from_palette", {}, {
+                INDEX: block("data_category", { FIELD: "sky" }, { ROW: block("variables_get", { VAR: "row" }) }),
+                PALETTE: palette(),
+              }),
+            }),
+            block("shape_circle", {}, {
+              X: block("data_map", {}, { V: block("variables_get", { VAR: "n" }), A: 0, B: 365, C: 0, D: 1080 }),
+              Y: block("data_map", {}, { V: block("data_field", { FIELD: "high" }, { ROW: block("variables_get", { VAR: "row" }) }), A: -10, B: 35, C: 1000, D: 80 }),
+              SIZE: 14,
+            }),
+          ],
+        }),
+      ],
+    }),
   start: () =>
     buildWorkspaceJson({
       mode: "still",
@@ -347,6 +413,28 @@ const tileMaze: Tutorial = {
   summary: "Fill a grid with one tile and turn each copy at random. Two ways of turning make a maze.",
   minutes: 8,
   sketchTitle: "My first maze",
+  finished: () =>
+    buildWorkspaceJson({
+      mode: "still",
+      draw: [
+        paperKnob(),
+        block("color_stroke", {}, { COLOR: "#1a1917" }),
+        block("color_stroke_weight", {}, { W: 8 }),
+        block("repeat_grid", { X: "x", Y: "y", SIZE: "cell", I: "i" }, {
+          COLS: 9,
+          ROWS: 9,
+          DO: [
+            block("transform_saved", {}, {
+              DO: [
+                block("transform_move", {}, { X: block("variables_get", { VAR: "x" }), Y: block("variables_get", { VAR: "y" }) }),
+                block("transform_rotate", {}, { ANGLE: block("random_pick", {}, { A: 0, B: 90 }) }),
+                block("shape_line", {}, { X1: -60, Y1: -60, X2: 60, Y2: 60 }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    }),
   start: () =>
     buildWorkspaceJson({
       mode: "still",
@@ -418,6 +506,28 @@ const mirrorShape: Tutorial = {
   summary: "Build a shape from corners, let one corner wander, then mirror it into a symmetrical form.",
   minutes: 6,
   sketchTitle: "My first mirror",
+  finished: () =>
+    buildWorkspaceJson({
+      mode: "still",
+      draw: [
+        paperKnob(),
+        block("color_no_stroke"),
+        block("color_fill", {}, { COLOR: block("knob_color", { NAME: "ink", COLOR: "#1d3557" }) }),
+        block("transform_mirror", { AXIS: "xy" }, {
+          DO: [
+            block("shape_custom", { CLOSED: true }, {
+              DO: [
+                corner(540, 160),
+                block("shape_vertex", {}, { X: block("random_between", {}, { A: 120, B: 480 }), Y: 360 }),
+                corner(440, 540),
+                corner(220, 760),
+                corner(540, 900),
+              ],
+            }),
+          ],
+        }),
+      ],
+    }),
   start: () =>
     buildWorkspaceJson({
       mode: "still",

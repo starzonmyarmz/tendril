@@ -71,6 +71,7 @@ describe("the runner", () => {
     minutes: 1,
     sketchTitle: "Demo sketch",
     start: () => buildWorkspaceJson({ draw: [] }),
+    finished: () => buildWorkspaceJson({ draw: [] }),
     steps: [
       { title: "Read", body: "" },
       { title: "Wait", body: "", check: () => checks.passes },
@@ -481,6 +482,17 @@ test("the mirror step needs the shape mirrored left and right", () => {
   expect(passes("x")).toBe(true);
   expect(passes("xy")).toBe(true);
   expect(passes("y")).toBe(false);
+});
+
+describe("every finished program", () => {
+  test.each(TUTORIALS.map((t) => [t.id, t] as const))("%s passes every check of its lesson", (_id, tutorial) => {
+    const ws = new Workspace();
+    ws.load(tutorial.finished() as never);
+    setState({ current: { id: "x", path: "", files: { "data.json": WEATHER }, meta: { title: "x", seed: 1 } } });
+    for (const step of tutorial.steps) {
+      if (step.check) expect(step.check({ ws, state: getState(), startSeed: 0, knobChanged: () => true }), step.title).toBe(true);
+    }
+  });
 });
 
 describe("every tutorial can be completed", () => {
