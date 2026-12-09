@@ -39,10 +39,14 @@ pub fn library_root() -> Result<PathBuf, String> {
 }
 
 pub fn sketch_dir(id: &str) -> Result<PathBuf, String> {
+    sketch_dir_in(&library_root()?, id)
+}
+
+fn sketch_dir_in(root: &Path, id: &str) -> Result<PathBuf, String> {
     if id.is_empty() || id.contains('/') || id.contains('\\') || id.starts_with('.') {
         return Err(format!("Invalid sketch id: {id}"));
     }
-    Ok(library_root()?.join(id))
+    Ok(root.join(id))
 }
 
 fn modified_secs(path: &Path) -> u64 {
@@ -89,9 +93,12 @@ pub fn library_dir() -> Result<String, String> {
 
 #[tauri::command]
 pub fn list_sketches() -> Result<Vec<SketchSummary>, String> {
-    let root = library_root()?;
+    list_sketches_in(&library_root()?)
+}
+
+fn list_sketches_in(root: &Path) -> Result<Vec<SketchSummary>, String> {
     let mut out = Vec::new();
-    for entry in fs::read_dir(&root).map_err(|e| e.to_string())?.flatten() {
+    for entry in fs::read_dir(root).map_err(|e| e.to_string())?.flatten() {
         let path = entry.path();
         if !path.is_dir() || !path.join("sketch.js").exists() {
             continue;
@@ -117,7 +124,11 @@ pub fn list_sketches() -> Result<Vec<SketchSummary>, String> {
 
 #[tauri::command]
 pub fn read_sketch(id: String) -> Result<SketchFiles, String> {
-    let dir = sketch_dir(&id)?;
+    read_sketch_in(&library_root()?, id)
+}
+
+fn read_sketch_in(root: &Path, id: String) -> Result<SketchFiles, String> {
+    let dir = sketch_dir_in(root, &id)?;
     let mut files = HashMap::new();
     for name in TEXT_FILES {
         if let Ok(s) = fs::read_to_string(dir.join(name)) {
@@ -136,7 +147,15 @@ pub fn read_sketch(id: String) -> Result<SketchFiles, String> {
 
 #[tauri::command]
 pub fn write_sketch_files(id: String, files: HashMap<String, String>) -> Result<(), String> {
-    let dir = sketch_dir(&id)?;
+    write_sketch_files_in(&library_root()?, &id, files)
+}
+
+fn write_sketch_files_in(
+    root: &Path,
+    id: &str,
+    files: HashMap<String, String>,
+) -> Result<(), String> {
+    let dir = sketch_dir_in(root, id)?;
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     for (name, contents) in files {
         if name.contains('/') || name.contains('\\') || name.starts_with('.') {
@@ -158,21 +177,32 @@ pub fn remove_sketch_file(id: String, name: String) -> Result<(), String> {
 
 #[tauri::command]
 pub fn create_sketch(name: String, files: HashMap<String, String>) -> Result<String, String> {
-    let root = library_root()?;
-    let base = slugify(&name);
+    create_sketch_in(&library_root()?, &name, files)
+}
+
+fn create_sketch_in(
+    root: &Path,
+    name: &str,
+    files: HashMap<String, String>,
+) -> Result<String, String> {
+    let base = slugify(name);
     let mut id = base.clone();
     let mut n = 2;
     while root.join(&id).exists() {
         id = format!("{base}-{n}");
         n += 1;
     }
-    write_sketch_files(id.clone(), files)?;
+    write_sketch_files_in(root, &id, files)?;
     Ok(id)
 }
 
 #[tauri::command]
 pub fn delete_sketch(id: String) -> Result<(), String> {
-    let dir = sketch_dir(&id)?;
+    delete_sketch_in(&library_root()?, &id)
+}
+
+fn delete_sketch_in(root: &Path, id: &str) -> Result<(), String> {
+    let dir = sketch_dir_in(root, id)?;
     fs::remove_dir_all(dir).map_err(|e| e.to_string())
 }
 
