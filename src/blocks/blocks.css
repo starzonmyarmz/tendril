@@ -298,6 +298,7 @@
 
   &.is-dragging {
     z-index: 1;
+    will-change: transform;
     filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.16));
     cursor: grabbing;
   }
