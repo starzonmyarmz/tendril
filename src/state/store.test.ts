@@ -1,0 +1,237 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { ParamAnimation, ParamSchema, ParamSpec } from "../../runtime/tendril.d.ts";
+import { backend } from "../lib/backend";
+import { serializeMeta, type SketchMeta } from "../lib/sketchFormat";
+import { actions, currentParams, getState, persistMetaNow, registerLiveSender, setState } from "./store";
+
+vi.mock("../lib/backend", () => ({
+  backend: {
+    listSketches: vi.fn(),
+    readSketch: vi.fn(),
+    writeSketchFiles: vi.fn(),
+    createSketch: vi.fn(),
+    deleteSketch: vi.fn(),
+    writeSketchThumb: vi.fn(),
+  },
+}));
+
+const mocked = vi.mocked(backend);
+const live = vi.fn();
+
+const range = (value: number): ParamSpec => ({ type: "range", min: 0, max: 100, step: 1, value, label: "" });
+const color = (value: string): ParamSpec => ({ type: "color", value, label: "" });
+
+async function open(meta: Partial<SketchMeta> = {}, id = "sketch") {
+  mocked.readSketch.mockResolvedValueOnce({
+    id,
+    path: `/library/${id}`,
+    files: { "sketch.js": "", "tendril.json": serializeMeta({ title: "Sketch", seed: 1, ...meta }) },
+  });
+  await actions.openSketch(id);
+}
+
+const meta = () => getState().current!.meta;
+const savedMeta = () => JSON.parse(mocked.writeSketchFiles.mock.lastCall![1]["tendril.json"]) as SketchMeta;
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("localStorage", { setItem: vi.fn() });
+  vi.clearAllMocks();
+  mocked.writeSketchFiles.mockResolvedValue();
+  registerLiveSender(live);
+  setState({ current: null, schema: {}, toasts: [], paused: false });
+  await open();
+  vi.clearAllMocks();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("setSchema", () => {
+  const schema: ParamSchema = { size: range(10), paper: color("#ffffff") };
+
+  test("keeps saved values over the defaults the sketch reports on its first run", async () => {
+    await open({ params: { size: 40, gone: 1 } });
+    vi.clearAllMocks();
+    actions.setSchema(schema, { size: 10, paper: "#ffffff" });
+    expect(meta().params).toEqual({ size: 40, paper: "#ffffff" });
+    expect(live).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(mocked.writeSketchFiles).not.toHaveBeenCalled();
+  });
+
+  test("applies a knob's new default when the code changes it", () => {
+    actions.setSchema(schema, { size: 10, paper: "#ffffff" });
+    actions.setParam("size", 40);
+    vi.runAllTimers();
+    live.mockClear();
+
+    actions.setSchema({ size: range(10), paper: color("#000000") }, { size: 10, paper: "#000000" });
+    expect(meta().params).toEqual({ size: 40, paper: "#000000" });
+    expect(live).toHaveBeenCalledExactlyOnceWith({ type: "setParams", values: { paper: "#000000" } });
+    vi.runAllTimers();
+    expect(savedMeta().params).toEqual({ size: 40, paper: "#000000" });
+  });
+
+  test("doesn't treat a sketch's first run after opening as a change", async () => {
+    actions.setSchema(schema, { size: 10, paper: "#ffffff" });
+    await open({ params: { size: 40, paper: "#123456" } }, "other");
+    actions.setSchema(schema, { size: 10, paper: "#ffffff" });
+    expect(meta().params).toEqual({ size: 40, paper: "#123456" });
+  });
+
+  test("drops values for knobs the sketch no longer has", () => {
+    actions.setSchema(schema, { size: 10, paper: "#ffffff" });
+    actions.setSchema({ size: range(10) }, { size: 10 });
+    expect(meta().params).toEqual({ size: 10 });
+  });
+});
+
+describe("currentParams", () => {
+  test("fills values the sketch hasn't saved from the schema", async () => {
+    await open({ params: { size: 40 } });
+    setState({ schema: { size: range(10), count: range(3) } });
+    expect(currentParams()).toEqual({ size: 40, count: 3 });
+  });
+});
+
+describe("params and seed", () => {
+  test("sends changes to the live sketch and saves them shortly after", () => {
+    actions.setParam("size", 5);
+    actions.setSeed(42, { record: false });
+    expect(live.mock.calls).toEqual([[{ type: "setParams", values: { size: 5 } }], [{ type: "setSeed", seed: 42 }]]);
+    expect(mocked.writeSketchFiles).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(400);
+    expect(mocked.writeSketchFiles).toHaveBeenCalledOnce();
+    expect(savedMeta()).toMatchObject({ seed: 42, params: { size: 5 } });
+  });
+
+  test("resetParam goes back to the schema default", () => {
+    setState({ schema: { size: range(10) } });
+    actions.setParam("size", 50);
+    actions.resetParam("size");
+    expect(meta().params).toEqual({ size: 10 });
+  });
+});
+
+describe("history", () => {
+  test("puts the newest entry first and drops an identical older one", () => {
+    actions.setSeed(1);
+    actions.setSeed(2);
+    actions.setSeed(1);
+    expect(meta().history!.map((h) => h.seed)).toEqual([1, 2]);
+  });
+
+  test("keeps the 60 most recent entries", () => {
+    for (let seed = 0; seed < 70; seed++) actions.setSeed(seed);
+    const history = meta().history!;
+    expect(history).toHaveLength(60);
+    expect(history[0].seed).toBe(69);
+  });
+
+  test("restoring an entry sends its params and seed to the live sketch", () => {
+    actions.setParam("size", 5);
+    live.mockClear();
+    actions.restoreHistory({ seed: 9, params: { count: 2 }, at: 0 });
+    expect(meta()).toMatchObject({ seed: 9, params: { size: 5, count: 2 } });
+    expect(live.mock.calls).toEqual([[{ type: "setParams", values: { count: 2 } }], [{ type: "setSeed", seed: 9 }]]);
+  });
+});
+
+describe("presets", () => {
+  test("saving under an existing name replaces that preset", () => {
+    actions.setParam("size", 1);
+    actions.savePreset("Calm");
+    actions.setParam("size", 2);
+    actions.savePreset("Calm");
+    expect(meta().presets).toEqual([{ name: "Calm", seed: 1, params: { size: 2 } }]);
+  });
+
+  test("applying a preset restores it and records it in history", () => {
+    actions.applyPreset({ name: "Calm", seed: 7, params: { size: 3 } });
+    expect(meta()).toMatchObject({ seed: 7, params: { size: 3 } });
+    expect(meta().history![0]).toMatchObject({ seed: 7, params: { size: 3 } });
+  });
+
+  test("deletes by name", () => {
+    actions.savePreset("A");
+    actions.savePreset("B");
+    actions.deletePreset("A");
+    expect(meta().presets!.map((p) => p.name)).toEqual(["B"]);
+  });
+});
+
+describe("animations", () => {
+  const anim: ParamAnimation = { kind: "oscillate", from: 0, to: 1 };
+
+  test("adding one resumes a paused sketch", () => {
+    actions.pause();
+    actions.setAnimation("size", anim);
+    expect(meta().animations).toEqual({ size: anim });
+    expect(getState().paused).toBe(false);
+    expect(live).toHaveBeenCalledWith({ type: "setAnimations", animations: { size: anim } });
+  });
+
+  test("setting one to null removes it", () => {
+    actions.setAnimation("size", anim);
+    actions.setAnimation("size", null);
+    expect(meta().animations).toEqual({});
+  });
+});
+
+describe("updateFiles", () => {
+  test("reloads the canvas and saves the files", async () => {
+    const before = getState().revision;
+    await actions.updateFiles({ "sketch.js": "draw()" });
+    expect(getState().revision).toBe(before + 1);
+    expect(getState().current!.files["sketch.js"]).toBe("draw()");
+    expect(mocked.writeSketchFiles).toHaveBeenCalledWith("sketch", { "sketch.js": "draw()" });
+  });
+
+  test("can skip the reload and the save", async () => {
+    const before = getState().revision;
+    await actions.updateFiles({ "sketch.js": "x" }, { reload: false, persist: false });
+    expect(getState().revision).toBe(before);
+    expect(mocked.writeSketchFiles).not.toHaveBeenCalled();
+  });
+
+  test("rereads the metadata when tendril.json changes on disk", async () => {
+    await actions.updateFiles({ "tendril.json": serializeMeta({ title: "Renamed", seed: 5 }) }, { persist: false });
+    expect(meta()).toMatchObject({ title: "Renamed", seed: 5 });
+  });
+});
+
+describe("persistMetaNow", () => {
+  test("writes tendril.json and keeps the in-memory copy in step", async () => {
+    actions.setSeed(3, { record: false });
+    await persistMetaNow();
+    expect(savedMeta().seed).toBe(3);
+    expect(getState().current!.files["tendril.json"]).toBe(serializeMeta(meta()));
+  });
+
+  test("shows an error when the save fails", async () => {
+    mocked.writeSketchFiles.mockRejectedValueOnce(new Error("disk full"));
+    await persistMetaNow();
+    expect(getState().toasts).toMatchObject([{ message: "Couldn't save: disk full", tone: "error" }]);
+  });
+});
+
+describe("deleteSketch", () => {
+  test("deleting the open sketch opens the next one in the library", async () => {
+    mocked.listSketches.mockResolvedValueOnce([{ id: "next", path: "", meta: {}, modified: 0, thumb: null }]);
+    mocked.readSketch.mockResolvedValueOnce({ id: "next", path: "/library/next", files: {} });
+    await actions.deleteSketch("sketch");
+    expect(mocked.deleteSketch).toHaveBeenCalledWith("sketch");
+    expect(getState().current!.id).toBe("next");
+  });
+});
+
+describe("setView", () => {
+  test("switching to blocks closes the sidebar", () => {
+    setState({ view: "canvas", sidebarOpen: true });
+    actions.setView("blocks");
+    expect(getState()).toMatchObject({ view: "blocks", sidebarOpen: false });
+  });
+});
