@@ -1229,11 +1229,11 @@ body[data-resizing] {
 }
 
 .tok-string {
-  color: #7a5a3a;
+  color: var(--code-string);
 }
 
 .tok-number {
-  color: #3f5f7a;
+  color: var(--code-number);
 }
 
 .tok-keyword {
@@ -1242,21 +1242,7 @@ body[data-resizing] {
 }
 
 .tok-call {
-  color: #5d4b74;
-}
-
-@media (prefers-color-scheme: dark) {
-  .tok-string {
-    color: #d4b48a;
-  }
-
-  .tok-number {
-    color: #9bbad4;
-  }
-
-  .tok-call {
-    color: #c2acd9;
-  }
+  color: var(--code-call);
 }
 
 /* ---------- empty state ---------- */
@@ -1384,7 +1370,7 @@ body[data-resizing] {
   display: grid;
   place-items: start center;
   padding-top: 12vh;
-  background: rgb(0 0 0 / 0.18);
+  background: var(--scrim);
   animation: fade var(--calm) var(--ease);
 }
 
@@ -1447,6 +1433,6 @@ body[data-resizing] {
 
   &.is-error {
     background: var(--danger);
-    color: #fff;
+    color: var(--paper);
   }
 }

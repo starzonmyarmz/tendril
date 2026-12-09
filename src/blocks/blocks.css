@@ -299,7 +299,7 @@
   &.is-dragging {
     z-index: 1;
     will-change: transform;
-    filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.16));
+    filter: drop-shadow(var(--drag-shadow));
     cursor: grabbing;
   }
 }
@@ -310,7 +310,7 @@
   }
 
   :is(.tb, .flyout) {
-    background: color-mix(in srgb, var(--danger) 8%, var(--paper));
+    background: color-mix(in oklab, var(--danger) 8%, var(--paper));
   }
 }
 
@@ -330,8 +330,8 @@
 
 .blk {
   --tint: var(--ink-3);
-  --fill: color-mix(in srgb, var(--tint) 13%, var(--paper-raised));
-  --edge: color-mix(in srgb, var(--tint) 55%, var(--paper-raised));
+  --fill: color-mix(in oklab, var(--tint) 13%, var(--paper-raised));
+  --edge: color-mix(in oklab, var(--tint) 55%, var(--paper-raised));
   --field-h: 26px;
   display: flex;
   flex-direction: column;
@@ -347,8 +347,8 @@
   user-select: none;
 
   @media (prefers-color-scheme: dark) {
-    --fill: color-mix(in srgb, var(--tint) 20%, var(--paper-raised));
-    --edge: color-mix(in srgb, var(--tint) 60%, var(--paper-raised));
+    --fill: color-mix(in oklab, var(--tint) 20%, var(--paper-raised));
+    --edge: color-mix(in oklab, var(--tint) 60%, var(--paper-raised));
   }
 
   &.is-hat {
@@ -433,7 +433,7 @@
   }
 
   &.is-lit {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ink) 30%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--ink) 30%, transparent);
   }
 }
 
@@ -527,7 +527,7 @@
     height: var(--field-h);
     border: 1px dashed var(--edge);
     border-radius: var(--radius-m);
-    background: color-mix(in srgb, var(--tint) 6%, var(--paper));
+    background: color-mix(in oklab, var(--tint) 6%, var(--paper));
   }
 
   &.is-drop {
@@ -599,7 +599,7 @@
     user-select: text;
 
     &:hover {
-      border-color: color-mix(in srgb, var(--ink) 50%, transparent);
+      border-color: color-mix(in oklab, var(--ink) 50%, transparent);
     }
 
     &:focus {
@@ -639,7 +639,7 @@
   }
 
   &:hover {
-    border-color: color-mix(in srgb, var(--ink) 50%, transparent);
+    border-color: color-mix(in oklab, var(--ink) 50%, transparent);
   }
 
   &:has(select:focus-visible) {
@@ -667,7 +667,7 @@
   cursor: pointer;
 
   &:hover {
-    border-color: color-mix(in srgb, var(--ink) 50%, transparent);
+    border-color: color-mix(in oklab, var(--ink) 50%, transparent);
   }
 
   &:checked {
@@ -709,7 +709,7 @@
   }
 
   &:hover {
-    border-color: color-mix(in srgb, var(--ink) 50%, transparent);
+    border-color: color-mix(in oklab, var(--ink) 50%, transparent);
   }
 }
 

@@ -19,6 +19,8 @@ Avoid: gradients and glow, glassmorphism, neon "AI" styling, Scratch candy color
 
 Follow the system appearance. Light mode is warm paper with ink text; dark mode is soft charcoal, never pure black. Every color token has a light and a dark value.
 
+Write every UI color as `oklch()`, so lightness and chroma can be compared and tuned directly. Neutrals share hue 85 (warm) with chroma under 0.015. Mix colors with `color-mix(in oklab, …)`, not `in oklch`: mixing a tint with a near-gray neutral in OKLCH interpolates the hue angle and drifts through unrelated hues (blue turns teal on its way to paper). Artwork colors inside sketches stay hex, since p5 reads them.
+
 | Token | Use |
 | --- | --- |
 | `--paper` | App background, the "wall". |
@@ -122,10 +124,8 @@ Flat, rounded, mostly neutral blocks set in `--font-ui`, so they look like part 
 
 These were decided in December 2026 and the CSS hasn't caught up:
 
-- Add `--title-s`, `--title-m`, `--title-l`, `--scrim`, `--drag-shadow`, `--code-string`, `--code-number`, `--code-call` and the `--layer-*` tokens. Replace the raw values in `app.css`, `blocks.css`, `palette.css`, `tutorials.css` and `data.css`.
-- One scrim for dialogs and the command palette (they currently use 0.18 and 0.08 black).
+- Add `--title-s`, `--title-m`, `--title-l` and the `--layer-*` tokens, and replace the raw values in `app.css`, `blocks.css`, `palette.css`, `tutorials.css` and `data.css`.
 - Snap 6px, 10px and 14px spacing to the scale (about 25 places).
 - Change `font-weight: 500` to 600 or 400, and drop the Instrument Sans 500 and DM Mono 500 imports from `src/main.tsx`. Code keywords lose their 500 weight.
 - Nothing handles `prefers-reduced-motion` yet.
-- The error toast's `#fff` becomes `--paper`, which also fixes its contrast in dark mode.
 - Fold the 19px title into `--title-s` and the 12.5px code size into `--text-s`.
