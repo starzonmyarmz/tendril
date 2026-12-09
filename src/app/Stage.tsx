@@ -11,7 +11,11 @@ const MAT_PAD = 48;
 
 export function Stage({ compact = false }: { compact?: boolean }) {
   const current = useStore((s) => s.current);
-  const runtime = useStore((s) => s.runtime);
+  const width = useStore((s) => s.runtime.width);
+  const height = useStore((s) => s.runtime.height);
+  const ready = useStore((s) => s.runtime.ready);
+  const still = useStore((s) => s.runtime.still);
+  const error = useStore((s) => s.runtime.error);
   const compare = useStore((s) => s.compare);
   const focusMode = useStore((s) => s.focusMode);
   const wallRef = useRef<HTMLDivElement>(null);
@@ -31,13 +35,13 @@ export function Stage({ compact = false }: { compact?: boolean }) {
   if (!current) return null;
 
   const size = current.meta.size;
-  const w = runtime.width || size?.[0] || 1080;
-  const h = runtime.height || size?.[1] || 1080;
+  const w = width || size?.[0] || 1080;
+  const h = height || size?.[1] || 1080;
   const pad = compact ? 24 : focusMode ? 32 : MAT_PAD;
   const scale = Math.min((box.w - pad * 2) / w, (box.h - pad * 2) / h);
   const fw = Math.max(40, Math.round(w * scale));
   const fh = Math.max(40, Math.round(h * scale));
-  const animates = runtime.ready && (!runtime.still || Object.keys(current.meta.animations || {}).length > 0);
+  const animates = ready && (!still || Object.keys(current.meta.animations || {}).length > 0);
 
   return (
     <section className={clsx("stage", compact && "is-compact")} aria-label="Canvas">
@@ -47,7 +51,7 @@ export function Stage({ compact = false }: { compact?: boolean }) {
         ) : (
           <figure className="mat" style={{ width: fw, height: fh }}>
             <LiveFrame className="art" />
-            {runtime.error && <SketchError message={runtime.error} />}
+            {error && <SketchError message={error} />}
           </figure>
         )}
       </div>

@@ -20,7 +20,9 @@ const ASPECTS: { label: string; size: [number, number] | null }[] = [
 export function ParamPanel() {
   const current = useStore((s) => s.current)!;
   const schema = useStore((s) => s.schema);
-  const runtime = useStore((s) => s.runtime);
+  const ready = useStore((s) => s.runtime.ready);
+  const width = useStore((s) => s.runtime.width);
+  const height = useStore((s) => s.runtime.height);
   const keys = Object.keys(schema);
   const values = current.meta.params || {};
   const animations = current.meta.animations || {};
@@ -42,7 +44,7 @@ export function ParamPanel() {
         </div>
         {keys.length === 0 && (
           <p className="panel-empty">
-            {runtime.ready ? (
+            {ready ? (
               <>
                 This sketch has no knobs yet. In code, add <code>params({"{ size: 10 }"})</code>; in blocks, drop in a <em>knob</em> block.
               </>
@@ -74,7 +76,7 @@ export function ParamPanel() {
         >
           {ASPECTS.map((a, i) => (
             <option key={a.label} value={i}>
-              {a.size ? a.label : `${a.label} · ${runtime.width} × ${runtime.height}`}
+              {a.size ? a.label : `${a.label} · ${width} × ${height}`}
             </option>
           ))}
         </select>
