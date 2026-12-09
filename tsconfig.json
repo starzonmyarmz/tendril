@@ -17,5 +17,5 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "runtime/tendril.d.ts"]
+  "include": ["src", "runtime/tendril.d.ts", "runtime/*.test.ts"]
 }
