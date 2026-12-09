@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { highlightJs } from "../lib/highlight";
 import type { CompileResult } from "./generator";
 import { inTauri } from "../lib/backend";
+import { prefersReducedMotion } from "../lib/motion";
 import { Button } from "../ui/controls";
 import { revealCurrentSketch } from "../export";
 import { openInEditor, useEditors } from "../export/editors";
@@ -42,7 +43,7 @@ export function CodePanel({ result, litIds, onPickBlock }: CodePanelProps) {
   const firstLit = lit.size ? Math.min(...lit) : -1;
   useEffect(() => {
     if (firstLit < 0) return;
-    preRef.current?.querySelector(`[data-line="${firstLit}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    preRef.current?.querySelector(`[data-line="${firstLit}"]`)?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, [firstLit]);
 
   return (

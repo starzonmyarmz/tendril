@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "../lib/motion";
+
 type Draw = (ctx: CanvasRenderingContext2D, s: number, t: number, ink: string) => void;
 
 function rng(seed: number) {
@@ -257,6 +259,8 @@ const previews: Record<string, Draw> = {
   },
 };
 
+const STILL_TIME = 1;
+
 const animated = new Set(["repeat_radial", "repeat_tree", "time_loop_noise", "time_osc", "time_phase", "time_seconds", "time_ease", "time_frame"]);
 
 export function hasPreview(type: string) {
@@ -273,6 +277,7 @@ export function drawPreview(canvas: HTMLCanvasElement, type: string, ink: string
   canvas.width = Math.round(size * dpr);
   canvas.height = Math.round(size * dpr);
   let raf = 0;
+  const animate = animated.has(type) && !prefersReducedMotion();
   const start = performance.now();
   const frame = () => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -280,8 +285,8 @@ export function drawPreview(canvas: HTMLCanvasElement, type: string, ink: string
     ctx.strokeStyle = ink;
     ctx.fillStyle = ink;
     ctx.lineWidth = 1.5;
-    fn(ctx, size, (performance.now() - start) / 1000, ink);
-    if (animated.has(type)) raf = requestAnimationFrame(frame);
+    fn(ctx, size, animate ? (performance.now() - start) / 1000 : STILL_TIME, ink);
+    if (animate) raf = requestAnimationFrame(frame);
   };
   frame();
   return () => cancelAnimationFrame(raf);

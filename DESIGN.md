@@ -94,7 +94,7 @@ Small values (1–9) inside one component's own stacking context stay raw.
 
 ## Motion
 
-Small and calm: `--fast` 150ms for hover, press and small fades; `--calm` 200ms for panels, dialogs and the canvas frame changing aspect ratio. Both use `--ease` (ease-out). No bounce, no spring overshoot. Respect `prefers-reduced-motion` by dropping movement and keeping fades.
+Small and calm: `--fast` 150ms for hover, press and small fades; `--calm` 200ms for panels, dialogs and the canvas frame changing aspect ratio. Both use `--ease` (ease-out). No bounce, no spring overshoot. Respect `prefers-reduced-motion` by dropping movement and keeping fades: entrances fade without rising, toggles and panels snap, the canvas frame resizes at once, and animated block previews hold still.
 
 ## Icons
 
@@ -143,9 +143,3 @@ Canvas uses `--ink` and Code uses `--ink-3`: neutral, and told apart by lightnes
 ## Enforcement
 
 Stylelint (`.stylelintrc.json`, `npm run lint:css`) holds the CSS to these rules: no raw colors or easing curves outside `tokens.css`, logical properties only, spacing from the scale (1–3px exempt), font sizes, radii and layers from tokens, and weights of 400 or 600. It runs on staged CSS before each commit, before each push, and in CI.
-
-## Not yet in the code
-
-These were decided in December 2026 and the CSS hasn't caught up:
-
-- Nothing handles `prefers-reduced-motion` yet.
