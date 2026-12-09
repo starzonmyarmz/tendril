@@ -1,0 +1,196 @@
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useSyncExternalStore } from "react";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { Workspace, type Block, type BlockState } from "../engine/model";
+import { block } from "../programs";
+import { ensureBlocks } from "../registry";
+import { BlockCtx, BlockView, type BlockContext } from "./BlockView";
+
+let ws: Workspace;
+const promptName = vi.fn();
+const editComment = vi.fn();
+
+function Harness({ top, ctx }: { top: Block; ctx: BlockContext }) {
+  useSyncExternalStore((l) => ws.onRender(l), () => ws.version);
+  return (
+    <BlockCtx.Provider value={ctx}>
+      <BlockView block={top} />
+    </BlockCtx.Provider>
+  );
+}
+
+function show(state: BlockState, opts: Partial<BlockContext> = {}) {
+  ws = new Workspace();
+  const top = ws.append(state);
+  const ctx: BlockContext = { ws, readOnly: false, selectedId: null, litIds: new Set(), draggingId: null, promptName, editComment, ...opts };
+  render(<Harness top={top} ctx={ctx} />);
+  return top;
+}
+
+beforeEach(() => {
+  ensureBlocks();
+  promptName.mockReset();
+  editComment.mockReset();
+});
+
+describe("BlockView if block", () => {
+  test("+ else if and + else grow the block, and the minus button shrinks it again", async () => {
+    show(block("controls_if"));
+    expect(screen.queryByText("else if")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "+ else if" }));
+    expect(screen.getByText("else if")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "+ else" }));
+    expect(screen.getByText("else")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "+ else" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove last branch" }));
+    expect(screen.queryByText("else")).not.toBeInTheDocument();
+    expect(screen.getByText("else if")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove last branch" }));
+    expect(screen.queryByText("else if")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove last branch" })).not.toBeInTheDocument();
+  });
+
+  test("each branch change is one undo step", async () => {
+    const top = show(block("controls_if"));
+    ws.clearUndo();
+    await userEvent.click(screen.getByRole("button", { name: "+ else if" }));
+    expect(top.extra.elseIfCount).toBe(1);
+    ws.undo();
+    expect(ws.getTopBlocks()[0].extra.elseIfCount ?? 0).toBe(0);
+  });
+
+  test("read-only blocks (the flyout's) hide the branch buttons", () => {
+    show(block("controls_if"), { readOnly: true });
+    expect(screen.queryByRole("button", { name: "+ else if" })).not.toBeInTheDocument();
+  });
+});
+
+describe("BlockView fields", () => {
+  test("a checkbox field toggles between TRUE and FALSE", async () => {
+    const top = show(block("shape_custom"));
+    const box = screen.getByRole("checkbox");
+    expect(box).toBeChecked();
+    await userEvent.click(box);
+    expect(top.getFieldValue("CLOSED")).toBe("FALSE");
+    expect(box).not.toBeChecked();
+  });
+
+  test("read-only blocks can't be edited", () => {
+    show(block("shape_custom"), { readOnly: true });
+    expect(screen.getByRole("checkbox")).toBeDisabled();
+  });
+
+  test("a number field keeps what you typed until you leave it, and Escape discards it", async () => {
+    const top = show(block("math_number", { NUM: 5 }));
+    const input = screen.getByRole("textbox");
+    await userEvent.clear(input);
+    await userEvent.type(input, "12");
+    expect(top.getFieldValue("NUM")).toBe(5);
+    await userEvent.tab();
+    expect(top.getFieldValue("NUM")).toBe(12);
+    await userEvent.clear(input);
+    await userEvent.type(input, "99{Escape}");
+    expect(input).toHaveValue("12");
+    expect(top.getFieldValue("NUM")).toBe(12);
+  });
+
+  test("a text field the validator rejects doesn't change the block", async () => {
+    const top = show(block("knob_color", { NAME: "ink" }));
+    const input = screen.getByRole("textbox", { name: "color knob" });
+    await userEvent.clear(input);
+    await userEvent.type(input, "!!!");
+    expect(top.getFieldValue("NAME")).toBe("ink");
+    await userEvent.tab();
+    expect(input).toHaveValue("ink");
+  });
+});
+
+describe("BlockView variable field", () => {
+  const set = () => block("variables_set", { VAR: "a" }, { VALUE: 1 });
+
+  test("lists the workspace's variables", () => {
+    show(set());
+    act(() => {
+      ws.ensureVariable("b");
+      ws.changed();
+    });
+    const select = screen.getByRole("combobox");
+    expect(screen.getByRole("option", { name: "b" })).toBeInTheDocument();
+    expect(select).toHaveValue("a");
+  });
+
+  test("New variable… asks for a name and uses it", async () => {
+    const top = show(set());
+    promptName.mockResolvedValue(" speed ");
+    await userEvent.selectOptions(screen.getByRole("combobox"), "New variable…");
+    expect(promptName).toHaveBeenCalledWith("New variable", "");
+    await vi.waitFor(() => expect(top.getFieldValue("VAR")).toBe("speed"));
+    expect(ws.variables).toContain("speed");
+  });
+
+  test("cancelling the name prompt keeps the current variable", async () => {
+    const top = show(set());
+    promptName.mockResolvedValue(null);
+    await userEvent.selectOptions(screen.getByRole("combobox"), "New variable…");
+    await vi.waitFor(() => expect(promptName).toHaveBeenCalled());
+    expect(top.getFieldValue("VAR")).toBe("a");
+  });
+
+  test("Rename variable… renames it everywhere", async () => {
+    const top = show(set());
+    const other = ws.append(block("variables_get", { VAR: "a" }));
+    promptName.mockResolvedValue("total");
+    await userEvent.selectOptions(screen.getAllByRole("combobox")[0], "Rename variable…");
+    expect(promptName).toHaveBeenCalledWith("Rename “a”", "a");
+    await vi.waitFor(() => expect(top.getFieldValue("VAR")).toBe("total"));
+    expect(other.getFieldValue("VAR")).toBe("total");
+  });
+});
+
+describe("BlockView comments", () => {
+  test("a commented block shows a button that edits the comment", async () => {
+    const top = show(block("color_no_stroke"));
+    expect(screen.queryByRole("button", { name: "Edit comment" })).not.toBeInTheDocument();
+    act(() =>
+      ws.transact(() => {
+        top.comment = "hello";
+        ws.changed();
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Edit comment" }));
+    expect(editComment).toHaveBeenCalledWith(top);
+  });
+});
+
+describe("BlockView nesting", () => {
+  test("shows blocks plugged into inputs and statement mouths", () => {
+    show(block("repeat_grid", {}, { COLS: 3, ROWS: 4, DO: [block("color_no_stroke")] }));
+    expect(screen.getByRole("group", { name: "no outline" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "grid of" })).toHaveValue("3");
+    expect(screen.getByRole("textbox", { name: "columns and" })).toHaveValue("4");
+  });
+
+  test("a lone number takes its name from the slot it sits in", () => {
+    show(block("shape_circle", {}, { X: 10, Y: 20, SIZE: 30 }));
+    expect(screen.getByRole("group", { name: "circle at x y size" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "circle at x" })).toHaveValue("10");
+    expect(screen.getByRole("textbox", { name: "y" })).toHaveValue("20");
+    expect(screen.getByRole("textbox", { name: "size" })).toHaveValue("30");
+  });
+
+  test("a number block on its own can be focused and is named for what it holds", () => {
+    show(block("math_number", { NUM: 5 }));
+    expect(screen.getByRole("group", { name: "number" })).toHaveAttribute("tabindex", "0");
+  });
+
+  test("a number block placed in a slot is named after the slot", () => {
+    show(block("shape_circle", {}, { X: 10, Y: 20, SIZE: block("math_number", { NUM: 30 }) }));
+    expect(screen.getByRole("group", { name: "size" })).toHaveAttribute("tabindex", "0");
+  });
+
+  test("a number shadow is just its field, with no group of its own", () => {
+    show(block("shape_circle", {}, { X: 10, Y: 20, SIZE: 30 }));
+    expect(screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"))).toEqual(["circle at x y size"]);
+  });
+});

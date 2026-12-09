@@ -8,3 +8,5 @@ public/tendril.js
 .playwright-mcp/
 .claude/
 .DS_Store
+playwright-report/
+test-results/

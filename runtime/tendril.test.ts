@@ -1,0 +1,1035 @@
+import { describe, expect, test } from "vitest";
+import runtimeSource from "./tendril.js?raw";
+
+type Any = any;
+
+interface LoadOptions {
+  init?: Record<string, unknown> | null;
+  hosted?: boolean;
+  p5?: boolean;
+  canvas?: { width: number; height: number; toDataURL: () => string } | null;
+  extra?: Record<string, unknown>;
+}
+
+function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function load(opts: LoadOptions = {}) {
+  const posted: Any[] = [];
+  const timeouts: Array<() => void> = [];
+  const listeners: Record<string, Array<(ev: Any) => void>> = {};
+  const hooks: Record<string, (this: Any) => void> = {};
+  const calls = { setup: 0, redraw: 0, loop: 0, noLoop: 0, randomSeed: [] as number[], noiseSeed: [] as number[] };
+  let looping = true;
+  let rng = mulberry32(1);
+  const hosted = opts.hosted ?? true;
+  const init = opts.init === null ? undefined : { frameId: "f1", ...opts.init };
+
+  const win: Any = {
+    __TENDRIL_INIT__: init,
+    addEventListener: (type: string, fn: (ev: Any) => void) => (listeners[type] ||= []).push(fn),
+    random: (a?: number, b?: number) => {
+      const r = rng();
+      if (a === undefined) return r;
+      if (b === undefined) return r * a;
+      return a + r * (b - a);
+    },
+    randomSeed: (s: number) => {
+      calls.randomSeed.push(s);
+      rng = mulberry32(s);
+    },
+    noiseSeed: (s: number) => calls.noiseSeed.push(s),
+    noise: (x: number, y: number) => [x, y],
+    isLooping: () => looping,
+    loop: () => {
+      calls.loop++;
+      looping = true;
+    },
+    noLoop: () => {
+      calls.noLoop++;
+      looping = false;
+    },
+    redraw: () => calls.redraw++,
+    setup: () => calls.setup++,
+    ...opts.extra,
+  };
+  win.parent = hosted ? { postMessage: (m: Any) => posted.push(m) } : win;
+  if (opts.p5) win.p5 = { prototype: { registerMethod: (name: string, fn: () => void) => (hooks[name] = fn) } };
+
+  const canvas = opts.canvas ?? null;
+  const document = { querySelector: (sel: string) => (sel === "canvas" ? canvas : null) };
+  const clock = { now: 1000 };
+  const performance = { now: () => clock.now };
+  new Function("window", "document", "setTimeout", "console", "performance", runtimeSource)(win, document, (fn: () => void) => timeouts.push(fn), console, performance);
+
+  const send = (m: Record<string, unknown>) => listeners.message.forEach((fn) => fn({ data: { source: "tendril-host", ...m } }));
+  const sent = (type: string) => posted.filter((m) => m.type === type);
+  return { clock, win, posted, sent, send, listeners, hooks, calls, timeouts, isLooping: () => looping, setLooping: (v: boolean) => (looping = v) };
+}
+
+describe("exports", () => {
+  test("installs the API on window and as a tendril object, without hosted and mode globals", () => {
+    const { win } = load();
+    for (const name of ["params", "seed", "rand", "randInt", "pick", "chance", "time", "phase", "loopLength", "loopNoise", "osc", "ease", "canvasSize", "data"]) {
+      expect(win[name]).toBeTypeOf("function");
+      expect(win.tendril[name]).toBe(win[name]);
+    }
+    expect(win.hosted).toBeUndefined();
+    expect(win.mode).toBeUndefined();
+  });
+
+  test("is hosted only with a frame id and a distinct parent window", () => {
+    expect(load().win.tendril.hosted).toBe(true);
+    expect(load({ hosted: false }).win.tendril.hosted).toBe(false);
+    expect(load({ init: null }).win.tendril.hosted).toBe(false);
+  });
+
+  test("defaults to live mode and reads the mode from init", () => {
+    expect(load().win.tendril.mode).toBe("live");
+    expect(load({ init: { mode: "thumbnail" } }).win.tendril.mode).toBe("thumbnail");
+  });
+});
+
+describe("params", () => {
+  const normalize = (spec: unknown, key = "x") => {
+    const t = load();
+    t.win.params({ [key]: spec });
+    return t.sent("schema")[0].schema[key];
+  };
+
+  test("turns a positive number into a range from 0 to double the value", () => {
+    expect(normalize(5)).toEqual({ type: "range", min: 0, max: 10, value: 5, step: 0.05, label: "X" });
+  });
+
+  test("turns a negative number into a range mirrored around zero", () => {
+    expect(normalize(-4)).toMatchObject({ type: "range", min: -8, max: 8, value: -4 });
+  });
+
+  test("gives zero a range from 0 to 1", () => {
+    expect(normalize(0)).toMatchObject({ type: "range", min: 0, max: 1, value: 0 });
+  });
+
+  test("recognizes booleans, hex colors and palettes", () => {
+    expect(normalize(true)).toMatchObject({ type: "bool", value: true });
+    expect(normalize("#abc")).toMatchObject({ type: "color", value: "#abc" });
+    expect(normalize("#aabbccdd")).toMatchObject({ type: "color" });
+    expect(normalize(["#fff", "#000000"])).toMatchObject({ type: "palette", value: ["#fff", "#000000"] });
+  });
+
+  test("treats other strings and mixed arrays as choices", () => {
+    expect(normalize("solid")).toMatchObject({ type: "choice", options: ["solid"], value: "solid" });
+    expect(normalize(["a", "#fff"])).toMatchObject({ type: "choice", options: ["a", "#fff"], value: "a" });
+  });
+
+  test("does not treat a malformed hex string as a color", () => {
+    expect(normalize("#ggg").type).toBe("choice");
+    expect(normalize("#abcd").type).toBe("choice");
+  });
+
+  test("fills in an object spec's missing pieces", () => {
+    expect(normalize({ min: 1, max: 3 })).toMatchObject({ type: "range", value: 2 });
+    expect(normalize({ options: ["a", "b"] })).toMatchObject({ type: "choice", value: "a" });
+    expect(normalize({ value: false })).toMatchObject({ type: "bool" });
+    expect(normalize({ value: "#123456" })).toMatchObject({ type: "color" });
+    expect(normalize({ value: ["#111111"] })).toMatchObject({ type: "palette" });
+    expect(normalize({ type: "palette" }).value).toEqual(["#1a1917", "#f4f2ee"]);
+    expect(normalize({ value: 7 })).toMatchObject({ min: 0, max: 14 });
+    expect(normalize({ type: "int", min: 0, max: 10, value: 3 }).step).toBe(1);
+  });
+
+  test("keeps explicit labels and does not mutate the caller's spec", () => {
+    const spec = { value: 1, min: 0, max: 2, label: "Mine" };
+    expect(normalize(spec).label).toBe("Mine");
+    expect(spec).toEqual({ value: 1, min: 0, max: 2, label: "Mine" });
+  });
+
+  test("makes readable labels from camelCase, snake_case and kebab-case keys", () => {
+    expect(normalize(1, "dotSize").label).toBe("Dot Size");
+    expect(normalize(1, "line_weight").label).toBe("Line weight");
+    expect(normalize(1, "bg-color").label).toBe("Bg color");
+  });
+
+  test("picks a step of about 1/200 of the span, rounded to 1, 2 or 5", () => {
+    expect(normalize({ min: 0, max: 1, value: 0.5 }).step).toBe(0.005);
+    expect(normalize({ min: 0, max: 100, value: 50 }).step).toBe(0.5);
+    expect(normalize({ min: 0, max: 1000, value: 5 }).step).toBe(5);
+    expect(normalize({ min: 0, max: 360, value: 5 }).step).toBe(2);
+    expect(normalize({ min: 3, max: 3, value: 3 }).step).toBe(0.01);
+  });
+
+  test("returns a live object holding the defaults", () => {
+    const { win } = load();
+    const p = win.params({ size: 12, fill: "#ff0000", on: true });
+    expect(p).toEqual({ size: 12, fill: "#ff0000", on: true });
+  });
+
+  test("uses host-provided initial values over defaults and ignores unknown keys", () => {
+    const { win } = load({ init: { params: { size: 99, ghost: 1 } } });
+    const p = win.params({ size: 12, other: 3 });
+    expect(p).toEqual({ size: 99, other: 3 });
+  });
+
+  test("accepts falsy initial values", () => {
+    const { win } = load({ init: { params: { on: false, n: 0 } } });
+    expect(win.params({ on: true, n: 5 })).toEqual({ on: false, n: 0 });
+  });
+
+  test("tolerates a missing schema", () => {
+    const { win, sent } = load();
+    expect(win.params()).toEqual({});
+    expect(sent("schema")[0].schema).toEqual({});
+  });
+
+  test("tells the host about the schema and the base values", () => {
+    const { win, sent } = load({ init: { params: { size: 4 } } });
+    win.params({ size: 12 });
+    expect(sent("schema")).toEqual([
+      expect.objectContaining({ source: "tendril-sketch", frameId: "f1", values: { size: 4 }, schema: { size: expect.objectContaining({ type: "range", value: 12 }) } }),
+    ]);
+  });
+
+  test("posts nothing and schedules the standalone panel once when not hosted", () => {
+    const t = load({ hosted: false });
+    t.win.params({ a: 1 });
+    t.win.params({ b: 2 });
+    expect(t.posted).toEqual([]);
+    expect(t.timeouts).toHaveLength(1);
+  });
+
+  test("does not build the standalone panel inside the host", () => {
+    const t = load();
+    t.win.params({ a: 1 });
+    expect(t.timeouts).toHaveLength(0);
+  });
+});
+
+describe("host messages that change params", () => {
+  test("setParams updates the live values and re-runs setup", () => {
+    const t = load();
+    const p = t.win.params({ size: 10, color: "#ff0000" });
+    t.send({ type: "setParams", values: { size: 20 } });
+    expect(p).toEqual({ size: 20, color: "#ff0000" });
+    expect(t.calls.setup).toBe(1);
+  });
+
+  test("setParams reseeds before running setup so each run starts from the same random sequence", () => {
+    const t = load({ init: { seed: 42 } });
+    t.win.params({ size: 10 });
+    t.send({ type: "setParams", values: { size: 20 } });
+    expect(t.calls.randomSeed).toEqual([42]);
+    expect(t.calls.noiseSeed).toEqual([42]);
+  });
+
+  test("setParams redraws when the sketch is not looping", () => {
+    const t = load();
+    t.setLooping(false);
+    t.win.params({ size: 10 });
+    t.send({ type: "setParams", values: { size: 20 } });
+    expect(t.calls.redraw).toBe(1);
+  });
+
+  test("setParams resumes a looping sketch and does not redraw by hand", () => {
+    const t = load();
+    t.win.params({ size: 10 });
+    t.send({ type: "setParams", values: { size: 20 } });
+    expect(t.isLooping()).toBe(true);
+    expect(t.calls.redraw).toBe(0);
+  });
+
+  test("setParams does not resume a paused sketch", () => {
+    const t = load({ init: { paused: true } });
+    t.setLooping(false);
+    t.win.params({ size: 10 });
+    t.send({ type: "setParams", values: { size: 20 } });
+    expect(t.calls.loop).toBe(0);
+    expect(t.calls.redraw).toBe(1);
+  });
+
+  test("setParams ignores a missing values object", () => {
+    const t = load();
+    const p = t.win.params({ size: 10 });
+    t.send({ type: "setParams" });
+    expect(p.size).toBe(10);
+  });
+
+  test("an error thrown by setup is reported to the host instead of escaping", () => {
+    const t = load();
+    t.win.setup = () => {
+      throw new Error("boom");
+    };
+    t.win.params({ size: 10 });
+    t.send({ type: "setParams", values: { size: 20 } });
+    expect(t.sent("error")).toEqual([expect.objectContaining({ message: "boom" })]);
+  });
+
+  test("window errors are reported with their line number", () => {
+    const t = load();
+    t.listeners.error[0]({ message: "oops", lineno: 12 });
+    expect(t.sent("error")).toEqual([expect.objectContaining({ message: "oops", line: 12 })]);
+  });
+});
+
+describe("messages", () => {
+  test("ignores messages that are not from the host", () => {
+    const t = load();
+    t.win.params({ size: 10 });
+    const fn = t.listeners.message[0];
+    fn({ data: null });
+    fn({ data: "setParams" });
+    fn({ data: { source: "other", type: "pause" } });
+    fn({ data: { type: "pause" } });
+    expect(t.calls.noLoop).toBe(0);
+  });
+
+  test("ignores unknown message types", () => {
+    const t = load();
+    expect(() => t.send({ type: "nope" })).not.toThrow();
+  });
+
+  test("pause stops the loop and play resumes it", () => {
+    const t = load();
+    t.send({ type: "pause" });
+    expect(t.isLooping()).toBe(false);
+    t.send({ type: "play" });
+    expect(t.isLooping()).toBe(true);
+  });
+
+  test("step moves time by dt in the given direction and never below zero", () => {
+    const t = load();
+    t.send({ type: "step", dt: 0.5 });
+    expect(t.win.time()).toBe(0.5);
+    t.send({ type: "step" });
+    expect(t.win.time()).toBeCloseTo(0.5 + 1 / 60);
+    t.send({ type: "step", dt: 10, direction: -1 });
+    expect(t.win.time()).toBe(0);
+    expect(t.calls.redraw).toBe(3);
+  });
+
+  test("setTime clamps to zero and redraws, or re-runs setup when asked to replay", () => {
+    const t = load();
+    t.send({ type: "setTime", time: 3 });
+    expect(t.win.time()).toBe(3);
+    t.send({ type: "setTime", time: -5 });
+    expect(t.win.time()).toBe(0);
+    expect(t.calls.redraw).toBe(2);
+    expect(t.calls.setup).toBe(0);
+    t.send({ type: "setTime", time: 1, replay: true });
+    expect(t.calls.setup).toBe(1);
+  });
+
+  test("setSeed changes the seed, rewinds time and reseeds", () => {
+    const t = load({ init: { seed: 1 } });
+    t.send({ type: "setTime", time: 4 });
+    t.send({ type: "setSeed", seed: 77 });
+    expect(t.win.seed()).toBe(77);
+    expect(t.win.time()).toBe(0);
+    expect(t.calls.randomSeed).toEqual([77]);
+    expect(t.calls.setup).toBe(1);
+  });
+
+  test("restart rewinds time and re-runs setup", () => {
+    const t = load();
+    t.send({ type: "setTime", time: 4 });
+    t.send({ type: "restart" });
+    expect(t.win.time()).toBe(0);
+    expect(t.calls.setup).toBe(1);
+  });
+
+  test("renderFrame pauses at the requested time and sends back the canvas", () => {
+    const canvas = { width: 400, height: 300, toDataURL: () => "data:image/png;base64,AAA" };
+    const t = load({ canvas });
+    t.send({ type: "renderFrame", time: 2.5, requestId: 9 });
+    expect(t.win.time()).toBe(2.5);
+    expect(t.isLooping()).toBe(false);
+    expect(t.sent("frame")).toEqual([
+      expect.objectContaining({ dataUrl: "data:image/png;base64,AAA", requestId: 9, width: 400, height: 300 }),
+    ]);
+  });
+
+  test("renderFrame evaluates animations at that time", () => {
+    const canvas = { width: 1, height: 1, toDataURL: () => "" };
+    const t = load({ canvas, init: { animations: { a: { kind: "oscillate", from: 0, to: 10, period: 4 } } } });
+    const p = t.win.params({ a: 5 });
+    t.send({ type: "renderFrame", time: 2, requestId: 1 });
+    expect(p.a).toBeCloseTo(10);
+  });
+
+  test("capture at a new scale re-runs setup and restores the old density afterwards", () => {
+    const canvas = { width: 800, height: 800, toDataURL: () => "data:x" };
+    const density: number[] = [];
+    let current = 1;
+    const t = load({
+      canvas,
+      extra: {
+        pixelDensity: (d?: number) => {
+          if (d === undefined) return current;
+          current = d;
+          density.push(d);
+        },
+      },
+    });
+    t.send({ type: "capture", scale: 2, requestId: 5 });
+    expect(density).toEqual([2, 1]);
+    expect(t.calls.setup).toBe(2);
+    expect(t.sent("frame")).toEqual([expect.objectContaining({ requestId: 5, dataUrl: "data:x" })]);
+  });
+
+  test("capture reports a failure instead of throwing", () => {
+    const t = load({ canvas: null, extra: { pixelDensity: () => 1 } });
+    t.send({ type: "capture", requestId: 3 });
+    expect(t.sent("frame")).toEqual([expect.objectContaining({ requestId: 3, error: expect.any(String) })]);
+  });
+
+  test("capture at a given time restores the previous time", () => {
+    const canvas = { width: 1, height: 1, toDataURL: () => "x" };
+    const t = load({ canvas, extra: { pixelDensity: () => 1 } });
+    t.send({ type: "setTime", time: 1 });
+    t.send({ type: "capture", time: 5, requestId: 1 });
+    expect(t.win.time()).toBe(1);
+  });
+
+  test("capture resumes a looping live sketch but leaves a paused one stopped", () => {
+    const canvas = { width: 1, height: 1, toDataURL: () => "x" };
+    const live = load({ canvas, extra: { pixelDensity: () => 1 } });
+    live.send({ type: "capture", requestId: 1 });
+    expect(live.isLooping()).toBe(true);
+    const paused = load({ canvas, init: { paused: true }, extra: { pixelDensity: () => 1 } });
+    paused.setLooping(false);
+    paused.send({ type: "capture", requestId: 1 });
+    expect(paused.isLooping()).toBe(false);
+  });
+
+  test("getSvg reports when the sketch drew no SVG", () => {
+    const t = load({ init: { requestId: 4 } });
+    t.send({ type: "getSvg" });
+    expect(t.sent("svg")).toEqual([expect.objectContaining({ error: expect.stringContaining("SVG"), requestId: 4 })]);
+  });
+});
+
+describe("seeded randomness", () => {
+  const sequence = (t: ReturnType<typeof load>, n = 6) => Array.from({ length: n }, () => t.win.randInt(1000));
+
+  test("seed() returns the host's seed", () => {
+    expect(load({ init: { seed: 123 } }).win.seed()).toBe(123);
+    expect(load({ init: { seed: 0 } }).win.seed()).toBe(0);
+  });
+
+  test("picks a whole-number seed when the host gives none", () => {
+    const s = load({ init: {} }).win.seed();
+    expect(Number.isInteger(s)).toBe(true);
+    expect(s).toBeGreaterThanOrEqual(0);
+    expect(s).toBeLessThan(100000);
+  });
+
+  test("the same seed replays the same sequence after a restart", () => {
+    const t = load({ init: { seed: 5 } });
+    t.send({ type: "restart" });
+    const first = sequence(t);
+    t.send({ type: "restart" });
+    expect(sequence(t)).toEqual(first);
+  });
+
+  test("a different seed gives a different sequence", () => {
+    const t = load({ init: { seed: 5 } });
+    t.send({ type: "restart" });
+    const first = sequence(t);
+    t.send({ type: "setSeed", seed: 6 });
+    expect(sequence(t)).not.toEqual(first);
+  });
+
+  test("setParams restarts from the same random sequence", () => {
+    const t = load({ init: { seed: 9 } });
+    t.win.params({ n: 1 });
+    t.send({ type: "setParams", values: { n: 2 } });
+    const first = sequence(t);
+    t.send({ type: "setParams", values: { n: 3 } });
+    expect(sequence(t)).toEqual(first);
+  });
+
+  test("rand with no arguments returns a value in [0, 1)", () => {
+    const { win } = load();
+    for (let i = 0; i < 50; i++) {
+      const r = win.rand();
+      expect(r).toBeGreaterThanOrEqual(0);
+      expect(r).toBeLessThan(1);
+    }
+  });
+
+  test("rand scales by one or two arguments", () => {
+    const { win } = load();
+    for (let i = 0; i < 50; i++) {
+      expect(win.rand(10)).toBeLessThan(10);
+      const r = win.rand(5, 7);
+      expect(r).toBeGreaterThanOrEqual(5);
+      expect(r).toBeLessThan(7);
+    }
+  });
+
+  test("rand of an array picks one of its items", () => {
+    const { win } = load();
+    for (let i = 0; i < 20; i++) expect(["a", "b", "c"]).toContain(win.rand(["a", "b", "c"]));
+  });
+
+  test("randInt returns whole numbers, from 0 with one argument and from the first with two", () => {
+    const { win } = load();
+    for (let i = 0; i < 100; i++) {
+      const a = win.randInt(3);
+      expect([0, 1, 2]).toContain(a);
+      const b = win.randInt(10, 13);
+      expect([10, 11, 12]).toContain(b);
+    }
+  });
+
+  test("randInt covers every value in its range", () => {
+    const { win } = load();
+    const seen = new Set<number>();
+    for (let i = 0; i < 200; i++) seen.add(win.randInt(4));
+    expect([...seen].sort()).toEqual([0, 1, 2, 3]);
+  });
+
+  test("randInt handles negative ranges", () => {
+    const { win } = load();
+    for (let i = 0; i < 100; i++) {
+      const n = win.randInt(-3, 0);
+      expect([-3, -2, -1]).toContain(n);
+    }
+  });
+});
+
+describe("pick and chance edges", () => {
+  const withRandom = (value: number) => load({ extra: { random: (a?: number) => (a === undefined ? value : value * a) } }).win;
+
+  test("pick returns the first item when the random value is 0", () => {
+    expect(withRandom(0).pick(["a", "b", "c"])).toBe("a");
+  });
+
+  test("pick returns the last item when the random value is just under 1", () => {
+    expect(withRandom(0.999999).pick(["a", "b", "c"])).toBe("c");
+  });
+
+  test("pick of a one-item list always returns it", () => {
+    expect(withRandom(0.5).pick(["only"])).toBe("only");
+  });
+
+  test("pick of an empty list returns undefined", () => {
+    expect(withRandom(0.5).pick([])).toBeUndefined();
+  });
+
+  test("pick reaches every item of a list over many draws", () => {
+    const { win } = load();
+    const seen = new Set<string>();
+    for (let i = 0; i < 200; i++) seen.add(win.pick(["a", "b", "c", "d"]));
+    expect(seen.size).toBe(4);
+  });
+
+  test("chance(0) is never true and chance(1) is always true", () => {
+    for (const r of [0, 0.5, 0.999999]) {
+      expect(withRandom(r).chance(0)).toBe(false);
+      expect(withRandom(r).chance(1)).toBe(true);
+    }
+  });
+
+  test("chance compares strictly below the probability", () => {
+    expect(withRandom(0.5).chance(0.5)).toBe(false);
+    expect(withRandom(0.49).chance(0.5)).toBe(true);
+  });
+
+  test("chance treats out-of-range probabilities as never or always", () => {
+    expect(withRandom(0).chance(-1)).toBe(false);
+    expect(withRandom(0.999).chance(2)).toBe(true);
+  });
+
+  test("chance(0.25) is true for roughly a quarter of draws", () => {
+    const { win } = load({ init: { seed: 3 } });
+    win.randomSeed(3);
+    let hits = 0;
+    for (let i = 0; i < 4000; i++) if (win.chance(0.25)) hits++;
+    expect(hits / 4000).toBeGreaterThan(0.2);
+    expect(hits / 4000).toBeLessThan(0.3);
+  });
+});
+
+describe("canvasSize", () => {
+  test("defaults to 800 by 800", () => {
+    expect(load().win.canvasSize()).toEqual([800, 800]);
+  });
+
+  test("returns the sketch's own size when the host gives none", () => {
+    expect(load().win.canvasSize(1200, 600)).toEqual([1200, 600]);
+  });
+
+  test("fills in a missing height with the default", () => {
+    expect(load().win.canvasSize(500)).toEqual([500, 800]);
+  });
+
+  test("lets the host's size override the sketch's", () => {
+    expect(load({ init: { size: [300, 400] } }).win.canvasSize(1200, 600)).toEqual([300, 400]);
+  });
+
+  test("returns a copy that callers can change safely", () => {
+    const { win } = load({ init: { size: [300, 400] } });
+    win.canvasSize()[0] = 1;
+    expect(win.canvasSize()).toEqual([300, 400]);
+  });
+
+  test("ignores a null host size", () => {
+    expect(load({ init: { size: null } }).win.canvasSize(10, 20)).toEqual([10, 20]);
+  });
+});
+
+describe("data", () => {
+  test("returns the host's data", () => {
+    expect(load({ init: { data: [{ a: 1 }] } }).win.data()).toEqual([{ a: 1 }]);
+  });
+
+  test("falls back to the TENDRIL_DATA global, read when asked", () => {
+    const { win } = load();
+    expect(win.data()).toEqual([]);
+    win.TENDRIL_DATA = [{ b: 2 }];
+    expect(win.data()).toEqual([{ b: 2 }]);
+  });
+
+  test("prefers the host's data over the global", () => {
+    const { win } = load({ init: { data: [1] } });
+    win.TENDRIL_DATA = [2];
+    expect(win.data()).toEqual([1]);
+  });
+
+  test("returns an empty array when there is no data", () => {
+    expect(load().win.data()).toEqual([]);
+  });
+});
+
+describe("time, phase and looping", () => {
+  test("time starts at the host's time or 0", () => {
+    expect(load().win.time()).toBe(0);
+    expect(load({ init: { time: 2.5 } }).win.time()).toBe(2.5);
+  });
+
+  test("loopLength tells the host", () => {
+    const t = load();
+    t.win.loopLength(6);
+    expect(t.sent("loop")).toEqual([expect.objectContaining({ seconds: 6 })]);
+  });
+
+  test("phase is 0 without a loop length", () => {
+    const t = load({ init: { time: 3 } });
+    expect(t.win.phase()).toBe(0);
+  });
+
+  test("phase runs 0 to 1 through each loop and wraps", () => {
+    const t = load();
+    t.win.loopLength(4);
+    t.send({ type: "setTime", time: 1 });
+    expect(t.win.phase()).toBeCloseTo(0.25);
+    t.send({ type: "setTime", time: 4 });
+    expect(t.win.phase()).toBe(0);
+    t.send({ type: "setTime", time: 5 });
+    expect(t.win.phase()).toBeCloseTo(0.25);
+  });
+
+  test("loopNoise samples the same spot at the start and end of a loop", () => {
+    const t = load();
+    t.win.loopLength(4);
+    const start = t.win.loopNoise(1, 2, 3);
+    t.send({ type: "setTime", time: 4 });
+    const end = t.win.loopNoise(1, 2, 3);
+    expect(end[0]).toBeCloseTo(start[0]);
+    expect(end[1]).toBeCloseTo(start[1]);
+  });
+
+  test("loopNoise moves around a circle of the given radius", () => {
+    const t = load();
+    t.win.loopLength(4);
+    t.send({ type: "setTime", time: 1 });
+    const [x, y] = t.win.loopNoise(0, 0, 2);
+    expect(x).toBeCloseTo(1000);
+    expect(y).toBeCloseTo(1002);
+  });
+
+  test("loopNoise defaults to a radius of 1 and tolerates missing coordinates", () => {
+    const t = load();
+    expect(t.win.loopNoise()).toEqual([1001, 1000]);
+  });
+
+  test("osc swings between its limits over its period", () => {
+    const t = load();
+    t.send({ type: "setTime", time: 0 });
+    expect(t.win.osc(0, 10, 4)).toBeCloseTo(0);
+    t.send({ type: "setTime", time: 1 });
+    expect(t.win.osc(0, 10, 4)).toBeCloseTo(5);
+    t.send({ type: "setTime", time: 2 });
+    expect(t.win.osc(0, 10, 4)).toBeCloseTo(10);
+    t.send({ type: "setTime", time: 4 });
+    expect(t.win.osc(0, 10, 4)).toBeCloseTo(0);
+  });
+
+  test("osc defaults to -1 to 1 over 2 seconds, or over the loop length", () => {
+    const t = load();
+    t.send({ type: "setTime", time: 1 });
+    expect(t.win.osc()).toBeCloseTo(1);
+    t.win.loopLength(8);
+    t.send({ type: "setTime", time: 4 });
+    expect(t.win.osc()).toBeCloseTo(1);
+  });
+});
+
+describe("ease", () => {
+  const names = ["linear", "in", "out", "inOut", "inOutCubic", "sine"];
+
+  test.each(names)("%s starts at 0 and ends at 1", (name) => {
+    const { win } = load();
+    expect(win.ease(name, 0)).toBeCloseTo(0);
+    expect(win.ease(name, 1)).toBeCloseTo(1);
+  });
+
+  test.each(names)("%s never decreases", (name) => {
+    const { win } = load();
+    let last = -1;
+    for (let i = 0; i <= 20; i++) {
+      const v = win.ease(name, i / 20);
+      expect(v).toBeGreaterThanOrEqual(last);
+      last = v;
+    }
+  });
+
+  test("known curves hit their midpoints", () => {
+    const { win } = load();
+    expect(win.ease("linear", 0.25)).toBe(0.25);
+    expect(win.ease("in", 0.5)).toBe(0.25);
+    expect(win.ease("out", 0.5)).toBe(0.75);
+    expect(win.ease("inOut", 0.5)).toBe(0.5);
+    expect(win.ease("inOutCubic", 0.5)).toBe(0.5);
+    expect(win.ease("sine", 0.5)).toBeCloseTo(0.5);
+  });
+
+  test("a lone number is eased with inOut", () => {
+    const { win } = load();
+    expect(win.ease(0.25)).toBe(win.ease("inOut", 0.25));
+  });
+
+  test("an unknown name falls back to inOut", () => {
+    const { win } = load();
+    expect(win.ease("bounce", 0.25)).toBe(win.ease("inOut", 0.25));
+  });
+});
+
+describe("parameter animation", () => {
+  const animated = (animation: unknown, spec: unknown = { type: "range", min: 0, max: 10, value: 5 }, extra: Record<string, unknown> = {}) => {
+    const t = load({ init: { animations: { a: animation }, ...extra } });
+    const p = t.win.params({ a: spec });
+    const at = (time: number) => {
+      t.send({ type: "setTime", time });
+      return p.a as number;
+    };
+    return { t, p, at };
+  };
+
+  test("oscillate starts at from, peaks at to halfway through the period and returns", () => {
+    const { at } = animated({ kind: "oscillate", from: 2, to: 10, period: 4 });
+    expect(at(0)).toBeCloseTo(2);
+    expect(at(1)).toBeCloseTo(6);
+    expect(at(2)).toBeCloseTo(10);
+    expect(at(4)).toBeCloseTo(2);
+  });
+
+  test("oscillate uses the loop length when it has no period", () => {
+    const { t, at } = animated({ kind: "oscillate", from: 0, to: 8 });
+    t.win.loopLength(2);
+    expect(at(1)).toBeCloseTo(8);
+  });
+
+  test("oscillate falls back to a 4 second period without a loop length", () => {
+    const { at } = animated({ kind: "oscillate", from: 0, to: 8 });
+    expect(at(2)).toBeCloseTo(8);
+  });
+
+  test("the value at time zero is applied as soon as params() is called", () => {
+    const { p } = animated({ kind: "oscillate", from: 3, to: 9, period: 4 });
+    expect(p.a).toBeCloseTo(3);
+  });
+
+  test("ease goes there and back by default", () => {
+    const { at } = animated({ kind: "ease", from: 0, to: 10, period: 4, easing: "linear" });
+    expect(at(0)).toBeCloseTo(0);
+    expect(at(1)).toBeCloseTo(5);
+    expect(at(2)).toBeCloseTo(10);
+    expect(at(3)).toBeCloseTo(5);
+  });
+
+  test("ease with pingpong off runs one way then jumps back", () => {
+    const { at } = animated({ kind: "ease", from: 0, to: 10, period: 4, easing: "linear", pingpong: false });
+    expect(at(2)).toBeCloseTo(5);
+    expect(at(3.9)).toBeCloseTo(9.75);
+    expect(at(4)).toBeCloseTo(0);
+  });
+
+  test("ease uses the named curve and falls back to inOut for unknown names", () => {
+    expect(animated({ kind: "ease", from: 0, to: 10, period: 4, easing: "in" }).at(1)).toBeCloseTo(2.5);
+    expect(animated({ kind: "ease", from: 0, to: 10, period: 4, easing: "wobble" }).at(1)).toBeCloseTo(5);
+    expect(animated({ kind: "ease", from: 0, to: 10, period: 4 }).at(1)).toBeCloseTo(5);
+  });
+
+  describe("keyframes", () => {
+    const keys = [
+      { t: 0.5, value: 10 },
+      { t: 0, value: 0 },
+    ];
+
+    test("sorts keys by time and interpolates between them", () => {
+      const { at } = animated({ kind: "keyframes", keys, period: 4, easing: "linear" });
+      expect(at(0)).toBeCloseTo(0);
+      expect(at(1)).toBeCloseTo(5);
+      expect(at(2)).toBeCloseTo(10);
+    });
+
+    test("loops back to the first key after the last", () => {
+      const { at } = animated({ kind: "keyframes", keys, period: 4, easing: "linear" });
+      expect(at(3)).toBeCloseTo(5);
+      expect(at(4)).toBeCloseTo(0);
+    });
+
+    test("holds the last value when loop is off", () => {
+      const { at } = animated({ kind: "keyframes", keys, period: 4, easing: "linear", loop: false });
+      expect(at(3)).toBe(10);
+    });
+
+    test("holds the first value before the first key", () => {
+      const { at } = animated({ kind: "keyframes", keys: [{ t: 0.5, value: 7 }, { t: 1, value: 9 }], period: 4, easing: "linear" });
+      expect(at(0)).toBe(7);
+      expect(at(1)).toBe(7);
+    });
+
+    test("a segment's own easing applies to the segment ending at that key", () => {
+      const { at } = animated({
+        kind: "keyframes",
+        keys: [{ t: 0, value: 0 }, { t: 0.5, value: 10, easing: "in" }],
+        period: 4,
+        easing: "linear",
+      });
+      expect(at(1)).toBeCloseTo(2.5);
+    });
+
+    test("a single key holds its value", () => {
+      const { at } = animated({ kind: "keyframes", keys: [{ t: 0.2, value: 4 }], period: 4 });
+      expect(at(0)).toBe(4);
+      expect(at(3)).toBeCloseTo(4);
+    });
+
+    test("an empty key list leaves the base value alone", () => {
+      const { at } = animated({ kind: "keyframes", keys: [], period: 4 });
+      expect(at(1)).toBe(5);
+    });
+  });
+
+  test("an unknown animation kind leaves the base value alone", () => {
+    const { at } = animated({ kind: "wiggle", from: 0, to: 1 });
+    expect(at(1)).toBe(5);
+  });
+
+  test("int params are rounded to whole numbers", () => {
+    const { at } = animated({ kind: "oscillate", from: 0, to: 10, period: 4 }, { type: "int", min: 0, max: 10, value: 3 });
+    expect(at(0.7)).toBe(Math.round(10 * (0.5 - 0.5 * Math.cos((2 * Math.PI * 0.7) / 4))));
+    expect(at(1)).toBe(5);
+  });
+
+  test("params that are not numbers ignore animations", () => {
+    const t = load({ init: { animations: { on: { kind: "oscillate", from: 0, to: 1, period: 2 }, mode: { kind: "ease", from: 0, to: 1 } } } });
+    const p = t.win.params({ on: true, mode: ["a", "b"] });
+    t.send({ type: "setTime", time: 1 });
+    expect(p).toEqual({ on: true, mode: "a" });
+  });
+
+  test("animating from a host value uses the host value as the base once the animation is removed", () => {
+    const t = load({ init: { params: { a: 8 }, animations: { a: { kind: "oscillate", from: 0, to: 1, period: 2 } } } });
+    const p = t.win.params({ a: 5 });
+    t.send({ type: "setTime", time: 1 });
+    expect(p.a).toBeCloseTo(1);
+    t.send({ type: "setAnimations", animations: {} });
+    expect(p.a).toBe(8);
+  });
+
+  test("setAnimations starts animating and redraws a stopped sketch", () => {
+    const t = load();
+    const p = t.win.params({ a: { type: "range", min: 0, max: 10, value: 5 } });
+    t.setLooping(false);
+    t.send({ type: "setAnimations", animations: { a: { kind: "oscillate", from: 6, to: 9, period: 4 } } });
+    expect(p.a).toBeCloseTo(6);
+    expect(t.calls.redraw).toBe(1);
+  });
+
+  test("setAnimations with null clears them", () => {
+    const t = load({ init: { animations: { a: { kind: "oscillate", from: 6, to: 9, period: 4 } } } });
+    const p = t.win.params({ a: { type: "range", min: 0, max: 10, value: 5 } });
+    t.send({ type: "setAnimations", animations: null });
+    expect(p.a).toBe(5);
+  });
+
+  test("setParams changes the base value that an unanimated param falls back to", () => {
+    const t = load();
+    const p = t.win.params({ a: 5, b: 1 });
+    t.send({ type: "setParams", values: { a: 6 } });
+    expect(p).toEqual({ a: 6, b: 1 });
+  });
+});
+
+describe("p5 hooks", () => {
+  const frame = (over: Record<string, unknown> = {}) => {
+    const calls = { noLoop: 0, loop: 0, density: [] as number[] };
+    const self = {
+      pixelDensity: (d: number) => calls.density.push(d),
+      noLoop: () => calls.noLoop++,
+      loop: () => calls.loop++,
+      randomSeed: (s: number) => s,
+      noiseSeed: (s: number) => s,
+      isLooping: () => true,
+      width: 640,
+      height: 480,
+      frameCount: 1,
+      deltaTime: 20,
+      frameRate: () => 60,
+      ...over,
+    };
+    return { self, calls };
+  };
+
+  test("registers its hooks only when p5 is present", () => {
+    expect(Object.keys(load({ p5: true }).hooks).sort()).toEqual(["afterSetup", "beforeSetup", "post", "pre"]);
+    expect(Object.keys(load().hooks)).toEqual([]);
+  });
+
+  test("beforeSetup seeds random and noise and sets pixel density", () => {
+    const t = load({ p5: true, init: { seed: 11, density: 2 } });
+    const { self, calls } = frame({ randomSeed: (s: number) => t.calls.randomSeed.push(s), noiseSeed: (s: number) => t.calls.noiseSeed.push(s) });
+    t.hooks.beforeSetup.call(self);
+    expect(t.calls.randomSeed).toEqual([11]);
+    expect(t.calls.noiseSeed).toEqual([11]);
+    expect(calls.density).toEqual([2]);
+  });
+
+  test("beforeSetup defaults to a pixel density of 1", () => {
+    const t = load({ p5: true });
+    const { self, calls } = frame();
+    t.hooks.beforeSetup.call(self);
+    expect(calls.density).toEqual([1]);
+  });
+
+  test("a live sketch keeps looping and a paused or fixed-time one stops", () => {
+    for (const [init, stops] of [[{}, false], [{ paused: true }, true], [{ mode: "export" }, true], [{ mode: "svg" }, true]] as const) {
+      const t = load({ p5: true, init });
+      const { self, calls } = frame();
+      t.hooks.beforeSetup.call(self);
+      t.hooks.afterSetup.call(self);
+      expect(calls.noLoop > 0).toBe(stops);
+    }
+  });
+
+  test("afterSetup tells the host the canvas size, seed and schema", () => {
+    const t = load({ p5: true, init: { seed: 8 } });
+    t.win.params({ n: 3 });
+    t.win.loopLength(5);
+    const { self } = frame();
+    t.hooks.beforeSetup.call(self);
+    t.hooks.afterSetup.call(self);
+    expect(t.sent("ready")).toEqual([
+      expect.objectContaining({ width: 640, height: 480, seed: 8, loopSeconds: 5, still: false, values: { n: 3 }, schema: { n: expect.any(Object) } }),
+    ]);
+  });
+
+  test("a sketch that calls noLoop in setup is reported as still", () => {
+    const t = load({ p5: true });
+    const { self } = frame();
+    t.hooks.beforeSetup.call(self);
+    t.win.noLoop();
+    t.hooks.afterSetup.call(self);
+    expect(t.sent("ready")[0].still).toBe(true);
+  });
+
+  test("noLoop called after setup does not mark the sketch as still", () => {
+    const t = load({ p5: true });
+    const { self } = frame();
+    t.hooks.beforeSetup.call(self);
+    t.hooks.afterSetup.call(self);
+    t.win.noLoop();
+    expect(t.sent("ready")[0].still).toBe(false);
+  });
+
+  test("a still sketch with animations keeps looping, and reseeds each frame", () => {
+    const t = load({ p5: true, init: { seed: 4, animations: { a: { kind: "oscillate", from: 0, to: 1, period: 2 } } } });
+    t.win.params({ a: 0.5 });
+    const { self, calls } = frame({ randomSeed: (s: number) => t.calls.randomSeed.push(s), noiseSeed: () => undefined });
+    t.hooks.beforeSetup.call(self);
+    t.win.noLoop();
+    t.hooks.afterSetup.call(self);
+    expect(calls.loop).toBe(1);
+    t.calls.randomSeed.length = 0;
+    t.hooks.pre.call(self);
+    expect(t.calls.randomSeed).toEqual([4]);
+  });
+
+  test("a still sketch without animations stays stopped", () => {
+    const t = load({ p5: true });
+    const { self, calls } = frame();
+    t.hooks.beforeSetup.call(self);
+    t.win.noLoop();
+    t.hooks.afterSetup.call(self);
+    expect(calls.loop).toBe(0);
+  });
+
+  test("pre advances time by the frame's delta, scaled by speed", () => {
+    const t = load({ p5: true });
+    const { self } = frame({ deltaTime: 500, frameCount: 2 });
+    t.hooks.pre.call(self);
+    expect(t.win.time()).toBeCloseTo(0.1);
+    t.send({ type: "setSpeed", speed: 2 });
+    t.hooks.pre.call({ ...self, deltaTime: 50, frameCount: 2 });
+    expect(t.win.time()).toBeCloseTo(0.2);
+  });
+
+  test("pre does not advance time on the first frame, when paused or when the loop is stopped", () => {
+    const t = load({ p5: true });
+    t.hooks.pre.call(frame({ frameCount: 1, deltaTime: 50 }).self);
+    expect(t.win.time()).toBeCloseTo(0);
+    t.hooks.pre.call(frame({ frameCount: 2, deltaTime: 50, isLooping: () => false }).self);
+    expect(t.win.time()).toBe(0);
+    t.send({ type: "pause" });
+    t.hooks.pre.call(frame({ frameCount: 2, deltaTime: 50 }).self);
+    expect(t.win.time()).toBe(0);
+  });
+
+  test("pre does not advance time in a fixed-time mode", () => {
+    const t = load({ p5: true, init: { mode: "export" } });
+    t.hooks.pre.call(frame({ frameCount: 5 }).self);
+    expect(t.win.time()).toBe(0);
+  });
+
+  test("pre applies animations at the current time", () => {
+    const t = load({ p5: true, init: { animations: { a: { kind: "oscillate", from: 0, to: 10, period: 2 } } } });
+    const p = t.win.params({ a: 5 });
+    t.hooks.pre.call(frame({ frameCount: 2, deltaTime: 100 }).self);
+    expect(p.a).toBeGreaterThan(0);
+  });
+
+  test("post announces the first frame once and throttles ticks", () => {
+    const t = load({ p5: true });
+    const { self } = frame();
+    t.hooks.post.call(self);
+    t.hooks.post.call(self);
+    expect(t.sent("firstFrame")).toHaveLength(1);
+    expect(t.sent("tick")).toEqual([expect.objectContaining({ time: 0, fps: 60, frameCount: 1, playing: true })]);
+    t.clock.now += 50;
+    t.hooks.post.call(self);
+    expect(t.sent("tick")).toHaveLength(1);
+    t.clock.now += 100;
+    t.hooks.post.call(self);
+    expect(t.sent("tick")).toHaveLength(2);
+  });
+});

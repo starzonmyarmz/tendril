@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { blockCatalog } from "./registry";
-import type { Block, Workspace } from "./engine/model";
+import type { Block, BlockState, Workspace } from "./engine/model";
 
 let active: Workspace | null = null;
 const wsListeners = new Set<(ws: Workspace | null) => void>();
@@ -123,10 +123,10 @@ function isDrawHat(b: Block) {
   return b.type === "canvas_draw" || (b.type === "code_function" && /^function\s+draw\s*\(/.test(String(b.getFieldValue("HEADER"))));
 }
 
-/** Adds a block of `type` (with its toolbox defaults), attaching statements to the end of the draw stack. Returns the new block. */
-export function addBlockOfType(ws: Workspace, type: string) {
+/** Adds a block of `type` (with its toolbox defaults, or `initial`), attaching statements to the end of the draw stack. Returns the new block. */
+export function addBlockOfType(ws: Workspace, type: string, initial?: BlockState) {
   const item = blockCatalog().find((b) => b.type === type);
-  const state = item ? { type, inputs: item.entry.inputs, fields: item.entry.fields } : { type };
+  const state = initial ?? (item ? { type, inputs: item.entry.inputs, fields: item.entry.fields } : { type });
   return ws.transact(() => {
     const spot = view?.freeSpot() ?? { x: 40, y: 40 };
     const created = ws.append({ ...state, x: spot.x, y: spot.y });

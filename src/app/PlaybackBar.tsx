@@ -22,11 +22,29 @@ export function PlaybackBar() {
   const span = loop || Math.max(10, Math.ceil(runtime.time / 10) * 10);
   const pos = loop ? (runtime.time % loop) / loop : Math.min(1, runtime.time / span);
 
+  const base = loop ? Math.floor(runtime.time / loop) * loop : 0;
+  const shown = loop ? runtime.time % loop : runtime.time;
+
   function scrubAt(clientX: number) {
     const r = scrubRef.current!.getBoundingClientRect();
     const t = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
-    const base = loop ? Math.floor(runtime.time / loop) * loop : 0;
     actions.scrub(base + t * span);
+  }
+
+  function onKeyDown(e: React.KeyboardEvent) {
+    const by = e.shiftKey ? 1 : 0.1;
+    const targets: Record<string, number> = {
+      ArrowRight: shown + by,
+      ArrowUp: shown + by,
+      ArrowLeft: shown - by,
+      ArrowDown: shown - by,
+      Home: 0,
+      End: span,
+    };
+    if (!(e.key in targets)) return;
+    e.preventDefault();
+    actions.pause();
+    actions.scrub(base + Math.min(span, Math.max(0, targets[e.key])));
   }
 
   function onPointerDown(e: React.PointerEvent) {
@@ -55,16 +73,18 @@ export function PlaybackBar() {
         aria-label="Time"
         aria-valuemin={0}
         aria-valuemax={span}
-        aria-valuenow={runtime.time}
+        aria-valuenow={shown}
+        aria-valuetext={fmtTime(shown)}
         tabIndex={0}
         onPointerDown={onPointerDown}
+        onKeyDown={onKeyDown}
       >
         <div className="scrubber-track" />
         <div className="scrubber-fill" style={{ width: `${(pos * 100).toFixed(2)}%` }} />
         <div className="scrubber-dot" style={{ left: `${(pos * 100).toFixed(2)}%` }} />
       </div>
       <span className="mono playback-time">
-        {fmtTime(loop ? runtime.time % loop : runtime.time)}
+        {fmtTime(shown)}
         {loop ? <span className="dim"> / {fmtTime(loop)}</span> : null}
       </span>
       <button

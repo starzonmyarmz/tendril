@@ -97,23 +97,33 @@ export function VariationStrip() {
           <span className="variations-hint">{picked ? "Pick another version to compare" : "Shift-click two versions to compare"}</span>
         )}
       </div>
-      <div className="variation-row" role="list">
+      <div className="variation-row">
         {tab === "seeds" &&
           seeds.map((c) => (
-            <VariationThumb key={c.seed} sketch={current} candidate={c} active={current.meta.seed === c.seed} onClick={() => actions.setSeed(c.seed)} />
+            <VariationThumb
+              key={c.seed}
+              label={`Seed ${c.seed}`}
+              sketch={current}
+              candidate={c}
+              active={current.meta.seed === c.seed}
+              onClick={() => actions.setSeed(c.seed)}
+            />
           ))}
         {tab === "mutations" && !hasParams && (
           <p className="variations-empty">Mutations nudge a sketch’s parameters. This sketch doesn’t have any yet.</p>
         )}
         {tab === "mutations" &&
-          mutations.map((c, i) => <VariationThumb key={`${c.seed}-${i}`} sketch={current} candidate={c} active={false} onClick={() => adopt(c)} />)}
+          mutations.map((c, i) => (
+            <VariationThumb key={`${c.seed}-${i}`} label={`Mutation ${i + 1}`} sketch={current} candidate={c} onClick={() => adopt(c)} />
+          ))}
         {tab === "history" && history.length === 0 && (
           <p className="variations-empty">Every seed you try and every preset you load is kept here.</p>
         )}
         {tab === "history" &&
-          history.map((h) => (
+          history.map((h, i) => (
             <VariationThumb
               key={h.at}
+              label={`Version ${history.length - i}, seed ${h.seed}`}
               sketch={current}
               candidate={h}
               active={picked === h}
@@ -132,16 +142,17 @@ export function VariationStrip() {
 }
 
 interface VariationThumbProps {
+  label: string;
   sketch: Sketch;
   candidate: Candidate;
-  active: boolean;
+  active?: boolean;
   onClick: (e: React.MouseEvent) => void;
 }
 
-function VariationThumb({ sketch, candidate, active, onClick }: VariationThumbProps) {
+function VariationThumb({ label, sketch, candidate, active, onClick }: VariationThumbProps) {
   const url = useThumbnail(sketch, candidate.seed, candidate.params, 160);
   return (
-    <button role="listitem" className={clsx("variation-thumb", active && "is-active")} onClick={onClick} title={`Seed ${candidate.seed}`}>
+    <button className={clsx("variation-thumb", active && "is-active")} aria-pressed={active} onClick={onClick} title={label}>
       {url ? <img src={url} alt="" /> : <span className="thumb-loading" />}
     </button>
   );

@@ -62,12 +62,17 @@ function clamp(v: number, min: number, max: number) {
 function initialAnimation(spec: NumericSpec, value: number, existing: ParamAnimation | undefined, period: number): ParamAnimation {
   if (existing) return { ...existing, period: existing.period || period };
   const span = spec.max - spec.min;
-  return {
-    kind: "oscillate",
-    from: clamp(value - span * 0.25, spec.min, spec.max),
-    to: clamp(value + span * 0.25, spec.min, spec.max),
-    period,
+  const snap = (v: number) => {
+    const c = clamp(v, spec.min, spec.max);
+    return spec.type === "int" ? Math.round(c) : c;
   };
+  let from = snap(value - span * 0.25);
+  let to = snap(value + span * 0.25);
+  if (from === to) {
+    if (to < spec.max) to = Math.min(spec.max, to + spec.step);
+    else from = Math.max(spec.min, from - spec.step);
+  }
+  return { kind: "oscillate", from, to, period };
 }
 
 function convert(anim: ParamAnimation, kind: Kind, spec: NumericSpec): ParamAnimation {
@@ -142,7 +147,7 @@ function AnimateDialog({ onClose, props }: { onClose: () => void; props: Record<
           {anim.kind === "keyframes" && "Click the timeline to add a key. Drag keys sideways to move them in time and up or down to change the value."}
         </p>
 
-        <Timeline anim={anim} spec={numeric} baseValue={baseValue} onChange={setAnim} />
+        <Timeline key={anim.kind} anim={anim} spec={numeric} baseValue={baseValue} onChange={setAnim} />
 
         <div className="animate-fields">
           {anim.kind !== "keyframes" && (
@@ -268,6 +273,7 @@ function Timeline({ anim, spec, baseValue, onChange }: TimelineProps) {
   function startDrag(index: number, e: React.PointerEvent) {
     e.stopPropagation();
     e.preventDefault();
+    (e.currentTarget as SVGElement).focus();
     setSelected(index);
     const move = (ev: PointerEvent) => {
       const p = fromEvent(ev);
@@ -289,6 +295,19 @@ function Timeline({ anim, spec, baseValue, onChange }: TimelineProps) {
     setSelected(keys.length);
   }
 
+  function addKeyInGap() {
+    const bounds = [0, ...keys.map((k) => k.t).sort((a, b) => a - b), 1];
+    let t = 0.5;
+    let widest = -1;
+    for (let i = 1; i < bounds.length; i++) {
+      const gap = bounds[i] - bounds[i - 1];
+      if (gap > widest) [widest, t] = [gap, (bounds[i - 1] + bounds[i]) / 2];
+    }
+    const value = valueAt(anim, t);
+    setKeys([...keys, { t, value: spec.type === "int" ? Math.round(value) : value }]);
+    setSelected(keys.length);
+  }
+
   function removeSelected() {
     if (selected == null || keys.length <= 1) return;
     setKeys(keys.filter((_, i) => i !== selected));
@@ -301,13 +320,9 @@ function Timeline({ anim, spec, baseValue, onChange }: TimelineProps) {
         ref={svgRef}
         className={clsx("animate-curve", anim.kind === "keyframes" && "is-editable")}
         viewBox={`0 0 ${W} ${H}`}
-        role="img"
+        role="group"
         aria-label="How the value changes over one period"
-        tabIndex={anim.kind === "keyframes" ? 0 : -1}
         onPointerDown={addKey}
-        onKeyDown={(e) => {
-          if (e.key === "Delete" || e.key === "Backspace") removeSelected();
-        }}
       >
         <line className="animate-axis" x1={PAD} x2={W - PAD} y1={H - PAD} y2={H - PAD} />
         <line className="animate-axis" x1={PAD} x2={W - PAD} y1={PAD} y2={PAD} />
@@ -321,7 +336,15 @@ function Timeline({ anim, spec, baseValue, onChange }: TimelineProps) {
             cx={toX(k.t)}
             cy={toY(k.value)}
             r={6}
+            role="button"
+            tabIndex={0}
+            aria-label={`Key ${i + 1}: ${formatNumber(k.value, spec.step)} at ${Math.round(k.t * 1000) / 10}%`}
+            aria-pressed={i === selected}
             onPointerDown={(e) => startDrag(i, e)}
+            onFocus={() => setSelected(i)}
+            onKeyDown={(e) => {
+              if (e.key === "Delete" || e.key === "Backspace") removeSelected();
+            }}
           />
         ))}
       </svg>
@@ -368,6 +391,7 @@ function Timeline({ anim, spec, baseValue, onChange }: TimelineProps) {
           ) : (
             <span className="dim">Select a key to edit it, or click the timeline to add one.</span>
           )}
+          <IconButton icon="plus" label="Add a key" onClick={addKeyInGap} />
         </div>
       )}
     </div>

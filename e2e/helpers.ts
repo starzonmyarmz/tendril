@@ -1,0 +1,63 @@
+import { expect, type Page } from "@playwright/test";
+
+const LIBRARY_KEY = "tendril.browserLibrary";
+
+const KNOBS_SKETCH = `const P = params({
+  size: { type: "range", min: 0, max: 100, step: 1, value: 40, label: "Size" },
+  wavy: { type: "bool", value: false, label: "Wavy" },
+  mode: { type: "choice", options: ["dots", "lines"], value: "dots", label: "Mode" },
+});
+
+function setup() {
+  createCanvas(...canvasSize(400, 400));
+  noLoop();
+}
+
+function draw() {
+  background(240);
+  circle(width / 2, height / 2, P.size * 3);
+}
+`;
+
+export async function seedKnobsSketch(page: Page) {
+  const files = {
+    "sketch.js": KNOBS_SKETCH,
+    "tendril.json": JSON.stringify({ title: "Knobs", seed: 7 }),
+  };
+  await page.addInitScript(
+    ([key, filesJson]) => {
+      if (localStorage.getItem(key) !== null) return;
+      const lib = { knobs: { files: JSON.parse(filesJson), modified: 1, thumb: null } };
+      localStorage.setItem(key, JSON.stringify(lib));
+    },
+    [LIBRARY_KEY, JSON.stringify(files)],
+  );
+}
+
+export async function openKnobsSketch(page: Page) {
+  await seedKnobsSketch(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Knobs", exact: true }).click();
+  await expect(page.getByRole("slider", { name: "Size" })).toBeVisible();
+}
+
+export async function newBlankSketch(page: Page) {
+  await page.goto("/");
+  await page.getByRole("main").getByRole("button", { name: "New sketch" }).click();
+  await expect(page.getByRole("region", { name: "Block workspace" })).toBeVisible();
+}
+
+export async function storedFile(page: Page, name: string) {
+  return page.evaluate(
+    ([key, file]) => {
+      const lib = JSON.parse(localStorage.getItem(key) || "{}");
+      const first = Object.values(lib)[0] as { files: Record<string, string> } | undefined;
+      return first?.files[file] ?? "";
+    },
+    [LIBRARY_KEY, name],
+  );
+}
+
+export async function storedMeta(page: Page) {
+  return JSON.parse((await storedFile(page, "tendril.json")) || "{}") as Record<string, unknown>;
+}

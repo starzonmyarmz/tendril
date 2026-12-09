@@ -6,9 +6,9 @@ import { Workspace, canConnect, type Block, type BlockState } from "../engine/mo
 import { getSpec } from "../engine/spec";
 import { toolboxCategories, type ToolboxCategory } from "../registry";
 import type { ToolboxBlock } from "../defs/shared";
-import { setEditorState, setEditorView, useEditorState } from "../workspace";
+import { addBlockOfType, setEditorState, setEditorView, useEditorState } from "../workspace";
 import { openLink } from "../BlockInfo";
-import { BlockCtx, BlockView, StackView, type BlockContext } from "./BlockView";
+import { BlockCtx, BlockView, StackView, blockLabel, type BlockContext } from "./BlockView";
 
 const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 2;
@@ -457,6 +457,15 @@ export function Editor({ ws }: EditorProps) {
     });
   };
 
+  const onFlyoutKeyDown = (e: React.KeyboardEvent, state: BlockState) => {
+    if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    const created = addBlockOfType(ws, state.type, state);
+    flushSync(() => setEditorState({ openCategory: null }));
+    const el = rootRef.current?.querySelector<HTMLElement>(`[data-drag="${CSS.escape(created.id)}"]`);
+    (el ?? rootRef.current)?.focus({ preventScroll: true });
+  };
+
   const onFlyoutPointerDown = (e: React.PointerEvent, state: BlockState, disabled: boolean) => {
     if (e.button !== 0 || disabled) return;
     e.preventDefault();
@@ -493,6 +502,7 @@ export function Editor({ ws }: EditorProps) {
       if (b.shadow) return;
       ws.transact(() => ws.deleteBlock(b, true));
       setEditorState({ selectedId: null });
+      rootRef.current?.focus({ preventScroll: true });
     },
     [ws],
   );
@@ -607,7 +617,7 @@ export function Editor({ ws }: EditorProps) {
           </button>
         ))}
       </nav>
-      <div ref={canvasRef} className="blocks-canvas-area" onPointerDown={onCanvasPointerDown} onContextMenu={onContextMenu}>
+      <div ref={canvasRef} className="blocks-canvas-area" role="region" aria-label="Block workspace" onPointerDown={onCanvasPointerDown} onContextMenu={onContextMenu}>
         <BlockCtx.Provider value={ctx}>
           <div ref={worldRef} className="blocks-world">
             {ordered.map((b) => (
@@ -641,7 +651,12 @@ export function Editor({ ws }: EditorProps) {
                       key={key}
                       className={clsx("flyout-item", { "is-unavailable": disabled })}
                       title={disabled ? "There can only be one of these." : block.spec.tooltip}
+                      role="button"
+                      tabIndex={0}
+                      aria-disabled={disabled || undefined}
+                      aria-label={blockLabel(block) || undefined}
                       onPointerDown={(e) => onFlyoutPointerDown(e, state, disabled)}
+                      onKeyDown={(e) => !disabled && onFlyoutKeyDown(e, state)}
                     >
                       <div inert>
                         <BlockView block={block} />
@@ -762,6 +777,7 @@ function TextPrompt({ prompt, onDone }: { prompt: PromptState; onDone: (v: strin
         {prompt.multiline ? (
           <textarea
             className="text-input"
+            aria-label={prompt.title}
             rows={4}
             value={value}
             autoFocus
@@ -771,7 +787,7 @@ function TextPrompt({ prompt, onDone }: { prompt: PromptState; onDone: (v: strin
             }}
           />
         ) : (
-          <input className="text-input" value={value} autoFocus spellCheck={false} onChange={(e) => setValue(e.target.value)} />
+          <input className="text-input" aria-label={prompt.title} value={value} autoFocus spellCheck={false} onChange={(e) => setValue(e.target.value)} />
         )}
         <div className="prompt-actions">
           <Button variant="ghost" type="button" onClick={() => onDone(null)}>
