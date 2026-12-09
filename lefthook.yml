@@ -3,6 +3,10 @@ pre-commit:
     - name: stylelint
       glob: "*.css"
       run: npx stylelint {staged_files}
+    - name: public lockfile urls
+      glob: "package-lock.json"
+      run: perl -pi -e 's#https://npm-registry\.pco\.dev/[0-9a-f]+/#https://registry.npmjs.org/#g' {staged_files}
+      stage_fixed: true
 
 pre-push:
   parallel: true
