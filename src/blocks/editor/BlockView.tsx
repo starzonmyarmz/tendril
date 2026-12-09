@@ -93,7 +93,7 @@ function RowView({ block, row, first }: { block: Block; row: Part[]; first: bool
       ))}
       {first && block.comment && (
         <button type="button" className="blk-comment" title={block.comment} aria-label="Edit comment" onClick={() => ctx.editComment(block)}>
-          <Icon name="note" size={14} />
+          <Icon name="note" size={16} />
         </button>
       )}
     </div>
