@@ -102,16 +102,40 @@ describe("structure", () => {
     expect(regenerate(code)).toBe(code);
   });
 
-  test("const P = params({...}) becomes a params block with one line per property", () => {
+  test("const P = params({...}) becomes the knobs block, with a line for each entry no knob block writes", () => {
     const code = "const P = params({\n  size: 10,\n  gap: 2,\n});\n\nfunction draw() {\n  circle(P.size, 0, P.gap);\n}\n";
-    expect(typesOf(code)).toContain("code_params");
+    expect(typesOf(code)).toContain("knob_list");
     expect(ofType(code, "code_line").map((b) => b.fields?.CODE)).toEqual(["size: 10,", "gap: 2,"]);
     expect(regenerate(code)).toBe(code);
   });
 
+  test("params entries a knob block writes become knob blocks", () => {
+    const code =
+      'const P = params({\n  // how many\n  count: { type: "int", min: 1, max: 60, value: 12 },\n  size: { min: 0.5, max: 2, value: 1 },\n  ink: "#1a1917",\n  palette: ["#1d3557", "#457b9d", "#a8dadc", "#e63946", "#f1faee"],\n  loose: { min: 1, max: 2, value: 1, step: 0.5 },\n});\n\nfunction draw() {\n  circle(P.size, P.count, 1);\n}\n';
+    expect(ofType(code, "knob_number").map((b) => b.fields?.NAME)).toEqual(["count", "size"]);
+    expect(ofType(code, "knob_color").map((b) => b.fields?.NAME)).toEqual(["ink"]);
+    expect(ofType(code, "knob_palette").map((b) => b.fields?.NAME)).toEqual(["palette"]);
+    expect(ofType(code, "code_line").map((b) => b.fields?.CODE)).toEqual(["// how many", "loose: { min: 1, max: 2, value: 1, step: 0.5 },"]);
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("P.name in a block's input becomes the knob's block", () => {
+    const code = "const P = params({\n  size: 10,\n});\n\nfunction draw() {\n  circle(P.size, 0, 1);\n}\n";
+    expect(ofType(code, "knob_get").map((b) => b.fields?.NAME)).toEqual(["size"]);
+  });
+
+  test("P.name is only a knob when params({...}) declares it", () => {
+    const other = "const P = { a: 1 };\n\nfunction draw() {\n  circle(P.a, 0, 1);\n}\n";
+    expect(typesOf(other)).not.toContain("knob_get");
+    expect(regenerate(other)).toBe(other);
+    const undeclared = "const P = params({\n  size: 10,\n});\n\nfunction draw() {\n  circle(P.size, P.gap, 1);\n}\n";
+    expect(ofType(undeclared, "knob_get").map((b) => b.fields?.NAME)).toEqual(["size"]);
+    expect(regenerate(undeclared)).toBe(undeclared);
+  });
+
   test("a params call that isn't const P = params({...}) is plain code", () => {
     const code = "const Q = params({\n  size: 10,\n});\n";
-    expect(typesOf(code)).not.toContain("code_params");
+    expect(typesOf(code)).not.toContain("knob_list");
   });
 
   test("loops and while become code blocks with their body inside", () => {

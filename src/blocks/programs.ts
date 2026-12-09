@@ -1,4 +1,4 @@
-import { MODULES } from "./registry";
+import { MODULES, upgradeState } from "./registry";
 import type { BlockState, InputState } from "./defs/shared";
 
 /** A value for an input: a number or "#hex" become editable shadows; a block is plugged in; an array is a stack of statements. */
@@ -59,7 +59,7 @@ export function block(type: string, fields: Record<string, unknown> = {}, inputs
 /** Shorthand for a variable getter block. */
 export const v = (name: string) => block("variables_get", { VAR: name });
 
-/** Shorthand for a number knob block. */
+/** Shorthand for a number knob, used where its value goes. buildWorkspaceJson moves it into the knobs block. */
 export const knob = (name: string, value: number, min: number, max: number) => block("knob_number", { NAME: name, VALUE: value, MIN: min, MAX: max });
 
 /** Shorthand for `a op b`, op one of ADD, MINUS, MULTIPLY, DIVIDE, POWER. */
@@ -76,12 +76,15 @@ export interface ProgramSpec {
   draw: BlockState[];
 }
 
-/** Builds complete workspace JSON (what blocks.json holds) from an "at start" and a "draw" stack. */
+/**
+ * Builds complete workspace JSON (what blocks.json holds) from an "at start" and a "draw" stack. Knob blocks
+ * can sit where their values are used: they're declared in a knobs block above, in the order they're used.
+ */
 export function buildWorkspaceJson(spec: ProgramSpec) {
   const setup = block("canvas_setup", { W: spec.width ?? 1080, H: spec.height ?? 1080, MODE: spec.mode ?? "still" }, { DO: spec.setup ?? [] });
   const draw = block("canvas_draw", {}, { DO: spec.draw });
   const setupHeight = 150 + (spec.setup?.length ?? 0) * 48;
-  return {
+  return upgradeState({
     blocks: {
       languageVersion: 0,
       blocks: [
@@ -89,7 +92,7 @@ export function buildWorkspaceJson(spec: ProgramSpec) {
         { ...draw, x: 40, y: 40 + setupHeight },
       ],
     },
-  };
+  }) as { blocks: { languageVersion: number; blocks: BlockState[] } };
 }
 
 const PALETTE = { NAME: "palette", C1: "#264653", C2: "#2a9d8f", C3: "#e9c46a", C4: "#f4a261", C5: "#e76f51" };

@@ -46,7 +46,7 @@ export function ParamPanel() {
           <p className="panel-empty">
             {ready ? (
               <>
-                This sketch has no knobs yet. In code, add <code>params({"{ size: 10 }"})</code>; in blocks, drop in a <em>knob</em> block.
+                This sketch has no knobs yet. In code, add <code>params({"{ size: 10 }"})</code>; in blocks, open Knobs and click <em>New knob…</em>
               </>
             ) : (
               "Loading…"

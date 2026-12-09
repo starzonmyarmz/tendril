@@ -6,7 +6,8 @@ import { Workspace, canConnect, type Block, type BlockState } from "../engine/mo
 import { getSpec } from "../engine/spec";
 import { toolboxCategories, type ToolboxCategory } from "../registry";
 import type { ToolboxBlock } from "../defs/shared";
-import { addBlockOfType, setEditorState, setEditorView, useEditorState } from "../workspace";
+import { addToKnobList, ensureKnobList, KNOB_DECLARATIONS, KNOB_LIST, knobList, knobName, knobNames, knobOutput, uniqueKnobName } from "../defs/knobs";
+import { addBlockOfType, revealBlock, setEditorState, setEditorView, useEditorState } from "../workspace";
 import { openLink } from "../BlockInfo";
 import { BlockCtx, BlockView, StackView, blockLabel, type BlockContext } from "./BlockView";
 
@@ -19,7 +20,7 @@ const MARGIN = 24;
 const STACK_GAP = 32;
 const PASTE_OFFSET = 24;
 const WHEEL_ZOOM_SPEED = 0.01;
-const SINGLETONS = new Set(["canvas_setup", "canvas_draw"]);
+const SINGLETONS = new Set(["canvas_setup", "canvas_draw", KNOB_LIST]);
 
 type ToolboxItem = ToolboxCategory["items"][number];
 
@@ -76,6 +77,26 @@ function variableItems(ws: Workspace): ToolboxItem[] {
     { kind: "sep" },
     ...vars.map((v): ToolboxBlock => ({ kind: "block", type: "variables_get", fields: { VAR: v } })),
   ];
+}
+
+/** The knob blocks, named so they don't clash with the sketch's knobs, then a block for each knob. */
+function knobItems(ws: Workspace, items: ToolboxItem[]): ToolboxItem[] {
+  const names = knobNames(ws);
+  const declarations = items.map((item) => {
+    if (item.kind !== "block" || !KNOB_DECLARATIONS.has(item.type)) return item;
+    return { ...item, fields: { ...item.fields, NAME: uniqueKnobName(ws, String(item.fields?.NAME)) } };
+  });
+  if (!names.length) return declarations;
+  return [...declarations, { kind: "sep" }, ...names.map((name): ToolboxBlock => ({ kind: "block", type: "knob_get", fields: { NAME: name } }))];
+}
+
+/** Knob blocks only go in the knobs block, and only knob blocks and code lines go there. */
+function fitsWith(stack: Block, target: Block) {
+  const inKnobs = target.getRootBlock().type === KNOB_LIST;
+  for (let b: Block | null = stack; b; b = b.next) {
+    if (KNOB_DECLARATIONS.has(b.type) ? !inKnobs : inKnobs && b.type !== "code_line") return false;
+  }
+  return true;
 }
 
 interface EditorProps {
@@ -260,12 +281,14 @@ export function Editor({ ws }: EditorProps) {
       const statement = !!block.spec.previous && !block.outputConnection;
       const tail = lastInStack(block);
       if (block.outputConnection) {
+        const knob = block.type === "knob_get" ? knobOutput(ws, String(block.getFieldValue("NAME"))) : null;
         for (const el of world.querySelectorAll<HTMLElement>("[data-value]")) {
           if (!outside(el)) continue;
           const [id, name] = splitInputKey(el.dataset.value!);
           const parent = ws.getBlockById(id);
           const part = parent?.getInput(name);
           if (!parent || part?.kind !== "value" || !canConnect(block, { kind: "value", check: part.check })) continue;
+          if (knob && part.check && !knob.some((t) => part.check!.includes(t))) continue;
           const r = el.getBoundingClientRect();
           out.push({ kind: "value", block: parent, name, x: r.left, y: r.top, el });
         }
@@ -277,14 +300,14 @@ export function Editor({ ws }: EditorProps) {
         const b = ws.getBlockById(el.dataset.drag!);
         if (!b || b.outputConnection) continue;
         const r = el.getBoundingClientRect();
-        if (b.spec.next) out.push({ kind: "next", block: b, x: r.left, y: r.bottom });
+        if (b.spec.next && fitsWith(block, b)) out.push({ kind: "next", block: b, x: r.left, y: r.bottom });
         if (!b.parent && b.spec.previous && tail.spec.next) out.push({ kind: "above", block: b, x: r.left, y: r.top });
       }
       for (const el of world.querySelectorAll<HTMLElement>("[data-stmt]")) {
         if (!outside(el)) continue;
         const [id, name] = splitInputKey(el.dataset.stmt!);
         const parent = ws.getBlockById(id);
-        if (!parent) continue;
+        if (!parent || !fitsWith(block, parent)) continue;
         const r = el.getBoundingClientRect();
         out.push({ kind: "stmt", block: parent, name, x: r.left, y: r.top });
       }
@@ -475,6 +498,7 @@ export function Editor({ ws }: EditorProps) {
     const offY = (e.clientY - box.top) / s;
     track(e, (ev) => {
       ws.begin();
+      if (KNOB_DECLARATIONS.has(state.type)) ensureKnobList(ws);
       const p = toWorld(ev.clientX, ev.clientY);
       const created = ws.append({ ...state, x: p.x - offX, y: p.y - offY });
       setEditorState({ openCategory: null, selectedId: created.id });
@@ -571,7 +595,7 @@ export function Editor({ ws }: EditorProps) {
   const flyout = useMemo(() => {
     if (!category) return null;
     const fws = new Workspace();
-    const items = category.variables ? variableItems(ws) : category.items;
+    const items = category.variables ? variableItems(ws) : category.knobs ? knobItems(ws, category.items) : category.items;
     const present = new Set(ws.getAllBlocks().map((b) => b.type));
     return items.map((item, i) => {
       if (item.kind !== "block") return { key: i, item, block: null, state: null, disabled: false };
@@ -591,6 +615,22 @@ export function Editor({ ws }: EditorProps) {
     if (!name?.trim()) return;
     ws.ensureVariable(name.trim());
     ws.changed();
+  };
+
+  const newKnob = async () => {
+    const raw = await askText("New knob", "");
+    const name = raw ? knobName(raw) : null;
+    if (!name) return;
+    if (knobNames(ws).includes(name)) {
+      revealBlock(knobList(ws)!.id);
+      return;
+    }
+    const created = ws.transact(() => {
+      const knob = ws.append({ type: "knob_number", fields: { NAME: name } });
+      addToKnobList(ws, knob);
+      return knob;
+    });
+    revealBlock(created.id);
   };
 
   // ---------- render ----------
@@ -640,6 +680,11 @@ export function Editor({ ws }: EditorProps) {
                 {category.variables && (
                   <Button className="flyout-button" onClick={() => void newVariable()}>
                     New variable…
+                  </Button>
+                )}
+                {category.knobs && (
+                  <Button className="flyout-button" onClick={() => void newKnob()}>
+                    New knob…
                   </Button>
                 )}
                 {flyout.map(({ key, item, block, state, disabled }) => {

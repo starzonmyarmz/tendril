@@ -3,6 +3,59 @@
     "languageVersion": 0,
     "blocks": [
       {
+        "type": "knob_list",
+        "x": 40,
+        "y": -208,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "knob_number",
+              "fields": {
+                "NAME": "lines",
+                "VALUE": 10,
+                "MIN": 1,
+                "MAX": 30
+              },
+              "next": {
+                "block": {
+                  "type": "knob_number",
+                  "fields": {
+                    "NAME": "splitChance",
+                    "VALUE": 80,
+                    "MIN": 30,
+                    "MAX": 100
+                  },
+                  "next": {
+                    "block": {
+                      "type": "knob_number",
+                      "fields": {
+                        "NAME": "depth",
+                        "VALUE": 7,
+                        "MIN": 1,
+                        "MAX": 12
+                      },
+                      "next": {
+                        "block": {
+                          "type": "knob_palette",
+                          "fields": {
+                            "NAME": "palette",
+                            "C1": "#d62828",
+                            "C2": "#1d3557",
+                            "C3": "#f2c14e",
+                            "C4": "#f2efe6",
+                            "C5": "#f2efe6"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
         "type": "canvas_setup",
         "fields": {
           "W": 1080,
@@ -47,12 +100,9 @@
                       "inputs": {
                         "W": {
                           "block": {
-                            "type": "knob_number",
+                            "type": "knob_get",
                             "fields": {
-                              "NAME": "lines",
-                              "VALUE": 10,
-                              "MIN": 1,
-                              "MAX": 30
+                              "NAME": "lines"
                             }
                           }
                         }
@@ -77,23 +127,17 @@
                           "inputs": {
                             "DEPTH": {
                               "block": {
-                                "type": "knob_number",
+                                "type": "knob_get",
                                 "fields": {
-                                  "NAME": "depth",
-                                  "VALUE": 7,
-                                  "MIN": 1,
-                                  "MAX": 12
+                                  "NAME": "depth"
                                 }
                               }
                             },
                             "CHANCE": {
                               "block": {
-                                "type": "knob_number",
+                                "type": "knob_get",
                                 "fields": {
-                                  "NAME": "splitChance",
-                                  "VALUE": 80,
-                                  "MIN": 30,
-                                  "MAX": 100
+                                  "NAME": "splitChance"
                                 }
                               }
                             },
@@ -127,14 +171,9 @@
                                             "inputs": {
                                               "PALETTE": {
                                                 "block": {
-                                                  "type": "knob_palette",
+                                                  "type": "knob_get",
                                                   "fields": {
-                                                    "NAME": "palette",
-                                                    "C1": "#d62828",
-                                                    "C2": "#1d3557",
-                                                    "C3": "#f2c14e",
-                                                    "C4": "#f2efe6",
-                                                    "C5": "#f2efe6"
+                                                    "NAME": "palette"
                                                   }
                                                 }
                                               }

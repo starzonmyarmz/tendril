@@ -5,6 +5,7 @@ import type { BlockState } from "./defs/shared";
 import { validateField } from "./engine/fields";
 import { fieldSpecs, getSpec, inputParts } from "./engine/spec";
 import { Workspace, type Block } from "./engine/model";
+import { KNOB_LIST, knobName } from "./defs/knobs";
 
 /*
  * Reads sketch.js into blocks. Statements and values whose code a Tendril block generates exactly become
@@ -205,6 +206,8 @@ function compatible(output: Check | undefined, check: Check) {
 
 class Reader {
   private commentCursor = 0;
+  /** Names params({ … }) declares: only P.<one of these> is a knob. */
+  private knobs = new Set<string>();
 
   constructor(
     private src: string,
@@ -218,6 +221,8 @@ class Reader {
 
   /** A raw expression for a value input. */
   value(n: AnyNode, check: Check): BlockState {
+    const knob = knobRead(n);
+    if (knob && this.knobs.has(knob)) return { type: "knob_get", fields: { NAME: knob } };
     for (const t of templates!) {
       if (!t.value || !this.allowed(t.type) || !compatible(t.output, check)) continue;
       const b: Bindings = { inputs: new Map(), fields: {} };
@@ -360,13 +365,22 @@ class Reader {
     const code = compileStates(states);
     if (code == null) return false;
     try {
-      return sameAst(parse(code, { ecmaVersion: "latest" }).body, nodes);
+      const body = parse(code, { ecmaVersion: "latest" }).body as AnyNode[];
+      return sameAst(body[0] && isParamsDeclaration(body[0]) ? body.slice(1) : body, nodes);
     } catch {
       return false;
     }
   }
 
   program(ast: Program): BlockState[] {
+    for (const n of ast.body as AnyNode[]) {
+      if (!isParamsDeclaration(n)) continue;
+      const obj = ((n.declarations as AnyNode[])[0].init as AnyNode).arguments as AnyNode[];
+      for (const p of (obj[0] as AnyNode).properties as AnyNode[]) {
+        const key = p.key as AnyNode | undefined;
+        if (p.type === "Property" && !p.computed && key?.type === "Identifier") this.knobs.add(key.name as string);
+      }
+    }
     const tops: BlockState[] = [];
     let globals: AnyNode[] = [];
     const flushGlobals = () => {
@@ -404,6 +418,11 @@ class Reader {
     for (const p of props) {
       const lead = this.takeComments(p.start);
       for (const c of lead) entries.push({ type: "code_line", fields: { CODE: `// ${c}` } });
+      const knob = knobBlock(p, this.text(p));
+      if (knob) {
+        entries.push(knob);
+        continue;
+      }
       const one = this.oneLine(p);
       if (one != null) entries.push({ type: "code_line", fields: { CODE: `${one},` } });
       else {
@@ -414,9 +433,57 @@ class Reader {
       }
     }
     this.skipComments(n.end);
-    const state: BlockState = { type: "code_params" };
+    const state: BlockState = { type: KNOB_LIST };
     if (entries.length) state.inputs = { DO: { block: chain(entries) } };
     return state;
+  }
+}
+
+/** The knob name in `P.name`, else null. */
+function knobRead(n: AnyNode) {
+  if (n.type !== "MemberExpression" || n.computed) return null;
+  const obj = n.object as AnyNode;
+  const prop = n.property as AnyNode;
+  if (obj.type !== "Identifier" || obj.name !== "P" || prop.type !== "Identifier") return null;
+  const name = prop.name as string;
+  return knobName(name) === name ? name : null;
+}
+
+function literal(n: AnyNode | undefined): unknown {
+  if (n?.type === "Literal") return n.value;
+  if (n?.type === "UnaryExpression" && n.operator === "-" && (n.argument as AnyNode).type === "Literal") return -((n.argument as AnyNode).value as number);
+  return undefined;
+}
+
+/** A knob block for one `name: …` entry of params({ … }) that it writes exactly the same, else null. */
+function knobBlock(p: AnyNode, text: string): BlockState | null {
+  const key = p.key as AnyNode;
+  if (p.type !== "Property" || p.computed || p.shorthand || p.kind !== "init" || key.type !== "Identifier") return null;
+  const name = key.name as string;
+  if (knobName(name) !== name) return null;
+  const v = p.value as AnyNode;
+  let state: BlockState | null = null;
+  if (v.type === "ObjectExpression") {
+    const fields: Record<string, unknown> = {};
+    for (const q of v.properties as AnyNode[]) {
+      const k = (q.key as AnyNode | undefined)?.name;
+      if (k === "min" || k === "max" || k === "value") fields[k.toUpperCase()] = literal(q.value as AnyNode);
+    }
+    if ([fields.MIN, fields.MAX, fields.VALUE].every((x) => typeof x === "number")) state = { type: "knob_number", fields: { NAME: name, ...fields } };
+  } else if (typeof literal(v) === "string") state = { type: "knob_color", fields: { NAME: name, COLOR: literal(v) } };
+  else if (v.type === "ArrayExpression") {
+    const colors = (v.elements as AnyNode[]).map((e) => literal(e));
+    if (colors.length === 5 && colors.every((c) => typeof c === "string")) state = { type: "knob_palette", fields: { NAME: name, ...Object.fromEntries(colors.map((c, i) => [`C${i + 1}`, c])) } };
+  }
+  if (!state) return null;
+  try {
+    const ws = new Workspace();
+    const gen = generateBlock(ws, ws.append(state));
+    if (!gen || gen.value) return null;
+    const entry = (code: string) => (parseExpressionAt(`({${code}})`, 0, { ecmaVersion: "latest" }) as AnyNode).properties;
+    return sameAst(entry(gen.code), entry(text)) ? state : null;
+  } catch {
+    return null;
   }
 }
 

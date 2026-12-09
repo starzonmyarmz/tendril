@@ -85,7 +85,6 @@ export const codeModule: BlockModule = {
   blocks: [
     { type: "code_function", message0: "%1", args0: [codeField("HEADER", "function name()")], message1: "%1", args1: [doInput()], style },
     { type: "code_global", message0: "top of the sketch", message1: "%1", args1: [doInput()], style },
-    { type: "code_params", message0: "knobs", message1: "%1", args1: [doInput()], style },
     { type: "code_line", message0: "%1", args0: [codeField("CODE", "noLoop();")], ...statement, style },
     {
       type: "code_block",
@@ -101,7 +100,6 @@ export const codeModule: BlockModule = {
   generators: {
     code_function: () => "",
     code_global: () => "",
-    code_params: () => "",
     code_line: (b) => `${b.getFieldValue("CODE")}\n`,
     code_block: (b, g) => {
       const header = String(b.getFieldValue("HEADER")).trim();

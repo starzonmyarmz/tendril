@@ -177,13 +177,15 @@ export const LEARN: Record<string, LearnEntry> = {
   },
   time_frame: { label: "Frame number", hint: "How many frames have been drawn so far.", links: [ref("frameCount")] },
 
+  knob_list: { label: "Knobs", hint: "The knobs this sketch shows in the parameter panel. Put knob blocks in here.", links: [ref("createSlider")] },
   knob_number: {
     label: "Number knob",
-    hint: "A number you can tweak in the parameter panel. Same name, same knob. Whole numbers make a whole-number knob.",
+    hint: "A number you can tweak in the parameter panel. Whole numbers make a whole-number knob. Goes in the knobs block.",
     links: [ref("createSlider"), L.variables],
   },
-  knob_color: { label: "Color knob", hint: "A color you can change in the parameter panel.", links: [L.color] },
-  knob_palette: { label: "Palette knob", hint: "A set of colors you can edit in the parameter panel.", links: [L.color] },
+  knob_color: { label: "Color knob", hint: "A color you can change in the parameter panel. Goes in the knobs block.", links: [L.color] },
+  knob_palette: { label: "Palette knob", hint: "A set of colors you can edit in the parameter panel. Goes in the knobs block.", links: [L.color] },
+  knob_get: { label: "Knob", hint: "The knob's current value. Drop it anywhere that takes a value.", links: [L.variables] },
 
   math_number: { label: "Number", hint: "A number.", links: [L.variables] },
   math_arithmetic: { label: "Math", hint: "Adds, subtracts, multiplies or divides two numbers.", links: [L.variables] },
@@ -203,7 +205,6 @@ export const LEARN: Record<string, LearnEntry> = {
   code_value: { label: "Code value", hint: "A JavaScript expression, used as a value.", links: [L.variables] },
   code_function: { label: "Function", hint: "A JavaScript function. setup runs once at the start; draw draws each frame.", links: [] },
   code_global: { label: "Top of the sketch", hint: "Code that runs once, before setup.", links: [] },
-  code_params: { label: "Knobs", hint: "The knobs this sketch shows in the parameter panel.", links: [] },
 };
 
 /** The verified sources, for a credit line. */

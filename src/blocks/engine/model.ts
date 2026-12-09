@@ -505,7 +505,11 @@ export class Workspace {
     this.changed();
   }
 
+  /** Brings saved state from older versions up to date before it's loaded. */
+  static upgrade: (json: WorkspaceState) => WorkspaceState = (json) => json;
+
   load(json: WorkspaceState) {
+    json = Workspace.upgrade(json);
     this.batch++;
     try {
       this.topBlocks = [];

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { blockCatalog } from "./registry";
+import { addToKnobList, KNOB_DECLARATIONS, uniqueKnobName } from "./defs/knobs";
 import type { Block, BlockState, Workspace } from "./engine/model";
 
 let active: Workspace | null = null;
@@ -131,7 +132,10 @@ export function addBlockOfType(ws: Workspace, type: string, initial?: BlockState
     const spot = view?.freeSpot() ?? { x: 40, y: 40 };
     const created = ws.append({ ...state, x: spot.x, y: spot.y });
     const draw = ws.getTopBlocks(true).find(isDrawHat);
-    if (draw && created.previousConnection && !created.outputConnection) {
+    if (KNOB_DECLARATIONS.has(type)) {
+      created.setFieldValue("NAME", uniqueKnobName(ws, String(created.getFieldValue("NAME"))));
+      addToKnobList(ws, created);
+    } else if (draw && created.previousConnection && !created.outputConnection) {
       let last = draw.getInputTargetBlock("DO");
       if (!last) ws.attachInput(draw, "DO", created);
       else {
