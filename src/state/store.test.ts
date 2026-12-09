@@ -206,12 +206,21 @@ describe("animations", () => {
 });
 
 describe("updateFiles", () => {
-  test("reloads the canvas and saves the files", async () => {
+  test("reloads the canvas and saves the files, refreshing the sketch's runtime once", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ text: async () => "runtime" })));
+    await open({}, "older");
+    mocked.writeSketchFiles.mockClear();
     const before = getState().revision;
     await actions.updateFiles({ "sketch.js": "draw()" });
     expect(getState().revision).toBe(before + 1);
     expect(getState().current!.files["sketch.js"]).toBe("draw()");
-    expect(mocked.writeSketchFiles).toHaveBeenCalledWith("sketch", { "sketch.js": "draw()" });
+    await actions.updateFiles({ "sketch.js": "draw(1)" });
+    await vi.waitFor(() => expect(mocked.writeSketchFiles).toHaveBeenCalledTimes(3));
+    expect(mocked.writeSketchFiles.mock.calls).toEqual([
+      ["older", { "sketch.js": "draw()" }],
+      ["older", { "sketch.js": "draw(1)" }],
+      ["older", { "tendril.js": "runtime" }],
+    ]);
   });
 
   test("can skip the reload and the save", async () => {

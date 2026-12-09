@@ -166,12 +166,23 @@ function updateMeta(fn: (m: SketchMeta) => SketchMeta, persist = true) {
   if (persist) persistMetaSoon();
 }
 
+const runtimeRefreshed = new Set<string>();
 let runtimeSource: string | null = null;
 export async function runtimeJs(): Promise<string> {
   if (runtimeSource == null) {
     runtimeSource = await fetch(`${import.meta.env.BASE_URL}tendril.js`).then((r) => r.text());
   }
   return runtimeSource as string;
+}
+
+async function refreshRuntime(id: string) {
+  if (runtimeRefreshed.has(id)) return;
+  runtimeRefreshed.add(id);
+  try {
+    await backend.writeSketchFiles(id, { "tendril.js": await runtimeJs() });
+  } catch {
+    runtimeRefreshed.delete(id);
+  }
 }
 
 // ---------- actions ----------
@@ -291,6 +302,7 @@ export const actions = {
     if (opts.persist !== false) {
       try {
         await backend.writeSketchFiles(cur.id, files);
+        if (files["sketch.js"] != null) void refreshRuntime(cur.id);
       } catch (e) {
         toast(`Couldn't save: ${errorMessage(e)}`, "error");
       }
