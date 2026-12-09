@@ -35,7 +35,7 @@ beforeEach(() => {
 describe("BlocksView loading", () => {
   test("shows the saved blocks and the toolbox without rewriting the sketch", () => {
     open();
-    expect(screen.getByText("no outline")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "no outline" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Blocks" })).toBeInTheDocument();
     expect(written()).toHaveLength(0);
     expect(getState().revision).toBe(0);
@@ -44,16 +44,16 @@ describe("BlocksView loading", () => {
   test("reads blocks from hand-written code and says the file gets rewritten", () => {
     open({ "sketch.js": "function draw() {\n  background(20);\n  circle(10, 10, 50);\n}\n" });
     expect(screen.getByText("Read from sketch.js. Changing a block rewrites the file.")).toBeInTheDocument();
-    expect(screen.getByText("background")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "background" })).toHaveValue("20");
     expect(written()).toHaveLength(0);
   });
 
   test("reloads the blocks when sketch.js changes from outside", () => {
     open();
-    expect(screen.queryByText("no fill")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "no fill" })).not.toBeInTheDocument();
     const edited = code.replace("noStroke();", "noStroke();\n  noFill();");
     act(() => void actions.updateFiles({ "sketch.js": edited }, { persist: false }));
-    expect(screen.getByText("no fill")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "no fill" })).toBeInTheDocument();
     expect(screen.getByText("Read from sketch.js. Changing a block rewrites the file.")).toBeInTheDocument();
   });
 
@@ -68,7 +68,7 @@ describe("BlocksView loading", () => {
 describe("BlocksView saving", () => {
   test("editing a block recompiles sketch.js into the store and saves both files", async () => {
     open();
-    const width = screen.getAllByDisplayValue("1080")[0];
+    const width = screen.getByRole("textbox", { name: "canvas" });
     await userEvent.clear(width);
     await userEvent.type(width, "500{Enter}");
     await vi.waitFor(() => expect(sketchJs()).not.toBe(code));
@@ -80,10 +80,10 @@ describe("BlocksView saving", () => {
 
   test("a burst of edits is saved once", async () => {
     open();
-    const width = screen.getAllByDisplayValue("1080")[0];
+    const width = screen.getByRole("textbox", { name: "canvas" });
     await userEvent.clear(width);
     await userEvent.type(width, "500{Enter}");
-    const height = screen.getAllByDisplayValue("1080")[0];
+    const height = screen.getByRole("textbox", { name: "×" });
     await userEvent.clear(height);
     await userEvent.type(height, "600{Enter}");
     await vi.waitFor(() => expect(written()).toHaveLength(1));
@@ -92,7 +92,7 @@ describe("BlocksView saving", () => {
 
   test("a change that doesn't alter the code still saves blocks.json without reloading the sketch", async () => {
     open();
-    fireEvent.contextMenu(screen.getByText("draw"));
+    fireEvent.contextMenu(screen.getByRole("group", { name: "draw" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Add comment" }));
     const dialog = screen.getByRole("dialog", { name: "Add comment" });
     await userEvent.type(within(dialog).getByRole("textbox"), "note");
@@ -105,7 +105,7 @@ describe("BlocksView saving", () => {
 
   test("closing the view right after an edit still saves it", async () => {
     const { unmount } = open();
-    const width = screen.getAllByDisplayValue("1080")[0];
+    const width = screen.getByRole("textbox", { name: "canvas" });
     await userEvent.clear(width);
     await userEvent.type(width, "500{Enter}");
     expect(written()).toHaveLength(0);
@@ -116,14 +116,14 @@ describe("BlocksView saving", () => {
 
   test("selecting a block saves nothing", async () => {
     open();
-    await userEvent.click(screen.getByText("no outline"));
+    await userEvent.click(screen.getByRole("group", { name: "no outline" }));
     await new Promise((r) => setTimeout(r, 600));
     expect(written()).toHaveLength(0);
   });
 
   test("deleting a block removes its code from sketch.js", async () => {
     open();
-    await userEvent.click(screen.getByText("no outline"));
+    await userEvent.click(screen.getByRole("group", { name: "no outline" }));
     await userEvent.keyboard("{Delete}");
     await vi.waitFor(() => expect(sketchJs()).not.toContain("noStroke()"));
     expect(sketchJs()).toContain("circle(");
@@ -148,7 +148,7 @@ describe("BlocksView code panel", () => {
     open();
     const panel = screen.getByRole("region", { name: "Generated code" });
     expect(panel).not.toHaveTextContent("canvasSize(500");
-    const width = screen.getAllByDisplayValue("1080")[0];
+    const width = screen.getByRole("textbox", { name: "canvas" });
     await userEvent.clear(width);
     await userEvent.type(width, "500{Enter}");
     await vi.waitFor(() => expect(panel).toHaveTextContent("canvasSize(500"));
@@ -167,7 +167,7 @@ describe("BlocksView block info", () => {
   test("selecting a block shows its info card and closing it deselects", async () => {
     open();
     expect(screen.queryByRole("complementary", { name: "Block info" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByText("no outline"));
+    await userEvent.click(screen.getByRole("group", { name: "no outline" }));
     const card = screen.getByRole("complementary", { name: "Block info" });
     expect(within(card).getByText("Shapes after this have no outline.")).toBeInTheDocument();
     await userEvent.click(within(card).getByRole("button", { name: "Close block info" }));

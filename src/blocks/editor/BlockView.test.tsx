@@ -83,7 +83,7 @@ describe("BlockView fields", () => {
 
   test("a number field keeps what you typed until you leave it, and Escape discards it", async () => {
     const top = show(block("math_number", { NUM: 5 }));
-    const input = screen.getByDisplayValue("5");
+    const input = screen.getByRole("textbox");
     await userEvent.clear(input);
     await userEvent.type(input, "12");
     expect(top.getFieldValue("NUM")).toBe(5);
@@ -97,7 +97,7 @@ describe("BlockView fields", () => {
 
   test("a text field the validator rejects doesn't change the block", async () => {
     const top = show(block("knob_color", { NAME: "ink" }));
-    const input = screen.getByDisplayValue("ink");
+    const input = screen.getByRole("textbox", { name: "color knob" });
     await userEvent.clear(input);
     await userEvent.type(input, "!!!");
     expect(top.getFieldValue("NAME")).toBe("ink");
@@ -166,8 +166,31 @@ describe("BlockView comments", () => {
 describe("BlockView nesting", () => {
   test("shows blocks plugged into inputs and statement mouths", () => {
     show(block("repeat_grid", {}, { COLS: 3, ROWS: 4, DO: [block("color_no_stroke")] }));
-    expect(screen.getByText("no outline")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("3")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("4")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "no outline" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "grid of" })).toHaveValue("3");
+    expect(screen.getByRole("textbox", { name: "columns and" })).toHaveValue("4");
+  });
+
+  test("a lone number takes its name from the slot it sits in", () => {
+    show(block("shape_circle", {}, { X: 10, Y: 20, SIZE: 30 }));
+    expect(screen.getByRole("group", { name: "circle at x y size" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "circle at x" })).toHaveValue("10");
+    expect(screen.getByRole("textbox", { name: "y" })).toHaveValue("20");
+    expect(screen.getByRole("textbox", { name: "size" })).toHaveValue("30");
+  });
+
+  test("a number block on its own can be focused and is named for what it holds", () => {
+    show(block("math_number", { NUM: 5 }));
+    expect(screen.getByRole("group", { name: "number" })).toHaveAttribute("tabindex", "0");
+  });
+
+  test("a number block placed in a slot is named after the slot", () => {
+    show(block("shape_circle", {}, { X: 10, Y: 20, SIZE: block("math_number", { NUM: 30 }) }));
+    expect(screen.getByRole("group", { name: "size" })).toHaveAttribute("tabindex", "0");
+  });
+
+  test("a number shadow is just its field, with no group of its own", () => {
+    show(block("shape_circle", {}, { X: 10, Y: 20, SIZE: 30 }));
+    expect(screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"))).toEqual(["circle at x y size"]);
   });
 });

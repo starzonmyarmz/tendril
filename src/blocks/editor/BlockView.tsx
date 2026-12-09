@@ -4,6 +4,7 @@ import { Icon } from "../../ui/Icon";
 import type { FieldSpec } from "../engine/fields";
 import type { Block, Workspace } from "../engine/model";
 import { rowsOf, type Part } from "../engine/spec";
+import { setEditorState } from "../workspace";
 
 export interface BlockContext {
   ws: Workspace;
@@ -41,17 +42,46 @@ export function StackView({ first }: { first: Block }) {
   );
 }
 
-/** True for a block that's just one field, like a number shadow: it draws as the bare field. */
-function isLoneField(block: Block) {
-  if (!block.outputConnection) return false;
+/** The field of a block that's just one field, like a number shadow: it draws as the bare field. */
+function loneField(block: Block) {
+  if (!block.outputConnection) return null;
   const parts = rowsOf(block.spec, block.extra).flat();
-  return parts.length === 1 && parts[0].kind === "field";
+  return parts.length === 1 && parts[0].kind === "field" ? parts[0].field : null;
 }
 
-export function BlockView({ block }: { block: Block }) {
+const FIELD_NOUNS: Record<FieldSpec["kind"], string> = {
+  text: "text",
+  number: "number",
+  dropdown: "choice",
+  checkbox: "checkbox",
+  swatch: "color",
+  variable: "variable",
+};
+
+/** The words on a block, like "circle at x y size". */
+export function blockLabel(block: Block) {
+  return rowsOf(block.spec, block.extra)
+    .flat()
+    .flatMap((p) => (p.kind === "label" ? [p.text] : []))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+interface BlockViewProps {
+  block: Block;
+  /** The label of the slot this block sits in; names a lone field. */
+  slotLabel?: string;
+}
+
+export function BlockView({ block, slotLabel }: BlockViewProps) {
   const ctx = useBlockCtx();
   const rows = rowsOf(block.spec, block.extra);
-  const lone = isLoneField(block);
+  const field = loneField(block);
+  const lone = !!field;
+  const label = blockLabel(block);
+  const focusable = !block.shadow && !ctx.readOnly;
+  const name = field ? slotLabel || FIELD_NOUNS[field.kind] : label || slotLabel;
   return (
     <div
       className={clsx("blk", `cat-${block.spec.category}`, {
@@ -66,16 +96,29 @@ export function BlockView({ block }: { block: Block }) {
       data-id={block.id}
       data-drag={block.shadow ? undefined : block.id}
       title={block.spec.tooltip}
+      role={lone && !focusable ? undefined : "group"}
+      aria-label={(lone && !focusable ? "" : name) || undefined}
+      tabIndex={focusable ? 0 : undefined}
+      onFocus={(e) => {
+        if (focusable && e.target === e.currentTarget) setEditorState({ selectedId: block.id });
+      }}
     >
       {rows.map((row, i) => (
-        <RowView key={i} block={block} row={row} first={i === 0} />
+        <RowView key={i} block={block} row={row} first={i === 0} fallbackLabel={(lone ? "" : label) || (slotLabel ?? "")} />
       ))}
       {block.type === "controls_if" && !ctx.readOnly && <IfControls block={block} />}
     </div>
   );
 }
 
-function RowView({ block, row, first }: { block: Block; row: Part[]; first: boolean }) {
+interface RowViewProps {
+  block: Block;
+  row: Part[];
+  first: boolean;
+  fallbackLabel: string;
+}
+
+function RowView({ block, row, first, fallbackLabel }: RowViewProps) {
   const ctx = useBlockCtx();
   if (row.length === 1 && row[0].kind === "statement") {
     const name = row[0].name;
@@ -86,11 +129,13 @@ function RowView({ block, row, first }: { block: Block; row: Part[]; first: bool
       </div>
     );
   }
+  let nearest = "";
   return (
     <div className="blk-row">
-      {row.map((p, i) => (
-        <PartView key={i} block={block} part={p} />
-      ))}
+      {row.map((p, i) => {
+        if (p.kind === "label") nearest = p.text;
+        return <PartView key={i} block={block} part={p} label={nearest || fallbackLabel} />;
+      })}
       {first && block.comment && (
         <button type="button" className="blk-comment" title={block.comment} aria-label="Edit comment" onClick={() => ctx.editComment(block)}>
           <Icon name="note" size={16} />
@@ -100,18 +145,24 @@ function RowView({ block, row, first }: { block: Block; row: Part[]; first: bool
   );
 }
 
-function PartView({ block, part }: { block: Block; part: Part }) {
+interface PartViewProps {
+  block: Block;
+  part: Part;
+  label: string;
+}
+
+function PartView({ block, part, label }: PartViewProps) {
   switch (part.kind) {
     case "label":
       return <span className="blk-label">{part.text}</span>;
     case "field":
-      return <FieldView block={block} spec={part.field} />;
+      return <FieldView block={block} spec={part.field} label={label} />;
     case "value": {
       const slot = block.slots.get(part.name);
       const child = slot?.block ?? slot?.shadow;
       return (
         <span className={clsx("blk-slot", { "is-empty": !child })} data-value={`${block.id}:${part.name}`}>
-          {child && <BlockView block={child} />}
+          {child && <BlockView block={child} slotLabel={label} />}
         </span>
       );
     }
@@ -155,21 +206,29 @@ function commit(ws: Workspace, block: Block, name: string, value: unknown) {
   ws.transact(() => block.setFieldValue(name, value), `field:${block.id}:${name}`);
 }
 
-function FieldView({ block, spec }: { block: Block; spec: FieldSpec }) {
+interface FieldViewProps {
+  block: Block;
+  spec: FieldSpec;
+  label: string;
+}
+
+function FieldView({ block, spec, label }: FieldViewProps) {
   const ctx = useBlockCtx();
   const value = block.getFieldValue(spec.name);
   const disabled = ctx.readOnly;
+  const ariaLabel = label || undefined;
   switch (spec.kind) {
     case "text":
-      return <TextField block={block} spec={spec} value={String(value ?? "")} disabled={disabled} />;
+      return <TextField block={block} spec={spec} value={String(value ?? "")} disabled={disabled} label={ariaLabel} />;
     case "number":
-      return <NumberInput block={block} name={spec.name} value={Number(value)} disabled={disabled} />;
+      return <NumberInput block={block} name={spec.name} value={Number(value)} disabled={disabled} label={ariaLabel} />;
     case "dropdown":
       return (
         <Select
           value={String(value)}
           options={spec.options}
           disabled={disabled}
+          label={ariaLabel}
           symbol={spec.options.every(([label]) => label.length <= 1)}
           onChange={(v) => commit(ctx.ws, block, spec.name, v)}
         />
@@ -181,6 +240,7 @@ function FieldView({ block, spec }: { block: Block; spec: FieldSpec }) {
           className="fld-check"
           checked={value === "TRUE"}
           disabled={disabled}
+          aria-label={ariaLabel}
           onChange={(e) => commit(ctx.ws, block, spec.name, e.target.checked ? "TRUE" : "FALSE")}
         />
       );
@@ -192,15 +252,24 @@ function FieldView({ block, spec }: { block: Block; spec: FieldSpec }) {
           value={String(value)}
           title={String(value)}
           disabled={disabled}
+          aria-label={ariaLabel}
           onChange={(e) => commit(ctx.ws, block, spec.name, e.target.value)}
         />
       );
     case "variable":
-      return <VariableField block={block} name={spec.name} value={String(value)} disabled={disabled} />;
+      return <VariableField block={block} name={spec.name} value={String(value)} disabled={disabled} label={ariaLabel} />;
   }
 }
 
-function TextField({ block, spec, value, disabled }: { block: Block; spec: Extract<FieldSpec, { kind: "text" }>; value: string; disabled: boolean }) {
+interface TextFieldProps {
+  block: Block;
+  spec: Extract<FieldSpec, { kind: "text" }>;
+  value: string;
+  disabled: boolean;
+  label?: string;
+}
+
+function TextField({ block, spec, value, disabled, label }: TextFieldProps) {
   const { ws } = useBlockCtx();
   const [draft, setDraft] = useState(value);
   const [focused, setFocused] = useState(false);
@@ -211,6 +280,7 @@ function TextField({ block, spec, value, disabled }: { block: Block; spec: Extra
     <span className="fld-text" data-mirror={draft || " "}>
       <input
         value={draft}
+        aria-label={label}
         size={1}
         spellCheck={spec.spellcheck}
         disabled={disabled}
@@ -232,7 +302,15 @@ function TextField({ block, spec, value, disabled }: { block: Block; spec: Extra
   );
 }
 
-function NumberInput({ block, name, value, disabled }: { block: Block; name: string; value: number; disabled: boolean }) {
+interface NumberInputProps {
+  block: Block;
+  name: string;
+  value: number;
+  disabled: boolean;
+  label?: string;
+}
+
+function NumberInput({ block, name, value, disabled, label }: NumberInputProps) {
   const { ws } = useBlockCtx();
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? String(value);
@@ -244,6 +322,7 @@ function NumberInput({ block, name, value, disabled }: { block: Block; name: str
     <span className="fld-text is-number" data-mirror={shown || " "}>
       <input
         value={shown}
+        aria-label={label}
         size={1}
         inputMode="decimal"
         spellCheck={false}
@@ -266,18 +345,19 @@ interface SelectProps {
   value: string;
   options: Array<[string, string]>;
   disabled: boolean;
+  label?: string;
   symbol?: boolean;
   extra?: Array<[string, string]>;
   onChange: (v: string) => void;
 }
 
-function Select({ value, options, disabled, symbol, extra, onChange }: SelectProps) {
+function Select({ value, options, disabled, label: ariaLabel, symbol, extra, onChange }: SelectProps) {
   const label = options.find((o) => o[1] === value)?.[0] ?? value;
   return (
     <span className={clsx("fld-select", { "is-symbol": symbol })}>
       <span className="fld-select-label">{label}</span>
       <Icon name="chevronDown" size={12} />
-      <select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+      <select value={value} aria-label={ariaLabel} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
         {options.map(([l, v]) => (
           <option key={v} value={v}>
             {l}
@@ -298,7 +378,15 @@ function Select({ value, options, disabled, symbol, extra, onChange }: SelectPro
   );
 }
 
-function VariableField({ block, name, value, disabled }: { block: Block; name: string; value: string; disabled: boolean }) {
+interface VariableFieldProps {
+  block: Block;
+  name: string;
+  value: string;
+  disabled: boolean;
+  label?: string;
+}
+
+function VariableField({ block, name, value, disabled, label }: VariableFieldProps) {
   const ctx = useBlockCtx();
   const { ws } = ctx;
   const names = [...new Set([...ws.variables, value])];
@@ -316,6 +404,7 @@ function VariableField({ block, name, value, disabled }: { block: Block; name: s
       value={value}
       options={names.map((n) => [n, n])}
       disabled={disabled}
+      label={label}
       extra={[
         ["New variable…", NEW_VARIABLE],
         ["Rename variable…", RENAME_VARIABLE],

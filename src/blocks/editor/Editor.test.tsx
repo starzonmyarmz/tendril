@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { Workspace, type Block } from "../engine/model";
@@ -24,7 +24,11 @@ const drawStack = () => {
   for (let b = ofType("canvas_draw")[0].getInputTargetBlock("DO"); b; b = b.getNextBlock()) types.push(b.type);
   return types;
 };
-const selectBlock = (text: string) => userEvent.click(screen.getByText(text));
+const block = (name: string) => screen.getByRole("group", { name });
+const selectBlock = (name: string) => userEvent.click(block(name));
+const workspace = () => screen.getByRole("region", { name: "Block workspace" });
+const GRID = "grid of columns and rows each cell at size number";
+const CIRCLE = "circle at x y size";
 const selectedBlock = (): Block | null => ws.getBlockById(getEditorState().selectedId ?? "");
 
 beforeEach(() => {
@@ -35,10 +39,10 @@ beforeEach(() => {
 describe("Editor workspace", () => {
   test("draws every block of the program", () => {
     load();
-    expect(screen.getByText("at start")).toBeInTheDocument();
-    expect(screen.getByText("draw")).toBeInTheDocument();
-    expect(screen.getByText("no outline")).toBeInTheDocument();
-    expect(screen.getByText("random between")).toBeInTheDocument();
+    expect(block("at start canvas × as")).toBeInTheDocument();
+    expect(block("draw")).toBeInTheDocument();
+    expect(block("no outline")).toBeInTheDocument();
+    expect(block("random between and")).toBeInTheDocument();
   });
 
   test("lists the toolbox categories", () => {
@@ -49,9 +53,20 @@ describe("Editor workspace", () => {
     }
   });
 
+  test("every field is named for the label before it", () => {
+    load();
+    const circle = within(block(CIRCLE));
+    expect(circle.getByRole("combobox", { name: "circle at x" })).toHaveValue("x");
+    expect(circle.getByRole("combobox", { name: "y" })).toHaveValue("y");
+    expect(screen.getByRole("textbox", { name: "random between" })).toHaveValue("0.3");
+    expect(screen.getByRole("textbox", { name: "and" })).toHaveValue("0.95");
+    expect(screen.getByRole("textbox", { name: "color knob" })).toHaveValue("paper");
+    expect(screen.getByLabelText("color knob", { selector: "input[type=color]" })).toHaveValue("#f4f2ee");
+  });
+
   test("a number field commits on Enter as one undoable change", async () => {
     load();
-    const width = screen.getAllByDisplayValue("1080")[0];
+    const width = screen.getByRole("textbox", { name: "canvas" });
     await userEvent.clear(width);
     await userEvent.type(width, "500{Enter}");
     expect(ofType("canvas_setup")[0].getFieldValue("W")).toBe(500);
@@ -61,7 +76,7 @@ describe("Editor workspace", () => {
 
   test("a number field rejects text and keeps its value", async () => {
     load();
-    const width = screen.getAllByDisplayValue("1080")[0];
+    const width = screen.getByRole("textbox", { name: "canvas" });
     await userEvent.clear(width);
     await userEvent.type(width, "abc{Enter}");
     expect(ofType("canvas_setup")[0].getFieldValue("W")).toBe(1080);
@@ -69,7 +84,7 @@ describe("Editor workspace", () => {
 
   test("a text field updates as you type and falls back to a valid knob name", async () => {
     load();
-    const name = screen.getByDisplayValue("paper");
+    const name = screen.getByRole("textbox", { name: "color knob" });
     await userEvent.clear(name);
     await userEvent.type(name, "page tint");
     expect(ofType("knob_color")[0].getFieldValue("NAME")).toBe("pageTint");
@@ -77,31 +92,31 @@ describe("Editor workspace", () => {
 
   test("a dropdown field changes the block's value", async () => {
     load();
-    await userEvent.selectOptions(screen.getByDisplayValue("a still image"), "an animation");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "as" }), "an animation");
     expect(ofType("canvas_setup")[0].getFieldValue("MODE")).toBe("animated");
   });
 
   test("a color field changes the block's value", () => {
     load();
-    fireEvent.change(screen.getByTitle("#f4f2ee"), { target: { value: "#112233" } });
+    fireEvent.change(screen.getByLabelText("color knob", { selector: "input[type=color]" }), { target: { value: "#112233" } });
     expect(ofType("knob_color")[0].getFieldValue("COLOR")).toBe("#112233");
   });
 
   test("a variable dropdown switches to another variable", async () => {
     load();
     const get = ofType("variables_get")[0];
-    const select = screen.getAllByDisplayValue(String(get.getFieldValue("VAR")))[0];
-    await userEvent.selectOptions(select, "cell");
+    expect(get.getFieldValue("VAR")).toBe("x");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "circle at x" }), "cell");
     expect(ofType("variables_get").map((b) => b.getFieldValue("VAR"))).toContain("cell");
   });
 });
 
 describe("Editor keyboard", () => {
   test("clicking a block selects it and clicking empty canvas clears the selection", async () => {
-    const { container } = load();
+    load();
     await selectBlock("no outline");
     expect(selectedBlock()?.type).toBe("color_no_stroke");
-    await userEvent.click(container.querySelector(".blocks-canvas-area")!);
+    await userEvent.click(workspace());
     expect(getEditorState().selectedId).toBeNull();
   });
 
@@ -111,12 +126,12 @@ describe("Editor keyboard", () => {
     await userEvent.keyboard("{Delete}");
     expect(drawStack()).toEqual(["canvas_background", "repeat_grid"]);
     expect(getEditorState().selectedId).toBeNull();
-    expect(screen.queryByText("no outline")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "no outline" })).not.toBeInTheDocument();
   });
 
   test("Delete on a block with children takes the children too", async () => {
     load();
-    await selectBlock("grid of");
+    await selectBlock(GRID);
     await userEvent.keyboard("{Backspace}");
     expect(drawStack()).toEqual(["canvas_background", "color_no_stroke"]);
     expect(ofType("shape_circle")).toHaveLength(0);
@@ -137,7 +152,7 @@ describe("Editor keyboard", () => {
 
   test("shortcuts typed into a field don't edit the workspace", async () => {
     load();
-    await userEvent.type(screen.getByDisplayValue("paper"), "{Backspace}");
+    await userEvent.type(screen.getByRole("textbox", { name: "color knob" }), "{Backspace}");
     expect(ofType("knob_color")).toHaveLength(1);
   });
 
@@ -165,6 +180,22 @@ describe("Editor keyboard", () => {
     await selectBlock("draw");
     await userEvent.keyboard("{Control>}d{/Control}");
     expect(ofType("canvas_draw")).toHaveLength(1);
+  });
+
+  test("tabbing to a block selects it and Delete removes it, healing the stack", async () => {
+    load();
+    block("no outline").focus();
+    expect(selectedBlock()?.type).toBe("color_no_stroke");
+    await userEvent.keyboard("{Delete}");
+    expect(drawStack()).toEqual(["canvas_background", "repeat_grid"]);
+  });
+
+  test("Tab moves from one block's fields to the next block and selects it", async () => {
+    load();
+    screen.getByRole("combobox", { name: "as" }).focus();
+    await userEvent.tab();
+    expect(block("draw")).toHaveFocus();
+    expect(selectedBlock()?.type).toBe("canvas_draw");
   });
 
   test("Escape clears the selection and closes the flyout", async () => {
@@ -200,14 +231,43 @@ describe("Editor toolbox", () => {
   test("flyout blocks are read-only", async () => {
     load();
     await userEvent.click(screen.getByRole("button", { name: "Canvas" }));
-    const flyoutBlocks = screen.getAllByTitle("Runs once before drawing: sets the canvas size and whether it's a still image or an animation.");
-    expect(within(flyoutBlocks.at(-1)!).getAllByDisplayValue("1080")[0]).toBeDisabled();
+    const item = screen.getByRole("button", { name: "at start canvas × as" });
+    expect(within(item).getByRole("textbox", { name: "canvas" })).toBeDisabled();
   });
 
   test("a hat the program already has is marked as unavailable", async () => {
     load();
     await userEvent.click(screen.getByRole("button", { name: "Canvas" }));
-    expect(screen.getAllByTitle("There can only be one of these.").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "at start canvas × as" })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  test("a flyout block can be added with Enter", async () => {
+    load({ blocks: { languageVersion: 0, blocks: [] } });
+    await userEvent.click(screen.getByRole("button", { name: "Shapes" }));
+    screen.getByRole("button", { name: CIRCLE }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(ws.getTopBlocks().map((b) => b.type)).toEqual(["shape_circle"]);
+    expect(screen.queryByRole("button", { name: CIRCLE })).not.toBeInTheDocument();
+    expect(block(CIRCLE)).toHaveFocus();
+    expect(selectedBlock()?.type).toBe("shape_circle");
+  });
+
+  test("a flyout block can be added with Space and joins the end of the draw stack", async () => {
+    load();
+    await userEvent.click(screen.getByRole("button", { name: "Color" }));
+    screen.getByRole("button", { name: "fill with" }).focus();
+    await userEvent.keyboard(" ");
+    expect(drawStack().at(-1)).toBe("color_fill");
+  });
+
+  test("an unavailable flyout block can be reached but not added", async () => {
+    load();
+    await userEvent.click(screen.getByRole("button", { name: "Canvas" }));
+    const item = screen.getByRole("button", { name: "at start canvas × as" });
+    act(() => item.focus());
+    expect(item).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(ofType("canvas_setup")).toHaveLength(1);
   });
 
   test("New variable… in the Variables flyout adds a variable", async () => {
@@ -215,7 +275,7 @@ describe("Editor toolbox", () => {
     await userEvent.click(screen.getByRole("button", { name: "Variables" }));
     await userEvent.click(screen.getByRole("button", { name: "New variable…" }));
     const dialog = screen.getByRole("dialog", { name: "New variable" });
-    await userEvent.type(within(dialog).getByRole("textbox"), "speed");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "New variable" }), "speed");
     await userEvent.click(within(dialog).getByRole("button", { name: "OK" }));
     expect(ws.variables).toContain("speed");
   });
@@ -224,7 +284,7 @@ describe("Editor toolbox", () => {
 describe("Editor context menu", () => {
   test("a block's menu deletes it with its children and says how many go", async () => {
     load();
-    fireEvent.contextMenu(screen.getByText("grid of"));
+    fireEvent.contextMenu(block(GRID));
     const del = screen.getByRole("menuitem", { name: /^Delete \d+ blocks$/ });
     await userEvent.click(del);
     expect(ofType("repeat_grid")).toHaveLength(0);
@@ -234,29 +294,36 @@ describe("Editor context menu", () => {
 
   test("Add comment attaches a note to the block and Remove comment takes it off", async () => {
     load();
-    fireEvent.contextMenu(screen.getByText("no outline"));
+    fireEvent.contextMenu(block("no outline"));
     await userEvent.click(screen.getByRole("menuitem", { name: "Add comment" }));
     const dialog = screen.getByRole("dialog", { name: "Add comment" });
     await userEvent.type(within(dialog).getByRole("textbox"), "keep it clean");
     await userEvent.click(within(dialog).getByRole("button", { name: "OK" }));
     expect(ofType("color_no_stroke")[0].comment).toBe("keep it clean");
     expect(screen.getByRole("button", { name: "Edit comment" })).toBeInTheDocument();
-    fireEvent.contextMenu(screen.getByText("no outline"));
+    fireEvent.contextMenu(block("no outline"));
     await userEvent.click(screen.getByRole("menuitem", { name: "Remove comment" }));
     expect(ofType("color_no_stroke")[0].comment).toBeNull();
   });
 
+  test("the comment prompt's text area is labelled with its title", async () => {
+    load();
+    fireEvent.contextMenu(block("no outline"));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Add comment" }));
+    expect(screen.getByRole("textbox", { name: "Add comment" })).toHaveFocus();
+  });
+
   test("cancelling the comment prompt leaves the block alone", async () => {
     load();
-    fireEvent.contextMenu(screen.getByText("no outline"));
+    fireEvent.contextMenu(block("no outline"));
     await userEvent.click(screen.getByRole("menuitem", { name: "Add comment" }));
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(ofType("color_no_stroke")[0].comment).toBeNull();
   });
 
   test("the canvas menu offers undo only after a change", async () => {
-    const { container } = load();
-    const canvas = container.querySelector(".blocks-canvas-area")!;
+    load();
+    const canvas = workspace();
     fireEvent.contextMenu(canvas);
     expect(screen.getByRole("menuitem", { name: "Undo" })).toBeDisabled();
     await userEvent.keyboard("{Escape}");
@@ -279,7 +346,7 @@ describe("Editor dragging", () => {
     load();
     const hat = ofType("canvas_draw")[0];
     const before = { x: hat.x, y: hat.y };
-    dragTo(screen.getByText("draw"), [10, 10], [300, 200]);
+    dragTo(block("draw"), [10, 10], [300, 200]);
     expect(hat.x).not.toBe(before.x);
     expect(hat.y).not.toBe(before.y);
     expect(ofType("repeat_grid")).toHaveLength(1);
@@ -292,14 +359,14 @@ describe("Editor dragging", () => {
     load();
     const hat = ofType("canvas_draw")[0];
     const before = { x: hat.x, y: hat.y };
-    dragTo(screen.getByText("draw"), [10, 10], [11, 11]);
+    dragTo(block("draw"), [10, 10], [11, 11]);
     expect({ x: hat.x, y: hat.y }).toEqual(before);
     expect(selectedBlock()).toBe(hat);
   });
 
   test("dragging a block out over the toolbox deletes it", async () => {
     load();
-    dragTo(screen.getByText("circle at x"), [10, 10], [-20, 10]);
+    dragTo(block(CIRCLE), [10, 10], [-20, 10]);
     expect(ofType("shape_circle")).toHaveLength(0);
     expect(ofType("repeat_grid")).toHaveLength(1);
     expect(getEditorState().selectedId).toBeNull();
@@ -308,7 +375,7 @@ describe("Editor dragging", () => {
   test("dragging a block from the flyout onto an empty canvas adds it", async () => {
     load({ blocks: { languageVersion: 0, blocks: [] } });
     await userEvent.click(screen.getByRole("button", { name: "Shapes" }));
-    const flyoutBlock = screen.getAllByText("circle at x")[0];
+    const flyoutBlock = screen.getByRole("button", { name: CIRCLE });
     dragTo(flyoutBlock, [10, 10], [200, 120]);
     expect(ws.getTopBlocks().map((b) => b.type)).toEqual(["shape_circle"]);
     expect(getEditorState().openCategory).toBeNull();
