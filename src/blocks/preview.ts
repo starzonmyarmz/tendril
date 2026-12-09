@@ -159,6 +159,7 @@ const previews: Record<string, Draw> = {
       c.fillRect(s * 0.1 + i * s * 0.16, s * 0.35, s * 0.15, s * 0.3);
     });
   },
+  color_palette: (c, s) => previews.color_from_palette(c, s, 0, ""),
   knob_palette: (c, s) => previews.color_from_palette(c, s, 0, ""),
   color_lerp: (c, s) => {
     for (let i = 0; i < 8; i++) {

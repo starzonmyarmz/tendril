@@ -138,6 +138,7 @@ export const LEARN: Record<string, LearnEntry> = {
     hint: "Takes a color from a palette by number. Numbers wrap around, so any number works.",
     links: [L.color, ref("color")],
   },
+  color_palette: { label: "Palette", hint: "Five colors to pick from. Click a swatch to change it.", links: [L.color] },
   color_random_from_palette: { label: "Random palette color", hint: "Picks a random color from a palette.", links: [ref("random"), L.color] },
   color_lerp: { label: "Mix colors", hint: "Blends two colors. 0 is the first color, 1 is the second.", links: [ref("lerpColor"), L.color] },
   color_alpha: { label: "See-through color", hint: "Makes a color partly see-through. 0% is invisible, 100% is solid.", links: [ref("color"), L.color] },

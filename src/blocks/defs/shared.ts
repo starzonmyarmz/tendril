@@ -5,7 +5,7 @@ import type { GenFn } from "../generator";
 export type { BlockDef } from "../engine/spec";
 export type { BlockState, InputState } from "../engine/model";
 import type { BlockDef } from "../engine/spec";
-import type { InputState } from "../engine/model";
+import type { Block, InputState } from "../engine/model";
 
 /** A toolbox entry: a block type plus the default inputs it's dragged out with. */
 export interface ToolboxBlock {
@@ -45,3 +45,8 @@ export const colorInput = (name: string) => ({ type: "input_value", name, check:
 export const anyInput = (name: string) => ({ type: "input_value", name });
 export const doInput = (name = "DO") => ({ type: "input_statement", name });
 export const variable = (name: string, v: string) => ({ type: "field_variable", name, variable: v });
+
+/** The five swatch fields of a palette block, C1–C5. */
+export const paletteSwatches = ["#1d3557", "#457b9d", "#a8dadc", "#e63946", "#f1faee"].map((colour, i) => ({ type: "field_swatch", name: `C${i + 1}`, colour }));
+/** A palette block's colors as an array literal. */
+export const paletteCode = (b: Block) => `[${paletteSwatches.map((f) => JSON.stringify(b.getFieldValue(f.name))).join(", ")}]`;

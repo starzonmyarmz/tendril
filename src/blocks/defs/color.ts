@@ -1,18 +1,23 @@
 import { fmt, isSimple, numberLiteral, Order } from "../generator";
 import { styleFor } from "../theme";
-import { colorInput, entry, hex, num, numberInput, statement, type BlockModule, type InputState } from "./shared";
+import { colorInput, entry, hex, num, numberInput, paletteCode, paletteSwatches, statement, type BlockModule, type InputState } from "./shared";
 
 const style = styleFor("color");
 const paletteInput = (name: string) => ({ type: "input_value", name, check: "Palette" });
-const paletteKnob: InputState = {
-  block: { type: "knob_palette", fields: { NAME: "palette", C1: "#1d3557", C2: "#457b9d", C3: "#a8dadc", C4: "#e63946", C5: "#f1faee" } },
-};
+const palette: InputState = { shadow: { type: "color_palette" } };
 
 export const colorModule: BlockModule = {
   key: "color",
   name: "Color",
   blocks: [
     { type: "color_value", message0: "%1", args0: [{ type: "field_swatch", name: "COLOR", colour: "#1a1917" }], output: "Colour", style },
+    {
+      type: "color_palette",
+      message0: "palette %1 %2 %3 %4 %5",
+      args0: paletteSwatches,
+      output: "Palette",
+      style,
+    },
     { type: "color_fill", message0: "fill with %1", args0: [colorInput("COLOR")], ...statement, style },
     { type: "color_stroke", message0: "outline with %1", args0: [colorInput("COLOR")], ...statement, style },
     { type: "color_no_fill", message0: "no fill", ...statement, style },
@@ -53,6 +58,7 @@ export const colorModule: BlockModule = {
   ],
   generators: {
     color_value: (b) => [JSON.stringify(b.getFieldValue("COLOR")), Order.ATOMIC],
+    color_palette: (b) => [paletteCode(b), Order.ATOMIC],
     color_fill: (b, g) => `fill(${g.value(b, "COLOR", Order.NONE, '"#1a1917"')});\n`,
     color_stroke: (b, g) => `stroke(${g.value(b, "COLOR", Order.NONE, '"#1a1917"')});\n`,
     color_no_fill: () => "noFill();\n",
@@ -92,8 +98,8 @@ export const colorModule: BlockModule = {
     entry("color_no_stroke"),
     entry("color_stroke_weight", { W: num(2) }),
     entry("color_value"),
-    entry("color_from_palette", { INDEX: num(0), PALETTE: paletteKnob }),
-    entry("color_random_from_palette", { PALETTE: paletteKnob }),
+    entry("color_from_palette", { INDEX: num(0), PALETTE: palette }),
+    entry("color_random_from_palette", { PALETTE: palette }),
     entry("color_lerp", { A: hex("#1d3557"), B: hex("#e63946"), T: num(0.5) }),
     entry("color_alpha", { COLOR: hex("#1a1917"), ALPHA: num(50) }),
   ],
