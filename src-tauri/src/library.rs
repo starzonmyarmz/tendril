@@ -42,11 +42,23 @@ pub fn sketch_dir(id: &str) -> Result<PathBuf, String> {
     sketch_dir_in(&library_root()?, id)
 }
 
+fn is_plain_name(name: &str) -> bool {
+    !name.is_empty() && !name.starts_with('.') && !name.contains(['/', '\\', ':'])
+}
+
 fn sketch_dir_in(root: &Path, id: &str) -> Result<PathBuf, String> {
-    if id.is_empty() || id.contains('/') || id.contains('\\') || id.starts_with('.') {
+    if !is_plain_name(id) {
         return Err(format!("Invalid sketch id: {id}"));
     }
     Ok(root.join(id))
+}
+
+fn check_file_name(name: &str) -> Result<(), String> {
+    if is_plain_name(name) {
+        Ok(())
+    } else {
+        Err(format!("Invalid file name: {name}"))
+    }
 }
 
 fn modified_secs(path: &Path) -> u64 {
@@ -156,11 +168,11 @@ fn write_sketch_files_in(
     files: HashMap<String, String>,
 ) -> Result<(), String> {
     let dir = sketch_dir_in(root, id)?;
+    for name in files.keys() {
+        check_file_name(name)?;
+    }
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     for (name, contents) in files {
-        if name.contains('/') || name.contains('\\') || name.starts_with('.') {
-            return Err(format!("Invalid file name: {name}"));
-        }
         fs::write(dir.join(&name), contents).map_err(|e| e.to_string())?;
     }
     Ok(())
@@ -168,7 +180,12 @@ fn write_sketch_files_in(
 
 #[tauri::command]
 pub fn remove_sketch_file(id: String, name: String) -> Result<(), String> {
-    let path = sketch_dir(&id)?.join(&name);
+    remove_sketch_file_in(&library_root()?, &id, &name)
+}
+
+fn remove_sketch_file_in(root: &Path, id: &str, name: &str) -> Result<(), String> {
+    check_file_name(name)?;
+    let path = sketch_dir_in(root, id)?.join(name);
     if path.exists() {
         fs::remove_file(path).map_err(|e| e.to_string())?;
     }
@@ -274,7 +291,7 @@ mod tests {
     #[test]
     fn sketch_dir_rejects_unsafe_ids() {
         let root = root();
-        for id in ["", ".hidden", "..", "a/b", "a\\b"] {
+        for id in ["", ".hidden", "..", "a/b", "a\\b", "C:evil", "C:"] {
             assert!(sketch_dir_in(root.path(), id).is_err(), "{id:?}");
         }
         assert_eq!(
@@ -332,6 +349,39 @@ mod tests {
             assert!(err.contains("Invalid file name"), "{name:?}");
         }
         assert!(!root.path().join("evil.js").exists());
+    }
+
+    #[test]
+    fn write_checks_every_name_before_writing_anything() {
+        let root = root();
+        let err = write_sketch_files_in(
+            root.path(),
+            "s",
+            files(&[("sketch.js", "x"), ("../evil.js", "x")]),
+        )
+        .unwrap_err();
+        assert!(err.contains("Invalid file name"));
+        assert!(!root.path().join("s").exists());
+    }
+
+    #[test]
+    fn remove_deletes_a_file_from_the_sketch() {
+        let root = root();
+        write_sketch_files_in(root.path(), "s", files(&[("data.json", "[]")])).unwrap();
+        remove_sketch_file_in(root.path(), "s", "data.json").unwrap();
+        assert!(!root.path().join("s/data.json").exists());
+        remove_sketch_file_in(root.path(), "s", "data.json").unwrap();
+    }
+
+    #[test]
+    fn remove_rejects_file_names_that_escape_the_folder() {
+        let root = root();
+        write_sketch_files_in(root.path(), "t", files(&[("sketch.js", "keep")])).unwrap();
+        for name in ["../t/sketch.js", "..\\t\\sketch.js", ".hidden", "C:evil"] {
+            let err = remove_sketch_file_in(root.path(), "s", name).unwrap_err();
+            assert!(err.contains("Invalid file name"), "{name:?}");
+        }
+        assert!(root.path().join("t/sketch.js").is_file());
     }
 
     #[test]
