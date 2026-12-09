@@ -1,9 +1,10 @@
-import * as Blockly from "blockly/core";
-import { javascriptGenerator, JavascriptGenerator, Order } from "blockly/javascript";
+import { builtinGenerators } from "./engine/builtins";
+import { CodeGenerator, Order } from "./engine/codegen";
+import type { Block, Workspace } from "./engine/model";
 
 export { Order };
 
-export type GenFn = (block: Blockly.Block, g: TendrilGenerator) => string | [string, number] | null;
+export type GenFn = (block: Block, g: TendrilGenerator) => string | [string, number] | null;
 
 const P5_WORDS =
   "P,setup,draw,width,height,frameCount,mouseX,mouseY,key,fill,stroke,noFill,noStroke,strokeWeight,background,circle,ellipse,rect,square,line,point,arc,triangle,quad,beginShape,endShape,vertex,curveVertex,translate,rotate,scale,push,pop,random,noise,map,lerp,lerpColor,color,red,green,blue,alpha,min,max,abs,floor,ceil,round,sqrt,sin,cos,tan,atan2,dist,constrain,text,image,createCanvas,noLoop,loop,redraw,angleMode,rectMode,randomSeed,noiseSeed,params,seed,rand,randInt,pick,chance,canvasSize,loopLength,time,phase,loopNoise,osc,ease,data,PI,TWO_PI,HALF_PI,CLOSE,CENTER,DEGREES";
@@ -18,7 +19,7 @@ export interface KnobDef {
 }
 
 /** JS generator that tracks knobs, time and randomness use, and wraps statements with line markers. */
-export class TendrilGenerator extends JavascriptGenerator {
+export class TendrilGenerator extends CodeGenerator {
   knobs = new Map<string, KnobDef>();
   usesRandom = false;
   usesTime = false;
@@ -28,51 +29,50 @@ export class TendrilGenerator extends JavascriptGenerator {
   constructor() {
     super("Tendril");
     this.addReservedWords(P5_WORDS);
-    Object.assign(this.forBlock, javascriptGenerator.forBlock);
+    Object.assign(this.forBlock, builtinGenerators);
   }
 
-  override init(workspace: Blockly.Workspace) {
+  override init(workspace: Workspace) {
     super.init(workspace);
     this.knobs = new Map();
     this.usesRandom = false;
     this.usesTime = false;
     this.assignedVars = new Set();
     this.loopVars = new Set();
-    delete this.definitions_["variables"];
   }
 
-  override scrub_(block: Blockly.Block, code: string, thisOnly?: boolean): string {
+  override scrub_(block: Block, code: string, thisOnly?: boolean): string {
     if (!block.outputConnection && code) code = `${START}${block.id}\n${code}${code.endsWith("\n") ? "" : "\n"}${END}${block.id}\n`;
     return super.scrub_(block, code, thisOnly);
   }
 
   /** Code for a value input, or `fallback` when it's empty. */
-  value(block: Blockly.Block, name: string, order: number = Order.NONE, fallback = "0") {
+  value(block: Block, name: string, order: number = Order.NONE, fallback = "0") {
     return this.valueToCode(block, name, order) || fallback;
   }
 
-  body(block: Blockly.Block, name = "DO") {
+  body(block: Block, name = "DO") {
     return this.statementToCode(block, name);
   }
 
-  varName(block: Blockly.Block, field: string) {
-    return this.getVariableName(block.getFieldValue(field));
+  varName(block: Block, field: string) {
+    return this.getVariableName(String(block.getFieldValue(field)));
   }
 
-  loopVar(block: Blockly.Block, field: string) {
-    const id = block.getFieldValue(field) as string;
-    this.loopVars.add(id);
-    return this.getVariableName(id);
+  loopVar(block: Block, field: string) {
+    const name = String(block.getFieldValue(field));
+    this.loopVars.add(name);
+    return this.getVariableName(name);
   }
 
   /** True when a variable field's variable is read somewhere inside `block`. */
-  usesVar(block: Blockly.Block, field: string) {
-    const id = block.getFieldValue(field);
-    return block.getDescendants(false).some((b) => b !== block && b.type === "variables_get" && b.getFieldValue("VAR") === id);
+  usesVar(block: Block, field: string) {
+    const name = block.getFieldValue(field);
+    return block.getDescendants(false).some((b) => b !== block && b.type === "variables_get" && b.getFieldValue("VAR") === name);
   }
 
   distinct(name: string) {
-    return this.nameDB_!.getDistinctName(name, Blockly.Names.NameType.VARIABLE);
+    return this.nameDB_!.getDistinctName(name, "VARIABLE");
   }
 
   /** Adds a helper function (like polygon) once, and returns its name. */
@@ -88,10 +88,7 @@ export class TendrilGenerator extends JavascriptGenerator {
 
   /** Helper definitions collected while generating (polygon, withAlpha, …). */
   takeDefinitions() {
-    const defs = Object.entries(this.definitions_)
-      .filter(([k]) => k !== "variables")
-      .map(([, v]) => v);
-    return defs;
+    return Object.values(this.definitions_);
   }
 
   indent(code: string) {

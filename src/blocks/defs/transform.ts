@@ -1,4 +1,4 @@
-import type * as Blockly from "blockly/core";
+import type { Block } from "../engine/model";
 import { Order } from "../generator";
 import { styleFor } from "../theme";
 import { doInput, entry, num, numberInput, statement, type BlockModule } from "./shared";
@@ -8,7 +8,7 @@ const style = styleFor("transform");
 /** Block types whose output changes with the random number sequence. */
 export const RANDOM_TYPES = new Set(["random_between", "random_int", "random_pick", "random_chance", "color_random_from_palette", "repeat_split"]);
 
-function usesRandomInside(block: Blockly.Block) {
+function usesRandomInside(block: Block) {
   const first = block.getInputTargetBlock("DO");
   if (!first) return false;
   return first.getDescendants(false).some((d) => RANDOM_TYPES.has(d.type));

@@ -1,18 +1,9 @@
-import * as Blockly from "blockly/core";
 import { parseExpressionAt, type Expression } from "acorn";
 import { Order } from "../generator";
 import { styleFor } from "../theme";
 import { doInput, statement, type BlockModule } from "./shared";
 
 const style = styleFor("code");
-
-const EXT = "tendril_code_text";
-if (!Blockly.Extensions.isRegistered(EXT)) {
-  Blockly.Extensions.register(EXT, function (this: Blockly.Block) {
-    for (const input of this.inputList) for (const f of input.fieldRow) if (f instanceof Blockly.FieldTextInput) f.maxDisplayLength = 90;
-  });
-}
-const extensions = [EXT];
 
 const codeField = (name: string, text = "") => ({ type: "field_input", name, text, spellcheck: false });
 
@@ -92,10 +83,10 @@ export const codeModule: BlockModule = {
   key: "code",
   name: "Code",
   blocks: [
-    { type: "code_function", message0: "%1", args0: [codeField("HEADER", "function name()")], message1: "%1", args1: [doInput()], extensions, style },
+    { type: "code_function", message0: "%1", args0: [codeField("HEADER", "function name()")], message1: "%1", args1: [doInput()], style },
     { type: "code_global", message0: "top of the sketch", message1: "%1", args1: [doInput()], style },
     { type: "code_params", message0: "knobs", message1: "%1", args1: [doInput()], style },
-    { type: "code_line", message0: "%1", args0: [codeField("CODE", "noLoop();")], ...statement, extensions, style },
+    { type: "code_line", message0: "%1", args0: [codeField("CODE", "noLoop();")], ...statement, style },
     {
       type: "code_block",
       message0: "%1",
@@ -103,10 +94,9 @@ export const codeModule: BlockModule = {
       message1: "%1",
       args1: [doInput()],
       ...statement,
-      extensions,
       style,
     },
-    { type: "code_value", message0: "%1", args0: [codeField("CODE", "0")], output: null, extensions, style },
+    { type: "code_value", message0: "%1", args0: [codeField("CODE", "0")], output: null, style },
   ],
   generators: {
     code_function: () => "",

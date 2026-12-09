@@ -23,7 +23,6 @@
     "@tauri-apps/plugin-dialog": "^2.8.4",
     "@tauri-apps/plugin-opener": "^2.7.3",
     "acorn": "^8.19.0",
-    "blockly": "^12.5.1",
     "clsx": "^2.1.1",
     "lil-gui": "^0.21.0",
     "p5": "^1.11.13",

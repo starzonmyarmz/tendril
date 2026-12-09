@@ -43,7 +43,7 @@ export function App() {
       const typing =
         target.isContentEditable ||
         ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
-        !!target.closest(".blocklyWidgetDiv, .blocklyHtmlInput, .injectionDiv");
+        !!target.closest(".blocks-editor");
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === "k") {
         e.preventDefault();

@@ -18,7 +18,8 @@ export {
   compileWorkspaceJsonDetailed,
   ensureBlocks,
   MODULES,
-  toolboxJson,
+  toolboxCategories,
+  type ToolboxCategory,
   categoryOf,
 } from "./registry";
 export { block, v, knob, math, chain, buildWorkspaceJson, starterWorkspace, EXAMPLE_PROGRAMS, type ProgramSpec, type InputValue } from "./programs";

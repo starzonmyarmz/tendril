@@ -1,4 +1,4 @@
-import type * as Blockly from "blockly/core";
+import type { Block } from "../engine/model";
 import { fmt, isSimple, numberLiteral, Order, type TendrilGenerator } from "../generator";
 import { styleFor } from "../theme";
 import { doInput, entry, num, numberInput, statement, variable, type BlockModule } from "./shared";
@@ -11,7 +11,7 @@ function hoist(g: TendrilGenerator, code: string, name: string): [string, string
   return [v, `const ${v} = ${code};\n`];
 }
 
-function percent(b: Blockly.Block, g: TendrilGenerator, name: string, fallback: string) {
+function percent(b: Block, g: TendrilGenerator, name: string, fallback: string) {
   const code = g.value(b, name, Order.DIVISION, fallback);
   const lit = numberLiteral(code);
   return lit == null ? `${code} / 100` : fmt(lit / 100);

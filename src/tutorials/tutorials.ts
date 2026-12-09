@@ -1,10 +1,10 @@
-import type * as Blockly from "blockly/core";
+import type { Block, Workspace } from "../blocks/engine/model";
 import { block, buildWorkspaceJson, LEARN, type LearnLink } from "../blocks";
 import type { AppState } from "../state/store";
 import { blocksOf, hasBlock, inputContains, isInside, numberIn, within } from "./checks";
 
 export interface CheckContext {
-  ws: Blockly.Workspace | null;
+  ws: Workspace | null;
   state: AppState;
   /** The seed when the step began. */
   startSeed: number;
@@ -37,7 +37,7 @@ const learn = (type: string, index = 0): LearnLink | undefined => LEARN[type]?.l
 const paperKnob = () => block("canvas_background", {}, { COLOR: block("knob_color", { NAME: "paper", COLOR: "#f4f2ee" }) });
 const center = () => block("transform_move", {}, { X: block("canvas_value", { WHICH: "cx" }), Y: block("canvas_value", { WHICH: "cy" }) });
 
-function goesAllTheWayRound(ws: Blockly.Workspace | null) {
+function goesAllTheWayRound(ws: Workspace | null) {
   return blocksOf(ws, "repeat_times").some((r) => {
     const times = numberIn(r, "TIMES");
     if (times == null || times < 12) return false;
@@ -131,16 +131,16 @@ const firstPiece: Tutorial = {
   ],
 };
 
-function loopSeconds(ws: Blockly.Workspace | null) {
+function loopSeconds(ws: Workspace | null) {
   const b = blocksOf(ws, "canvas_loop_length").find((l) => within(l, "canvas_setup"));
   return b ? Number(b.getFieldValue("SECONDS")) : null;
 }
 
-function spinsWithPhase(ws: Blockly.Workspace | null) {
+function spinsWithPhase(ws: Workspace | null) {
   return blocksOf(ws, "transform_rotate").some((t) => !within(t, "repeat_times") && inputContains(t, "ANGLE", "time_phase"));
 }
 
-function seamlessSpin(ws: Blockly.Workspace | null) {
+function seamlessSpin(ws: Workspace | null) {
   return blocksOf(ws, "transform_rotate").some((t) => {
     if (within(t, "repeat_times")) return false;
     const angle = t.getInputTargetBlock("ANGLE");
@@ -154,7 +154,7 @@ function seamlessSpin(ws: Blockly.Workspace | null) {
   });
 }
 
-function breathesInTime(ws: Blockly.Workspace | null) {
+function breathesInTime(ws: Workspace | null) {
   const loop = loopSeconds(ws);
   if (!loop) return false;
   return blocksOf(ws, "time_osc").some((o) => {
@@ -254,7 +254,7 @@ function dataFields(state: AppState): string[] {
 }
 
 const LOOPS = ["data_each_row_numbered", "data_each_row"];
-const inRowLoop = (b: Blockly.Block) => LOOPS.some((t) => within(b, t));
+const inRowLoop = (b: Block) => LOOPS.some((t) => within(b, t));
 
 const yourData: Tutorial = {
   id: "your-data",

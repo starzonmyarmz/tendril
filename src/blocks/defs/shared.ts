@@ -1,22 +1,11 @@
 import type { CategoryKey } from "../theme";
 import type { GenFn } from "../generator";
 
-/** A Blockly JSON block definition (see Blockly's defineBlocksWithJsonArray). */
-export type BlockDef = { type: string } & Record<string, unknown>;
-
-/** Serialized input state, as used in toolbox entries and workspace JSON. */
-export type InputState = { shadow?: BlockState; block?: BlockState };
-export interface BlockState {
-  type: string;
-  id?: string;
-  x?: number;
-  y?: number;
-  fields?: Record<string, unknown>;
-  inputs?: Record<string, InputState>;
-  next?: { block: BlockState };
-  extraState?: unknown;
-  icons?: { comment?: { text: string; pinned: boolean } };
-}
+/** A block definition in Blockly's JSON format (message0/args0, output, previousStatement, …). */
+export type { BlockDef } from "../engine/spec";
+export type { BlockState, InputState } from "../engine/model";
+import type { BlockDef } from "../engine/spec";
+import type { InputState } from "../engine/model";
 
 /** A toolbox entry: a block type plus the default inputs it's dragged out with. */
 export interface ToolboxBlock {

@@ -1,8 +1,10 @@
-import * as Blockly from "blockly/core";
 import { parse, parseExpressionAt, type Comment, type Node, type Program } from "acorn";
 import { compileWorkspaceJson, ensureBlocks, generateBlock, MODULES } from "./registry";
 import { chain } from "./programs";
 import type { BlockState } from "./defs/shared";
+import { validateField } from "./engine/fields";
+import { fieldSpecs, getSpec, inputParts } from "./engine/spec";
+import { Workspace, type Block } from "./engine/model";
 
 /*
  * Reads sketch.js into blocks. Statements and values whose code a Tendril block generates exactly become
@@ -64,7 +66,7 @@ function blockTypes() {
     for (const d of m.blocks) types.add(d.type);
     for (const t of m.toolbox) if (t.kind === "block") types.add(t.type);
   }
-  return [...types].filter((t) => !HIDDEN_TYPES.test(t) && Blockly.Blocks[t]);
+  return [...types].filter((t) => !HIDDEN_TYPES.test(t) && getSpec(t));
 }
 
 const NUMBER_SENTINELS = [7919.375, 613.625, 97.125, 7919, 613, 97, 37, 0.375];
@@ -72,55 +74,38 @@ let stringSentinel = 0;
 
 function buildTemplates(): Template[] {
   ensureBlocks();
-  const ws = new Blockly.Workspace();
+  const ws = new Workspace();
   const out: Template[] = [];
-  Blockly.Events.disable();
-  try {
+  {
     for (const type of blockTypes()) {
-      const probe = ws.newBlock(type);
+      const spec = getSpec(type)!;
       const valueInputs: Array<{ name: string; check: Check }> = [];
       const statementInputs: string[] = [];
       const choices: Array<{ field: string; options: unknown[] }> = [];
       const slots: Array<{ field: string; sentinel: unknown; slot: FieldSlot }> = [];
-      let unsupported = !!probe.nextConnection !== !!probe.previousConnection;
-      for (const input of probe.inputList) {
-        if (input.type === Blockly.inputs.inputTypes.VALUE) valueInputs.push({ name: input.name, check: input.connection?.getCheck() ?? null });
-        else if (input.type === Blockly.inputs.inputTypes.STATEMENT) statementInputs.push(input.name);
-        for (const f of input.fieldRow) {
-          if (!f.name || !f.EDITABLE) continue;
-          if (f instanceof Blockly.FieldVariable) unsupported = true;
-          else if (f instanceof Blockly.FieldDropdown) choices.push({ field: f.name, options: f.getOptions(false).flatMap((o) => (Array.isArray(o) ? [o[1]] : [])) });
-          else if (f instanceof Blockly.FieldCheckbox) choices.push({ field: f.name, options: ["TRUE", "FALSE"] });
-          else if (f instanceof Blockly.FieldNumber) {
-            const field = f;
-            const accepts = (v: unknown) => {
-              const before = field.getValue();
-              field.setValue(v);
-              const ok = field.getValue() === v;
-              field.setValue(before);
-              return ok;
-            };
-            const sentinel = NUMBER_SENTINELS.find((n) => accepts(n) && !slots.some((s) => s.sentinel === n));
-            if (sentinel == null) unsupported = true;
-            else slots.push({ field: f.name, sentinel, slot: { field: f.name, kind: "number", accepts: (v) => typeof v === "number" && accepts(v) } });
-          } else if (f instanceof Blockly.FieldTextInput) {
-            const field = f;
-            const accepts = (v: unknown) => {
-              const before = field.getValue();
-              field.setValue(v);
-              const ok = field.getValue() === v;
-              field.setValue(before);
-              return ok;
-            };
-            const n = ++stringSentinel;
-            const sentinel = [`#${String(n).padStart(6, "0")}`, `tdl${n}`].find(accepts);
-            if (sentinel == null) unsupported = true;
-            else slots.push({ field: f.name, sentinel, slot: { field: f.name, kind: "string", accepts: (v) => typeof v === "string" && accepts(v) } });
-          }
+      let unsupported = spec.next !== spec.previous;
+      for (const p of inputParts(spec)) {
+        if (p.kind === "value") valueInputs.push({ name: p.name, check: p.check });
+        else statementInputs.push(p.name);
+      }
+      for (const f of fieldSpecs(spec)) {
+        if (f.kind === "variable") unsupported = true;
+        else if (f.kind === "dropdown") choices.push({ field: f.name, options: f.options.map((o) => o[1]) });
+        else if (f.kind === "checkbox") choices.push({ field: f.name, options: ["TRUE", "FALSE"] });
+        else if (f.kind === "number") {
+          const accepts = (v: unknown) => validateField(f, v) === v;
+          const sentinel = NUMBER_SENTINELS.find((n) => accepts(n) && !slots.some((s) => s.sentinel === n));
+          if (sentinel == null) unsupported = true;
+          else slots.push({ field: f.name, sentinel, slot: { field: f.name, kind: "number", accepts: (v) => typeof v === "number" && accepts(v) } });
+        } else if (f.kind === "text" || f.kind === "swatch") {
+          const accepts = (v: unknown) => validateField(f, v) === v;
+          const n = ++stringSentinel;
+          const sentinel = [`#${String(n).padStart(6, "0")}`, `tdl${n}`].find(accepts);
+          if (sentinel == null) unsupported = true;
+          else slots.push({ field: f.name, sentinel, slot: { field: f.name, kind: "string", accepts: (v) => typeof v === "string" && accepts(v) } });
         }
       }
-      const output = probe.outputConnection ? (probe.outputConnection.getCheck() ?? null) : undefined;
-      probe.dispose(false);
+      const output = spec.output;
       if (unsupported || statementInputs.length > 1) continue;
 
       let combos: Array<Record<string, unknown>> = [{}];
@@ -133,14 +118,14 @@ function buildTemplates(): Template[] {
         state.inputs = {};
         for (const v of valueInputs) state.inputs[v.name] = { block: { type: "code_value", fields: { CODE: inputPlaceholder(v.name) } } };
         for (const name of statementInputs) state.inputs[name] = { block: { type: "code_line", fields: { CODE: `${BODY_PLACEHOLDER};` } } };
-        let block: Blockly.Block;
+        let block: Block;
         try {
-          block = Blockly.serialization.blocks.append(state as Blockly.serialization.blocks.State, ws);
+          block = ws.append(state);
         } catch {
           continue;
         }
         const gen = generateBlock(ws, block);
-        block.dispose(false);
+        ws.deleteBlock(block);
         if (!gen || gen.definitions || !gen.code.trim()) continue;
         let ast: AnyNode | AnyNode[];
         try {
@@ -163,8 +148,6 @@ function buildTemplates(): Template[] {
         out.push({ type, fields, fieldSlots, inputs, checks, output, value: gen.value, ast, body, size: sizeOf(ast) });
       }
     }
-  } finally {
-    Blockly.Events.enable();
   }
   return out.sort((a, b) => a.inputs.size + a.fieldSlots.size - (b.inputs.size + b.fieldSlots.size) || b.size - a.size);
 }

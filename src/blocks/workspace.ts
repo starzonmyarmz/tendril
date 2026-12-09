@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
-import * as Blockly from "blockly/core";
 import { blockCatalog } from "./registry";
+import type { Block, Workspace } from "./engine/model";
 
-let active: Blockly.WorkspaceSvg | null = null;
-const wsListeners = new Set<(ws: Blockly.WorkspaceSvg | null) => void>();
+let active: Workspace | null = null;
+const wsListeners = new Set<(ws: Workspace | null) => void>();
 
 /** The block editor's live workspace, or null when the blocks view isn't open. */
 export function getActiveWorkspace() {
@@ -11,13 +11,13 @@ export function getActiveWorkspace() {
 }
 
 /** Calls `fn` now and whenever the live workspace appears or goes away. Returns an unsubscribe function. */
-export function onActiveWorkspace(fn: (ws: Blockly.WorkspaceSvg | null) => void) {
+export function onActiveWorkspace(fn: (ws: Workspace | null) => void) {
   wsListeners.add(fn);
   fn(active);
   return () => void wsListeners.delete(fn);
 }
 
-export function setActiveWorkspace(ws: Blockly.WorkspaceSvg | null) {
+export function setActiveWorkspace(ws: Workspace | null) {
   active = ws;
   wsListeners.forEach((l) => l(ws));
   if (ws && pending.length) {
@@ -26,10 +26,10 @@ export function setActiveWorkspace(ws: Blockly.WorkspaceSvg | null) {
   }
 }
 
-const pending: Array<(ws: Blockly.WorkspaceSvg) => void> = [];
+const pending: Array<(ws: Workspace) => void> = [];
 
 /** Runs `fn` with the workspace as soon as there is one. */
-export function withWorkspace(fn: (ws: Blockly.WorkspaceSvg) => void) {
+export function withWorkspace(fn: (ws: Workspace) => void) {
   if (active) fn(active);
   else pending.push(fn);
 }
@@ -63,42 +63,88 @@ export function useBlocksUi<T>(select: (u: BlocksUi) => T) {
   );
 }
 
+// ---------- editor state shared with the editor component ----------
+
+export interface EditorState {
+  selectedId: string | null;
+  highlightedIds: string[];
+  highlightedCategory: string | null;
+  openCategory: string | null;
+}
+
+let editor: EditorState = { selectedId: null, highlightedIds: [], highlightedCategory: null, openCategory: null };
+const editorListeners = new Set<() => void>();
+
+export function getEditorState() {
+  return editor;
+}
+
+export function setEditorState(patch: Partial<EditorState>) {
+  editor = { ...editor, ...patch };
+  editorListeners.forEach((l) => l());
+}
+
+export function useEditorState<T>(select: (s: EditorState) => T) {
+  return useSyncExternalStore(
+    (l) => {
+      editorListeners.add(l);
+      return () => editorListeners.delete(l);
+    },
+    () => select(editor),
+  );
+}
+
+/** Lets the editor component scroll the canvas for code outside it. */
+export interface EditorView {
+  reveal(id: string): void;
+  /** A free spot near the top left of what's visible, in workspace coordinates. */
+  freeSpot(): { x: number; y: number };
+  /** Call after loading a program: scrolls to it, first laying the stacks out in a column with `cleanUp`. */
+  afterLoad(cleanUp: boolean): void;
+}
+
+let view: EditorView | null = null;
+export function setEditorView(v: EditorView | null) {
+  view = v;
+}
+
+export function getEditorView() {
+  return view;
+}
+
+export function revealBlock(id: string) {
+  setEditorState({ selectedId: id });
+  view?.reveal(id);
+}
+
 // ---------- adding blocks ----------
 
+function isDrawHat(b: Block) {
+  return b.type === "canvas_draw" || (b.type === "code_function" && /^function\s+draw\s*\(/.test(String(b.getFieldValue("HEADER"))));
+}
+
 /** Adds a block of `type` (with its toolbox defaults), attaching statements to the end of the draw stack. Returns the new block. */
-export function addBlockOfType(ws: Blockly.WorkspaceSvg, type: string) {
+export function addBlockOfType(ws: Workspace, type: string) {
   const item = blockCatalog().find((b) => b.type === type);
   const state = item ? { type, inputs: item.entry.inputs, fields: item.entry.fields } : { type };
-  const created = Blockly.serialization.blocks.append(state as Blockly.serialization.blocks.State, ws) as Blockly.BlockSvg;
-  const draw = ws
-    .getTopBlocks(true)
-    .find((b) => b.type === "canvas_draw" || (b.type === "code_function" && /^function\s+draw\s*\(/.test(b.getFieldValue("HEADER"))));
-  let attached = false;
-  if (draw && created.previousConnection && !created.outputConnection) {
-    let last: Blockly.Block | null = draw.getInputTargetBlock("DO");
-    if (!last) {
-      draw.getInput("DO")?.connection?.connect(created.previousConnection);
-      attached = true;
-    } else {
-      while (last.getNextBlock()) last = last.getNextBlock()!;
-      if (last.nextConnection) {
-        last.nextConnection.connect(created.previousConnection);
-        attached = true;
+  return ws.transact(() => {
+    const spot = view?.freeSpot() ?? { x: 40, y: 40 };
+    const created = ws.append({ ...state, x: spot.x, y: spot.y });
+    const draw = ws.getTopBlocks(true).find(isDrawHat);
+    if (draw && created.previousConnection && !created.outputConnection) {
+      let last = draw.getInputTargetBlock("DO");
+      if (!last) ws.attachInput(draw, "DO", created);
+      else {
+        while (last.getNextBlock()) last = last.getNextBlock()!;
+        if (last.nextConnection) ws.attachNext(last, created);
       }
     }
-  }
-  if (!attached) {
-    const view = ws.getMetricsManager().getViewMetrics(true);
-    created.moveTo(new Blockly.utils.Coordinate(view.left + 40, view.top + 40));
-  }
-  Blockly.common.setSelected(created);
-  ws.centerOnBlock(created.id);
-  return created;
+    queueMicrotask(() => revealBlock(created.id));
+    return created;
+  });
 }
 
 // ---------- tutorial helpers ----------
-
-let highlightedCategory: string | null = null;
 
 /**
  * Draws attention to a toolbox category (pass null to clear). `id` is the category key:
@@ -106,23 +152,15 @@ let highlightedCategory: string | null = null;
  * With `open`, also opens its flyout.
  */
 export function highlightToolboxCategory(id: string | null, opts: { open?: boolean } = {}) {
-  const ws = active;
-  const toolbox = ws?.getToolbox() as Blockly.Toolbox | null | undefined;
-  document.querySelectorAll(".tb-is-highlighted").forEach((el) => el.classList.remove("tb-is-highlighted"));
-  highlightedCategory = id;
-  if (!toolbox || !id) return;
-  const item = toolbox.getToolboxItemById(id) as Blockly.ToolboxCategory | null;
-  item?.getDiv()?.querySelector(".blocklyToolboxCategory")?.classList.add("tb-is-highlighted");
-  if (opts.open && item) toolbox.setSelectedItem(item);
+  setEditorState({ highlightedCategory: id, ...(opts.open && id ? { openCategory: id } : {}) });
 }
 
 export function getHighlightedCategory() {
-  return highlightedCategory;
+  return editor.highlightedCategory;
 }
 
 /** Highlights blocks in the workspace by id (pass [] to clear). */
 export function highlightBlocks(ids: string[]) {
-  const ws = active;
-  if (!ws) return;
-  ws.getAllBlocks(false).forEach((b) => b.getSvgRoot().classList.toggle("tendril-block-highlight", ids.includes(b.id)));
+  const same = ids.length === editor.highlightedIds.length && ids.every((id, i) => editor.highlightedIds[i] === id);
+  if (!same) setEditorState({ highlightedIds: ids });
 }

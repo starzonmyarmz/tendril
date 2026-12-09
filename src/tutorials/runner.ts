@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type * as Blockly from "blockly/core";
+import type { Workspace, WorkspaceEvent } from "../blocks/engine/model";
 import { categoryOf, compileWorkspaceJson, highlightBlocks, highlightToolboxCategory, onActiveWorkspace, getActiveWorkspace } from "../blocks";
 import { actions, getState, subscribe } from "../state/store";
 import { newSketchFiles, type SketchMeta } from "../lib/sketchFormat";
@@ -116,7 +116,7 @@ function applyHighlight() {
   highlightBlocks(type && !runner.satisfied ? ws.getAllBlocks(false).filter((b) => b.type === type).map((b) => b.id) : []);
 }
 
-function hasType(ws: Blockly.Workspace, type: string) {
+function hasType(ws: Workspace, type: string) {
   return ws.getAllBlocks(false).some((b) => b.type === type);
 }
 
@@ -154,7 +154,7 @@ onActiveWorkspace((ws) => {
   detachWs?.();
   detachWs = null;
   if (!ws) return;
-  const listener = (e: Blockly.Events.Abstract) => {
+  const listener = (e: WorkspaceEvent) => {
     if (e.isUiEvent) return;
     evaluateSoon();
     if (runner.tutorial) applyHighlight();

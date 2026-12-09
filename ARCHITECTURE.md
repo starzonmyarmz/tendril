@@ -13,13 +13,15 @@ A sketch is a folder in `~/Documents/Tendril/Sketches/<id>/`:
 | `style.css` | Page style. |
 | `tendril.js` | Copy of the runtime (`runtime/tendril.js`). |
 | `tendril.json` | Metadata: title, seed, param values, animations, presets, history, techniques, size. Type: `SketchMeta` in `src/lib/sketchFormat.ts`. |
-| `blocks.json` | Blockly workspace JSON, saved after a block edit, plus `codeHash`, the fingerprint of the sketch.js it compiled to. |
+| `blocks.json` | Workspace JSON (in the format Blockly used), saved after a block edit, plus `codeHash`, the fingerprint of the sketch.js it compiled to. |
 | `data.json` | Loaded data, if any. Exports turn it into `data.js` (`window.TENDRIL_DATA = …`). |
 | `thumb.png` | Library thumbnail. |
 
 ## Blocks and code
 
 Every sketch can be shown as blocks (`src/blocks/`). `workspaceFor` in `sync.ts` uses `blocks.json` while its `codeHash` matches sketch.js; otherwise `decompile.ts` reads sketch.js into blocks. The reader matches statements and values against templates generated from each block's own generator, keeps anything else as text in the Code blocks (`defs/code.ts`: functions, lines, `if`/`for` headers, values), and checks its work by compiling the blocks back and comparing syntax trees. Viewing never writes; editing a block rewrites sketch.js. Workspaces that hold Code hats compile in program mode (`compileProgram` in `registry.ts`), which lays the hats out in order and adds nothing.
+
+The editor is Tendril's own (`src/blocks/engine/` and `src/blocks/editor/`). `engine/spec.ts` turns the Blockly-style JSON definitions in `defs/` into block specs, `engine/model.ts` holds the workspace (blocks, variables, snapshot undo, editing operations) and reads and writes blocks.json, and `engine/codegen.ts` is a JavaScript generator that keeps Blockly's precedence, naming and comment rules, so generated code didn't change when Blockly was removed. `editor/` draws blocks as HTML: a toolbox, a flyout, and a canvas with pan, zoom and drag-and-drop.
 
 ## Runtime (`runtime/tendril.js`)
 

@@ -1,0 +1,781 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
+import clsx from "clsx";
+import { Button, Dialog, useDismiss } from "../../ui/controls";
+import { Workspace, canConnect, type Block, type BlockState } from "../engine/model";
+import { getSpec } from "../engine/spec";
+import { toolboxCategories, type ToolboxCategory } from "../registry";
+import type { ToolboxBlock } from "../defs/shared";
+import { setEditorState, setEditorView, useEditorState } from "../workspace";
+import { openLink } from "../BlockInfo";
+import { BlockCtx, BlockView, StackView, type BlockContext } from "./BlockView";
+
+const MIN_ZOOM = 0.35;
+const MAX_ZOOM = 2;
+const START_ZOOM = 1;
+const DRAG_THRESHOLD = 4;
+const SNAP_RADIUS = 28;
+const MARGIN = 24;
+const STACK_GAP = 32;
+const PASTE_OFFSET = 24;
+const WHEEL_ZOOM_SPEED = 0.01;
+const SINGLETONS = new Set(["canvas_setup", "canvas_draw"]);
+
+type ToolboxItem = ToolboxCategory["items"][number];
+
+type Target =
+  | { kind: "next"; block: Block; x: number; y: number }
+  | { kind: "stmt"; block: Block; name: string; x: number; y: number }
+  | { kind: "above"; block: Block; x: number; y: number }
+  | { kind: "value"; block: Block; name: string; x: number; y: number; el: HTMLElement };
+
+interface Drag {
+  block: Block;
+  el: HTMLElement;
+  /** Pointer position within the block, in workspace units. */
+  offX: number;
+  offY: number;
+  targets: Target[];
+  target: Target | null;
+  height: number;
+  overTrash: boolean;
+}
+
+interface PromptState {
+  title: string;
+  initial: string;
+  multiline: boolean;
+  resolve: (v: string | null) => void;
+}
+
+interface MenuState {
+  x: number;
+  y: number;
+  block: Block | null;
+}
+
+let clipboard: BlockState | null = null;
+
+function isInteractive(el: Element | null) {
+  return !!el?.closest("input, select, textarea, button, [contenteditable]");
+}
+
+function lastInStack(b: Block) {
+  let last = b;
+  while (last.next) last = last.next;
+  return last;
+}
+
+function variableItems(ws: Workspace): ToolboxItem[] {
+  const vars = [...ws.variables].sort((a, b) => a.localeCompare(b));
+  if (!vars.length) return [];
+  const num = (v: number) => ({ shadow: { type: "math_number", fields: { NUM: v } } });
+  return [
+    { kind: "block", type: "variables_set", fields: { VAR: vars[0] }, inputs: { VALUE: num(0) } },
+    { kind: "block", type: "math_change", fields: { VAR: vars[0] }, inputs: { DELTA: num(1) } },
+    { kind: "sep" },
+    ...vars.map((v): ToolboxBlock => ({ kind: "block", type: "variables_get", fields: { VAR: v } })),
+  ];
+}
+
+interface EditorProps {
+  ws: Workspace;
+}
+
+/** The block editor: toolbox, flyout and a pannable, zoomable canvas of block stacks. */
+export function Editor({ ws }: EditorProps) {
+  const version = useSyncExternalStore(
+    useCallback((l: () => void) => ws.onRender(l), [ws]),
+    () => ws.version,
+  );
+  const selectedId = useEditorState((s) => s.selectedId);
+  const highlightedIds = useEditorState((s) => s.highlightedIds);
+  const highlightedCategory = useEditorState((s) => s.highlightedCategory);
+  const openCategory = useEditorState((s) => s.openCategory);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const worldRef = useRef<HTMLDivElement>(null);
+  const toolboxRef = useRef<HTMLElement>(null);
+  const flyoutRef = useRef<HTMLDivElement>(null);
+  const lineRef = useRef<HTMLDivElement>(null);
+  const view = useRef({ x: MARGIN, y: MARGIN, s: START_ZOOM });
+  const drag = useRef<Drag | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [overTrash, setOverTrash] = useState(false);
+  const [prompt, setPrompt] = useState<PromptState | null>(null);
+  const [menu, setMenu] = useState<MenuState | null>(null);
+  const [zoom, setZoom] = useState(START_ZOOM);
+
+  const applyView = useCallback(() => {
+    const { x, y, s } = view.current;
+    const world = worldRef.current;
+    const canvas = canvasRef.current;
+    if (world) world.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) scale(${s.toFixed(3)})`;
+    if (canvas) {
+      canvas.style.setProperty("--grid-x", `${Math.round(x)}px`);
+      canvas.style.setProperty("--grid-y", `${Math.round(y)}px`);
+      canvas.style.setProperty("--zoom", s.toFixed(2));
+    }
+  }, []);
+
+  const toWorld = useCallback((clientX: number, clientY: number) => {
+    const r = canvasRef.current!.getBoundingClientRect();
+    const { x, y, s } = view.current;
+    return { x: (clientX - r.left - x) / s, y: (clientY - r.top - y) / s };
+  }, []);
+
+  const zoomAt = useCallback(
+    (clientX: number, clientY: number, next: number) => {
+      const r = canvasRef.current!.getBoundingClientRect();
+      const v = view.current;
+      const s = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next));
+      const px = clientX - r.left;
+      const py = clientY - r.top;
+      v.x = px - ((px - v.x) * s) / v.s;
+      v.y = py - ((py - v.y) * s) / v.s;
+      v.s = s;
+      applyView();
+      setZoom(s);
+    },
+    [applyView],
+  );
+
+  const stackEl = useCallback((id: string) => worldRef.current?.querySelector<HTMLElement>(`[data-stack="${CSS.escape(id)}"]`) ?? null, []);
+
+  const scrollToContent = useCallback(() => {
+    const tops = ws.getTopBlocks();
+    const v = view.current;
+    const minX = tops.length ? Math.min(...tops.map((b) => b.x)) : 0;
+    const minY = tops.length ? Math.min(...tops.map((b) => b.y)) : 0;
+    v.x = MARGIN - minX * v.s;
+    v.y = MARGIN - minY * v.s;
+    applyView();
+  }, [ws, applyView]);
+
+  /** Stacks the top-level blocks in one column, in reading order. */
+  const cleanUp = useCallback(
+    (asStep: boolean) => {
+      const run = () => {
+        let y = 0;
+        for (const b of ws.getTopBlocks(true)) {
+          const h = stackEl(b.id)?.offsetHeight ?? 0;
+          b.x = 0;
+          b.y = y;
+          y += h + STACK_GAP;
+        }
+      };
+      if (asStep) ws.transact(() => {
+        run();
+        ws.changed();
+      });
+      else {
+        run();
+        ws.touch();
+        ws.clearUndo();
+      }
+    },
+    [ws, stackEl],
+  );
+
+  const pendingLoad = useRef<{ cleanUp: boolean } | null>(null);
+
+  useLayoutEffect(() => {
+    const p = pendingLoad.current;
+    if (!p) return;
+    pendingLoad.current = null;
+    if (p.cleanUp) cleanUp(false);
+    scrollToContent();
+  }, [version, cleanUp, scrollToContent]);
+
+  useLayoutEffect(() => {
+    ws.disableOrphans = true;
+    applyView();
+    const reveal = (id: string) => {
+      const el = worldRef.current?.querySelector(`[data-id="${CSS.escape(id)}"]`);
+      const canvas = canvasRef.current;
+      if (!el || !canvas) return;
+      const r = el.getBoundingClientRect();
+      const c = canvas.getBoundingClientRect();
+      const v = view.current;
+      const inView = r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom;
+      if (inView) return;
+      v.x += c.left + c.width / 2 - (r.left + r.width / 2);
+      v.y += c.top + c.height / 3 - r.top;
+      applyView();
+    };
+    const freeSpot = () => {
+      const c = canvasRef.current!.getBoundingClientRect();
+      const p = toWorld(c.left + MARGIN * 2, c.top + MARGIN * 2);
+      return { x: Math.round(p.x), y: Math.round(p.y) };
+    };
+    const afterLoad = (c: boolean) => {
+      pendingLoad.current = { cleanUp: c };
+    };
+    setEditorView({ reveal, freeSpot, afterLoad });
+    return () => setEditorView(null);
+  }, [ws, applyView, toWorld, cleanUp, scrollToContent]);
+
+  // ---------- wheel, pinch ----------
+
+  useEffect(() => {
+    const canvas = canvasRef.current!;
+    const onWheel = (e: WheelEvent) => {
+      if ((e.target as Element).closest(".flyout")) return;
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) {
+        zoomAt(e.clientX, e.clientY, view.current.s * Math.exp(-e.deltaY * WHEEL_ZOOM_SPEED));
+        return;
+      }
+      view.current.x -= e.deltaX;
+      view.current.y -= e.deltaY;
+      applyView();
+    };
+    let gestureStart = 1;
+    const onGestureStart = (e: Event) => {
+      e.preventDefault();
+      gestureStart = view.current.s;
+    };
+    const onGestureChange = (e: Event) => {
+      e.preventDefault();
+      const g = e as Event & { scale: number; clientX: number; clientY: number };
+      zoomAt(g.clientX, g.clientY, gestureStart * g.scale);
+    };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    canvas.addEventListener("gesturestart", onGestureStart);
+    canvas.addEventListener("gesturechange", onGestureChange);
+    return () => {
+      canvas.removeEventListener("wheel", onWheel);
+      canvas.removeEventListener("gesturestart", onGestureStart);
+      canvas.removeEventListener("gesturechange", onGestureChange);
+    };
+  }, [zoomAt, applyView]);
+
+  // ---------- dragging ----------
+
+  const collectTargets = useCallback(
+    (block: Block, dragged: HTMLElement): Target[] => {
+      const world = worldRef.current!;
+      const out: Target[] = [];
+      const outside = (el: Element) => !dragged.contains(el);
+      const statement = !!block.spec.previous && !block.outputConnection;
+      const tail = lastInStack(block);
+      if (block.outputConnection) {
+        for (const el of world.querySelectorAll<HTMLElement>("[data-value]")) {
+          if (!outside(el)) continue;
+          const [id, name] = el.dataset.value!.split(":");
+          const parent = ws.getBlockById(id);
+          const part = parent?.getInput(name);
+          if (!parent || part?.kind !== "value" || !canConnect(block, { kind: "value", check: part.check })) continue;
+          const r = el.getBoundingClientRect();
+          out.push({ kind: "value", block: parent, name, x: r.left, y: r.top, el });
+        }
+        return out;
+      }
+      if (!statement) return out;
+      for (const el of world.querySelectorAll<HTMLElement>("[data-drag]")) {
+        if (!outside(el)) continue;
+        const b = ws.getBlockById(el.dataset.drag!);
+        if (!b || b.outputConnection) continue;
+        const r = el.getBoundingClientRect();
+        if (b.spec.next) out.push({ kind: "next", block: b, x: r.left, y: r.bottom });
+        if (!b.parent && b.spec.previous && tail.spec.next) out.push({ kind: "above", block: b, x: r.left, y: r.top });
+      }
+      for (const el of world.querySelectorAll<HTMLElement>("[data-stmt]")) {
+        if (!outside(el)) continue;
+        const [id, name] = el.dataset.stmt!.split(":");
+        const parent = ws.getBlockById(id);
+        if (!parent) continue;
+        const r = el.getBoundingClientRect();
+        out.push({ kind: "stmt", block: parent, name, x: r.left, y: r.top });
+      }
+      return out;
+    },
+    [ws],
+  );
+
+  const showTarget = useCallback((d: Drag, t: Target | null) => {
+    if (d.target?.kind === "value") d.target.el.classList.remove("is-drop");
+    d.target = t;
+    const line = lineRef.current;
+    if (!line) return;
+    if (!t || t.kind === "value") {
+      line.hidden = true;
+      if (t?.kind === "value") t.el.classList.add("is-drop");
+      return;
+    }
+    const c = canvasRef.current!.getBoundingClientRect();
+    line.hidden = false;
+    line.style.translate = `${Math.round(t.x - c.left)}px ${Math.round(t.y - c.top)}px`;
+  }, []);
+
+  const moveDrag = useCallback(
+    (e: PointerEvent) => {
+      const d = drag.current;
+      if (!d) return;
+      const p = toWorld(e.clientX, e.clientY);
+      const x = p.x - d.offX;
+      const y = p.y - d.offY;
+      d.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+      const trashEdge = (flyoutRef.current ?? toolboxRef.current)?.getBoundingClientRect().right ?? 0;
+      const trash = e.clientX < trashEdge;
+      if (trash !== d.overTrash) {
+        d.overTrash = trash;
+        setOverTrash(trash);
+      }
+      const r = d.el.getBoundingClientRect();
+      let best: Target | null = null;
+      let bestDist = SNAP_RADIUS;
+      if (!trash) {
+        for (const t of d.targets) {
+          const py = t.kind === "above" ? r.top + d.height * view.current.s : r.top;
+          const dist = Math.hypot(t.x - r.left, t.y - py);
+          if (dist < bestDist) {
+            best = t;
+            bestDist = dist;
+          }
+        }
+      }
+      if (best !== d.target) showTarget(d, best);
+    },
+    [toWorld, showTarget],
+  );
+
+  const endDrag = useCallback(
+    (e: PointerEvent) => {
+      const d = drag.current;
+      if (!d) return;
+      drag.current = null;
+      const t = d.target;
+      showTarget(d, null);
+      const { block } = d;
+      const p = toWorld(e.clientX, e.clientY);
+      block.x = Math.round(p.x - d.offX);
+      block.y = Math.round(p.y - d.offY);
+      if (d.overTrash) ws.deleteBlock(block);
+      else if (t?.kind === "next") ws.attachNext(t.block, block);
+      else if (t?.kind === "stmt" || t?.kind === "value") ws.attachInput(t.block, t.name, block);
+      else if (t?.kind === "above") {
+        block.x = t.block.x;
+        block.y = Math.round(t.block.y - d.height);
+        ws.attachNext(lastInStack(block), t.block);
+      } else ws.changed();
+      ws.end();
+      setDraggingId(null);
+      setOverTrash(false);
+      if (d.overTrash) setEditorState({ selectedId: null });
+    },
+    [ws, toWorld, showTarget],
+  );
+
+  /** Starts dragging `block`, which is already a top-level stack, with the pointer at `off` inside it. */
+  const startDrag = useCallback(
+    (block: Block, offX: number, offY: number, e: PointerEvent) => {
+      flushSync(() => setDraggingId(block.id));
+      const el = stackEl(block.id);
+      if (!el) {
+        ws.end();
+        setDraggingId(null);
+        return;
+      }
+      drag.current = { block, el, offX, offY, targets: collectTargets(block, el), target: null, height: el.offsetHeight, overTrash: false };
+      moveDrag(e);
+    },
+    [ws, stackEl, collectTargets, moveDrag],
+  );
+
+  /** Follows a press: a click selects, moving past the threshold drags. */
+  const track = useCallback(
+    (down: React.PointerEvent, begin: (e: PointerEvent) => void, click?: () => void) => {
+      const sx = down.clientX;
+      const sy = down.clientY;
+      let started = false;
+      const onMove = (e: PointerEvent) => {
+        if (!started && Math.hypot(e.clientX - sx, e.clientY - sy) < DRAG_THRESHOLD) return;
+        if (!started) {
+          started = true;
+          begin(e);
+          return;
+        }
+        moveDrag(e);
+      };
+      const onUp = (e: PointerEvent) => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        if (started) endDrag(e);
+        else click?.();
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+    },
+    [moveDrag, endDrag],
+  );
+
+  const onCanvasPointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    setMenu(null);
+    const target = e.target as Element;
+    if (isInteractive(target)) return;
+    rootRef.current?.focus({ preventScroll: true });
+    const handle = target.closest<HTMLElement>("[data-drag]");
+    const block = handle ? ws.getBlockById(handle.dataset.drag!) : null;
+    if (!block) {
+      setEditorState({ selectedId: null, openCategory: null });
+      const sx = e.clientX - view.current.x;
+      const sy = e.clientY - view.current.y;
+      const onMove = (ev: PointerEvent) => {
+        view.current.x = ev.clientX - sx;
+        view.current.y = ev.clientY - sy;
+        applyView();
+      };
+      const onUp = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        canvasRef.current?.classList.remove("is-panning");
+      };
+      canvasRef.current?.classList.add("is-panning");
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      return;
+    }
+    e.preventDefault();
+    setEditorState({ selectedId: block.id, openCategory: null });
+    const box = handle!.getBoundingClientRect();
+    const s = view.current.s;
+    const offX = (e.clientX - box.left) / s;
+    const offY = (e.clientY - box.top) / s;
+    track(e, (ev) => {
+      ws.begin();
+      if (block.parent) {
+        const p = toWorld(box.left, box.top);
+        ws.detach(block);
+        block.x = p.x;
+        block.y = p.y;
+      }
+      startDrag(block, offX, offY, ev);
+    });
+  };
+
+  const onFlyoutPointerDown = (e: React.PointerEvent, state: BlockState, disabled: boolean) => {
+    if (e.button !== 0 || disabled) return;
+    e.preventDefault();
+    const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const s = view.current.s;
+    const offX = (e.clientX - box.left) / s;
+    const offY = (e.clientY - box.top) / s;
+    track(e, (ev) => {
+      ws.begin();
+      const p = toWorld(ev.clientX, ev.clientY);
+      const created = ws.append({ ...state, x: p.x - offX, y: p.y - offY });
+      setEditorState({ openCategory: null, selectedId: created.id });
+      startDrag(created, offX, offY, ev);
+    });
+  };
+
+  // ---------- commands ----------
+
+  const selected = selectedId ? ws.getBlockById(selectedId) : null;
+
+  const paste = useCallback(
+    (state: BlockState, near: Block | null) => {
+      if (SINGLETONS.has(state.type) && ws.getAllBlocks().some((b) => b.type === state.type)) return;
+      const root = near?.getRootBlock();
+      const at = root ? { x: root.x + PASTE_OFFSET, y: root.y + PASTE_OFFSET } : toWorld(canvasRef.current!.getBoundingClientRect().left + MARGIN * 2, canvasRef.current!.getBoundingClientRect().top + MARGIN * 2);
+      const created = ws.transact(() => ws.append({ ...state, x: Math.round(at.x), y: Math.round(at.y) }));
+      setEditorState({ selectedId: created.id });
+    },
+    [ws, toWorld],
+  );
+
+  const deleteBlock = useCallback(
+    (b: Block) => {
+      if (b.shadow) return;
+      ws.transact(() => ws.deleteBlock(b, true));
+      setEditorState({ selectedId: null });
+    },
+    [ws],
+  );
+
+  const askText = useCallback(
+    (title: string, initial: string, multiline = false) => new Promise<string | null>((resolve) => setPrompt({ title, initial, multiline, resolve })),
+    [],
+  );
+
+  const editComment = useCallback(
+    async (b: Block) => {
+      const text = await askText(b.comment ? "Edit comment" : "Add comment", b.comment ?? "", true);
+      if (text === null) return;
+      ws.transact(() => {
+        b.comment = text.trim() || null;
+        ws.changed();
+      });
+    },
+    [ws, askText],
+  );
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (isInteractive(e.target as Element)) return;
+    const mod = e.metaKey || e.ctrlKey;
+    const key = e.key.toLowerCase();
+    if ((e.key === "Delete" || e.key === "Backspace") && selected) {
+      e.preventDefault();
+      deleteBlock(selected);
+    } else if (mod && key === "z") {
+      e.preventDefault();
+      ws.undo(e.shiftKey);
+    } else if (mod && key === "y") {
+      e.preventDefault();
+      ws.undo(true);
+    } else if (mod && key === "c" && selected && !selected.shadow) {
+      e.preventDefault();
+      clipboard = ws.copyState(selected);
+    } else if (mod && key === "x" && selected && !selected.shadow) {
+      e.preventDefault();
+      clipboard = ws.copyState(selected);
+      deleteBlock(selected);
+    } else if (mod && key === "v" && clipboard) {
+      e.preventDefault();
+      paste(clipboard, selected);
+    } else if (mod && key === "d" && selected && !selected.shadow) {
+      e.preventDefault();
+      paste(ws.copyState(selected), selected);
+    } else if (e.key === "Escape") {
+      setEditorState({ selectedId: null, openCategory: null });
+    }
+  };
+
+  const onContextMenu = (e: React.MouseEvent) => {
+    if (isInteractive(e.target as Element)) return;
+    e.preventDefault();
+    const handle = (e.target as Element).closest<HTMLElement>("[data-drag]");
+    const block = handle ? ws.getBlockById(handle.dataset.drag!) : null;
+    if (block) setEditorState({ selectedId: block.id });
+    setMenu({ x: e.clientX, y: e.clientY, block });
+  };
+
+  // ---------- flyout ----------
+
+  const categories = useMemo(() => toolboxCategories(), []);
+  const category = categories.find((c) => c.key === openCategory) ?? null;
+  const flyout = useMemo(() => {
+    if (!category) return null;
+    const fws = new Workspace();
+    const items = category.variables ? variableItems(ws) : category.items;
+    const present = new Set(ws.getAllBlocks().map((b) => b.type));
+    return items.map((item, i) => {
+      if (item.kind !== "block") return { key: i, item, block: null, state: null, disabled: false };
+      const state: BlockState = { type: item.type, fields: item.fields, inputs: item.inputs };
+      let block: Block | null = null;
+      try {
+        if (getSpec(item.type)) block = fws.append(state);
+      } catch (err) {
+        console.error(err);
+      }
+      return { key: i, item, block, state, disabled: SINGLETONS.has(item.type) && present.has(item.type) };
+    });
+  }, [category, ws, version]);
+
+  const newVariable = async () => {
+    const name = await askText("New variable", "");
+    if (!name?.trim()) return;
+    ws.ensureVariable(name.trim());
+    ws.changed();
+  };
+
+  // ---------- render ----------
+
+  const litIds = useMemo(() => new Set(highlightedIds), [highlightedIds]);
+  const ctx: BlockContext = { ws, readOnly: false, selectedId, litIds, draggingId, promptName: (t, i) => askText(t, i), editComment: (b) => void editComment(b) };
+  const flyoutCtx: BlockContext = { ...ctx, readOnly: true, selectedId: null, litIds: new Set() };
+  const tops = ws.getTopBlocks();
+  const ordered = draggingId ? [...tops.filter((b) => b.id !== draggingId), ...tops.filter((b) => b.id === draggingId)] : tops;
+
+  return (
+    <div ref={rootRef} className={clsx("blocks-editor", { "is-dragging": !!draggingId, "is-over-trash": overTrash })} tabIndex={-1} onKeyDown={onKeyDown}>
+      <nav ref={toolboxRef} className="tb" aria-label="Blocks">
+        {categories.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            className={clsx("tb-item", { "is-open": openCategory === c.key, "is-highlighted": highlightedCategory === c.key })}
+            aria-pressed={openCategory === c.key}
+            onClick={() => setEditorState({ openCategory: openCategory === c.key ? null : c.key })}
+          >
+            <span className={`tb-dot tb-dot-${c.dot}`} />
+            {c.name}
+          </button>
+        ))}
+      </nav>
+      <div ref={canvasRef} className="blocks-canvas-area" onPointerDown={onCanvasPointerDown} onContextMenu={onContextMenu}>
+        <BlockCtx.Provider value={ctx}>
+          <div ref={worldRef} className="blocks-world">
+            {ordered.map((b) => (
+              <div
+                key={b.id}
+                className={clsx("blk-stack", { "is-dragging": draggingId === b.id, "is-disabled": !b.isEnabled() })}
+                data-stack={b.id}
+                style={{ transform: `translate(${Math.round(b.x)}px, ${Math.round(b.y)}px)` }}
+              >
+                <StackView first={b} />
+              </div>
+            ))}
+          </div>
+        </BlockCtx.Provider>
+        <div ref={lineRef} className="drop-line" hidden style={{ width: `${Math.round(64 * zoom)}px` }} />
+        {flyout && category && (
+          <div ref={flyoutRef} className="flyout" onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
+            <div className="flyout-inner" style={{ zoom }}>
+              <BlockCtx.Provider value={flyoutCtx}>
+                {category.variables && (
+                  <Button className="flyout-button" onClick={() => void newVariable()}>
+                    New variable…
+                  </Button>
+                )}
+                {flyout.map(({ key, item, block, state, disabled }) => {
+                  if (item.kind === "label") return <div key={key} className="flyout-label">{item.text}</div>;
+                  if (item.kind === "sep") return <div key={key} className="flyout-sep" />;
+                  if (!block || !state) return null;
+                  return (
+                    <div
+                      key={key}
+                      className={clsx("flyout-item", { "is-unavailable": disabled })}
+                      title={disabled ? "There can only be one of these." : block.spec.tooltip}
+                      onPointerDown={(e) => onFlyoutPointerDown(e, state, disabled)}
+                    >
+                      <div inert>
+                        <BlockView block={block} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </BlockCtx.Provider>
+            </div>
+          </div>
+        )}
+      </div>
+      {menu && (
+        <ContextMenu
+          menu={menu}
+          ws={ws}
+          onClose={() => setMenu(null)}
+          onDuplicate={(b) => paste(ws.copyState(b), b)}
+          onDelete={deleteBlock}
+          onComment={(b) => void editComment(b)}
+          onCleanUp={() => cleanUp(true)}
+        />
+      )}
+      {prompt && (
+        <TextPrompt
+          prompt={prompt}
+          onDone={(v) => {
+            prompt.resolve(v);
+            setPrompt(null);
+            rootRef.current?.focus({ preventScroll: true });
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+// ---------- menus and prompts ----------
+
+interface ContextMenuProps {
+  menu: MenuState;
+  ws: Workspace;
+  onClose: () => void;
+  onDuplicate: (b: Block) => void;
+  onDelete: (b: Block) => void;
+  onComment: (b: Block) => void;
+  onCleanUp: () => void;
+}
+
+function ContextMenu({ menu, ws, onClose, onDuplicate, onDelete, onComment, onCleanUp }: ContextMenuProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  useDismiss(true, onClose, ref);
+  const b = menu.block;
+  const items: Array<{ label: string; run: () => void; disabled?: boolean }> = [];
+  if (b) {
+    const count = countInside(b);
+    items.push({ label: "Duplicate", run: () => onDuplicate(b), disabled: SINGLETONS.has(b.type) });
+    items.push({ label: b.comment ? "Edit comment" : "Add comment", run: () => onComment(b) });
+    if (b.comment)
+      items.push({
+        label: "Remove comment",
+        run: () =>
+          ws.transact(() => {
+            b.comment = null;
+            ws.changed();
+          }),
+      });
+    items.push({ label: count > 1 ? `Delete ${count} blocks` : "Delete block", run: () => onDelete(b) });
+    const help = b.spec.helpUrl;
+    if (help) items.push({ label: "Help", run: () => openLink(help) });
+  } else {
+    items.push({ label: "Undo", run: () => ws.undo(), disabled: !ws.canUndo() });
+    items.push({ label: "Redo", run: () => ws.undo(true), disabled: !ws.canRedo() });
+    items.push({ label: "Clean up blocks", run: onCleanUp, disabled: ws.getTopBlocks().length < 2 });
+  }
+  return (
+    <div ref={ref} className="menu ctx-menu" role="menu" style={{ left: menu.x, top: menu.y }}>
+      {items.map((it) => (
+        <button
+          key={it.label}
+          type="button"
+          role="menuitem"
+          disabled={it.disabled}
+          onClick={() => {
+            onClose();
+            it.run();
+          }}
+        >
+          {it.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** `b` and the blocks inside it, which go when it's deleted (the blocks after it stay). */
+function countInside(b: Block): number {
+  let n = 1;
+  for (const slot of b.slots.values()) for (let c = slot.block; c; c = c.next) n += countInside(c);
+  return n;
+}
+
+function TextPrompt({ prompt, onDone }: { prompt: PromptState; onDone: (v: string | null) => void }) {
+  const [value, setValue] = useState(prompt.initial);
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onDone(value);
+  };
+  return (
+    <Dialog title={prompt.title} onClose={() => onDone(null)} width={360}>
+      <form className="prompt-form" onSubmit={submit}>
+        {prompt.multiline ? (
+          <textarea
+            className="text-input"
+            rows={4}
+            value={value}
+            autoFocus
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit(e);
+            }}
+          />
+        ) : (
+          <input className="text-input" value={value} autoFocus spellCheck={false} onChange={(e) => setValue(e.target.value)} />
+        )}
+        <div className="prompt-actions">
+          <Button variant="ghost" type="button" onClick={() => onDone(null)}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit">
+            OK
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}

@@ -1,10 +1,9 @@
-import * as Blockly from "blockly/core";
-import "blockly/blocks";
-import * as En from "blockly/msg/en";
 import { TendrilGenerator, stripMarkers, type CompileResult } from "./generator";
 import { LEARN } from "./learn";
-import { registerFields } from "./fields";
-import { registerAppearance, type CategoryKey } from "./theme";
+import type { CategoryKey } from "./theme";
+import { defineBuiltins } from "./engine/builtins";
+import { defineBlocks, getSpec } from "./engine/spec";
+import { Workspace, type Block, type WorkspaceState } from "./engine/model";
 import type { BlockModule, ToolboxBlock } from "./defs/shared";
 import { canvasModule } from "./defs/canvas";
 import { shapesModule } from "./defs/shapes";
@@ -33,34 +32,20 @@ export const MODULES: BlockModule[] = [
   codeModule,
 ];
 
-Blockly.setLocale(En as unknown as Record<string, string>);
-
 let ready = false;
 let generator: TendrilGenerator;
 
-/** Registers fields, the renderer, every block and its generator. Safe to call more than once. */
+/** Registers every block and its generator. Safe to call more than once. */
 export function ensureBlocks() {
   if (ready) return;
   ready = true;
-  registerFields();
-  registerAppearance();
-  const defs = MODULES.flatMap((m) =>
-    m.blocks.map((d) => {
-      const learn = LEARN[d.type];
-      return learn ? { tooltip: learn.hint, helpUrl: learn.links[0]?.url ?? "", ...d } : d;
-    }),
-  );
-  Blockly.common.defineBlocksWithJsonArray(defs);
-  for (const type of Object.keys(LEARN)) {
-    const def = Blockly.Blocks[type];
-    if (!def || defs.some((d) => d.type === type) || def.__tendrilPatched) continue;
-    const init = def.init;
-    def.init = function (this: Blockly.Block) {
-      init.call(this);
-      this.setTooltip(LEARN[type].hint);
-      this.setHelpUrl(LEARN[type].links[0]?.url ?? "");
-    };
-    def.__tendrilPatched = true;
+  defineBuiltins();
+  defineBlocks(MODULES.flatMap((m) => m.blocks));
+  for (const [type, learn] of Object.entries(LEARN)) {
+    const spec = getSpec(type);
+    if (!spec) continue;
+    spec.tooltip ??= learn.hint;
+    spec.helpUrl ??= learn.links[0]?.url;
   }
   generator = new TendrilGenerator();
   for (const m of MODULES) Object.assign(generator.forBlock, m.generators);
@@ -86,26 +71,31 @@ export function categoryOf(type: string): CategoryKey | null {
   return null;
 }
 
-export function toolboxJson(): Blockly.utils.toolbox.ToolboxDefinition {
-  const cat = (m: BlockModule) => ({
-    kind: "category",
-    name: m.name,
-    toolboxitemid: m.key,
-    cssconfig: { icon: `tb-dot tb-dot-${m.key}` },
-    contents: m.toolbox,
-  });
+export interface ToolboxCategory {
+  key: string;
+  name: string;
+  /** Category color key for the dot. */
+  dot: CategoryKey;
+  items: BlockModule["toolbox"];
+  /** The variables category lists blocks for the sketch's variables instead. */
+  variables?: boolean;
+}
+
+/** Toolbox categories in display order. */
+export function toolboxCategories(): ToolboxCategory[] {
   const trailing = new Set(["data", "code"]);
-  const contents: Array<Record<string, unknown>> = MODULES.filter((m) => !trailing.has(m.key)).map(cat);
-  contents.push({ kind: "category", name: "Variables", toolboxitemid: "variables", custom: "VARIABLE", cssconfig: { icon: "tb-dot tb-dot-math" } });
-  for (const m of MODULES) if (trailing.has(m.key)) contents.push(cat(m));
-  return { kind: "categoryToolbox", contents } as unknown as Blockly.utils.toolbox.ToolboxDefinition;
+  const cat = (m: BlockModule): ToolboxCategory => ({ key: m.key, name: m.name, dot: m.key, items: m.toolbox });
+  const out = MODULES.filter((m) => !trailing.has(m.key)).map(cat);
+  out.push({ key: "variables", name: "Variables", dot: "math", items: [], variables: true });
+  for (const m of MODULES) if (trailing.has(m.key)) out.push(cat(m));
+  return out;
 }
 
 const DEFAULT_SIZE = 1080;
 const VARIABLE_BLOCKS = new Set(["variables_get", "variables_set", "math_change"]);
 
 /** Compiles a workspace into a readable p5 sketch that uses the Tendril runtime. */
-export function compileWorkspace(ws: Blockly.Workspace): CompileResult {
+export function compileWorkspace(ws: Workspace): CompileResult {
   ensureBlocks();
   const g = generator;
   g.init(ws);
@@ -158,16 +148,17 @@ export function compileWorkspace(ws: Blockly.Workspace): CompileResult {
 }
 
 /** Variables the blocks set, which the sketch declares once at the top. Loop counters declare themselves. */
-function globalVars(ws: Blockly.Workspace) {
+function globalVars(ws: Workspace) {
   const g = generator;
   const loopOwned = new Set(g.loopVars);
   for (const b of ws.getAllBlocks(false)) {
     if (VARIABLE_BLOCKS.has(b.type)) continue;
-    for (const input of b.inputList) for (const f of input.fieldRow) if (f instanceof Blockly.FieldVariable) loopOwned.add(f.getValue()!);
+    for (const f of b.fieldSpecs()) if (f.kind === "variable") loopOwned.add(String(b.getFieldValue(f.name)));
   }
-  return Blockly.Variables.allUsedVarModels(ws)
-    .filter((v) => !loopOwned.has(v.getId()) || g.assignedVars.has(v.getId()))
-    .map((v) => g.getVariableName(v.getId()));
+  return ws
+    .usedVariables()
+    .filter((v) => !loopOwned.has(v) || g.assignedVars.has(v))
+    .map((v) => g.getVariableName(v));
 }
 
 const CODE_HATS = new Set(["code_function", "code_global", "code_params"]);
@@ -176,7 +167,7 @@ const CODE_HATS = new Set(["code_function", "code_global", "code_params"]);
  * Compiles a workspace read from hand-written code: its hats are functions and top-level code, laid out in
  * order, with nothing added. Knob blocks join the "knobs" hat's params({ … }), or get one at the top.
  */
-function compileProgram(ws: Blockly.Workspace, tops: Blockly.Block[]): CompileResult {
+function compileProgram(ws: Workspace, tops: Block[]): CompileResult {
   const g = generator;
   const pieces = tops
     .filter((b) => CODE_HATS.has(b.type))
@@ -231,7 +222,7 @@ function trimBody(body: string) {
 }
 
 /** Generates one block on its own (no next blocks). Null when its generator throws. */
-export function generateBlock(ws: Blockly.Workspace, block: Blockly.Block): { code: string; value: boolean; definitions: number } | null {
+export function generateBlock(ws: Workspace, block: Block): { code: string; value: boolean; definitions: number } | null {
   ensureBlocks();
   const g = generator;
   try {
@@ -253,13 +244,7 @@ export function compileWorkspaceJson(json: object | string): string {
 
 export function compileWorkspaceJsonDetailed(json: object | string): CompileResult {
   ensureBlocks();
-  const ws = new Blockly.Workspace();
-  try {
-    Blockly.Events.disable();
-    Blockly.serialization.workspaces.load(typeof json === "string" ? JSON.parse(json) : json, ws);
-    return compileWorkspace(ws);
-  } finally {
-    Blockly.Events.enable();
-    ws.dispose();
-  }
+  const ws = new Workspace();
+  ws.load((typeof json === "string" ? JSON.parse(json) : json) as WorkspaceState);
+  return compileWorkspace(ws);
 }

@@ -1,4 +1,3 @@
-import * as Blockly from "blockly/core";
 import { fmt, Order } from "../generator";
 import { styleFor } from "../theme";
 import { entry, type BlockModule } from "./shared";
@@ -17,14 +16,7 @@ export function knobName(raw: string) {
   return /^\d/.test(name) ? `knob${name}` : name;
 }
 
-const EXT = "tendril_knob_name";
-if (!Blockly.Extensions.isRegistered(EXT)) {
-  Blockly.Extensions.register(EXT, function (this: Blockly.Block) {
-    this.getField("NAME")?.setValidator((v: string) => knobName(v) ?? null);
-  });
-}
-
-const nameField = (text: string) => ({ type: "field_input", name: "NAME", text, spellcheck: false });
+const nameField = (text: string) => ({ type: "field_input", name: "NAME", text, spellcheck: false, validate: (v: string) => knobName(v) ?? null });
 const swatch = (name: string, colour: string) => ({ type: "field_swatch", name, colour });
 
 export const knobsModule: BlockModule = {
@@ -41,7 +33,6 @@ export const knobsModule: BlockModule = {
         { type: "field_number", name: "MAX", value: 200 },
       ],
       output: "Number",
-      extensions: [EXT],
       style,
     },
     {
@@ -49,7 +40,6 @@ export const knobsModule: BlockModule = {
       message0: "color knob %1 %2",
       args0: [nameField("ink"), swatch("COLOR", "#1a1917")],
       output: "Colour",
-      extensions: [EXT],
       style,
     },
     {
@@ -64,7 +54,6 @@ export const knobsModule: BlockModule = {
         swatch("C5", "#f1faee"),
       ],
       output: "Palette",
-      extensions: [EXT],
       style,
     },
   ],
