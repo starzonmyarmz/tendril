@@ -4,7 +4,7 @@ import * as En from "blockly/msg/en";
 import { TendrilGenerator, stripMarkers, type CompileResult } from "./generator";
 import { LEARN } from "./learn";
 import { registerFields } from "./fields";
-import { registerRenderer, type CategoryKey } from "./theme";
+import { registerAppearance, type CategoryKey } from "./theme";
 import type { BlockModule, ToolboxBlock } from "./defs/shared";
 import { canvasModule } from "./defs/canvas";
 import { shapesModule } from "./defs/shapes";
@@ -43,7 +43,7 @@ export function ensureBlocks() {
   if (ready) return;
   ready = true;
   registerFields();
-  registerRenderer();
+  registerAppearance();
   const defs = MODULES.flatMap((m) =>
     m.blocks.map((d) => {
       const learn = LEARN[d.type];

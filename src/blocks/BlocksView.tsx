@@ -85,7 +85,7 @@ export function BlocksView() {
     const onScheme = () => ws?.setTheme(buildTheme());
     const ro = new ResizeObserver(() => ws && Blockly.svgResize(ws));
 
-    document.fonts.load('500 12px "Instrument Sans"').finally(() => {
+    Promise.allSettled([document.fonts.load('500 12px "Instrument Sans"'), document.fonts.load('500 12px "DM Mono"')]).then(() => {
       const host = hostRef.current;
       if (disposed || !host) return;
       ws = Blockly.inject(host, {
@@ -97,6 +97,7 @@ export function BlocksView() {
         move: { scrollbars: true, drag: true, wheel: true },
         trashcan: false,
         sounds: false,
+        media: "vendor/blockly/",
         maxInstances: { canvas_setup: 1, canvas_draw: 1 },
       });
       wsRef.current = ws;

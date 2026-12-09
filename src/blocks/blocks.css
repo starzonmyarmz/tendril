@@ -159,10 +159,12 @@
 /* ---------- Blockly ---------- */
 
 .blocks-view .blocks-host .injectionDiv {
+  --commentFillColour: var(--paper-raised);
+  --commentBorderColour: var(--hairline-strong);
   font-family: var(--font-ui);
 
   .blocklyMainBackground {
-    stroke: 0;
+    stroke: none;
   }
 
   .blocklyGridPattern line {
@@ -188,6 +190,50 @@
     fill: var(--ink) !important;
   }
 
+  .blocklyDraggable:not(.blocklyDisabled) .blocklyEditableField:not(.blocklyEditing):hover > rect {
+    stroke: color-mix(in srgb, var(--ink) 50%, transparent);
+    stroke-width: 1;
+  }
+
+  .tendril-lone-input {
+    &:not(.blocklySelected) > .blocklyPath {
+      fill: var(--paper-raised) !important;
+      stroke: transparent !important;
+    }
+
+    > .blocklyField > .blocklyFieldRect {
+      fill: transparent !important;
+    }
+  }
+
+  :is(.code_line, .code_value, .code_block, .code_function) > .blocklyEditableField > .blocklyText {
+    font-family: var(--font-mono) !important;
+  }
+
+  :is(.math_arithmetic, .logic_compare) > .blocklyDropdownField > .blocklyText {
+    font-size: 15pt !important;
+  }
+
+  .tendril-check {
+    display: none;
+    fill: none;
+    stroke: var(--paper-raised);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .blocklyCheckboxField.is-checked {
+    > .blocklyFieldRect {
+      fill: var(--ink) !important;
+      stroke: var(--ink);
+    }
+
+    > .tendril-check {
+      display: inline;
+    }
+  }
+
   .blocklyDropdownText,
   .blocklyDropdownArrow,
   .blocklyDropDownArrow {
@@ -196,7 +242,11 @@
 
   .blocklySelected > .blocklyPath {
     stroke: var(--ink) !important;
-    stroke-width: 1.5px;
+    stroke-width: 2.25px;
+  }
+
+  .blocklyPathSelected {
+    filter: none !important;
   }
 
   .tendril-block-highlight > .blocklyPath {
@@ -208,6 +258,82 @@
   .blocklyDisabledPattern > .blocklyPath {
     fill-opacity: 0.35;
     stroke-opacity: 0.4;
+  }
+
+  .blocklyIconShape {
+    fill: var(--ink-2);
+    stroke: none;
+  }
+
+  .blocklyIconSymbol {
+    fill: var(--paper-raised);
+  }
+
+  .tendril-icon-hit {
+    fill: transparent;
+  }
+
+  .blocklyCommentIcon {
+    opacity: 1;
+
+    &:hover .tendril-icon-line {
+      stroke: var(--ink);
+    }
+  }
+
+  .tendril-icon-line {
+    fill: none;
+    stroke: var(--ink-3);
+    transition: stroke var(--fast) var(--ease);
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .blocklyBubble {
+    .blocklyEmboss {
+      filter: drop-shadow(0 1px 1px var(--wash-strong)) drop-shadow(0 6px 16px var(--wash-strong));
+
+      > rect {
+        rx: var(--radius-l);
+        ry: var(--radius-l);
+        fill: var(--paper-raised);
+        stroke: var(--hairline-strong);
+      }
+    }
+
+    .blocklyResizeHandle {
+      opacity: 0;
+      transition: opacity var(--fast) var(--ease);
+    }
+
+    &:hover .blocklyResizeHandle {
+      opacity: 0.4;
+    }
+  }
+
+  .blocklyBubbleTail {
+    display: none;
+  }
+
+  .blocklyTextInputBubble .blocklyMinimalBody {
+    background: transparent;
+  }
+
+  .blocklyTextInputBubble .blocklyTextarea {
+    padding: var(--space-1) var(--space-2);
+    background: transparent;
+    font-size: var(--text-l);
+    line-height: 1.45;
+    color: var(--ink);
+
+    &:focus {
+      outline: 0;
+    }
+
+    &::placeholder {
+      color: var(--ink-3);
+    }
   }
 
   .blocklyToolbox {
@@ -265,6 +391,12 @@
 
   .blocklyScrollbarHandle {
     fill: var(--ink-4);
+    transition: fill var(--fast) var(--ease);
+  }
+
+  .blocklyScrollbarBackground:hover + .blocklyScrollbarHandle,
+  .blocklyScrollbarHandle:hover {
+    fill: var(--ink-3);
   }
 
 }
@@ -351,10 +483,18 @@
 
 .blocklyDropDownDiv .blocklyMenuItem,
 .blocklyWidgetDiv .blocklyMenuItem {
+  min-width: 0;
+  padding-inline: var(--space-5) var(--space-4);
   border-radius: var(--radius-s);
   font-family: var(--font-ui);
   font-size: var(--text-s);
   color: var(--ink) !important;
+
+  &.blocklyMenuItemSelected .blocklyMenuItemCheckbox {
+    margin-inline-start: calc(var(--space-1) - var(--space-5));
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5l3.5 3.5 7.5-8' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
 
   .blocklyMenuItemContent,
   .blocklyMenuItemCheckbox {
@@ -375,4 +515,6 @@
   font-family: var(--font-ui);
   background: var(--paper-raised);
   color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  outline: 0;
 }

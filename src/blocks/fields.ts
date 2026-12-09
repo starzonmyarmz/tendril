@@ -1,4 +1,5 @@
 import * as Blockly from "blockly/core";
+import { iconPaths } from "../ui/iconPaths";
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -76,9 +77,48 @@ export class FieldSwatch extends Blockly.FieldTextInput {
   }
 }
 
+const ICON_GRID = 20;
+const CHECKBOX_SIZE = 18;
+
+/** A small square checkbox, filled with a check mark when on. */
+export class FieldToggle extends Blockly.FieldCheckbox {
+  private mark: SVGPathElement | null = null;
+
+  override getDisplayText_() {
+    return "    ";
+  }
+
+  override initView() {
+    super.initView();
+    this.mark = Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.PATH, { class: "tendril-check", d: iconPaths.check }, this.fieldGroup_);
+    this.markChecked();
+  }
+
+  override render_() {
+    super.render_();
+    const top = (this.size_.height - CHECKBOX_SIZE) / 2;
+    this.size_.width = CHECKBOX_SIZE;
+    this.borderRect_?.setAttribute("y", String(top));
+    this.borderRect_?.setAttribute("width", String(CHECKBOX_SIZE));
+    this.borderRect_?.setAttribute("height", String(CHECKBOX_SIZE));
+    this.mark?.setAttribute("transform", `translate(0 ${top}) scale(${CHECKBOX_SIZE / ICON_GRID})`);
+  }
+
+  protected override doValueUpdate_(value: Parameters<Blockly.FieldCheckbox["doValueUpdate_"]>[0]) {
+    super.doValueUpdate_(value);
+    this.markChecked();
+  }
+
+  private markChecked() {
+    this.fieldGroup_?.classList.toggle("is-checked", this.getValueBoolean() === true);
+  }
+}
+
 let registered = false;
 export function registerFields() {
   if (registered) return;
   registered = true;
   Blockly.fieldRegistry.register("field_swatch", FieldSwatch);
+  Blockly.fieldRegistry.unregister("field_checkbox");
+  Blockly.fieldRegistry.register("field_checkbox", FieldToggle);
 }

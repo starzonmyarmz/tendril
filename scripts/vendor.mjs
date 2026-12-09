@@ -26,3 +26,4 @@ function copyDir(src, dest) {
   }
 }
 copyDir(join(root, "examples"), examplesOut);
+copyDir(join(root, "node_modules/blockly/media"), join(out, "blockly"));
