@@ -42,6 +42,10 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
+    container:
+      # Keep in step with @playwright/test in package-lock.json
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --user 1001
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -51,7 +55,6 @@ jobs:
       - run: npm ci
         env:
           LEFTHOOK: 0
-      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
