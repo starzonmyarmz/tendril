@@ -75,6 +75,7 @@
   --toolbox-w: 136px;
   --traffic-lights-w: 72px;
   --control-h: 28px;
+  --toolbar-h: 40px;
 }
 
 @media (prefers-color-scheme: dark) {

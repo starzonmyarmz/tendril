@@ -1183,7 +1183,7 @@ body[data-resizing] {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  height: 36px;
+  height: var(--toolbar-h);
   padding-inline: var(--space-4) var(--space-2);
   border-block-end: 1px solid var(--hairline);
   font-size: var(--text-s);
