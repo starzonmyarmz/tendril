@@ -142,7 +142,7 @@ function AnimateDialog({ onClose, props }: { onClose: () => void; props: Record<
           {anim.kind === "keyframes" && "Click the timeline to add a key. Drag keys sideways to move them in time and up or down to change the value."}
         </p>
 
-        <Timeline anim={anim} spec={numeric} baseValue={baseValue} onChange={setAnim} />
+        <Timeline key={anim.kind} anim={anim} spec={numeric} baseValue={baseValue} onChange={setAnim} />
 
         <div className="animate-fields">
           {anim.kind !== "keyframes" && (

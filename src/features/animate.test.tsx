@@ -174,6 +174,7 @@ describe("AnimateDialog", () => {
       loop: true,
     });
     expect(screen.queryByRole("button", { name: /^From:/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Key 1")).toBeInTheDocument();
   });
 
   test("the selected key's position, value and easing can be edited", async () => {
