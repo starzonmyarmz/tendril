@@ -120,7 +120,6 @@ code,
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-m);
   font-size: var(--text-s);
-  font-weight: 500;
   white-space: nowrap;
   transition:
     background var(--fast) var(--ease),
@@ -457,7 +456,6 @@ kbd {
   padding-inline: var(--space-3);
   border-radius: var(--radius-s);
   font-size: var(--text-s);
-  font-weight: 500;
   color: var(--ink-3);
   transition:
     color var(--fast) var(--ease),
@@ -734,7 +732,6 @@ body[data-resizing] {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-weight: 500;
 }
 
 /* ---------- stage ---------- */
@@ -1227,7 +1224,6 @@ body[data-resizing] {
 
 .tok-keyword {
   color: var(--ink);
-  font-weight: 500;
 }
 
 .tok-call {
