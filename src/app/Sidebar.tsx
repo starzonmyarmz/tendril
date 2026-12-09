@@ -14,7 +14,7 @@ export function Sidebar() {
           <Icon name="gallery" size={16} />
           Examples and lessons
         </button>
-        <div className="sidebar-heading">
+        <div className="sidebar-heading eyebrow">
           <span>Your sketches</span>
           <IconButton icon="plus" label="New sketch" onClick={() => actions.createBlankSketch()} />
         </div>

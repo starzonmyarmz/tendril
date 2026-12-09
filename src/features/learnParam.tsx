@@ -120,7 +120,7 @@ function LearnParamDialog({ onClose, props }: { onClose: () => void; props: Reco
         ))}
         {lesson.tip && <p className="learn-param-tip">{lesson.tip}</p>}
         <div>
-          <h3 className="learn-param-sub">Learn more</h3>
+          <h3 className="learn-param-sub eyebrow">Learn more</h3>
           <ul className="learn-links">
             {lesson.links.map((l) => (
               <li key={l.title + l.source}>

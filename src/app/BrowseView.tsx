@@ -72,14 +72,14 @@ export function BrowseView() {
         )}
 
         <section aria-labelledby="browse-lessons">
-          <h2 id="browse-lessons" className="browse-section-title">
+          <h2 id="browse-lessons" className="browse-section-title eyebrow">
             Lessons
           </h2>
           <LessonList />
         </section>
 
         <section aria-labelledby="browse-examples">
-          <h2 id="browse-examples" className="browse-section-title">
+          <h2 id="browse-examples" className="browse-section-title eyebrow">
             Examples
           </h2>
           <p className="browse-note">Each one opens as a copy you can change.</p>

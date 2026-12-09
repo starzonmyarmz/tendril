@@ -101,7 +101,7 @@ function PickStep({ busy, onChoose, onSample }: PickStepProps) {
         </Button>
       </div>
       <div>
-        <p className="data-sub">Or try a sample</p>
+        <p className="data-sub eyebrow">Or try a sample</p>
         <ul className="data-samples">
           {SAMPLES.map((s) => (
             <li key={s.file}>
@@ -162,10 +162,10 @@ function SchemaView({ data }: SchemaViewProps) {
         <table className="data-table">
           <thead>
             <tr>
-              <th scope="col">Field</th>
-              <th scope="col">Kind</th>
-              <th scope="col">Range or values</th>
-              <th scope="col">Examples</th>
+              <th scope="col" className="eyebrow">Field</th>
+              <th scope="col" className="eyebrow">Kind</th>
+              <th scope="col" className="eyebrow">Range or values</th>
+              <th scope="col" className="eyebrow">Examples</th>
             </tr>
           </thead>
           <tbody>

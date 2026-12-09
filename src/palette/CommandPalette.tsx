@@ -137,7 +137,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
           {flat.length === 0 && <p className="cmdk-empty">Nothing matches “{query}”.</p>}
           {groups.map((g) => (
             <div key={g.group} className="cmdk-group" role="group" aria-label={g.group}>
-              <div className="cmdk-group-label" aria-hidden="true">
+              <div className="cmdk-group-label eyebrow" aria-hidden="true">
                 {g.group}
               </div>
               {g.items.map((cmd) => {
