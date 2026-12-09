@@ -12,15 +12,11 @@ const P5_WORDS =
 const START = "//@@<";
 const END = "//@@>";
 
-export interface KnobDef {
-  name: string;
-  spec: string;
-  blockIds: string[];
-}
-
 /** JS generator that tracks knobs, time and randomness use, and wraps statements with line markers. */
 export class TendrilGenerator extends CodeGenerator {
-  knobs = new Map<string, KnobDef>();
+  knobs = new Set<string>();
+  /** Knob names in the order the code first reads them. */
+  knobReads: string[] = [];
   usesRandom = false;
   usesTime = false;
   assignedVars = new Set<string>();
@@ -34,7 +30,8 @@ export class TendrilGenerator extends CodeGenerator {
 
   override init(workspace: Workspace) {
     super.init(workspace);
-    this.knobs = new Map();
+    this.knobs = new Set();
+    this.knobReads = [];
     this.usesRandom = false;
     this.usesTime = false;
     this.assignedVars = new Set();
@@ -80,10 +77,12 @@ export class TendrilGenerator extends CodeGenerator {
     return this.provideFunction_(name, lines);
   }
 
-  addKnob(name: string, spec: string, blockId: string) {
-    const existing = this.knobs.get(name);
-    if (existing) existing.blockIds.push(blockId);
-    else this.knobs.set(name, { name, spec, blockIds: [blockId] });
+  /** The `name: spec,` line for a knob block inside the knobs block. A repeated name gives nothing. */
+  knob(block: Block, spec: string) {
+    const name = String(block.getFieldValue("NAME"));
+    if (this.knobs.has(name)) return "";
+    this.knobs.add(name);
+    return `${name}: ${spec},\n`;
   }
 
   /** Helper definitions collected while generating (polygon, withAlpha, …). */

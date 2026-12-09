@@ -5,6 +5,7 @@ import type { FieldSpec } from "../engine/fields";
 import type { Block, Workspace } from "../engine/model";
 import { rowsOf, type Part } from "../engine/spec";
 import { setEditorState } from "../workspace";
+import { knobNames, knobOutput } from "../defs/knobs";
 
 export interface BlockContext {
   ws: Workspace;
@@ -56,6 +57,7 @@ const FIELD_NOUNS: Record<FieldSpec["kind"], string> = {
   checkbox: "checkbox",
   swatch: "color",
   variable: "variable",
+  knob: "knob",
 };
 
 /** The words on a block, like "circle at x y size". */
@@ -258,6 +260,20 @@ function FieldView({ block, spec, label }: FieldViewProps) {
       );
     case "variable":
       return <VariableField block={block} name={spec.name} value={String(value)} disabled={disabled} label={ariaLabel} />;
+    case "knob": {
+      const kind = knobOutput(ctx.ws, String(value))?.[0];
+      const sameKind = knobNames(ctx.ws).filter((n) => !kind || knobOutput(ctx.ws, n)?.[0] === kind);
+      const names = [...new Set([...sameKind, String(value)])];
+      return (
+        <Select
+          value={String(value)}
+          options={names.map((n) => [n, n])}
+          disabled={disabled}
+          label={ariaLabel}
+          onChange={(v) => commit(ctx.ws, block, spec.name, v)}
+        />
+      );
+    }
   }
 }
 

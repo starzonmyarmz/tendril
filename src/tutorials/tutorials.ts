@@ -102,10 +102,10 @@ const firstPiece: Tutorial = {
     },
     {
       title: "Add a knob",
-      body: "Open Knobs and drop “knob size” onto the circle's size, where it says 160. A knob turns a number into a slider in the panel on the right.",
-      highlight: { category: "knobs", block: "knob_number" },
+      body: "Open Knobs, click New knob… and call it size. Then drag the new “size” block onto the circle's size, where it says 160. A knob turns a number into a slider in the panel on the right.",
+      highlight: { category: "knobs" },
       learn: learn("knob_number"),
-      check: ({ ws }) => blocksOf(ws, "shape_circle").some((c) => inputContains(c, "SIZE", "knob_number")),
+      check: ({ ws }) => blocksOf(ws, "shape_circle").some((c) => inputContains(c, "SIZE", "knob_get")),
     },
     {
       title: "Turn the knob",

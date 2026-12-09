@@ -12,7 +12,7 @@ import { repeatModule } from "./defs/repeat";
 import { randomModule } from "./defs/random";
 import { transformModule } from "./defs/transform";
 import { timeModule } from "./defs/time";
-import { knobsModule } from "./defs/knobs";
+import { KNOB_LIST, knobsModule, upgradeKnobs } from "./defs/knobs";
 import { mathModule } from "./defs/math";
 import { dataModule } from "./defs/data";
 import { codeModule } from "./defs/code";
@@ -41,6 +41,7 @@ export function ensureBlocks() {
   ready = true;
   defineBuiltins();
   defineBlocks(MODULES.flatMap((m) => m.blocks));
+  Workspace.upgrade = upgradeState;
   for (const [type, learn] of Object.entries(LEARN)) {
     const spec = getSpec(type);
     if (!spec) continue;
@@ -68,6 +69,7 @@ export function blockCatalog(): Array<{ type: string; category: CategoryKey; cat
 export function categoryOf(type: string): CategoryKey | null {
   for (const m of MODULES) if (m.toolbox.some((t) => t.kind === "block" && t.type === type)) return m.key;
   if (type.startsWith("variables_") || type === "math_change") return "math";
+  if (type.startsWith("knob_")) return "knobs";
   return null;
 }
 
@@ -79,16 +81,29 @@ export interface ToolboxCategory {
   items: BlockModule["toolbox"];
   /** The variables category lists blocks for the sketch's variables instead. */
   variables?: boolean;
+  /** The knobs category also lists a block for each of the sketch's knobs. */
+  knobs?: boolean;
 }
 
 /** Toolbox categories in display order. */
 export function toolboxCategories(): ToolboxCategory[] {
   const trailing = new Set(["data", "code"]);
-  const cat = (m: BlockModule): ToolboxCategory => ({ key: m.key, name: m.name, dot: m.key, items: m.toolbox });
+  const cat = (m: BlockModule): ToolboxCategory => ({ key: m.key, name: m.name, dot: m.key, items: m.toolbox, ...(m.key === "knobs" ? { knobs: true } : {}) });
   const out = MODULES.filter((m) => !trailing.has(m.key)).map(cat);
   out.push({ key: "variables", name: "Variables", dot: "math", items: [], variables: true });
   for (const m of MODULES) if (trailing.has(m.key)) out.push(cat(m));
   return out;
+}
+
+/** Knobs are declared in the order the code reads them, which is how older sketches listed them. */
+export function upgradeState(json: WorkspaceState): WorkspaceState {
+  ensureBlocks();
+  const upgraded = upgradeKnobs(json);
+  if (upgraded === json) return json;
+  const ws = new Workspace();
+  ws.load(upgraded);
+  compileWorkspace(ws);
+  return upgradeKnobs(json, generator.knobReads);
 }
 
 const DEFAULT_SIZE = 1080;
@@ -103,7 +118,9 @@ export function compileWorkspace(ws: Workspace): CompileResult {
   if (tops.some((b) => CODE_HATS.has(b.type))) return compileProgram(ws, tops);
   const setupHat = tops.find((b) => b.type === "canvas_setup");
   const drawHat = tops.find((b) => b.type === "canvas_draw");
+  const knobsHat = tops.find((b) => b.type === KNOB_LIST);
 
+  const knobsBody = knobsHat ? g.body(knobsHat) : "";
   const drawBody = drawHat ? g.body(drawHat) : "";
   const setupBody = setupHat ? g.body(setupHat) : "";
   const w = setupHat ? Number(setupHat.getFieldValue("W")) || DEFAULT_SIZE : DEFAULT_SIZE;
@@ -112,7 +129,8 @@ export function compileWorkspace(ws: Workspace): CompileResult {
   const definitions = g.takeDefinitions();
 
   const globals = globalVars(ws);
-  const knobs = [...g.knobs.values()];
+  const knobs = [...g.knobs];
+  const readsKnobs = g.knobReads.length > 0;
   const usesRandom = g.usesRandom;
   g.finish("");
 
@@ -122,11 +140,10 @@ export function compileWorkspace(ws: Workspace): CompileResult {
     raw.push(...lines);
     for (const id of ids) raw.push(`//@@>${id}`);
   };
-  if (knobs.length) {
-    raw.push("const P = params({");
-    for (const k of knobs) mark(k.blockIds, [`  ${k.name}: ${k.spec},`]);
-    raw.push("});", "");
-  }
+  if (knobsHat && knobsBody) {
+    mark([knobsHat.id], ["const P = params({", ...trimBody(knobsBody), "});"]);
+    raw.push("");
+  } else if (readsKnobs) raw.push("const P = params({", "});", "");
   if (globals.length) raw.push(`let ${globals.join(", ")};`, "");
 
   const setupLines = ["function setup() {", `  createCanvas(...canvasSize(${w}, ${h}));`, "  angleMode(DEGREES);", "  rectMode(CENTER);"];
@@ -144,7 +161,7 @@ export function compileWorkspace(ws: Workspace): CompileResult {
   for (const d of definitions) raw.push("", ...d.split("\n"));
 
   const { code, lines } = stripMarkers(raw.join("\n"));
-  return { code: code.replace(/\n{3,}/g, "\n\n").trimEnd() + "\n", lines, knobs: knobs.map((k) => k.name), animated };
+  return { code: code.replace(/\n{3,}/g, "\n\n").trimEnd() + "\n", lines, knobs, animated };
 }
 
 /** Variables the blocks set, which the sketch declares once at the top. Loop counters declare themselves. */
@@ -161,59 +178,40 @@ function globalVars(ws: Workspace) {
     .map((v) => g.getVariableName(v));
 }
 
-const CODE_HATS = new Set(["code_function", "code_global", "code_params"]);
+const CODE_HATS = new Set(["code_function", "code_global"]);
 
 /**
- * Compiles a workspace read from hand-written code: its hats are functions and top-level code, laid out in
- * order, with nothing added. Knob blocks join the "knobs" hat's params({ … }), or get one at the top.
+ * Compiles a workspace read from hand-written code: its hats are functions, top-level code and the knobs
+ * block, laid out in order, with nothing added.
  */
 function compileProgram(ws: Workspace, tops: Block[]): CompileResult {
   const g = generator;
   const pieces = tops
-    .filter((b) => CODE_HATS.has(b.type))
+    .filter((b) => CODE_HATS.has(b.type) || b.type === KNOB_LIST)
     .map((b) => {
       const comment = b.getCommentText();
       const lead = comment ? comment.split("\n").map((l) => `// ${l}`) : [];
       const body = g.body(b);
       if (b.type === "code_function") return { b, lead, lines: [`${String(b.getFieldValue("HEADER")).trim()} {`, ...trimBody(body), "}"] };
-      if (b.type === "code_params") return { b, lead, lines: trimBody(body) };
+      if (b.type === KNOB_LIST) return { b, lead, lines: ["const P = params({", ...trimBody(body), "});"] };
       return { b, lead, lines: trimBody(body.replace(/^ {2}/gm, "")) };
     });
   const globals = globalVars(ws);
-  const knobs = [...g.knobs.values()];
+  const knobs = [...g.knobs];
+  const declaresP = g.knobReads.length > 0 && !pieces.some((p) => p.b.type === KNOB_LIST);
   const definitions = g.takeDefinitions();
   g.finish("");
 
   const raw: string[] = [];
-  const mark = (ids: string[], lines: string[]) => {
-    for (const id of ids) raw.push(`//@@<${id}`);
-    raw.push(...lines);
-    for (const id of ids) raw.push(`//@@>${id}`);
-  };
-  const knobEntries = () => {
-    for (const k of knobs) mark(k.blockIds, [`  ${k.name}: ${k.spec},`]);
-  };
-  if (knobs.length && !pieces.some((p) => p.b.type === "code_params")) {
-    raw.push("const P = params({");
-    knobEntries();
-    raw.push("});", "");
-  }
+  if (declaresP) raw.push("const P = params({", "});", "");
   if (globals.length) raw.push(`let ${globals.join(", ")};`, "");
   for (const p of pieces) {
-    raw.push(...p.lead);
-    if (p.b.type === "code_params") {
-      raw.push(`//@@<${p.b.id}`, "const P = params({", ...p.lines);
-      knobEntries();
-      raw.push("});", `//@@>${p.b.id}`, "");
-    } else {
-      mark([p.b.id], p.lines);
-      raw.push("");
-    }
+    raw.push(...p.lead, `//@@<${p.b.id}`, ...p.lines, `//@@>${p.b.id}`, "");
   }
   for (const d of definitions) raw.push("", ...d.split("\n"));
 
   const { code, lines } = stripMarkers(raw.join("\n"));
-  return { code: code.replace(/\n{3,}/g, "\n\n").trimEnd() + "\n", lines, knobs: knobs.map((k) => k.name), animated: !/\bnoLoop\(/.test(code) };
+  return { code: code.replace(/\n{3,}/g, "\n\n").trimEnd() + "\n", lines, knobs, animated: !/\bnoLoop\(/.test(code) };
 }
 
 function trimBody(body: string) {

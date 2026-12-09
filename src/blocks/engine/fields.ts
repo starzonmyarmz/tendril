@@ -5,7 +5,8 @@ export type FieldSpec =
   | { kind: "dropdown"; name: string; default: string; options: Array<[string, string]> }
   | { kind: "checkbox"; name: string; default: "TRUE" | "FALSE" }
   | { kind: "swatch"; name: string; default: string }
-  | { kind: "variable"; name: string; default: string };
+  | { kind: "variable"; name: string; default: string }
+  | { kind: "knob"; name: string; default: string };
 
 type RawArg = Record<string, unknown> & { type: string; name?: string };
 
@@ -52,6 +53,8 @@ export function parseField(arg: RawArg): FieldSpec | null {
       return { kind: "swatch", name, default: normalizeHex(arg.colour ?? arg.text) ?? "#1a1917" };
     case "field_variable":
       return { kind: "variable", name, default: String(arg.variable ?? "item") };
+    case "field_knob":
+      return { kind: "knob", name, default: String(arg.knob ?? "") };
     default:
       return null;
   }
@@ -93,6 +96,8 @@ export function validateField(spec: FieldSpec, raw: unknown): unknown {
       const s = String(raw ?? "").trim();
       return s ? s : null;
     }
+    case "knob":
+      return typeof raw === "string" && /^[A-Za-z_$][\w$]*$/.test(raw) ? raw : null;
   }
 }
 

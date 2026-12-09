@@ -3,6 +3,75 @@
     "languageVersion": 0,
     "blocks": [
       {
+        "type": "knob_list",
+        "x": 40,
+        "y": -288,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "knob_color",
+              "fields": {
+                "NAME": "sky",
+                "COLOR": "#eef0ea"
+              },
+              "next": {
+                "block": {
+                  "type": "knob_color",
+                  "fields": {
+                    "NAME": "bark",
+                    "COLOR": "#2b2a26"
+                  },
+                  "next": {
+                    "block": {
+                      "type": "knob_number",
+                      "fields": {
+                        "NAME": "spread",
+                        "VALUE": 22,
+                        "MIN": 5,
+                        "MAX": 60
+                      },
+                      "next": {
+                        "block": {
+                          "type": "knob_number",
+                          "fields": {
+                            "NAME": "shrink",
+                            "VALUE": 0.72,
+                            "MIN": 0.5,
+                            "MAX": 0.85
+                          },
+                          "next": {
+                            "block": {
+                              "type": "knob_number",
+                              "fields": {
+                                "NAME": "trunk",
+                                "VALUE": 300,
+                                "MIN": 100,
+                                "MAX": 450
+                              },
+                              "next": {
+                                "block": {
+                                  "type": "knob_number",
+                                  "fields": {
+                                    "NAME": "levels",
+                                    "VALUE": 10,
+                                    "MIN": 2,
+                                    "MAX": 13
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
         "type": "canvas_setup",
         "fields": {
           "W": 1080,
@@ -31,10 +100,9 @@
               "inputs": {
                 "COLOR": {
                   "block": {
-                    "type": "knob_color",
+                    "type": "knob_get",
                     "fields": {
-                      "NAME": "sky",
-                      "COLOR": "#eef0ea"
+                      "NAME": "sky"
                     }
                   }
                 }
@@ -45,10 +113,9 @@
                   "inputs": {
                     "COLOR": {
                       "block": {
-                        "type": "knob_color",
+                        "type": "knob_get",
                         "fields": {
-                          "NAME": "bark",
-                          "COLOR": "#2b2a26"
+                          "NAME": "bark"
                         }
                       }
                     }
@@ -67,23 +134,17 @@
                       "inputs": {
                         "TRUNK": {
                           "block": {
-                            "type": "knob_number",
+                            "type": "knob_get",
                             "fields": {
-                              "NAME": "trunk",
-                              "VALUE": 300,
-                              "MIN": 100,
-                              "MAX": 450
+                              "NAME": "trunk"
                             }
                           }
                         },
                         "LEVELS": {
                           "block": {
-                            "type": "knob_number",
+                            "type": "knob_get",
                             "fields": {
-                              "NAME": "levels",
-                              "VALUE": 10,
-                              "MIN": 2,
-                              "MAX": 13
+                              "NAME": "levels"
                             }
                           }
                         },
@@ -96,12 +157,9 @@
                             "inputs": {
                               "A": {
                                 "block": {
-                                  "type": "knob_number",
+                                  "type": "knob_get",
                                   "fields": {
-                                    "NAME": "spread",
-                                    "VALUE": 22,
-                                    "MIN": 5,
-                                    "MAX": 60
+                                    "NAME": "spread"
                                   }
                                 }
                               },
@@ -141,12 +199,9 @@
                         },
                         "SHRINK": {
                           "block": {
-                            "type": "knob_number",
+                            "type": "knob_get",
                             "fields": {
-                              "NAME": "shrink",
-                              "VALUE": 0.72,
-                              "MIN": 0.5,
-                              "MAX": 0.85
+                              "NAME": "shrink"
                             }
                           }
                         },

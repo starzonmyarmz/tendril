@@ -281,6 +281,95 @@ describe("Editor toolbox", () => {
   });
 });
 
+describe("Editor knobs", () => {
+  const knobList = () => {
+    const names: string[] = [];
+    for (let b = ofType("knob_list")[0]?.getInputTargetBlock("DO") ?? null; b; b = b.getNextBlock()) names.push(`${b.type}:${b.getFieldValue("NAME")}`);
+    return names;
+  };
+  const newKnob = async (name: string) => {
+    await userEvent.click(screen.getByRole("button", { name: "New knob…" }));
+    const dialog = screen.getByRole("dialog", { name: "New knob" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "New knob" }), name);
+    await userEvent.click(within(dialog).getByRole("button", { name: "OK" }));
+  };
+  const flyout = () => within(screen.getByRole("button", { name: "New knob…" }).parentElement!);
+  const program = () => ({ blocks: { languageVersion: 0, blocks: [{ type: "canvas_draw", x: 0, y: 0, inputs: { DO: { block: { type: "shape_circle" } } } }] } });
+
+  test("New knob… adds the knobs block with a number knob in it, and the flyout lists the knob", async () => {
+    load(program());
+    await userEvent.click(screen.getByRole("button", { name: "Knobs" }));
+    await newKnob("dot size");
+    expect(knobList()).toEqual(["knob_number:dotSize"]);
+    expect(flyout().getAllByRole("combobox").map((c) => (c as HTMLSelectElement).value)).toEqual(["dotSize"]);
+  });
+
+  test("New knob… with a name that's taken adds nothing", async () => {
+    load();
+    await userEvent.click(screen.getByRole("button", { name: "Knobs" }));
+    await newKnob("count");
+    expect(knobList().filter((k) => k.endsWith(":count"))).toHaveLength(1);
+  });
+
+  test("flyout knobs are named so they don't clash with the sketch's knobs", async () => {
+    load();
+    await userEvent.click(screen.getByRole("button", { name: "Knobs" }));
+    const names = flyout()
+      .getAllByRole("textbox", { name: "knob" })
+      .map((t) => (t as HTMLInputElement).value);
+    expect(names).toEqual(expect.arrayContaining(["size", "count2"]));
+    expect(names).not.toContain("count");
+    expect(flyout().getByRole("textbox", { name: "palette knob" })).toHaveValue("palette2");
+  });
+
+  test("a knob dragged from the flyout goes into the knobs block, never the draw stack", async () => {
+    load(program());
+    await userEvent.click(screen.getByRole("button", { name: "Knobs" }));
+    const knob = screen.getByRole("button", { name: "color knob" });
+    fireEvent.pointerDown(knob, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 1, clientY: 1 });
+    fireEvent.pointerUp(window, { clientX: 1, clientY: 1 });
+    expect(knobList()).toEqual(["knob_color:ink"]);
+    expect(drawStack()).toEqual(["shape_circle"]);
+  });
+
+  test("a knob's name dropdown only offers knobs of the same kind", () => {
+    const knobs = [
+      { type: "knob_number", fields: { NAME: "size" } },
+      { type: "knob_palette", fields: { NAME: "warm" } },
+      { type: "knob_palette", fields: { NAME: "cool" } },
+    ];
+    const list = { type: "knob_list", x: 0, y: 0, inputs: { DO: { block: { ...knobs[0], next: { block: { ...knobs[1], next: { block: knobs[2] } } } } } } };
+    const draw = {
+      type: "canvas_draw",
+      x: 0,
+      y: 200,
+      inputs: { DO: { block: { type: "color_fill", inputs: { COLOR: { block: { type: "color_random_from_palette", inputs: { PALETTE: { block: { type: "knob_get", fields: { NAME: "warm" } } } } } } } } } },
+    };
+    load({ blocks: { languageVersion: 0, blocks: [list, draw] } });
+    const picker = screen.getAllByRole("combobox").find((c) => (c as HTMLSelectElement).value === "warm")!;
+    expect(within(picker).getAllByRole("option").map((o) => o.textContent)).toEqual(["warm", "cool"]);
+  });
+
+  test("a knob's block only snaps into slots that take its kind of value", async () => {
+    const list = { type: "knob_list", x: 0, y: 0, inputs: { DO: { block: { type: "knob_color", fields: { NAME: "ink" } } } } };
+    const draw = {
+      type: "canvas_draw",
+      x: 0,
+      y: 100,
+      inputs: { DO: { block: { type: "shape_circle", next: { block: { type: "color_fill", inputs: { COLOR: { shadow: { type: "color_value" } } } } } } } },
+    };
+    load({ blocks: { languageVersion: 0, blocks: [list, draw] } });
+    await userEvent.click(screen.getByRole("button", { name: "Knobs" }));
+    const ink = flyout().getAllByRole("button").find((b) => within(b).queryByRole("combobox"))!;
+    fireEvent.pointerDown(ink, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 1, clientY: 1 });
+    fireEvent.pointerUp(window, { clientX: 1, clientY: 1 });
+    expect(ofType("shape_circle")[0].getInputTargetBlock("X")).toBeNull();
+    expect(ofType("color_fill")[0].getInputTargetBlock("COLOR")?.type).toBe("knob_get");
+  });
+});
+
 describe("Editor context menu", () => {
   test("a block's menu deletes it with its children and says how many go", async () => {
     load();

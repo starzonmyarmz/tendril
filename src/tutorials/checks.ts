@@ -29,8 +29,10 @@ export function numberIn(b: Block, input: string): number | null {
   const target = b.getInputTargetBlock(input);
   if (!target) return null;
   if (target.type === "math_number") return Number(target.getFieldValue("NUM"));
-  if (target.type === "knob_number") return Number(target.getFieldValue("VALUE"));
-  return null;
+  if (target.type !== "knob_get") return null;
+  const name = target.getFieldValue("NAME");
+  const knob = blocksOf(target.workspace, "knob_number").find((k) => k.getFieldValue("NAME") === name);
+  return knob ? Number(knob.getFieldValue("VALUE")) : null;
 }
 
 /** True when some block inside input `input` of `b` (or the input's block itself) is of `type`. */
