@@ -1,0 +1,131 @@
+# Tendril design system
+
+The app is the gallery wall; the art is the only color. Tendril should feel polished and simple, modern but timeless, and never compete with the artwork on the canvas.
+
+Tokens live in `src/styles/tokens.css`. CSS uses them for every color, font size, radius, spacing value, shadow, duration and stacking layer. A value not covered here is a decision to make in this file first, then in `tokens.css`.
+
+## Principles
+
+- **The art is the only color.** Chrome is paper and ink. The only hues are the muted block category tints, code highlighting, and `--danger`.
+- **Quiet by default.** Panels collapse, focus mode hides everything but the art, and controls dim while a slider drags so you watch the canvas.
+- **Less but better.** Fewer controls, fewer icons, one weight of line. Power features go in the command palette, not on toolbars.
+- **Platform-neutral.** One custom design on Mac, Windows and Linux, with cheap native touches where they exist (inset traffic lights, standard shortcuts per platform).
+
+References: museum wall labels, Swiss typography, Dieter Rams, Things 3, Linear, print portfolios.
+
+Avoid: gradients and glow, glassmorphism, neon "AI" styling, Scratch candy colors, dense toolbars, emoji.
+
+## Color
+
+Follow the system appearance. Light mode is warm paper with ink text; dark mode is soft charcoal, never pure black. Every color token has a light and a dark value.
+
+| Token | Use |
+| --- | --- |
+| `--paper` | App background, the "wall". |
+| `--paper-raised` | Panels, menus, dialogs, cards. |
+| `--paper-sunken` | Wells: inputs, slider tracks, the code panel. |
+| `--ink` | Primary text, selection, focus, primary buttons. |
+| `--ink-2` | Secondary text and labels. |
+| `--ink-3` | Tertiary text: hints, metadata, comments in code. |
+| `--ink-4` | Disabled text and placeholder strokes. |
+| `--hairline` | Default borders and dividers. |
+| `--hairline-strong` | Borders on hover, and inputs. |
+| `--wash` | Hover fill. |
+| `--wash-strong` | Pressed or selected fill. |
+| `--overlay` | Translucent paper over the canvas (focus mode, loading). |
+| `--scrim` | Backdrop behind dialogs and the command palette. |
+| `--danger` | Destructive actions and errors. Text on it uses `--paper`. |
+| `--code-string`, `--code-number`, `--code-call` | Syntax highlighting. Keywords use `--ink`, comments `--ink-3`. |
+| `--cat-*` | Block category tints (see Blocks). |
+
+There is no brand accent color. Selection and focus use `--ink`. If an accent is ever needed, take it from the current artwork's palette.
+
+## Typography
+
+| Family | Token | Use |
+| --- | --- | --- |
+| Instrument Sans | `--font-ui` | All UI text. |
+| Instrument Serif | `--font-title` | Sketch titles and display headings only. |
+| DM Mono | `--font-mono` | Numbers, seeds, values, sizes, code. |
+
+All three are SIL Open Font License and ship with the app. Never load them from Google Fonts.
+
+**UI sizes:** `--text-xs` 11px (metadata, captions), `--text-s` 12px (default UI and code), `--text-m` 13px (body text in dialogs and tutorials), `--text-l` 15px (section headings).
+
+**Title sizes:** `--title-s` 18px (dialog, panel and tutorial headings), `--title-m` 30px (the wall label in narrow windows), `--title-l` 40px (the wall label, empty states).
+
+**Weights:** two only. 400 for everything, 600 for emphasis (headings, active labels). Instrument Serif and DM Mono are always 400; DM Mono has no 600, so code keywords stand out by color, not weight.
+
+**Wall label:** a sketch title in Instrument Serif over one mono line, e.g. "Flow Field No. 12" over "seed 48213 · 1080 × 1350 · 2026".
+
+## Spacing
+
+The scale is strict: `--space-1` 4px, `--space-2` 8px, `--space-3` 12px, `--space-4` 16px, `--space-5` 24px, `--space-6` 32px. Padding, margin, gap and inset values come from it, including inside dense controls.
+
+When a value falls between steps, snap it to the nearest one. If it's halfway, use the larger step for padding around text and the smaller step for gaps between an icon and its label.
+
+Not spacing, so exempt: borders and hairline offsets (1–3px), and fixed component sizes such as control heights, icon sizes and panel widths. Panel sizes live in tokens (`--titlebar-h`, `--sidebar-w`, `--panel-w`).
+
+## Shape
+
+- Radius: `--radius-s` 4px (chips, small buttons, inputs), `--radius-m` 6px (buttons, menus, blocks, toasts), `--radius-l` 10px (dialogs, panels, the canvas mat). Fully round (`50%` or `999px`) only for dots, handles and avatars.
+- Borders are hairlines: 1px in `--hairline` or `--hairline-strong`.
+
+## Elevation and layers
+
+Shadows are rare, soft, and never colored.
+
+- `--mat-shadow`: the canvas mat, dialogs, menus and toasts.
+- `--drag-shadow`: a block or item while it's dragged.
+
+Stacking uses named layers, lowest to highest:
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--layer-popover` | 40 | Menus, the tutorial coach. |
+| `--layer-context` | 50 | Context menus. |
+| `--layer-dialog` | 80 | Dialogs and their scrim. |
+| `--layer-palette` | 85 | The command palette. |
+| `--layer-toast` | 90 | Toasts. |
+
+Small values (1–9) inside one component's own stacking context stay raw.
+
+## Motion
+
+Small and calm: `--fast` 150ms for hover, press and small fades; `--calm` 200ms for panels, dialogs and the canvas frame changing aspect ratio. Both use `--ease` (ease-out). No bounce, no spring overshoot. Respect `prefers-reduced-motion` by dropping movement and keeping fades.
+
+## Icons
+
+Line icons on a 20×20 viewBox with a 1.3 stroke, one weight everywhere, rendered at 18px by default (`src/ui/Icon.tsx`, paths in `src/ui/iconPaths.ts`). Prefer text to an icon when the meaning isn't obvious; every icon-only button has a label.
+
+## Components
+
+Shared controls live in `src/ui/`. Use them rather than styling raw elements.
+
+- **Button:** `default` (hairline border), `primary` (ink fill, paper text; at most one per view), `ghost` (no border until hover).
+- **IconButton:** square, ghost style, `active` shows the `--wash-strong` fill.
+- **Slider:** thin track in `--paper-sunken`, small round ink handle, value in mono beside it. Dragging dims the surrounding chrome.
+- **NumberField:** mono value, edit by click or by dragging horizontally.
+- **Toggle** and **Segmented:** ink marks the on or selected state; no color.
+- **Dialog:** `--paper-raised`, `--radius-l`, `--mat-shadow`, over `--scrim`; title in `--title-s`.
+- **Divider:** draggable hairline between panels; remembers its position.
+
+## Canvas
+
+The artwork sits centered with generous margins on `--paper`, like a matted print, with `--mat-shadow` and `--radius-l`. Changing the aspect ratio animates the frame at `--calm`.
+
+## Blocks
+
+Flat, rounded, mostly neutral blocks set in `--font-ui`, so they look like part of the app, not like Scratch. Each category gets a muted tint (`--cat-shapes`, `--cat-repeat`, `--cat-random`, `--cat-color`, `--cat-transform`, `--cat-data`, `--cat-time`, `--cat-params`), shown as a colored edge or a small dot, never as the fill. Spacing inside blocks follows the same scale as the rest of the app.
+
+## Not yet in the code
+
+These were decided in December 2026 and the CSS hasn't caught up:
+
+- Add `--title-s`, `--title-m`, `--title-l`, `--scrim`, `--drag-shadow`, `--code-string`, `--code-number`, `--code-call` and the `--layer-*` tokens. Replace the raw values in `app.css`, `blocks.css`, `palette.css`, `tutorials.css` and `data.css`.
+- One scrim for dialogs and the command palette (they currently use 0.18 and 0.08 black).
+- Snap 6px, 10px and 14px spacing to the scale (about 25 places).
+- Change `font-weight: 500` to 600 or 400, and drop the Instrument Sans 500 and DM Mono 500 imports from `src/main.tsx`. Code keywords lose their 500 weight.
+- Nothing handles `prefers-reduced-motion` yet.
+- The error toast's `#fff` becomes `--paper`, which also fixes its contrast in dark mode.
+- Fold the 19px title into `--title-s` and the 12.5px code size into `--text-s`.

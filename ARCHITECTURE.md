@@ -46,7 +46,7 @@ Outside the app (browser, CodePen) it shows a lil-gui panel instead.
 
 ## Art direction
 
-The app is the gallery wall; the art is the only color. Neutral paper/charcoal palette (tokens in `src/styles/tokens.css`), hairline borders, Instrument Sans for UI, Instrument Serif for sketch titles, DM Mono for numbers. No gradients, glow, emoji, or candy colors. Animations 150–200ms ease-out.
+The app is the gallery wall; the art is the only color. The design system (tokens, type, spacing, layers, components) is in `DESIGN.md`.
 
 ## Running
 
