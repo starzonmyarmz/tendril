@@ -210,6 +210,10 @@ code,
     background: var(--ink);
     translate: -50% -50%;
     transition: scale var(--fast) var(--ease);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
 
   &:hover .slider-dot,
@@ -271,6 +275,10 @@ code,
     transition:
       translate var(--fast) var(--ease),
       background var(--fast) var(--ease);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: background var(--fast) var(--ease);
+    }
   }
 
   &.is-on {
@@ -362,6 +370,14 @@ code,
   from {
     opacity: 0;
     translate: 0 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes rise {
+    from {
+      opacity: 0;
+    }
   }
 }
 
@@ -492,6 +508,10 @@ kbd {
   transition:
     width var(--calm) var(--ease),
     opacity var(--calm) var(--ease);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity var(--calm) var(--ease);
+  }
 }
 
 .sidebar {
@@ -764,6 +784,10 @@ body[data-resizing] {
   transition:
     width var(--calm) var(--ease),
     height var(--calm) var(--ease);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 
   .art {
     display: block;
