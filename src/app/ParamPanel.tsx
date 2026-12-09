@@ -35,7 +35,7 @@ export function ParamPanel() {
 
       <section className="panel-section panel-params">
         <div className="panel-heading">
-          <h2 className="eyebrow">Parameters</h2>
+          <h2 className="eyebrow">Knobs</h2>
           {keys.length > 0 && (
             <button className="link dim" onClick={() => actions.setParams(Object.fromEntries(keys.map((k) => [k, schema[k].value])), { record: true })}>
               Reset all
@@ -46,7 +46,7 @@ export function ParamPanel() {
           <p className="panel-empty">
             {ready ? (
               <>
-                This sketch has no knobs yet. In code, add <code>params({"{ size: 10 }"})</code>; in blocks, open Knobs and click <em>New knob…</em>
+                This sketch has no knobs yet. In code, add <code>knobs({"{ size: 10 }"})</code>; in blocks, open Knobs and click <em>New knob…</em>
               </>
             ) : (
               "Loading…"

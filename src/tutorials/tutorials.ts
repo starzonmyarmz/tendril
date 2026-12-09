@@ -109,7 +109,7 @@ const firstPiece: Tutorial = {
     },
     {
       title: "Turn the knob",
-      body: "Drag the size slider in the parameters panel and watch the rosette open and close. Knobs let you explore without touching the blocks.",
+      body: "Drag the size slider in the knobs panel and watch the rosette open and close. Knobs let you explore without touching the blocks.",
       check: ({ paramChanged }) => paramChanged(),
     },
     {
@@ -121,7 +121,7 @@ const firstPiece: Tutorial = {
     },
     {
       title: "Try another seed",
-      body: "The random colors come from the seed. Click New seed in the parameters panel to roll a different set of colors. Keep the one you like best.",
+      body: "The random colors come from the seed. Click New seed in the knobs panel to roll a different set of colors. Keep the one you like best.",
       check: ({ state, startSeed }) => !!state.current && state.current.meta.seed !== startSeed,
     },
     {
@@ -394,7 +394,7 @@ const tileMaze: Tutorial = {
     },
     {
       title: "Try another seed",
-      body: "Which way each tile turns comes from the seed. Click New seed in the parameters panel for a different maze.",
+      body: "Which way each tile turns comes from the seed. Click New seed in the knobs panel for a different maze.",
       check: ({ state, startSeed }) => !!state.current && state.current.meta.seed !== startSeed,
     },
     {

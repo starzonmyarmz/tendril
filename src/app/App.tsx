@@ -123,7 +123,7 @@ function coreCommands() {
   const cmds = [
     { id: "new-sketch", title: "New sketch", group: "Sketch", run: () => void actions.createBlankSketch() },
     { id: "toggle-sidebar", title: "Toggle library", group: "View", shortcut: `${modKey}\\`, run: () => setState({ sidebarOpen: !s.sidebarOpen }) },
-    { id: "toggle-panel", title: "Toggle parameters", group: "View", run: actions.togglePanel },
+    { id: "toggle-panel", title: "Toggle knobs", group: "View", run: actions.togglePanel },
     { id: "focus", title: "Focus mode", group: "View", shortcut: "F", keywords: "hide fullscreen zen", run: actions.toggleFocus },
     { id: "gallery", title: "Browse examples and lessons", group: "Learn", keywords: "gallery tutorials", run: () => setState({ browsing: true }) },
   ];

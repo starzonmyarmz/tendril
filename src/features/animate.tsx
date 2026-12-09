@@ -110,7 +110,7 @@ function AnimateDialog({ onClose, props }: { onClose: () => void; props: Record<
   if (!numeric || !anim) {
     return (
       <Dialog title="Animate" onClose={onClose} width={420}>
-        <p className="dim">Only number parameters can be animated.</p>
+        <p className="dim">Only number knobs can be animated.</p>
       </Dialog>
     );
   }

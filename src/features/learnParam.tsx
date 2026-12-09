@@ -22,7 +22,7 @@ const CODING_TRAIN_P5 = "https://thecodingtrain.com/tracks/code-programming-with
 
 const LESSONS: Record<string, Lesson> = {
   number: {
-    heading: "Number parameters",
+    heading: "Number knobs",
     body: [
       "A number knob holds one value between a smallest and a largest number. The sketch reads it every time it draws, so moving the slider changes the picture right away.",
       "Sketches often use numbers for counts (how many circles), sizes, speeds and how strong an effect is. Whole-number knobs only step by 1, which suits counts.",
@@ -48,7 +48,7 @@ const LESSONS: Record<string, Lesson> = {
     ],
   },
   color: {
-    heading: "Colour parameters",
+    heading: "Colour knobs",
     body: [
       "A colour knob holds one colour, written as a hex code like #1a1917. The first two digits after # are red, the next two green and the last two blue.",
       "Sketches pass it to fill() or stroke() to paint shapes, or to background() to paint the whole canvas.",
@@ -112,7 +112,7 @@ function LearnParamDialog({ onClose, props }: { onClose: () => void; props: Reco
       <div className="learn-param">
         {spec && (
           <p className="learn-param-name">
-            <span className="dim">Parameter</span> {spec.label} <code className="dim">P.{key}</code>
+            <span className="dim">Knob</span> {spec.label} <code className="dim">P.{key}</code>
           </p>
         )}
         {lesson.body.map((p) => (
@@ -147,7 +147,7 @@ function LearnParamDialog({ onClose, props }: { onClose: () => void; props: Reco
                 actions.openDialog("animate", { param: key });
               }}
             >
-              Animate this parameter
+              Animate this knob
             </Button>
           </div>
         )}

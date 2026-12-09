@@ -51,7 +51,7 @@ export function TitleBar() {
             </Button>
             <IconButton
               icon="panel"
-              label={panelOpen ? "Hide parameters" : "Show parameters"}
+              label={panelOpen ? "Hide knobs" : "Show knobs"}
               active={panelOpen && !focusMode}
               onClick={actions.togglePanel}
             />

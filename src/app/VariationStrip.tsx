@@ -110,7 +110,7 @@ export function VariationStrip() {
             />
           ))}
         {tab === "mutations" && !hasParams && (
-          <p className="variations-empty">Mutations nudge a sketch’s parameters. This sketch doesn’t have any yet.</p>
+          <p className="variations-empty">Mutations nudge a sketch’s knobs. This sketch doesn’t have any yet.</p>
         )}
         {tab === "mutations" &&
           mutations.map((c, i) => (

@@ -35,40 +35,40 @@ afterEach(() => {
 });
 
 describe("LearnParamDialog", () => {
-  test("explains number knobs and names the parameter", () => {
+  test("explains number knobs and names the knob", () => {
     show("size", "range");
-    expect(screen.getByRole("dialog", { name: "Number parameters" })).toBeInTheDocument();
-    expect(screen.getByText("P.size").parentElement).toHaveTextContent("Parameter Size P.size");
+    expect(screen.getByRole("dialog", { name: "Number knobs" })).toBeInTheDocument();
+    expect(screen.getByText("P.size").parentElement).toHaveTextContent("Knob Size P.size");
     expect(screen.getByText(/A number knob holds one value/)).toBeInTheDocument();
     expect(screen.getByText(/Right-click a number knob and choose Animate/)).toBeInTheDocument();
   });
 
   test("whole-number knobs get the number lesson", () => {
     show("size", "int");
-    expect(screen.getByRole("dialog", { name: "Number parameters" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Number knobs" })).toBeInTheDocument();
   });
 
   test.each([
     ["bool", "On and off switches"],
-    ["color", "Colour parameters"],
+    ["color", "Colour knobs"],
     ["palette", "Palettes"],
     ["choice", "Choices"],
   ])("a %s knob gets its own lesson", (type, heading) => {
     show("wavy", type);
     expect(screen.getByRole("dialog", { name: heading })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Animate this parameter" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Animate this knob" })).not.toBeInTheDocument();
   });
 
   test("an unknown knob type falls back to the number lesson", () => {
     show("size", "mystery");
-    expect(screen.getByRole("dialog", { name: "Number parameters" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Animate this parameter" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Number knobs" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Animate this knob" })).not.toBeInTheDocument();
   });
 
-  test("leaves out the parameter name when the sketch no longer has it", () => {
+  test("leaves out the knob name when the sketch no longer has it", () => {
     show("gone", "range");
     expect(screen.queryByText("P.gone")).not.toBeInTheDocument();
-    expect(screen.queryByText("Parameter")).not.toBeInTheDocument();
+    expect(screen.queryByText("Knob")).not.toBeInTheDocument();
   });
 
   test("learn links open in a new browser tab", async () => {
@@ -93,9 +93,9 @@ describe("LearnParamDialog", () => {
     expect(open).toHaveBeenCalledWith("https://p5js.org/reference/p5/lerp/", "_blank", "noopener");
   });
 
-  test("number lessons can jump to animating the parameter", async () => {
+  test("number lessons can jump to animating the knob", async () => {
     show("size", "range");
-    await userEvent.click(screen.getByRole("button", { name: "Animate this parameter" }));
+    await userEvent.click(screen.getByRole("button", { name: "Animate this knob" }));
     expect(getState()).toMatchObject({ dialog: "animate", dialogProps: { param: "size" } });
   });
 });

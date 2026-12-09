@@ -94,7 +94,7 @@ describe("VariationStrip", () => {
   test("Mutations explains itself when the sketch has no knobs", async () => {
     show({}, {});
     await userEvent.click(tab("Mutations"));
-    expect(screen.getByText(/Mutations nudge a sketch’s parameters/)).toBeInTheDocument();
+    expect(screen.getByText(/Mutations nudge a sketch’s knobs/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^(Seed|Mutation|Version) / })).not.toBeInTheDocument();
   });
 

@@ -47,11 +47,11 @@ describe("TitleBar", () => {
     expect(getState().sidebarOpen).toBe(true);
   });
 
-  test("the parameters toggle acts on the current view's panel", async () => {
+  test("the knobs toggle acts on the current view's panel", async () => {
     show();
-    await userEvent.click(screen.getByRole("button", { name: "Hide parameters" }));
+    await userEvent.click(screen.getByRole("button", { name: "Hide knobs" }));
     expect(getState().panelOpen).toEqual({ canvas: false, blocks: false });
-    await userEvent.click(screen.getByRole("button", { name: "Show parameters" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show knobs" }));
     expect(getState().panelOpen.canvas).toBe(true);
   });
 

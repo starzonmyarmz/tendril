@@ -89,9 +89,9 @@ describe("valueAt", () => {
 });
 
 describe("AnimateDialog", () => {
-  test("only number parameters can be animated", () => {
+  test("only number knobs can be animated", () => {
     show("wavy");
-    expect(screen.getByText("Only number parameters can be animated.")).toBeInTheDocument();
+    expect(screen.getByText("Only number knobs can be animated.")).toBeInTheDocument();
     expect(animation("wavy")).toBeUndefined();
   });
 
