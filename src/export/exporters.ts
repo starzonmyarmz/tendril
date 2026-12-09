@@ -47,7 +47,7 @@ function jsonForScript(value: unknown) {
 }
 
 function scriptText(code: string) {
-  return code.replace(/<\/script/gi, "<\\/script");
+  return code.replace(/<\/(script)/gi, "<\\/$1");
 }
 
 /** Lets an exported page start from the current seed and params. */
@@ -250,7 +250,7 @@ export async function singleHtml(cur: Sketch) {
     runtimeJs(),
   ]);
   const data = dataJs(cur);
-  const css = (cur.files["style.css"] || DEFAULT_STYLE).replace(/<\/style/gi, "<\\/style");
+  const css = (cur.files["style.css"] || DEFAULT_STYLE).replace(/<\/(style)/gi, "<\\/$1");
   return `<!doctype html>
 <html lang="en">
   <head>

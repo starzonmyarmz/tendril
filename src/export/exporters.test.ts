@@ -160,6 +160,13 @@ describe("singleHtml", () => {
     expect(html.match(/<\/style>/gi)).toHaveLength(1);
   });
 
+  test("keeps the case of escaped closing tags", async () => {
+    stubFetch();
+    const html = await singleHtml(sketch({ files: { "sketch.js": 'const s = "</SCRIPT>";', "style.css": "/* </Style> */" } }));
+    expect(html).toContain('const s = "<\\/SCRIPT>";');
+    expect(html).toContain("/* <\\/Style> */");
+  });
+
   test("uses the default style when the sketch has no CSS", async () => {
     stubFetch();
     const html = await singleHtml(sketch());
