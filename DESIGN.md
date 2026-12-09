@@ -120,6 +120,8 @@ The artwork sits centered with generous margins on `--paper`, like a matted prin
 
 Flat, rounded blocks set in `--font-ui`, so they look like part of the app, not like Scratch. Spacing inside blocks follows the same scale as the rest of the app.
 
+Inside a value block, a field or nested block sits `--space-1` from every edge it touches; a text label gets `--space-2`, since text needs more room than a boxed field.
+
 Each category has a dusty tint. A block's fill is the tint mixed 13% into `--paper-raised` (20% in dark mode) and its edge 55% (60%); the toolbox dot is the tint itself.
 
 The tints share one lightness and chroma (`--cat-l` 58%, 72% in dark mode; `--cat-c` 0.085) and sit 40° apart in hue, so no two are closer than about 0.058 in OKLab:

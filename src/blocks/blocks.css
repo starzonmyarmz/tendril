@@ -405,13 +405,21 @@
   }
 
   &.is-value {
-    padding-block: 2px;
+    padding-block: var(--space-1);
 
     > .blk-row {
       gap: var(--space-1);
       min-height: var(--field-h);
       padding-block: 0;
-      padding-inline: var(--space-2);
+      padding-inline: var(--space-1);
+
+      > .blk-label:first-child {
+        margin-inline-start: var(--space-1);
+      }
+
+      > .blk-label:last-child {
+        margin-inline-end: var(--space-1);
+      }
     }
   }
 
@@ -425,7 +433,7 @@
     }
 
     &:not(.is-shadow) {
-      padding: 2px;
+      padding: var(--space-1);
       border: 1px solid var(--edge);
       background: var(--fill);
     }
