@@ -1,4 +1,4 @@
-const P = params({
+const P = knobs({
   lines: { type: "int", min: 10, max: 120, value: 64, label: "Lines" },
   height: { min: 0, max: 300, value: 120, label: "Peak height" },
   roughness: { min: 0.001, max: 0.03, value: 0.009, label: "Roughness" },

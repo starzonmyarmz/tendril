@@ -1,4 +1,4 @@
-const P = params({
+const P = knobs({
   particles: { type: "int", min: 100, max: 4000, value: 1400 },
   noiseScale: { min: 0.0005, max: 0.01, value: 0.0028 },
   steps: { type: "int", min: 10, max: 400, value: 160 },

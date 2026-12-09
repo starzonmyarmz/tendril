@@ -1,4 +1,4 @@
-const P = params({
+const P = knobs({
   seconds: { min: 2, max: 30, value: 12, label: "Loop length (seconds)" },
   turns: { min: 10, max: 200, value: 90, label: "Length of the line" },
   damping: { min: 0, max: 0.05, value: 0.012, label: "Damping" },

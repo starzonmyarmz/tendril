@@ -1,4 +1,4 @@
-const P = params({
+const P = knobs({
   sky: "#eef0ea",
   bark: "#2b2a26",
   spread: { type: "int", min: 5, max: 60, value: 22 },

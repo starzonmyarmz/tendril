@@ -25,9 +25,9 @@ The editor is Tendril's own (`src/blocks/engine/` and `src/blocks/editor/`). `en
 
 ## Runtime (`runtime/tendril.js`)
 
-Loaded after p5 and before `sketch.js`. Globals: `params(schema)`, `seed()`, `rand`, `randInt`, `pick`, `chance`, `canvasSize(w, h)`, `loopLength(s)`, `time()`, `phase()`, `loopNoise(x, y, r)`, `osc(min, max, period)`, `ease(name, t)`, `data()`. Param types: `range`, `int`, `bool`, `color`, `palette`, `choice` (types in `runtime/tendril.d.ts`). Shorthands: number → range, boolean → bool, `"#hex"` → color, array of hex → palette, array of strings → choice.
+Loaded after p5 and before `sketch.js`. Globals: `knobs(schema)` (`params(schema)` is the older name and still works), `seed()`, `rand`, `randInt`, `pick`, `chance`, `canvasSize(w, h)`, `loopLength(s)`, `time()`, `phase()`, `loopNoise(x, y, r)`, `osc(min, max, period)`, `ease(name, t)`, `data()`. Knob types: `range`, `int`, `bool`, `color`, `palette`, `choice` (types in `runtime/tendril.d.ts`). Shorthands: number → range, boolean → bool, `"#hex"` → color, array of hex → palette, array of strings → choice.
 
-Sketches should be a pure function of seed + params + `time()` so that any frame can be re-rendered: seeds are applied before `setup`, and param changes re-run `setup()`.
+Sketches should be a pure function of seed + knobs + `time()` so that any frame can be re-rendered: seeds are applied before `setup`, and knob changes re-run `setup()`.
 
 Inside the app the runtime reads `window.__TENDRIL_INIT__` (`FrameInit` in `src/sketch/srcdoc.ts`) and talks over `postMessage`:
 

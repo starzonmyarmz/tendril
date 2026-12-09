@@ -17,7 +17,7 @@ export function knobName(raw: string) {
   return /^\d/.test(name) ? `knob${name}` : name;
 }
 
-/** The block that holds the sketch's knobs: it compiles to `const P = params({ … })`. */
+/** The block that holds the sketch's knobs: it compiles to `const P = knobs({ … })`. */
 export const KNOB_LIST = "knob_list";
 /** Blocks that declare a knob. They only go inside the knobs block. */
 export const KNOB_DECLARATIONS = new Set(["knob_number", "knob_color", "knob_palette"]);

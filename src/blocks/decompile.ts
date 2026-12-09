@@ -20,6 +20,7 @@ const IGNORED_KEYS = new Set(["start", "end", "raw", "loc", "range"]);
 const HIDDEN_TYPES = /^(code_|knob_|canvas_setup$|canvas_draw$)/;
 const ANGLE_TYPES = new Set(["transform_rotate", "math_trig"]);
 const CENTER_TYPES = new Set(["shape_rect", "shape_square"]);
+const KNOBS_CALLEES = new Set(["knobs", "params"]);
 const MAX_COMBOS = 32;
 
 interface FieldSlot {
@@ -206,7 +207,7 @@ function compatible(output: Check | undefined, check: Check) {
 
 class Reader {
   private commentCursor = 0;
-  /** Names params({ … }) declares: only P.<one of these> is a knob. */
+  /** Names knobs({ … }) declares: only P.<one of these> is a knob. */
   private knobs = new Set<string>();
 
   constructor(
@@ -366,7 +367,7 @@ class Reader {
     if (code == null) return false;
     try {
       const body = parse(code, { ecmaVersion: "latest" }).body as AnyNode[];
-      return sameAst(body[0] && isParamsDeclaration(body[0]) ? body.slice(1) : body, nodes);
+      return sameAst(body[0] && isKnobsDeclaration(body[0]) ? body.slice(1) : body, nodes);
     } catch {
       return false;
     }
@@ -374,7 +375,7 @@ class Reader {
 
   program(ast: Program): BlockState[] {
     for (const n of ast.body as AnyNode[]) {
-      if (!isParamsDeclaration(n)) continue;
+      if (!isKnobsDeclaration(n)) continue;
       const obj = ((n.declarations as AnyNode[])[0].init as AnyNode).arguments as AnyNode[];
       for (const p of (obj[0] as AnyNode).properties as AnyNode[]) {
         const key = p.key as AnyNode | undefined;
@@ -389,10 +390,10 @@ class Reader {
       globals = [];
     };
     for (const raw of ast.body as AnyNode[]) {
-      if (raw.type === "FunctionDeclaration" || isParamsDeclaration(raw)) {
+      if (raw.type === "FunctionDeclaration" || isKnobsDeclaration(raw)) {
         flushGlobals();
         const lead = this.takeComments(raw.start);
-        const hat = raw.type === "FunctionDeclaration" ? this.functionHat(raw) : this.paramsHat(raw);
+        const hat = raw.type === "FunctionDeclaration" ? this.functionHat(raw) : this.knobsHat(raw);
         if (lead.length) hat.icons = { comment: { text: lead.join("\n"), pinned: false } };
         tops.push(hat);
       } else globals.push(raw);
@@ -411,7 +412,7 @@ class Reader {
     return state;
   }
 
-  private paramsHat(n: AnyNode): BlockState {
+  private knobsHat(n: AnyNode): BlockState {
     const obj = ((n.declarations as AnyNode[])[0].init as AnyNode).arguments as AnyNode[];
     const props = (obj[0] as AnyNode).properties as AnyNode[];
     const entries: BlockState[] = [];
@@ -455,7 +456,7 @@ function literal(n: AnyNode | undefined): unknown {
   return undefined;
 }
 
-/** A knob block for one `name: …` entry of params({ … }) that it writes exactly the same, else null. */
+/** A knob block for one `name: …` entry of knobs({ … }) that it writes exactly the same, else null. */
 function knobBlock(p: AnyNode, text: string): BlockState | null {
   const key = p.key as AnyNode;
   if (p.type !== "Property" || p.computed || p.shorthand || p.kind !== "init" || key.type !== "Identifier") return null;
@@ -487,7 +488,7 @@ function knobBlock(p: AnyNode, text: string): BlockState | null {
   }
 }
 
-function isParamsDeclaration(n: AnyNode) {
+function isKnobsDeclaration(n: AnyNode) {
   if (n.type !== "VariableDeclaration" || n.kind !== "const") return false;
   const decls = n.declarations as AnyNode[];
   if (decls.length !== 1) return false;
@@ -499,7 +500,7 @@ function isParamsDeclaration(n: AnyNode) {
     (d.id as AnyNode).name === "P" &&
     init?.type === "CallExpression" &&
     (init.callee as AnyNode).type === "Identifier" &&
-    (init.callee as AnyNode).name === "params" &&
+    KNOBS_CALLEES.has((init.callee as AnyNode).name as string) &&
     args?.length === 1 &&
     args[0].type === "ObjectExpression"
   );
@@ -552,6 +553,7 @@ export function decompile(code: string): object {
   try {
     const json = layout(new Reader(code, comments, allowed).program(ast));
     const back = compileWorkspaceJson(json);
+    for (const n of ast.body as AnyNode[]) if (isKnobsDeclaration(n)) (((n.declarations as AnyNode[])[0].init as AnyNode).callee as AnyNode).name = "knobs";
     if (sameAst(parse(back, { ecmaVersion: "latest" }).body, ast.body)) return json;
   } catch (e) {
     console.error(e);

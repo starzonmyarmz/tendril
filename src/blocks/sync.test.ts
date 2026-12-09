@@ -25,6 +25,12 @@ describe("workspaceFor", () => {
     expect(workspaceFor(files, meta).source).toBe("blocks");
   });
 
+  test("uses unfingerprinted blocks whose code still says params()", () => {
+    expect(code).toContain("const P = knobs(");
+    const files = { "sketch.js": code.replace("const P = knobs(", "const P = params("), "blocks.json": JSON.stringify(state) };
+    expect(workspaceFor(files, meta)).toEqual({ state, source: "blocks" });
+  });
+
   test("uses unfingerprinted blocks from sketches saved as block sketches", () => {
     const files = { "sketch.js": "// edited by hand\n", "blocks.json": JSON.stringify(state) };
     expect(workspaceFor(files, { ...meta, kind: "blocks" }).source).toBe("blocks");

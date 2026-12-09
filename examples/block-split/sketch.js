@@ -1,4 +1,4 @@
-const P = params({
+const P = knobs({
   lines: { type: "int", min: 1, max: 30, value: 10 },
   splitChance: { type: "int", min: 30, max: 100, value: 80 },
   depth: { type: "int", min: 1, max: 12, value: 7 },
