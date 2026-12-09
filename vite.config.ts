@@ -1,10 +1,19 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 const host = process.env.TAURI_DEV_HOST;
 
+const reloadOnScriptChange: Plugin = {
+  name: "reload-on-script-change",
+  hotUpdate({ file }) {
+    if (this.environment.name !== "client" || !/\.[cm]?[jt]sx?$/.test(file)) return;
+    this.environment.hot.send({ type: "full-reload" });
+    return [];
+  },
+};
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), reloadOnScriptChange],
   clearScreen: false,
   server: {
     port: 1420,
