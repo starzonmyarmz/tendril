@@ -1,12 +1,3 @@
-.lesson-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--space-3);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
 .lesson-card {
   display: grid;
   align-content: start;
@@ -22,6 +13,11 @@
   &:hover {
     border-color: var(--hairline-strong);
     background: var(--wash);
+  }
+
+  .example-thumb {
+    margin-block-end: var(--space-2);
+    border-radius: var(--radius-m);
   }
 }
 

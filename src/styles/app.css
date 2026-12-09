@@ -1312,7 +1312,8 @@ body[data-resizing] {
   color: var(--ink-3);
 }
 
-.example-grid {
+.example-grid,
+.lesson-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: var(--space-4) var(--space-3);

@@ -5,7 +5,8 @@ import { Icon } from "../ui/Icon";
 import { useThumbnail } from "../sketch/useThumbnail";
 import { parseMeta, type Sketch } from "../lib/sketchFormat";
 import { startTutorial, useProgress, useRunner } from "../tutorials/runner";
-import { TUTORIALS } from "../tutorials/tutorials";
+import { TUTORIALS, type Tutorial } from "../tutorials/tutorials";
+import { compileWorkspaceJson } from "../blocks";
 
 export interface ExampleInfo {
   slug: string;
@@ -110,6 +111,7 @@ function LessonList() {
         return (
           <li key={t.id}>
             <button type="button" className="lesson-card" onClick={() => void startTutorial(t.id, { fresh: !!p?.done })}>
+              <LessonThumb tutorial={t} />
               <span className="lesson-number mono">{String(i + 1).padStart(2, "0")}</span>
               <span className="lesson-title">{t.title}</span>
               <span className="lesson-summary">{t.summary}</span>
@@ -123,6 +125,34 @@ function LessonList() {
       })}
     </ol>
   );
+}
+
+function useLessonSketch(t: Tutorial): Sketch | null {
+  const [sketch, setSketch] = useState<Sketch | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const data = t.sampleData
+      ? fetch(`${import.meta.env.BASE_URL}sample-data/${t.sampleData}`)
+          .then((r) => (r.ok ? r.text() : undefined))
+          .catch(() => undefined)
+      : Promise.resolve(undefined);
+    data.then((dataJson) => {
+      if (!alive) return;
+      const files: Record<string, string> = { "sketch.js": compileWorkspaceJson(t.finished()) };
+      if (dataJson) files["data.json"] = dataJson;
+      setSketch({ id: `lesson-${t.id}`, path: "", files, meta: { title: t.sketchTitle, seed: 1 } });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [t]);
+  return sketch;
+}
+
+function LessonThumb({ tutorial }: { tutorial: Tutorial }) {
+  const sketch = useLessonSketch(tutorial);
+  const url = useThumbnail(sketch, 1, undefined, 320);
+  return <span className="example-thumb">{url ? <img src={url} alt="" /> : <span className="thumb-loading" />}</span>;
 }
 
 function useExampleSketch(slug: string): Sketch | null {

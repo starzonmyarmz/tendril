@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { backend } from "../lib/backend";
+import type { Sketch } from "../lib/sketchFormat";
 import { actions, setState } from "../state/store";
 import { TUTORIALS } from "../tutorials/tutorials";
 import { BrowseView } from "./BrowseView";
@@ -16,7 +17,8 @@ vi.mock("../lib/backend", () => ({
     writeSketchFiles: vi.fn(async () => {}),
   },
 }));
-vi.mock("../sketch/useThumbnail", () => ({ useThumbnail: () => null }));
+const { useThumbnail } = vi.hoisted(() => ({ useThumbnail: vi.fn<(sketch: Sketch | null) => string | null>(() => null) }));
+vi.mock("../sketch/useThumbnail", () => ({ useThumbnail }));
 vi.mock("../tutorials/runner", async (original) => ({ ...(await original<typeof import("../tutorials/runner")>()), startTutorial }));
 
 const files: Record<string, string> = {
@@ -26,6 +28,7 @@ const files: Record<string, string> = {
   "grid/tendril.json": JSON.stringify({ title: "Tidy Grid" }),
   "grid/sketch.js": "// grid",
   "tendril.js": "// runtime",
+  "weather-2025.json": JSON.stringify([{ high: 21, sky: "clear" }]),
 };
 
 vi.stubGlobal(
@@ -46,6 +49,7 @@ function show(library: { id: string }[] = []) {
 }
 
 beforeEach(() => {
+  useThumbnail.mockReset().mockReturnValue(null);
   startTutorial.mockReset();
   vi.mocked(backend.createSketch).mockReset().mockResolvedValue("spiral-galaxy");
   vi.mocked(backend.listSketches).mockReset().mockResolvedValue([]);
@@ -79,6 +83,44 @@ describe("BrowseView", () => {
       expect(lessons[i]).toHaveTextContent(String(i + 1).padStart(2, "0"));
       expect(within(lessons[i]).getByRole("button", { name: new RegExp(t.title) })).toHaveTextContent(`${t.minutes} min`);
     });
+  });
+
+  test("each lesson card is topped with a decorative picture of its finished piece", async () => {
+    useThumbnail.mockReturnValue("data:image/gif;base64,R0lGODlhAQABAAAAACw=");
+    show();
+    const lessons = within(screen.getByRole("region", { name: "Lessons" })).getAllByRole("listitem");
+    for (const [i, t] of TUTORIALS.entries()) {
+      const card = within(lessons[i]).getByRole("button", { name: new RegExp(t.title) });
+      await vi.waitFor(() => expect(card.querySelector("img")).toHaveAttribute("alt", ""));
+    }
+  });
+
+  test("a lesson's picture is drawn from its finished program and any sample data", async () => {
+    show();
+    await vi.waitFor(() => {
+      const ids = useThumbnail.mock.calls.map(([sketch]) => sketch?.id);
+      for (const t of TUTORIALS) expect(ids).toContain(`lesson-${t.id}`);
+    });
+    const drawn = (id: string) => useThumbnail.mock.calls.map(([sketch]) => sketch).filter((sketch) => sketch?.id === `lesson-${id}`).at(-1)!;
+    expect(drawn("first-piece").files["sketch.js"]).toContain("function draw");
+    expect(drawn("first-piece").files["data.json"]).toBeUndefined();
+    expect(drawn("your-data").files["data.json"]).toBe(files["weather-2025.json"]);
+  });
+
+  test("a lesson whose sample data won't load is still drawn, without the data", async () => {
+    const serve = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (String(url).endsWith("weather-2025.json")) throw new TypeError("offline");
+      return serve(url, init);
+    });
+    try {
+      show();
+      await vi.waitFor(() => expect(useThumbnail.mock.calls.map(([sketch]) => sketch?.id)).toContain("lesson-your-data"));
+      const drawn = useThumbnail.mock.calls.map(([sketch]) => sketch).find((sketch) => sketch?.id === "lesson-your-data")!;
+      expect(drawn.files["data.json"]).toBeUndefined();
+    } finally {
+      vi.mocked(fetch).mockImplementation(serve);
+    }
   });
 
   test("clicking a lesson starts it", async () => {
