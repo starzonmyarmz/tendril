@@ -360,8 +360,44 @@
     }
   }
 
-  &:has(> .blk-mouth:last-child) {
-    padding-block-end: var(--space-3);
+  &:has(> .blk-mouth) {
+    padding-block: 0;
+    border: 0;
+    background: none;
+
+    > .blk-row {
+      border-inline: 1px solid var(--edge);
+      background: var(--fill);
+    }
+
+    > :first-child {
+      padding-block-start: var(--space-2);
+      border-block-start: 1px solid var(--edge);
+      border-start-start-radius: var(--radius-m);
+      border-start-end-radius: var(--radius-m);
+    }
+
+    > .blk-row:last-child {
+      padding-block-end: var(--space-2);
+      border-block-end: 1px solid var(--edge);
+      border-end-start-radius: var(--radius-m);
+      border-end-end-radius: var(--radius-m);
+    }
+
+    &:has(> .blk-mouth:last-child)::after {
+      content: "";
+      block-size: calc(var(--space-3) + 1px);
+      border: 1px solid var(--edge);
+      border-block-start: 0;
+      border-end-start-radius: var(--radius-m);
+      border-end-end-radius: var(--radius-m);
+      background: var(--fill);
+    }
+
+    &.is-hat > :first-child {
+      border-start-start-radius: var(--radius-l);
+      border-start-end-radius: var(--radius-l);
+    }
   }
 
   &.is-value {
@@ -460,12 +496,27 @@
   gap: 2px;
   min-width: var(--space-6);
   min-height: var(--space-5);
-  margin-inline: var(--space-4) -1px;
+  position: relative;
+  margin-inline-start: calc(var(--space-4) + 1px);
   padding: 3px;
   border: 1px solid var(--edge);
   border-inline-end: 0;
   border-radius: var(--radius-m) 0 0 var(--radius-m);
-  background: var(--paper);
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block: -1px;
+    inset-inline-start: calc(-1 * var(--space-4) - 2px);
+    inline-size: calc(var(--space-4) + 1px + var(--radius-m));
+    border-inline-start: 1px solid var(--edge);
+    background:
+      radial-gradient(circle at 100% 100%, transparent var(--radius-m), var(--fill) 0) 100% 0 / var(--radius-m) var(--radius-m) no-repeat,
+      radial-gradient(circle at 100% 0, transparent var(--radius-m), var(--fill) 0) 100% 100% / var(--radius-m) var(--radius-m) no-repeat,
+      linear-gradient(var(--fill), var(--fill)) 0 0 / calc(100% - var(--radius-m)) 100% no-repeat;
+    pointer-events: none;
+  }
 }
 
 .blk-slot {
