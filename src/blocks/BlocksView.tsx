@@ -14,7 +14,7 @@ import type { CompileResult } from "./generator";
 import "./blocks.css";
 
 const SAVE_DELAY = 400;
-const DEFAULT_VIEW_SPLIT = 64.29;
+const DEFAULT_VIEW_SPLIT = 55;
 const DEFAULT_CANVAS_SPLIT = 60;
 const MIN_VIEW = 360;
 const MIN_STAGE = 280;
