@@ -404,4 +404,69 @@ const tileMaze: Tutorial = {
   ],
 };
 
-export const TUTORIALS: Tutorial[] = [firstPiece, makeItLoop, yourData, tileMaze];
+const corner = (x: number, y: number) => block("shape_vertex", {}, { X: x, Y: y });
+
+function wanderingCorner(ws: Workspace | null) {
+  return blocksOf(ws, "shape_vertex").some(
+    (v) => within(v, "shape_custom") && (inputContains(v, "X", "random_between") || inputContains(v, "Y", "random_between")),
+  );
+}
+
+const mirrorShape: Tutorial = {
+  id: "mirror-shape",
+  title: "Mirror, mirror",
+  summary: "Build a shape from corners, let one corner wander, then mirror it into a symmetrical form.",
+  minutes: 6,
+  sketchTitle: "My first mirror",
+  start: () =>
+    buildWorkspaceJson({
+      mode: "still",
+      draw: [
+        paperKnob(),
+        block("color_no_stroke"),
+        block("color_fill", {}, { COLOR: block("knob_color", { NAME: "ink", COLOR: "#1d3557" }) }),
+        block("shape_custom", { CLOSED: true }, {
+          DO: [corner(540, 160), corner(300, 360), corner(440, 540), corner(220, 760), corner(540, 900)],
+        }),
+      ],
+    }),
+  steps: [
+    {
+      title: "A shape of corners",
+      body: "“custom shape” joins its corners in order, top to bottom, and closes the gap back to the first one. This shape only covers the left half of the canvas.",
+      learn: learn("shape_custom"),
+    },
+    {
+      title: "Let a corner wander",
+      body: "Open Randomness and drop “random between” onto the x of a corner, then make it random between 120 and 480. The corner moves each time the seed changes.",
+      highlight: { category: "random", block: "random_between" },
+      learn: learn("random_between"),
+      check: ({ ws }) => wanderingCorner(ws),
+    },
+    {
+      title: "Mirror it",
+      body: "Open Move and turn and drag “mirror left and right” into draw. Then drag the custom shape into its gap. The shape is drawn again, flipped, to fill the right half.",
+      highlight: { category: "transform", block: "transform_mirror" },
+      learn: learn("transform_mirror"),
+      check: ({ ws }) =>
+        blocksOf(ws, "transform_mirror").some((m) => m.getFieldValue("AXIS") !== "y" && m.getDescendants(false).some((d) => d.type === "shape_custom")),
+    },
+    {
+      title: "Four ways",
+      body: "Click “left and right” on the mirror block and choose “four ways”. Now the shape flips top to bottom as well.",
+      highlight: { block: "transform_mirror" },
+      check: ({ ws }) => blocksOf(ws, "transform_mirror").some((m) => m.getFieldValue("AXIS") === "xy" && m.getDescendants(false).some((d) => d.type === "shape_custom")),
+    },
+    {
+      title: "Roll the seed",
+      body: "Click New seed a few times. Every copy uses the same random numbers, so the halves always match.",
+      check: ({ state, startSeed }) => !!state.current && state.current.meta.seed !== startSeed,
+    },
+    {
+      title: "Your mirrored form",
+      body: "Let more corners wander, or swap corners for “curve through” blocks from Shapes for soft, rounded forms.",
+    },
+  ],
+};
+
+export const TUTORIALS: Tutorial[] = [firstPiece, makeItLoop, yourData, tileMaze, mirrorShape];

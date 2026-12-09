@@ -361,6 +361,28 @@ const mazeProgram = (opts: { grid?: boolean; inside?: boolean; place?: boolean; 
   return buildWorkspaceJson({ mode: "still", draw });
 };
 
+const mirrorProgram = (opts: { wander?: boolean; mirror?: "x" | "y" | "xy" }): object => {
+  const corner = (x: InputValue, y: number) => block("shape_vertex", {}, { X: x, Y: y });
+  const shape = block("shape_custom", { CLOSED: true }, {
+    DO: [
+      corner(540, 160),
+      corner(opts.wander ? block("random_between", {}, { A: 120, B: 480 }) : 300, 360),
+      corner(440, 540),
+      corner(220, 760),
+      corner(540, 900),
+    ],
+  });
+  return buildWorkspaceJson({
+    mode: "still",
+    draw: [
+      paper(),
+      block("color_no_stroke"),
+      block("color_fill", {}, { COLOR: block("knob_color", { NAME: "ink", COLOR: "#1d3557" }) }),
+      opts.mirror ? block("transform_mirror", { AXIS: opts.mirror }, { DO: [shape] }) : shape,
+    ],
+  });
+};
+
 const WEATHER = JSON.stringify([{ high: 21, sky: "sunny" }]);
 
 interface Solution {
@@ -423,6 +445,14 @@ const SOLUTIONS: Record<string, Solution[]> = {
     { solve: () => setSeed(getState().current!.meta.seed + 1) },
     {},
   ],
+  "mirror-shape": [
+    {},
+    { solve: load(mirrorProgram({ wander: true })) },
+    { solve: load(mirrorProgram({ wander: true, mirror: "x" })) },
+    { solve: load(mirrorProgram({ wander: true, mirror: "xy" })) },
+    { solve: () => setSeed(getState().current!.meta.seed + 1) },
+    {},
+  ],
 };
 
 test("the maze only turns tiles by quarter turns", () => {
@@ -439,6 +469,18 @@ test("the maze only turns tiles by quarter turns", () => {
   expect(passes({ A: 90, B: 90 })).toBe(false);
   expect(passes({ A: 0, B: 180 })).toBe(false);
   expect(passes({ A: 90, B: 270, C: -90 })).toBe(false);
+});
+
+test("the mirror step needs the shape mirrored left and right", () => {
+  const step = TUTORIALS.find((t) => t.id === "mirror-shape")!.steps.find((s) => s.title === "Mirror it")!;
+  const passes = (mirror: "x" | "y" | "xy") => {
+    const ws = new Workspace();
+    ws.load(mirrorProgram({ wander: true, mirror }) as never);
+    return step.check!({ ws, state: getState(), startSeed: 0, paramChanged: () => false });
+  };
+  expect(passes("x")).toBe(true);
+  expect(passes("xy")).toBe(true);
+  expect(passes("y")).toBe(false);
 });
 
 describe("every tutorial can be completed", () => {
