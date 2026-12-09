@@ -41,7 +41,7 @@ describe("older blocks.json", () => {
   test("compile to the code they did before", () => {
     expect(compileWorkspaceJson(legacy())).toBe(
       [
-        "const P = params({",
+        "const P = knobs({",
         '  paper: "#f4f2ee",',
         '  x: { type: "int", min: 0, max: 100, value: 10 },',
         '  y: { type: "int", min: 0, max: 100, value: 20 },',
@@ -80,17 +80,17 @@ describe("older blocks.json", () => {
 describe("knobs block", () => {
   test("a name used twice is declared once", () => {
     const list = { type: "knob_list", x: 0, y: 0, inputs: { DO: { block: chain([oldKnob("a", 1), oldKnob("a", 2)]) } } };
-    expect(compileWorkspaceJson(state(list))).toContain('params({\n  a: { type: "int", min: 0, max: 100, value: 1 },\n});');
+    expect(compileWorkspaceJson(state(list))).toContain('knobs({\n  a: { type: "int", min: 0, max: 100, value: 1 },\n});');
   });
 
   test("an empty knobs block adds nothing to a block sketch", () => {
-    expect(compileWorkspaceJson(state({ type: "knob_list", x: 0, y: 0 }))).not.toContain("params(");
+    expect(compileWorkspaceJson(state({ type: "knob_list", x: 0, y: 0 }))).not.toContain("knobs(");
   });
 
   test("a knob's block still declares P when the knobs block is gone", () => {
     const draw = { ...block("canvas_draw", {}, { DO: [block("shape_circle", {}, { SIZE: block("knob_get", { NAME: "size" }) })] }), x: 0, y: 0 };
-    expect(compileWorkspaceJson(state(draw))).toMatch(/^const P = params\(\{\n\}\);\n/);
+    expect(compileWorkspaceJson(state(draw))).toMatch(/^const P = knobs\(\{\n\}\);\n/);
     const fn = { type: "code_function", x: 0, y: 0, fields: { HEADER: "function draw()" }, inputs: { DO: { block: block("shape_circle", {}, { SIZE: block("knob_get", { NAME: "size" }) }) } } };
-    expect(compileWorkspaceJson(state(fn))).toMatch(/^const P = params\(\{\n\}\);\n/);
+    expect(compileWorkspaceJson(state(fn))).toMatch(/^const P = knobs\(\{\n\}\);\n/);
   });
 });

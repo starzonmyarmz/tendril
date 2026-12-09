@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { ParamAnimation, ParamSchema, ParamSpec } from "../../runtime/tendril.d.ts";
+import type { KnobAnimation, KnobSchema, KnobSpec } from "../../runtime/tendril.d.ts";
 import { backend } from "../lib/backend";
 import { serializeMeta, type SketchMeta } from "../lib/sketchFormat";
-import { actions, currentParams, getState, persistMetaNow, registerLiveSender, setState } from "./store";
+import { actions, currentKnobs, getState, isSidebarOpen, persistMetaNow, registerLiveSender, setState } from "./store";
 
 vi.mock("../lib/backend", () => ({
   backend: {
@@ -18,8 +18,8 @@ vi.mock("../lib/backend", () => ({
 const mocked = vi.mocked(backend);
 const live = vi.fn();
 
-const range = (value: number): ParamSpec => ({ type: "range", min: 0, max: 100, step: 1, value, label: "" });
-const color = (value: string): ParamSpec => ({ type: "color", value, label: "" });
+const range = (value: number): KnobSpec => ({ type: "range", min: 0, max: 100, step: 1, value, label: "" });
+const color = (value: string): KnobSpec => ({ type: "color", value, label: "" });
 
 async function open(meta: Partial<SketchMeta> = {}, id = "sketch") {
   mocked.readSketch.mockResolvedValueOnce({
@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 describe("setSchema", () => {
-  const schema: ParamSchema = { size: range(10), paper: color("#ffffff") };
+  const schema: KnobSchema = { size: range(10), paper: color("#ffffff") };
 
   test("keeps saved values over the defaults the sketch reports on its first run", async () => {
     await open({ params: { size: 40, gone: 1 } });
@@ -64,13 +64,13 @@ describe("setSchema", () => {
 
   test("applies a knob's new default when the code changes it", () => {
     actions.setSchema(schema, { size: 10, paper: "#ffffff" });
-    actions.setParam("size", 40);
+    actions.setKnob("size", 40);
     vi.runAllTimers();
     live.mockClear();
 
     actions.setSchema({ size: range(10), paper: color("#000000") }, { size: 10, paper: "#000000" });
     expect(meta().params).toEqual({ size: 40, paper: "#000000" });
-    expect(live).toHaveBeenCalledExactlyOnceWith({ type: "setParams", values: { paper: "#000000" } });
+    expect(live).toHaveBeenCalledExactlyOnceWith({ type: "setKnobs", values: { paper: "#000000" } });
     vi.runAllTimers();
     expect(savedMeta().params).toEqual({ size: 40, paper: "#000000" });
   });
@@ -89,29 +89,29 @@ describe("setSchema", () => {
   });
 });
 
-describe("currentParams", () => {
+describe("currentKnobs", () => {
   test("fills values the sketch hasn't saved from the schema", async () => {
     await open({ params: { size: 40 } });
     setState({ schema: { size: range(10), count: range(3) } });
-    expect(currentParams()).toEqual({ size: 40, count: 3 });
+    expect(currentKnobs()).toEqual({ size: 40, count: 3 });
   });
 });
 
 describe("params and seed", () => {
   test("sends changes to the live sketch and saves them shortly after", () => {
-    actions.setParam("size", 5);
+    actions.setKnob("size", 5);
     actions.setSeed(42, { record: false });
-    expect(live.mock.calls).toEqual([[{ type: "setParams", values: { size: 5 } }], [{ type: "setSeed", seed: 42 }]]);
+    expect(live.mock.calls).toEqual([[{ type: "setKnobs", values: { size: 5 } }], [{ type: "setSeed", seed: 42 }]]);
     expect(mocked.writeSketchFiles).not.toHaveBeenCalled();
     vi.advanceTimersByTime(400);
     expect(mocked.writeSketchFiles).toHaveBeenCalledOnce();
     expect(savedMeta()).toMatchObject({ seed: 42, params: { size: 5 } });
   });
 
-  test("resetParam goes back to the schema default", () => {
+  test("resetKnob goes back to the schema default", () => {
     setState({ schema: { size: range(10) } });
-    actions.setParam("size", 50);
-    actions.resetParam("size");
+    actions.setKnob("size", 50);
+    actions.resetKnob("size");
     expect(meta().params).toEqual({ size: 10 });
   });
 });
@@ -132,19 +132,19 @@ describe("history", () => {
   });
 
   test("restoring an entry sends its params and seed to the live sketch", () => {
-    actions.setParam("size", 5);
+    actions.setKnob("size", 5);
     live.mockClear();
     actions.restoreHistory({ seed: 9, params: { count: 2 }, at: 0 });
     expect(meta()).toMatchObject({ seed: 9, params: { size: 5, count: 2 } });
-    expect(live.mock.calls).toEqual([[{ type: "setParams", values: { count: 2 } }], [{ type: "setSeed", seed: 9 }]]);
+    expect(live.mock.calls).toEqual([[{ type: "setKnobs", values: { count: 2 } }], [{ type: "setSeed", seed: 9 }]]);
   });
 });
 
 describe("presets", () => {
   test("saving under an existing name replaces that preset", () => {
-    actions.setParam("size", 1);
+    actions.setKnob("size", 1);
     actions.savePreset("Calm");
-    actions.setParam("size", 2);
+    actions.setKnob("size", 2);
     actions.savePreset("Calm");
     expect(meta().presets).toEqual([{ name: "Calm", seed: 1, params: { size: 2 } }]);
   });
@@ -181,7 +181,7 @@ describe("openSketch", () => {
 });
 
 describe("animations", () => {
-  const anim: ParamAnimation = { kind: "oscillate", from: 0, to: 1 };
+  const anim: KnobAnimation = { kind: "oscillate", from: 0, to: 1 };
 
   test("adding one resumes a paused sketch", () => {
     actions.pause();
@@ -206,12 +206,21 @@ describe("animations", () => {
 });
 
 describe("updateFiles", () => {
-  test("reloads the canvas and saves the files", async () => {
+  test("reloads the canvas and saves the files, refreshing the sketch's runtime once", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ text: async () => "runtime" })));
+    await open({}, "older");
+    mocked.writeSketchFiles.mockClear();
     const before = getState().revision;
     await actions.updateFiles({ "sketch.js": "draw()" });
     expect(getState().revision).toBe(before + 1);
     expect(getState().current!.files["sketch.js"]).toBe("draw()");
-    expect(mocked.writeSketchFiles).toHaveBeenCalledWith("sketch", { "sketch.js": "draw()" });
+    await actions.updateFiles({ "sketch.js": "draw(1)" });
+    await vi.waitFor(() => expect(mocked.writeSketchFiles).toHaveBeenCalledTimes(3));
+    expect(mocked.writeSketchFiles.mock.calls).toEqual([
+      ["older", { "sketch.js": "draw()" }],
+      ["older", { "sketch.js": "draw(1)" }],
+      ["older", { "tendril.js": "runtime" }],
+    ]);
   });
 
   test("can skip the reload and the save", async () => {
@@ -252,10 +261,32 @@ describe("deleteSketch", () => {
   });
 });
 
-describe("setView", () => {
-  test("switching to blocks closes the sidebar", () => {
-    setState({ view: "canvas", sidebarOpen: true });
+describe("sidebar", () => {
+  const sketch = { id: "s", path: "", files: {}, meta: { title: "S", seed: 1 } };
+
+  beforeEach(() => {
+    setState({ current: sketch, browsing: false, view: "canvas", sidebarOpen: { canvas: true, blocks: false } });
+  });
+
+  test("Edit hides the library and Play brings it back", () => {
     actions.setView("blocks");
-    expect(getState()).toMatchObject({ view: "blocks", sidebarOpen: false });
+    expect(isSidebarOpen(getState())).toBe(false);
+    actions.setView("canvas");
+    expect(isSidebarOpen(getState())).toBe(true);
+  });
+
+  test("opening a lesson or example from the gallery in Edit hides the library", () => {
+    setState({ view: "blocks", browsing: true });
+    expect(isSidebarOpen(getState())).toBe(true);
+    actions.setView("blocks");
+    expect(isSidebarOpen(getState())).toBe(false);
+  });
+
+  test("toggling remembers the choice per view", () => {
+    actions.setView("blocks");
+    actions.toggleSidebar();
+    actions.setView("canvas");
+    actions.toggleSidebar();
+    expect(getState().sidebarOpen).toEqual({ canvas: false, blocks: true });
   });
 });

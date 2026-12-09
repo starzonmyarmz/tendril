@@ -3,7 +3,7 @@ import type { Workspace, WorkspaceEvent } from "../blocks/engine/model";
 import { categoryOf, compileWorkspaceJson, highlightBlocks, highlightToolboxCategory, onActiveWorkspace, getActiveWorkspace } from "../blocks";
 import { actions, getState, subscribe } from "../state/store";
 import { newSketchFiles, type SketchMeta } from "../lib/sketchFormat";
-import type { ParamValue } from "../../runtime/tendril.d.ts";
+import type { KnobValue } from "../../runtime/tendril.d.ts";
 import { TUTORIALS, type Tutorial } from "./tutorials";
 
 export interface TutorialProgress {
@@ -73,10 +73,10 @@ export function useProgress() {
 // ---------- step state ----------
 
 let startSeed = 0;
-let baseline = new Map<string, ParamValue>();
+let baseline = new Map<string, KnobValue>();
 let advanceTimer: ReturnType<typeof setTimeout> | null = null;
 
-function paramChanged() {
+function knobChanged() {
   const params: SketchMeta["params"] = getState().current?.meta.params || {};
   let changed = false;
   for (const [k, v] of Object.entries(params)) {
@@ -127,7 +127,7 @@ function evaluate() {
   const ws = getState().view === "blocks" ? getActiveWorkspace() : null;
   let ok = false;
   try {
-    ok = step.check({ ws, state: getState(), startSeed, paramChanged });
+    ok = step.check({ ws, state: getState(), startSeed, knobChanged });
   } catch {
     ok = false;
   }

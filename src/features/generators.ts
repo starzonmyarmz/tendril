@@ -6,7 +6,7 @@ registerCommands("generators", () => {
   const s = getState();
   if (!s.current) return [];
   const cmds: Command[] = [
-    { id: "gen-mutate", title: "Mutate", group: "Variations", keywords: "nudge vary tweak random parameters generators", run: () => mutateCurrent(false) },
+    { id: "gen-mutate", title: "Mutate", group: "Variations", keywords: "nudge vary tweak random knobs generators", run: () => mutateCurrent(false) },
     { id: "gen-wild", title: "Wild mutate", group: "Variations", keywords: "big random jump vary seed generators", run: () => mutateCurrent(true) },
     { id: "gen-keep", title: "Save as preset", group: "Variations", keywords: "keep save favourite favorite", run: keepAsPreset },
   ];
@@ -17,7 +17,7 @@ registerCommands("generators", () => {
       title: `Animate ${spec.label}…`,
       group: "Variations",
       keywords: `animation keyframes oscillate ${key}`,
-      run: () => actions.openDialog("animate", { param: key }),
+      run: () => actions.openDialog("animate", { knob: key }),
     });
   }
   return cmds;

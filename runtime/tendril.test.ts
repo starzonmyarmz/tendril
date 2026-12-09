@@ -78,7 +78,7 @@ function load(opts: LoadOptions = {}) {
 describe("exports", () => {
   test("installs the API on window and as a tendril object, without hosted and mode globals", () => {
     const { win } = load();
-    for (const name of ["params", "seed", "rand", "randInt", "pick", "chance", "time", "phase", "loopLength", "loopNoise", "osc", "ease", "canvasSize", "data"]) {
+    for (const name of ["knobs", "params", "seed", "rand", "randInt", "pick", "chance", "time", "phase", "loopLength", "loopNoise", "osc", "ease", "canvasSize", "data"]) {
       expect(win[name]).toBeTypeOf("function");
       expect(win.tendril[name]).toBe(win[name]);
     }
@@ -98,10 +98,10 @@ describe("exports", () => {
   });
 });
 
-describe("params", () => {
+describe("knobs", () => {
   const normalize = (spec: unknown, key = "x") => {
     const t = load();
-    t.win.params({ [key]: spec });
+    t.win.knobs({ [key]: spec });
     return t.sent("schema")[0].schema[key];
   };
 
@@ -165,32 +165,39 @@ describe("params", () => {
     expect(normalize({ min: 3, max: 3, value: 3 }).step).toBe(0.01);
   });
 
+  test("params is the older name for knobs", () => {
+    const { win, sent } = load();
+    expect(win.params).toBe(win.knobs);
+    expect(win.params({ size: 3 })).toEqual({ size: 3 });
+    expect(sent("schema")[0].schema.size.value).toBe(3);
+  });
+
   test("returns a live object holding the defaults", () => {
     const { win } = load();
-    const p = win.params({ size: 12, fill: "#ff0000", on: true });
+    const p = win.knobs({ size: 12, fill: "#ff0000", on: true });
     expect(p).toEqual({ size: 12, fill: "#ff0000", on: true });
   });
 
   test("uses host-provided initial values over defaults and ignores unknown keys", () => {
     const { win } = load({ init: { params: { size: 99, ghost: 1 } } });
-    const p = win.params({ size: 12, other: 3 });
+    const p = win.knobs({ size: 12, other: 3 });
     expect(p).toEqual({ size: 99, other: 3 });
   });
 
   test("accepts falsy initial values", () => {
     const { win } = load({ init: { params: { on: false, n: 0 } } });
-    expect(win.params({ on: true, n: 5 })).toEqual({ on: false, n: 0 });
+    expect(win.knobs({ on: true, n: 5 })).toEqual({ on: false, n: 0 });
   });
 
   test("tolerates a missing schema", () => {
     const { win, sent } = load();
-    expect(win.params()).toEqual({});
+    expect(win.knobs()).toEqual({});
     expect(sent("schema")[0].schema).toEqual({});
   });
 
   test("tells the host about the schema and the base values", () => {
     const { win, sent } = load({ init: { params: { size: 4 } } });
-    win.params({ size: 12 });
+    win.knobs({ size: 12 });
     expect(sent("schema")).toEqual([
       expect.objectContaining({ source: "tendril-sketch", frameId: "f1", values: { size: 4 }, schema: { size: expect.objectContaining({ type: "range", value: 12 }) } }),
     ]);
@@ -198,65 +205,65 @@ describe("params", () => {
 
   test("posts nothing and schedules the standalone panel once when not hosted", () => {
     const t = load({ hosted: false });
-    t.win.params({ a: 1 });
-    t.win.params({ b: 2 });
+    t.win.knobs({ a: 1 });
+    t.win.knobs({ b: 2 });
     expect(t.posted).toEqual([]);
     expect(t.timeouts).toHaveLength(1);
   });
 
   test("does not build the standalone panel inside the host", () => {
     const t = load();
-    t.win.params({ a: 1 });
+    t.win.knobs({ a: 1 });
     expect(t.timeouts).toHaveLength(0);
   });
 });
 
-describe("host messages that change params", () => {
-  test("setParams updates the live values and re-runs setup", () => {
+describe("host messages that change knobs", () => {
+  test("setKnobs updates the live values and re-runs setup", () => {
     const t = load();
-    const p = t.win.params({ size: 10, color: "#ff0000" });
-    t.send({ type: "setParams", values: { size: 20 } });
+    const p = t.win.knobs({ size: 10, color: "#ff0000" });
+    t.send({ type: "setKnobs", values: { size: 20 } });
     expect(p).toEqual({ size: 20, color: "#ff0000" });
     expect(t.calls.setup).toBe(1);
   });
 
-  test("setParams reseeds before running setup so each run starts from the same random sequence", () => {
+  test("setKnobs reseeds before running setup so each run starts from the same random sequence", () => {
     const t = load({ init: { seed: 42 } });
-    t.win.params({ size: 10 });
-    t.send({ type: "setParams", values: { size: 20 } });
+    t.win.knobs({ size: 10 });
+    t.send({ type: "setKnobs", values: { size: 20 } });
     expect(t.calls.randomSeed).toEqual([42]);
     expect(t.calls.noiseSeed).toEqual([42]);
   });
 
-  test("setParams redraws when the sketch is not looping", () => {
+  test("setKnobs redraws when the sketch is not looping", () => {
     const t = load();
     t.setLooping(false);
-    t.win.params({ size: 10 });
-    t.send({ type: "setParams", values: { size: 20 } });
+    t.win.knobs({ size: 10 });
+    t.send({ type: "setKnobs", values: { size: 20 } });
     expect(t.calls.redraw).toBe(1);
   });
 
-  test("setParams resumes a looping sketch and does not redraw by hand", () => {
+  test("setKnobs resumes a looping sketch and does not redraw by hand", () => {
     const t = load();
-    t.win.params({ size: 10 });
-    t.send({ type: "setParams", values: { size: 20 } });
+    t.win.knobs({ size: 10 });
+    t.send({ type: "setKnobs", values: { size: 20 } });
     expect(t.isLooping()).toBe(true);
     expect(t.calls.redraw).toBe(0);
   });
 
-  test("setParams does not resume a paused sketch", () => {
+  test("setKnobs does not resume a paused sketch", () => {
     const t = load({ init: { paused: true } });
     t.setLooping(false);
-    t.win.params({ size: 10 });
-    t.send({ type: "setParams", values: { size: 20 } });
+    t.win.knobs({ size: 10 });
+    t.send({ type: "setKnobs", values: { size: 20 } });
     expect(t.calls.loop).toBe(0);
     expect(t.calls.redraw).toBe(1);
   });
 
-  test("setParams ignores a missing values object", () => {
+  test("setKnobs ignores a missing values object", () => {
     const t = load();
-    const p = t.win.params({ size: 10 });
-    t.send({ type: "setParams" });
+    const p = t.win.knobs({ size: 10 });
+    t.send({ type: "setKnobs" });
     expect(p.size).toBe(10);
   });
 
@@ -265,8 +272,8 @@ describe("host messages that change params", () => {
     t.win.setup = () => {
       throw new Error("boom");
     };
-    t.win.params({ size: 10 });
-    t.send({ type: "setParams", values: { size: 20 } });
+    t.win.knobs({ size: 10 });
+    t.send({ type: "setKnobs", values: { size: 20 } });
     expect(t.sent("error")).toEqual([expect.objectContaining({ message: "boom" })]);
   });
 
@@ -280,10 +287,10 @@ describe("host messages that change params", () => {
 describe("messages", () => {
   test("ignores messages that are not from the host", () => {
     const t = load();
-    t.win.params({ size: 10 });
+    t.win.knobs({ size: 10 });
     const fn = t.listeners.message[0];
     fn({ data: null });
-    fn({ data: "setParams" });
+    fn({ data: "setKnobs" });
     fn({ data: { source: "other", type: "pause" } });
     fn({ data: { type: "pause" } });
     expect(t.calls.noLoop).toBe(0);
@@ -357,7 +364,7 @@ describe("messages", () => {
   test("renderFrame evaluates animations at that time", () => {
     const canvas = { width: 1, height: 1, toDataURL: () => "" };
     const t = load({ canvas, init: { animations: { a: { kind: "oscillate", from: 0, to: 10, period: 4 } } } });
-    const p = t.win.params({ a: 5 });
+    const p = t.win.knobs({ a: 5 });
     t.send({ type: "renderFrame", time: 2, requestId: 1 });
     expect(p.a).toBeCloseTo(10);
   });
@@ -445,12 +452,12 @@ describe("seeded randomness", () => {
     expect(sequence(t)).not.toEqual(first);
   });
 
-  test("setParams restarts from the same random sequence", () => {
+  test("setKnobs restarts from the same random sequence", () => {
     const t = load({ init: { seed: 9 } });
-    t.win.params({ n: 1 });
-    t.send({ type: "setParams", values: { n: 2 } });
+    t.win.knobs({ n: 1 });
+    t.send({ type: "setKnobs", values: { n: 2 } });
     const first = sequence(t);
-    t.send({ type: "setParams", values: { n: 3 } });
+    t.send({ type: "setKnobs", values: { n: 3 } });
     expect(sequence(t)).toEqual(first);
   });
 
@@ -722,10 +729,10 @@ describe("ease", () => {
   });
 });
 
-describe("parameter animation", () => {
+describe("knob animation", () => {
   const animated = (animation: unknown, spec: unknown = { type: "range", min: 0, max: 10, value: 5 }, extra: Record<string, unknown> = {}) => {
     const t = load({ init: { animations: { a: animation }, ...extra } });
-    const p = t.win.params({ a: spec });
+    const p = t.win.knobs({ a: spec });
     const at = (time: number) => {
       t.send({ type: "setTime", time });
       return p.a as number;
@@ -752,7 +759,7 @@ describe("parameter animation", () => {
     expect(at(2)).toBeCloseTo(8);
   });
 
-  test("the value at time zero is applied as soon as params() is called", () => {
+  test("the value at time zero is applied as soon as knobs() is called", () => {
     const { p } = animated({ kind: "oscillate", from: 3, to: 9, period: 4 });
     expect(p.a).toBeCloseTo(3);
   });
@@ -835,22 +842,22 @@ describe("parameter animation", () => {
     expect(at(1)).toBe(5);
   });
 
-  test("int params are rounded to whole numbers", () => {
+  test("int knobs are rounded to whole numbers", () => {
     const { at } = animated({ kind: "oscillate", from: 0, to: 10, period: 4 }, { type: "int", min: 0, max: 10, value: 3 });
     expect(at(0.7)).toBe(Math.round(10 * (0.5 - 0.5 * Math.cos((2 * Math.PI * 0.7) / 4))));
     expect(at(1)).toBe(5);
   });
 
-  test("params that are not numbers ignore animations", () => {
+  test("knobs that are not numbers ignore animations", () => {
     const t = load({ init: { animations: { on: { kind: "oscillate", from: 0, to: 1, period: 2 }, mode: { kind: "ease", from: 0, to: 1 } } } });
-    const p = t.win.params({ on: true, mode: ["a", "b"] });
+    const p = t.win.knobs({ on: true, mode: ["a", "b"] });
     t.send({ type: "setTime", time: 1 });
     expect(p).toEqual({ on: true, mode: "a" });
   });
 
   test("animating from a host value uses the host value as the base once the animation is removed", () => {
     const t = load({ init: { params: { a: 8 }, animations: { a: { kind: "oscillate", from: 0, to: 1, period: 2 } } } });
-    const p = t.win.params({ a: 5 });
+    const p = t.win.knobs({ a: 5 });
     t.send({ type: "setTime", time: 1 });
     expect(p.a).toBeCloseTo(1);
     t.send({ type: "setAnimations", animations: {} });
@@ -859,7 +866,7 @@ describe("parameter animation", () => {
 
   test("setAnimations starts animating and redraws a stopped sketch", () => {
     const t = load();
-    const p = t.win.params({ a: { type: "range", min: 0, max: 10, value: 5 } });
+    const p = t.win.knobs({ a: { type: "range", min: 0, max: 10, value: 5 } });
     t.setLooping(false);
     t.send({ type: "setAnimations", animations: { a: { kind: "oscillate", from: 6, to: 9, period: 4 } } });
     expect(p.a).toBeCloseTo(6);
@@ -868,15 +875,15 @@ describe("parameter animation", () => {
 
   test("setAnimations with null clears them", () => {
     const t = load({ init: { animations: { a: { kind: "oscillate", from: 6, to: 9, period: 4 } } } });
-    const p = t.win.params({ a: { type: "range", min: 0, max: 10, value: 5 } });
+    const p = t.win.knobs({ a: { type: "range", min: 0, max: 10, value: 5 } });
     t.send({ type: "setAnimations", animations: null });
     expect(p.a).toBe(5);
   });
 
-  test("setParams changes the base value that an unanimated param falls back to", () => {
+  test("setKnobs changes the base value that an unanimated knob falls back to", () => {
     const t = load();
-    const p = t.win.params({ a: 5, b: 1 });
-    t.send({ type: "setParams", values: { a: 6 } });
+    const p = t.win.knobs({ a: 5, b: 1 });
+    t.send({ type: "setKnobs", values: { a: 6 } });
     expect(p).toEqual({ a: 6, b: 1 });
   });
 });
@@ -934,7 +941,7 @@ describe("p5 hooks", () => {
 
   test("afterSetup tells the host the canvas size, seed and schema", () => {
     const t = load({ p5: true, init: { seed: 8 } });
-    t.win.params({ n: 3 });
+    t.win.knobs({ n: 3 });
     t.win.loopLength(5);
     const { self } = frame();
     t.hooks.beforeSetup.call(self);
@@ -964,7 +971,7 @@ describe("p5 hooks", () => {
 
   test("a still sketch with animations keeps looping, and reseeds each frame", () => {
     const t = load({ p5: true, init: { seed: 4, animations: { a: { kind: "oscillate", from: 0, to: 1, period: 2 } } } });
-    t.win.params({ a: 0.5 });
+    t.win.knobs({ a: 0.5 });
     const { self, calls } = frame({ randomSeed: (s: number) => t.calls.randomSeed.push(s), noiseSeed: () => undefined });
     t.hooks.beforeSetup.call(self);
     t.win.noLoop();
@@ -1013,7 +1020,7 @@ describe("p5 hooks", () => {
 
   test("pre applies animations at the current time", () => {
     const t = load({ p5: true, init: { animations: { a: { kind: "oscillate", from: 0, to: 10, period: 2 } } } });
-    const p = t.win.params({ a: 5 });
+    const p = t.win.knobs({ a: 5 });
     t.hooks.pre.call(frame({ frameCount: 2, deltaTime: 100 }).self);
     expect(p.a).toBeGreaterThan(0);
   });

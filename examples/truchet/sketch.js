@@ -1,4 +1,4 @@
-const P = params({
+const P = knobs({
   columns: { type: "int", min: 3, max: 40, value: 12, label: "Columns" },
   style: { type: "choice", options: ["Arcs", "Diagonals", "Triangles"], value: "Arcs", label: "Tile style" },
   thickness: { min: 0.05, max: 0.6, value: 0.28, label: "Line thickness" },

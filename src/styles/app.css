@@ -1012,7 +1012,7 @@ body[data-resizing] {
   }
 }
 
-/* ---------- parameter panel ---------- */
+/* ---------- knobs panel ---------- */
 
 .panel-inner {
   width: var(--panel-w);
@@ -1095,31 +1095,31 @@ body[data-resizing] {
   color: var(--ink-2);
 }
 
-.param {
+.knob {
   position: relative;
   padding-block: var(--space-2);
 
-  .param-more {
+  .knob-more {
     width: 22px;
     height: 22px;
     opacity: 0;
     transition: opacity var(--fast) var(--ease);
   }
 
-  &:hover .param-more,
-  .param-more:focus-visible {
+  &:hover .knob-more,
+  .knob-more:focus-visible {
     opacity: 1;
   }
 }
 
-.param-head {
+.knob-head {
   display: flex;
   align-items: center;
   gap: var(--space-1);
   min-height: 22px;
 }
 
-.param-label {
+.knob-label {
   flex: 1;
   display: inline-flex;
   align-items: center;
@@ -1128,18 +1128,18 @@ body[data-resizing] {
   color: var(--ink-2);
 }
 
-.param-anim-badge {
+.knob-anim-badge {
   display: inline-grid;
   color: var(--ink);
 }
 
-.param-menu {
+.knob-menu {
   inset-inline-end: 0;
   inset-block-start: calc(var(--control-h) + var(--space-1));
 }
 
-.param .segmented,
-.param .select {
+.knob .segmented,
+.knob .select {
   margin-block-start: var(--space-1);
 }
 
@@ -1312,7 +1312,8 @@ body[data-resizing] {
   color: var(--ink-3);
 }
 
-.example-grid {
+.example-grid,
+.lesson-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: var(--space-4) var(--space-3);

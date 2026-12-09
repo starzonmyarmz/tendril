@@ -240,7 +240,7 @@
 }
 
 .tb-dot-knobs {
-  background: var(--cat-params);
+  background: var(--cat-knobs);
 }
 
 .tb-dot-data {
@@ -475,7 +475,7 @@
 }
 
 .cat-knobs {
-  --tint: var(--cat-params);
+  --tint: var(--cat-knobs);
 }
 
 .cat-math {

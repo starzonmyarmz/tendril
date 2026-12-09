@@ -14,7 +14,7 @@ function show(working = true) {
     current: working ? { id: "sketch", path: "", files: {}, meta: { title: "Sketch", seed: 1 } } : null,
     browsing: false,
     view: "canvas",
-    sidebarOpen: true,
+    sidebarOpen: { canvas: true, blocks: false },
     panelOpen: { canvas: true, blocks: false },
     focusMode: false,
     dialog: null,
@@ -42,16 +42,16 @@ describe("TitleBar", () => {
     show();
     act(() => setState({ focusMode: true }));
     await userEvent.click(screen.getByRole("button", { name: "Hide library" }));
-    expect(getState()).toMatchObject({ sidebarOpen: false, focusMode: false });
+    expect(getState()).toMatchObject({ sidebarOpen: { canvas: false, blocks: false }, focusMode: false });
     await userEvent.click(screen.getByRole("button", { name: "Show library" }));
-    expect(getState().sidebarOpen).toBe(true);
+    expect(getState().sidebarOpen.canvas).toBe(true);
   });
 
-  test("the parameters toggle acts on the current view's panel", async () => {
+  test("the knobs toggle acts on the current view's panel", async () => {
     show();
-    await userEvent.click(screen.getByRole("button", { name: "Hide parameters" }));
+    await userEvent.click(screen.getByRole("button", { name: "Hide knobs" }));
     expect(getState().panelOpen).toEqual({ canvas: false, blocks: false });
-    await userEvent.click(screen.getByRole("button", { name: "Show parameters" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show knobs" }));
     expect(getState().panelOpen.canvas).toBe(true);
   });
 

@@ -17,6 +17,11 @@ interface Scored {
 
 const GROUP_ORDER = ["Sketch", "Variations", "Playback", "View", "Export", "Blocks", "Learn", "Tutorials", "Your sketches", "Gallery"];
 
+function shortcutKeys(shortcut: string) {
+  const match = /^(⌘|Ctrl\+)(.+)$/.exec(shortcut);
+  return match ? [match[1].replace("+", ""), match[2]] : [shortcut];
+}
+
 export function CommandPalette({ onClose }: CommandPaletteProps) {
   const version = useCommandsVersion();
   const library = useStore((s) => s.library);
@@ -154,7 +159,13 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
                     onClick={() => run(cmd)}
                   >
                     <span className="cmdk-title">{cmd.title}</span>
-                    {cmd.shortcut && <kbd className="cmdk-shortcut">{cmd.shortcut}</kbd>}
+                    {cmd.shortcut && (
+                      <span className="cmdk-shortcut">
+                        {shortcutKeys(cmd.shortcut).map((k) => (
+                          <kbd key={k}>{k}</kbd>
+                        ))}
+                      </span>
+                    )}
                   </div>
                 );
               })}

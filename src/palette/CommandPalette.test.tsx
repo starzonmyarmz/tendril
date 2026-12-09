@@ -61,6 +61,13 @@ describe("CommandPalette", () => {
     expect(within(screen.getByRole("group", { name: "Export" })).getByRole("option")).toHaveTextContent("Export image⌘E");
   });
 
+  test("shows a modifier shortcut as separate keys", async () => {
+    await open();
+    const option = within(screen.getByRole("option", { name: /Export image/ }));
+    expect(option.getByText("⌘")).toBeInTheDocument();
+    expect(option.getByText("E")).toBeInTheDocument();
+  });
+
   test("lists other sketches but not the one that's already open", async () => {
     await open();
     const group = within(screen.getByRole("group", { name: "Your sketches" }));

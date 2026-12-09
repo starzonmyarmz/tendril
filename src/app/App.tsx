@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import clsx from "clsx";
-import { actions, getState, setState, useStore } from "../state/store";
+import { actions, getState, isSidebarOpen, setState, useStore } from "../state/store";
 import { TitleBar } from "./TitleBar";
 import { Sidebar } from "./Sidebar";
 import { Stage } from "./Stage";
-import { ParamPanel } from "./ParamPanel";
+import { KnobPanel } from "./KnobPanel";
 import { Toasts } from "./Toasts";
 import { dialogs } from "./registry";
 import { registerCommands, modKey } from "./commands";
@@ -18,7 +18,7 @@ export function App() {
   const view = useStore((s) => s.view);
   const current = useStore((s) => s.current);
   const browsing = useStore((s) => s.browsing);
-  const sidebarOpen = useStore((s) => s.sidebarOpen);
+  const sidebarOpen = useStore(isSidebarOpen);
   const panelOpen = useStore((s) => s.panelOpen[s.view]);
   const focusMode = useStore((s) => s.focusMode);
   const dragging = useStore((s) => s.dragging);
@@ -62,7 +62,7 @@ export function App() {
       }
       if (mod && e.key === "\\") {
         e.preventDefault();
-        setState((s) => ({ sidebarOpen: !s.sidebarOpen }));
+        actions.toggleSidebar();
         return;
       }
       if (typing || mod || e.altKey) return;
@@ -100,7 +100,7 @@ export function App() {
           <Workspace browse={showBrowse} />
         </main>
         <aside className={clsx("panel", !showPanel && "is-collapsed")} aria-hidden={!showPanel}>
-          {current && <ParamPanel />}
+          {current && <KnobPanel />}
         </aside>
       </div>
       {Dialog && <Dialog onClose={actions.closeDialog} props={dialogProps} />}
@@ -122,8 +122,8 @@ function coreCommands() {
   const s = getState();
   const cmds = [
     { id: "new-sketch", title: "New sketch", group: "Sketch", run: () => void actions.createBlankSketch() },
-    { id: "toggle-sidebar", title: "Toggle library", group: "View", shortcut: `${modKey}\\`, run: () => setState({ sidebarOpen: !s.sidebarOpen }) },
-    { id: "toggle-panel", title: "Toggle parameters", group: "View", run: actions.togglePanel },
+    { id: "toggle-sidebar", title: "Toggle library", group: "View", shortcut: `${modKey}\\`, run: actions.toggleSidebar },
+    { id: "toggle-panel", title: "Toggle knobs", group: "View", run: actions.togglePanel },
     { id: "focus", title: "Focus mode", group: "View", shortcut: "F", keywords: "hide fullscreen zen", run: actions.toggleFocus },
     { id: "gallery", title: "Browse examples and lessons", group: "Learn", keywords: "gallery tutorials", run: () => setState({ browsing: true }) },
   ];

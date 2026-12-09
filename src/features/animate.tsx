@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import type { ParamAnimation, ParamSpec } from "../../runtime/tendril.d.ts";
+import type { KnobAnimation, KnobSpec } from "../../runtime/tendril.d.ts";
 import { registerDialog } from "../app/registry";
 import { actions, getState, useStore } from "../state/store";
 import { Button, Dialog, IconButton, NumberField, Segmented, formatNumber } from "../ui/controls";
 import "./animate.css";
 
-type Kind = ParamAnimation["kind"];
-type NumericSpec = Extract<ParamSpec, { type: "range" | "int" }>;
+type Kind = KnobAnimation["kind"];
+type NumericSpec = Extract<KnobSpec, { type: "range" | "int" }>;
 type Key = { t: number; value: number; easing?: string };
 
 const EASINGS = [
@@ -31,7 +31,7 @@ const easings: Record<string, (t: number) => number> = {
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** Mirrors animatedValue in runtime/tendril.js, with x as 0..1 through the period. */
-export function valueAt(anim: ParamAnimation, x: number): number {
+export function valueAt(anim: KnobAnimation, x: number): number {
   if (anim.kind === "oscillate") return lerp(anim.from, anim.to, 0.5 - 0.5 * Math.cos(2 * Math.PI * x));
   if (anim.kind === "ease") {
     const back = anim.pingpong !== false ? (x < 0.5 ? x * 2 : 2 - x * 2) : x;
@@ -59,7 +59,7 @@ function clamp(v: number, min: number, max: number) {
   return Math.min(max, Math.max(min, v));
 }
 
-function initialAnimation(spec: NumericSpec, value: number, existing: ParamAnimation | undefined, period: number): ParamAnimation {
+function initialAnimation(spec: NumericSpec, value: number, existing: KnobAnimation | undefined, period: number): KnobAnimation {
   if (existing) return { ...existing, period: existing.period || period };
   const span = spec.max - spec.min;
   const snap = (v: number) => {
@@ -75,7 +75,7 @@ function initialAnimation(spec: NumericSpec, value: number, existing: ParamAnima
   return { kind: "oscillate", from, to, period };
 }
 
-function convert(anim: ParamAnimation, kind: Kind, spec: NumericSpec): ParamAnimation {
+function convert(anim: KnobAnimation, kind: Kind, spec: NumericSpec): KnobAnimation {
   if (anim.kind === kind) return anim;
   const period = anim.period;
   if (kind === "keyframes") {
@@ -92,14 +92,14 @@ function convert(anim: ParamAnimation, kind: Kind, spec: NumericSpec): ParamAnim
 }
 
 function AnimateDialog({ onClose, props }: { onClose: () => void; props: Record<string, unknown> }) {
-  const key = String(props.param || "");
+  const key = String(props.knob || "");
   const spec = useStore((s) => s.schema[key]);
   const loopSeconds = useStore((s) => s.runtime.loopSeconds);
   const original = useRef(getState().current?.meta.animations?.[key]);
   const baseValue = Number(getState().current?.meta.params?.[key] ?? (spec && "value" in spec ? spec.value : 0));
 
   const numeric = spec && (spec.type === "range" || spec.type === "int") ? spec : null;
-  const [anim, setAnim] = useState<ParamAnimation | null>(() =>
+  const [anim, setAnim] = useState<KnobAnimation | null>(() =>
     numeric ? initialAnimation(numeric, baseValue, original.current, loopSeconds || 4) : null,
   );
 
@@ -110,7 +110,7 @@ function AnimateDialog({ onClose, props }: { onClose: () => void; props: Record<
   if (!numeric || !anim) {
     return (
       <Dialog title="Animate" onClose={onClose} width={420}>
-        <p className="dim">Only number parameters can be animated.</p>
+        <p className="dim">Only number knobs can be animated.</p>
       </Dialog>
     );
   }
@@ -120,7 +120,7 @@ function AnimateDialog({ onClose, props }: { onClose: () => void; props: Record<
     const c = clamp(v, numeric.min, numeric.max);
     return numeric.type === "int" ? Math.round(c) : c;
   };
-  const update = (patch: Partial<ParamAnimation>) => setAnim((a) => ({ ...a!, ...patch }) as ParamAnimation);
+  const update = (patch: Partial<KnobAnimation>) => setAnim((a) => ({ ...a!, ...patch }) as KnobAnimation);
 
   function cancel() {
     actions.setAnimation(key, original.current || null);
@@ -230,10 +230,10 @@ const H = 140;
 const PAD = 10;
 
 interface TimelineProps {
-  anim: ParamAnimation;
+  anim: KnobAnimation;
   spec: NumericSpec;
   baseValue: number;
-  onChange: (a: ParamAnimation) => void;
+  onChange: (a: KnobAnimation) => void;
 }
 
 function Timeline({ anim, spec, baseValue, onChange }: TimelineProps) {

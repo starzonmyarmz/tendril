@@ -141,9 +141,9 @@ export function compileWorkspace(ws: Workspace): CompileResult {
     for (const id of ids) raw.push(`//@@>${id}`);
   };
   if (knobsHat && knobsBody) {
-    mark([knobsHat.id], ["const P = params({", ...trimBody(knobsBody), "});"]);
+    mark([knobsHat.id], ["const P = knobs({", ...trimBody(knobsBody), "});"]);
     raw.push("");
-  } else if (readsKnobs) raw.push("const P = params({", "});", "");
+  } else if (readsKnobs) raw.push("const P = knobs({", "});", "");
   if (globals.length) raw.push(`let ${globals.join(", ")};`, "");
 
   const setupLines = ["function setup() {", `  createCanvas(...canvasSize(${w}, ${h}));`, "  angleMode(DEGREES);", "  rectMode(CENTER);"];
@@ -193,7 +193,7 @@ function compileProgram(ws: Workspace, tops: Block[]): CompileResult {
       const lead = comment ? comment.split("\n").map((l) => `// ${l}`) : [];
       const body = g.body(b);
       if (b.type === "code_function") return { b, lead, lines: [`${String(b.getFieldValue("HEADER")).trim()} {`, ...trimBody(body), "}"] };
-      if (b.type === KNOB_LIST) return { b, lead, lines: ["const P = params({", ...trimBody(body), "});"] };
+      if (b.type === KNOB_LIST) return { b, lead, lines: ["const P = knobs({", ...trimBody(body), "});"] };
       return { b, lead, lines: trimBody(body.replace(/^ {2}/gm, "")) };
     });
   const globals = globalVars(ws);
@@ -203,7 +203,7 @@ function compileProgram(ws: Workspace, tops: Block[]): CompileResult {
   g.finish("");
 
   const raw: string[] = [];
-  if (declaresP) raw.push("const P = params({", "});", "");
+  if (declaresP) raw.push("const P = knobs({", "});", "");
   if (globals.length) raw.push(`let ${globals.join(", ")};`, "");
   for (const p of pieces) {
     raw.push(...p.lead, `//@@<${p.b.id}`, ...p.lines, `//@@>${p.b.id}`, "");

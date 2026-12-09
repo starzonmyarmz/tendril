@@ -33,7 +33,8 @@ function readBlocksFile(raw: string | undefined): { state: object; hash?: string
 
 function compilesTo(state: object, code: string) {
   try {
-    return compileWorkspaceJson(state) === code;
+    const compiled = compileWorkspaceJson(state);
+    return compiled === code || compiled === code.replace(/^const P = params\(/m, "const P = knobs(");
   } catch {
     return false;
   }

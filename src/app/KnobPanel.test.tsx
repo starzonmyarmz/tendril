@@ -1,30 +1,30 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { ParamSchema } from "../../runtime/tendril.d.ts";
+import type { KnobSchema } from "../../runtime/tendril.d.ts";
 import type { SketchMeta } from "../lib/sketchFormat";
 import { getState, registerLiveSender, setState } from "../state/store";
-import { ParamPanel } from "./ParamPanel";
+import { KnobPanel } from "./KnobPanel";
 
 vi.mock("../lib/backend", () => ({ backend: { writeSketchFiles: vi.fn(async () => {}) } }));
 
 const live = vi.fn();
 
-const schema: ParamSchema = {
+const schema: KnobSchema = {
   size: { type: "range", min: 0, max: 100, step: 1, value: 10, label: "Size" },
   wavy: { type: "bool", value: false, label: "Wavy" },
   mode: { type: "choice", options: ["dots", "lines"], value: "dots", label: "Mode" },
   colors: { type: "palette", value: ["#111111", "#222222", "#333333"], label: "Colors" },
 };
 
-function show(meta: Partial<SketchMeta> = {}, s: ParamSchema = schema) {
+function show(meta: Partial<SketchMeta> = {}, s: KnobSchema = schema) {
   setState({
     current: { id: "sketch", path: "", files: {}, meta: { title: "Sketch", seed: 7, ...meta } },
     schema: s,
     runtime: { ...getState().runtime, ready: true, width: 800, height: 600 },
     dialog: null,
   });
-  return render(<ParamPanel />);
+  return render(<KnobPanel />);
 }
 
 const params = () => getState().current!.meta.params;
@@ -34,7 +34,7 @@ beforeEach(() => {
   registerLiveSender(live);
 });
 
-describe("ParamPanel", () => {
+describe("KnobPanel", () => {
   test("shows saved values over the schema's defaults", () => {
     show({ params: { size: 42 } });
     expect(screen.getByRole("slider", { name: "Size" })).toHaveAttribute("aria-valuenow", "42");
@@ -54,7 +54,7 @@ describe("ParamPanel", () => {
     slider.focus();
     await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
     expect(params()).toEqual({ size: 20 });
-    expect(live).toHaveBeenCalledWith({ type: "setParams", values: { size: 20 } });
+    expect(live).toHaveBeenCalledWith({ type: "setKnobs", values: { size: 20 } });
     await userEvent.keyboard("{End}");
     expect(params()).toEqual({ size: 100 });
   });
@@ -90,7 +90,7 @@ describe("ParamPanel", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "More for Size" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Animate…" }));
-    expect(getState()).toMatchObject({ dialog: "animate", dialogProps: { param: "size" } });
+    expect(getState()).toMatchObject({ dialog: "animate", dialogProps: { knob: "size" } });
   });
 
   test("an animated knob is marked as animated", () => {

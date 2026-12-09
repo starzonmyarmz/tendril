@@ -1,4 +1,4 @@
-const P = params({
+const P = knobs({
   paper: "#f4f2ee",
   thickness: { type: "int", min: 1, max: 8, value: 2 },
   rings: { type: "int", min: 1, max: 12, value: 5 },

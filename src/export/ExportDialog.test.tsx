@@ -24,7 +24,6 @@ vi.mock("./exporters", async () => {
     exportVideo: vi.fn(),
     exportFolder: vi.fn(),
     exportSingleHtml: vi.fn(),
-    exportCodePen: vi.fn(),
     findFfmpeg: vi.fn(),
     revealPath: vi.fn(async () => {}),
   };
@@ -67,20 +66,20 @@ describe("ExportDialog", () => {
   });
 
   test("opens on the requested format", () => {
-    show({ format: "codepen" });
-    expect(screen.getByRole("radio", { name: /^CodePen/ })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("button", { name: "Open in CodePen" })).toBeInTheDocument();
+    show({ format: "html" });
+    expect(screen.getByRole("radio", { name: /^Single HTML file/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: "Save HTML file" })).toBeInTheDocument();
   });
 
   test("PNG size options update the pixel dimensions and what gets exported", async () => {
     exporters.exportPng.mockResolvedValue({ path: "/art/piece.png" });
     show();
-    expect(screen.getByText("3200 × 2400 px")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("radio", { name: "2×" }));
     expect(screen.getByText("1600 × 1200 px")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "4×" }));
+    expect(screen.getByText("3200 × 2400 px")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Save PNG" }));
-    expect(exporters.exportPng).toHaveBeenCalledWith(2);
+    expect(exporters.exportPng).toHaveBeenCalledWith(4);
     expect(messages()).toEqual(["Saved piece.png."]);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -149,15 +148,6 @@ describe("ExportDialog", () => {
     show({ format: "html" });
     await userEvent.click(screen.getByRole("button", { name: "Save HTML file" }));
     expect(messages()).toEqual(["Downloaded."]);
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  test("CodePen opens without a toast", async () => {
-    exporters.exportCodePen.mockResolvedValue(undefined);
-    show({ format: "codepen" });
-    await userEvent.click(screen.getByRole("button", { name: "Open in CodePen" }));
-    expect(exporters.exportCodePen).toHaveBeenCalled();
-    expect(messages()).toEqual([]);
     expect(onClose).toHaveBeenCalled();
   });
 

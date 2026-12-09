@@ -5,7 +5,6 @@ import { errorMessage, getState, toast, useStore } from "../state/store";
 import { Button, Dialog, Segmented } from "../ui/controls";
 import { isMac } from "../app/commands";
 import {
-  exportCodePen,
   exportFolder,
   exportPng,
   exportSingleHtml,
@@ -21,7 +20,7 @@ import {
 } from "./exporters";
 import "./export.css";
 
-export type ExportFormat = "png" | "svg" | "video" | "folder" | "html" | "codepen";
+export type ExportFormat = "png" | "svg" | "video" | "folder" | "html";
 
 const FORMATS: { value: ExportFormat; label: string; hint: string }[] = [
   { value: "png", label: "PNG image", hint: "This frame, sharp enough to print" },
@@ -29,7 +28,6 @@ const FORMATS: { value: ExportFormat; label: string; hint: string }[] = [
   { value: "video", label: "Video", hint: "MP4, WebM, GIF or frames" },
   { value: "folder", label: "Web folder", hint: "A plain p5.js project" },
   { value: "html", label: "Single HTML file", hint: "One file that works offline" },
-  { value: "codepen", label: "CodePen", hint: "Open it as a new pen" },
 ];
 
 function savedMessage(result: ExportResult) {
@@ -121,17 +119,6 @@ function ExportDialog({ onClose, props }: ExportDialogProps) {
               }
             />
           )}
-          {format === "codepen" && (
-            <Pane
-              text="Opens a new pen on CodePen in your browser, with your sketch, style and data filled in. It starts from your current seed and settings."
-              note="Nothing is saved on CodePen until you save the pen there."
-              action={
-                <Button variant="primary" disabled={busy} onClick={() => run(exportCodePen)}>
-                  Open in CodePen
-                </Button>
-              }
-            />
-          )}
           {error && (
             <p className="export-error" role="alert">
               {error}
@@ -169,7 +156,7 @@ interface PngPaneProps {
 }
 
 function PngPane({ busy, run }: PngPaneProps) {
-  const [scale, setScale] = useState("4");
+  const [scale, setScale] = useState("2");
   const width = useStore((s) => s.runtime.width);
   const height = useStore((s) => s.runtime.height);
   const n = Number(scale);

@@ -2,7 +2,7 @@
  * tendril.js — the Tendril sketch runtime (MIT License)
  *
  * Load after p5.js and before sketch.js. It adds a few globals:
- *   params(schema)        typed knobs; returns a live object of values
+ *   knobs(schema)         typed knobs; returns a live object of values
  *   seed()                the current seed
  *   rand(a, b) randInt(a, b) pick(list) chance(p)   seeded randomness
  *   canvasSize(w, h)      default size, which Tendril can override
@@ -14,7 +14,7 @@
  *   data()                the loaded data file (an array of records)
  *
  * Inside Tendril it talks to the app over postMessage. Anywhere else (a
- * browser, CodePen) it shows a small panel so the sketch can still be tweaked.
+ * browser) it shows a small panel so the sketch can still be tweaked.
  */
 (function () {
   "use strict";
@@ -52,7 +52,7 @@
     window.parent.postMessage(msg, "*");
   }
 
-  // ---------- params ----------
+  // ---------- knobs ----------
 
   function isHex(v) {
     return typeof v === "string" && /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v);
@@ -108,7 +108,7 @@
     return nice * pow;
   }
 
-  function params(schema) {
+  function knobs(schema) {
     var initial = (init && init.params) || {};
     Object.keys(schema || {}).forEach(function (key) {
       var p = normalize(key, schema[key]);
@@ -123,7 +123,7 @@
     return live;
   }
 
-  // ---------- parameter animation ----------
+  // ---------- knob animation ----------
 
   function lerp(a, b, t) {
     return a + (b - a) * t;
@@ -265,7 +265,7 @@
     return Object.keys(state.animations).some(function (k) { return !!state.animations[k]; });
   }
 
-  // A still sketch (noLoop in setup) with animated params has to keep drawing,
+  // A still sketch (noLoop in setup) with animated knobs has to keep drawing,
   // and each of its frames must start from the same random sequence.
   function shouldAnimateStill() {
     return state.still && state.playing && !state.fixedTime && hasAnimations();
@@ -444,7 +444,7 @@
     var m = ev.data;
     if (!m || m.source !== "tendril-host") return;
     switch (m.type) {
-      case "setParams":
+      case "setKnobs":
         Object.keys(m.values || {}).forEach(function (k) {
           state.baseValues[k] = m.values[k];
         });
@@ -562,7 +562,8 @@
   // ---------- exports ----------
 
   var api = {
-    params: params,
+    knobs: knobs,
+    params: knobs,
     seed: seed,
     rand: rand,
     randInt: randInt,

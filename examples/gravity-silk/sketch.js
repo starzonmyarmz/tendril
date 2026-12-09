@@ -1,4 +1,4 @@
-const P = params({
+const P = knobs({
   particles: { type: "int", min: 50, max: 3000, value: 1200, label: "Particles" },
   attractors: { type: "int", min: 1, max: 6, value: 3, label: "Attractors" },
   steps: { type: "int", min: 20, max: 400, value: 180, label: "Steps" },

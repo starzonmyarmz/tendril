@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { ParamAnimation, ParamSchema, ParamValue, ParamValues } from "../../runtime/tendril.d.ts";
+import type { KnobAnimation, KnobSchema, KnobValue, KnobValues } from "../../runtime/tendril.d.ts";
 import { backend, type SketchSummary } from "../lib/backend";
 import { prefersReducedMotion } from "../lib/motion";
 import {
@@ -39,11 +39,11 @@ export interface AppState {
   libraryLoaded: boolean;
   current: Sketch | null;
   revision: number;
-  schema: ParamSchema;
+  schema: KnobSchema;
   runtime: RuntimeState;
   view: View;
   browsing: boolean;
-  sidebarOpen: boolean;
+  sidebarOpen: Record<View, boolean>;
   panelOpen: Record<View, boolean>;
   focusMode: boolean;
   dragging: boolean;
@@ -77,7 +77,7 @@ let state: AppState = {
   runtime: initialRuntime,
   view: "canvas",
   browsing: false,
-  sidebarOpen: true,
+  sidebarOpen: { canvas: true, blocks: false },
   panelOpen: { canvas: true, blocks: false },
   focusMode: false,
   dragging: false,
@@ -166,6 +166,7 @@ function updateMeta(fn: (m: SketchMeta) => SketchMeta, persist = true) {
   if (persist) persistMetaSoon();
 }
 
+const runtimeRefreshed = new Set<string>();
 let runtimeSource: string | null = null;
 export async function runtimeJs(): Promise<string> {
   if (runtimeSource == null) {
@@ -174,7 +175,23 @@ export async function runtimeJs(): Promise<string> {
   return runtimeSource as string;
 }
 
+async function refreshRuntime(id: string) {
+  if (runtimeRefreshed.has(id)) return;
+  runtimeRefreshed.add(id);
+  try {
+    await backend.writeSketchFiles(id, { "tendril.js": await runtimeJs() });
+  } catch {
+    runtimeRefreshed.delete(id);
+  }
+}
+
 // ---------- actions ----------
+
+function sidebarView(s: AppState): View {
+  return s.browsing || !s.current ? "canvas" : s.view;
+}
+
+export const isSidebarOpen = (s: AppState) => s.sidebarOpen[sidebarView(s)];
 
 export const actions = {
   async loadLibrary() {
@@ -285,6 +302,7 @@ export const actions = {
     if (opts.persist !== false) {
       try {
         await backend.writeSketchFiles(cur.id, files);
+        if (files["sketch.js"] != null) void refreshRuntime(cur.id);
       } catch (e) {
         toast(`Couldn't save: ${errorMessage(e)}`, "error");
       }
@@ -293,36 +311,36 @@ export const actions = {
 
   updateMeta,
 
-  setSchema(schema: ParamSchema, values?: ParamValues) {
+  setSchema(schema: KnobSchema, values?: KnobValues) {
     const prev = state.schema;
     setState({ schema });
     const cur = state.current;
     if (!cur || !values) return;
     const params = { ...values, ...(cur.meta.params || {}) };
-    const changed: ParamValues = {};
+    const changed: KnobValues = {};
     for (const [k, spec] of Object.entries(schema)) {
       if (prev[k] && !sameValue(prev[k].value, spec.value)) params[k] = changed[k] = spec.value;
     }
     for (const k of Object.keys(params)) if (!(k in schema)) delete params[k];
     const hasChanges = Object.keys(changed).length > 0;
     updateMeta((m) => ({ ...m, params }), hasChanges);
-    if (hasChanges) sendLive({ type: "setParams", values: changed });
+    if (hasChanges) sendLive({ type: "setKnobs", values: changed });
   },
 
-  setParam(key: string, value: ParamValue) {
+  setKnob(key: string, value: KnobValue) {
     updateMeta((m) => ({ ...m, params: { ...(m.params || {}), [key]: value } }));
-    sendLive({ type: "setParams", values: { [key]: value } });
+    sendLive({ type: "setKnobs", values: { [key]: value } });
   },
 
-  setParams(values: ParamValues, opts: { record?: boolean } = {}) {
+  setKnobs(values: KnobValues, opts: { record?: boolean } = {}) {
     updateMeta((m) => ({ ...m, params: { ...(m.params || {}), ...values } }));
-    sendLive({ type: "setParams", values });
+    sendLive({ type: "setKnobs", values });
     if (opts.record) actions.recordHistory();
   },
 
-  resetParam(key: string) {
+  resetKnob(key: string) {
     const spec = state.schema[key];
-    if (spec) actions.setParam(key, spec.value);
+    if (spec) actions.setKnob(key, spec.value);
   },
 
   setSeed(seed: number, opts: { record?: boolean } = { record: true }) {
@@ -340,14 +358,14 @@ export const actions = {
     if (!cur) return;
     const entry: HistoryEntry = { seed: cur.meta.seed, params: { ...(cur.meta.params || {}) }, at: Date.now() };
     updateMeta((m) => {
-      const history = [entry, ...(m.history || []).filter((h) => !(h.seed === entry.seed && sameParams(h.params, entry.params)))];
+      const history = [entry, ...(m.history || []).filter((h) => !(h.seed === entry.seed && sameKnobs(h.params, entry.params)))];
       return { ...m, history: history.slice(0, 60) };
     });
   },
 
   restoreHistory(entry: HistoryEntry) {
     updateMeta((m) => ({ ...m, seed: entry.seed, params: { ...(m.params || {}), ...entry.params } }));
-    sendLive({ type: "setParams", values: entry.params });
+    sendLive({ type: "setKnobs", values: entry.params });
     sendLive({ type: "setSeed", seed: entry.seed });
   },
 
@@ -368,7 +386,7 @@ export const actions = {
     updateMeta((m) => ({ ...m, presets: (m.presets || []).filter((p) => p.name !== name) }));
   },
 
-  setAnimation(key: string, anim: ParamAnimation | null) {
+  setAnimation(key: string, anim: KnobAnimation | null) {
     updateMeta((m) => {
       const animations = { ...(m.animations || {}) };
       if (anim) animations[key] = anim;
@@ -413,8 +431,13 @@ export const actions = {
   },
 
   setView(view: View) {
-    if (view === "blocks" && state.view !== "blocks") setState({ view, browsing: false, sidebarOpen: false });
-    else setState({ view, browsing: false });
+    setState({ view, browsing: false });
+  },
+  toggleSidebar() {
+    setState((s) => {
+      const key = sidebarView(s);
+      return { sidebarOpen: { ...s.sidebarOpen, [key]: !s.sidebarOpen[key] }, focusMode: false };
+    });
   },
   openDialog(dialog: string, dialogProps: Record<string, unknown> = {}) {
     setState({ dialog, dialogProps, paletteOpen: false });
@@ -441,17 +464,17 @@ export const actions = {
   },
 };
 
-function sameParams(a: ParamValues, b: ParamValues) {
+function sameKnobs(a: KnobValues, b: KnobValues) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-function sameValue(a: ParamValue, b: ParamValue) {
+function sameValue(a: KnobValue, b: KnobValue) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-export function currentParams(): ParamValues {
+export function currentKnobs(): KnobValues {
   const cur = state.current;
-  const out: ParamValues = {};
+  const out: KnobValues = {};
   for (const [k, spec] of Object.entries(state.schema)) out[k] = cur?.meta.params?.[k] ?? spec.value;
   return out;
 }

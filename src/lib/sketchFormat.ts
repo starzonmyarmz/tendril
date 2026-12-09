@@ -1,14 +1,14 @@
-import type { ParamAnimation, ParamValues } from "../../runtime/tendril.d.ts";
+import type { KnobAnimation, KnobValues } from "../../runtime/tendril.d.ts";
 
 export interface Preset {
   name: string;
   seed: number;
-  params: ParamValues;
+  params: KnobValues;
 }
 
 export interface HistoryEntry {
   seed: number;
-  params: ParamValues;
+  params: KnobValues;
   at: number;
   thumb?: string;
 }
@@ -19,8 +19,8 @@ export interface SketchMeta {
   kind?: "code" | "blocks";
   created?: string;
   seed: number;
-  params?: ParamValues;
-  animations?: Record<string, ParamAnimation>;
+  params?: KnobValues;
+  animations?: Record<string, KnobAnimation>;
   presets?: Preset[];
   history?: HistoryEntry[];
   favorites?: number[];

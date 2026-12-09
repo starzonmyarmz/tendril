@@ -1,4 +1,4 @@
-const P = params({
+const P = knobs({
   depth: { type: "int", min: 1, max: 12, value: 10, label: "Depth" },
   trunk: { min: 0.1, max: 0.35, value: 0.2, label: "Trunk length" },
   shrink: { min: 0.55, max: 0.85, value: 0.72, label: "Branch shrink" },

@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 const LIBRARY_KEY = "tendril.browserLibrary";
 
-const KNOBS_SKETCH = `const P = params({
+const KNOBS_SKETCH = `const P = knobs({
   size: { type: "range", min: 0, max: 100, step: 1, value: 40, label: "Size" },
   wavy: { type: "bool", value: false, label: "Wavy" },
   mode: { type: "choice", options: ["dots", "lines"], value: "dots", label: "Mode" },

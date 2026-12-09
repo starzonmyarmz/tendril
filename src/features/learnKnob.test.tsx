@@ -2,24 +2,24 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { ParamSchema } from "../../runtime/tendril.d.ts";
+import type { KnobSchema } from "../../runtime/tendril.d.ts";
 import { dialogs } from "../app/registry";
 import { getState, setState } from "../state/store";
-import "./learnParam";
+import "./learnKnob";
 
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 
 const onClose = vi.fn();
 
-const schema: ParamSchema = {
+const schema: KnobSchema = {
   size: { type: "range", min: 0, max: 100, step: 1, value: 50, label: "Size" },
   wavy: { type: "bool", value: false, label: "Wavy" },
 };
 
-function show(param: string, type: string) {
+function show(knob: string, type: string) {
   setState({ schema, dialog: null, dialogProps: {} });
-  const Learn = dialogs["learn-param"];
-  return render(<Learn onClose={onClose} props={{ param, type }} />);
+  const Learn = dialogs["learn-knob"];
+  return render(<Learn onClose={onClose} props={{ knob, type }} />);
 }
 
 const open = vi.fn();
@@ -34,41 +34,41 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("LearnParamDialog", () => {
-  test("explains number knobs and names the parameter", () => {
+describe("LearnKnobDialog", () => {
+  test("explains number knobs and names the knob", () => {
     show("size", "range");
-    expect(screen.getByRole("dialog", { name: "Number parameters" })).toBeInTheDocument();
-    expect(screen.getByText("P.size").parentElement).toHaveTextContent("Parameter Size P.size");
+    expect(screen.getByRole("dialog", { name: "Number knobs" })).toBeInTheDocument();
+    expect(screen.getByText("P.size").parentElement).toHaveTextContent("Knob Size P.size");
     expect(screen.getByText(/A number knob holds one value/)).toBeInTheDocument();
     expect(screen.getByText(/Right-click a number knob and choose Animate/)).toBeInTheDocument();
   });
 
   test("whole-number knobs get the number lesson", () => {
     show("size", "int");
-    expect(screen.getByRole("dialog", { name: "Number parameters" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Number knobs" })).toBeInTheDocument();
   });
 
   test.each([
     ["bool", "On and off switches"],
-    ["color", "Colour parameters"],
+    ["color", "Colour knobs"],
     ["palette", "Palettes"],
     ["choice", "Choices"],
   ])("a %s knob gets its own lesson", (type, heading) => {
     show("wavy", type);
     expect(screen.getByRole("dialog", { name: heading })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Animate this parameter" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Animate this knob" })).not.toBeInTheDocument();
   });
 
   test("an unknown knob type falls back to the number lesson", () => {
     show("size", "mystery");
-    expect(screen.getByRole("dialog", { name: "Number parameters" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Animate this parameter" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Number knobs" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Animate this knob" })).not.toBeInTheDocument();
   });
 
-  test("leaves out the parameter name when the sketch no longer has it", () => {
+  test("leaves out the knob name when the sketch no longer has it", () => {
     show("gone", "range");
     expect(screen.queryByText("P.gone")).not.toBeInTheDocument();
-    expect(screen.queryByText("Parameter")).not.toBeInTheDocument();
+    expect(screen.queryByText("Knob")).not.toBeInTheDocument();
   });
 
   test("learn links open in a new browser tab", async () => {
@@ -93,9 +93,9 @@ describe("LearnParamDialog", () => {
     expect(open).toHaveBeenCalledWith("https://p5js.org/reference/p5/lerp/", "_blank", "noopener");
   });
 
-  test("number lessons can jump to animating the parameter", async () => {
+  test("number lessons can jump to animating the knob", async () => {
     show("size", "range");
-    await userEvent.click(screen.getByRole("button", { name: "Animate this parameter" }));
-    expect(getState()).toMatchObject({ dialog: "animate", dialogProps: { param: "size" } });
+    await userEvent.click(screen.getByRole("button", { name: "Animate this knob" }));
+    expect(getState()).toMatchObject({ dialog: "animate", dialogProps: { knob: "size" } });
   });
 });

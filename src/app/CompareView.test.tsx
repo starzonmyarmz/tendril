@@ -38,7 +38,7 @@ describe("CompareView", () => {
     expect(screen.getByText("Comparing two versions of Sketch")).toBeInTheDocument();
   });
 
-  test("lists only the parameters that differ, rounded", () => {
+  test("lists only the knobs that differ, rounded", () => {
     show();
     expect(screen.getByText(/seed 11/)).toHaveTextContent("seed 11 · size 10 · colors palette");
     expect(screen.getByText(/seed 22/)).toHaveTextContent("seed 22 · size 12.346 · colors palette");

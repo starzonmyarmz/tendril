@@ -1,4 +1,4 @@
-import type { ParamAnimation, ParamValues } from "../../runtime/tendril.d.ts";
+import type { KnobAnimation, KnobValues } from "../../runtime/tendril.d.ts";
 
 export type FrameMode = "live" | "thumbnail" | "svg" | "export";
 
@@ -6,8 +6,8 @@ export interface FrameInit {
   frameId: string;
   mode: FrameMode;
   seed: number;
-  params: ParamValues;
-  animations: Record<string, ParamAnimation>;
+  params: KnobValues;
+  animations: Record<string, KnobAnimation>;
   size: [number, number] | null;
   data?: unknown;
   time?: number;

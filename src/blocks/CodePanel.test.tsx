@@ -19,7 +19,7 @@ vi.mock("../export/editors", () => ({ useEditors: () => env.editors, openInEdito
 const { revealCurrentSketch } = await import("../export");
 const { openInEditor } = await import("../export/editors");
 
-const code = ["const P = params({", "  size: range(1, 9),", "});", "", "function draw() {", "  circle(1, 2, P.size);", "}", ""].join("\n");
+const code = ["const P = knobs({", "  size: range(1, 9),", "});", "", "function draw() {", "  circle(1, 2, P.size);", "}", ""].join("\n");
 
 const result: CompileResult = {
   code,

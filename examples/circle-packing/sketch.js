@@ -1,4 +1,4 @@
-const P = params({
+const P = knobs({
   attempts: { type: "int", min: 500, max: 12000, value: 6000, label: "Attempts" },
   maxRadius: { min: 10, max: 300, value: 140, label: "Largest circle" },
   minRadius: { min: 1, max: 20, value: 3, label: "Smallest circle" },

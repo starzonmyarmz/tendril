@@ -12,7 +12,7 @@ A sketch is a folder in `~/Documents/Tendril/Sketches/<id>/`:
 | `sketch.js` | The sketch (p5 global mode). The source of truth: editing blocks rewrites it. |
 | `style.css` | Page style. |
 | `tendril.js` | Copy of the runtime (`runtime/tendril.js`). |
-| `tendril.json` | Metadata: title, seed, param values, animations, presets, history, techniques, size. Type: `SketchMeta` in `src/lib/sketchFormat.ts`. |
+| `tendril.json` | Metadata: title, seed, knob values, animations, presets, history, techniques, size. Type: `SketchMeta` in `src/lib/sketchFormat.ts`. |
 | `blocks.json` | Workspace JSON (in the format Blockly used), saved after a block edit, plus `codeHash`, the fingerprint of the sketch.js it compiled to. |
 | `data.json` | Loaded data, if any. Exports turn it into `data.js` (`window.TENDRIL_DATA = …`). |
 | `thumb.png` | Library thumbnail. |
@@ -25,22 +25,22 @@ The editor is Tendril's own (`src/blocks/engine/` and `src/blocks/editor/`). `en
 
 ## Runtime (`runtime/tendril.js`)
 
-Loaded after p5 and before `sketch.js`. Globals: `params(schema)`, `seed()`, `rand`, `randInt`, `pick`, `chance`, `canvasSize(w, h)`, `loopLength(s)`, `time()`, `phase()`, `loopNoise(x, y, r)`, `osc(min, max, period)`, `ease(name, t)`, `data()`. Param types: `range`, `int`, `bool`, `color`, `palette`, `choice` (types in `runtime/tendril.d.ts`). Shorthands: number → range, boolean → bool, `"#hex"` → color, array of hex → palette, array of strings → choice.
+Loaded after p5 and before `sketch.js`. Globals: `knobs(schema)` (`params(schema)` is the older name and still works), `seed()`, `rand`, `randInt`, `pick`, `chance`, `canvasSize(w, h)`, `loopLength(s)`, `time()`, `phase()`, `loopNoise(x, y, r)`, `osc(min, max, period)`, `ease(name, t)`, `data()`. Knob types: `range`, `int`, `bool`, `color`, `palette`, `choice` (types in `runtime/tendril.d.ts`). Shorthands: number → range, boolean → bool, `"#hex"` → color, array of hex → palette, array of strings → choice.
 
-Sketches should be a pure function of seed + params + `time()` so that any frame can be re-rendered: seeds are applied before `setup`, and param changes re-run `setup()`.
+Sketches should be a pure function of seed + knobs + `time()` so that any frame can be re-rendered: seeds are applied before `setup`, and knob changes re-run `setup()`.
 
 Inside the app the runtime reads `window.__TENDRIL_INIT__` (`FrameInit` in `src/sketch/srcdoc.ts`) and talks over `postMessage`:
 
-- host → sketch (`{source: "tendril-host", type, …}`): `setParams`, `setSeed`, `setAnimations`, `play`, `pause`, `step`, `setTime`, `setSpeed`, `restart`, `capture {scale, time, requestId}`, `renderFrame {time, requestId}`, `getSvg`.
+- host → sketch (`{source: "tendril-host", type, …}`): `setKnobs`, `setSeed`, `setAnimations`, `play`, `pause`, `step`, `setTime`, `setSpeed`, `restart`, `capture {scale, time, requestId}`, `renderFrame {time, requestId}`, `getSvg`.
 - sketch → host (`{source: "tendril-sketch", frameId, type, …}`): `ready`, `schema`, `loop`, `tick`, `error`, `firstFrame`, `thumbnail`, `svg`, `frame`.
 
-Outside the app (browser, CodePen) it shows a lil-gui panel instead.
+Outside the app (in a browser) it shows a lil-gui panel instead.
 
 ## Front end
 
 - `src/state/store.ts`: one global store (`useStore(selector)`, `setState`, `actions`). `actions.updateFiles(files)` saves files and reloads the canvas. `sendLive(msg)` talks to the live iframe.
 - `src/sketch/`: `buildSrcdoc` (iframe document), `bridge.ts` (`FrameController`, `onFrameMessage`), `LiveFrame.tsx` (stage iframe; `liveController.current` is its controller), `offscreen.ts` (`renderThumbnail`, `renderSvg`, `mountExportFrame` for frame-by-frame export), `useThumbnail`.
-- `src/app/`: shell (TitleBar, Sidebar, Stage, PlaybackBar, SeedStrip, ParamPanel, CodeView).
+- `src/app/`: shell (TitleBar, Sidebar, Stage, PlaybackBar, SeedStrip, KnobPanel, CodeView).
 - Extension points: `registerDialog(name, Component)` in `src/app/registry.ts` (open with `actions.openDialog(name, props)`), and `registerCommands(key, provider)` in `src/app/commands.ts` (feeds the ⌘K palette). Feature modules register themselves as side effects and are imported from `src/features/index.ts`.
 - `src/lib/backend.ts`: Tauri `invoke` wrappers. In a plain browser (`npm run dev`) the library falls back to localStorage, so the UI can be developed without Tauri.
 

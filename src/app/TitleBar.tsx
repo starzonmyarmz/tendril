@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import { actions, setState, useStore, type View } from "../state/store";
+import { actions, isSidebarOpen, useStore, type View } from "../state/store";
 import { IconButton, Button } from "../ui/controls";
 import { isMac } from "./commands";
 
@@ -13,7 +13,7 @@ export function TitleBar() {
   const current = useStore((s) => s.current);
   const browsing = useStore((s) => s.browsing);
   const view = useStore((s) => s.view);
-  const sidebarOpen = useStore((s) => s.sidebarOpen);
+  const sidebarOpen = useStore(isSidebarOpen);
   const panelOpen = useStore((s) => s.panelOpen[s.view]);
   const focusMode = useStore((s) => s.focusMode);
   const working = !!current && !browsing;
@@ -25,7 +25,7 @@ export function TitleBar() {
           icon="sidebar"
           label={sidebarOpen ? "Hide library" : "Show library"}
           active={sidebarOpen && !focusMode}
-          onClick={() => setState({ sidebarOpen: !sidebarOpen, focusMode: false })}
+          onClick={actions.toggleSidebar}
         />
         {working && <SketchTitle title={current.meta.title} />}
       </div>
@@ -51,7 +51,7 @@ export function TitleBar() {
             </Button>
             <IconButton
               icon="panel"
-              label={panelOpen ? "Hide parameters" : "Show parameters"}
+              label={panelOpen ? "Hide knobs" : "Show knobs"}
               active={panelOpen && !focusMode}
               onClick={actions.togglePanel}
             />

@@ -3,7 +3,7 @@ import "./rename";
 import "./deleteSketch";
 import "../export";
 import "./animate";
-import "./learnParam";
+import "./learnKnob";
 import "./generators";
 import "../blocks/feature";
 import "../data";

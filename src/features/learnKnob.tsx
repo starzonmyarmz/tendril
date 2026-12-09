@@ -3,7 +3,7 @@ import { registerDialog } from "../app/registry";
 import { actions, getState } from "../state/store";
 import { Button, Dialog } from "../ui/controls";
 import { Icon } from "../ui/Icon";
-import "./learnParam.css";
+import "./learnKnob.css";
 
 interface LearnLink {
   title: string;
@@ -22,7 +22,7 @@ const CODING_TRAIN_P5 = "https://thecodingtrain.com/tracks/code-programming-with
 
 const LESSONS: Record<string, Lesson> = {
   number: {
-    heading: "Number parameters",
+    heading: "Number knobs",
     body: [
       "A number knob holds one value between a smallest and a largest number. The sketch reads it every time it draws, so moving the slider changes the picture right away.",
       "Sketches often use numbers for counts (how many circles), sizes, speeds and how strong an effect is. Whole-number knobs only step by 1, which suits counts.",
@@ -48,7 +48,7 @@ const LESSONS: Record<string, Lesson> = {
     ],
   },
   color: {
-    heading: "Colour parameters",
+    heading: "Colour knobs",
     body: [
       "A colour knob holds one colour, written as a hex code like #1a1917. The first two digits after # are red, the next two green and the last two blue.",
       "Sketches pass it to fill() or stroke() to paint shapes, or to background() to paint the whole canvas.",
@@ -100,8 +100,8 @@ export async function openLink(url: string) {
   window.open(url, "_blank", "noopener");
 }
 
-function LearnParamDialog({ onClose, props }: { onClose: () => void; props: Record<string, unknown> }) {
-  const key = String(props.param || "");
+function LearnKnobDialog({ onClose, props }: { onClose: () => void; props: Record<string, unknown> }) {
+  const key = String(props.knob || "");
   const type = String(props.type || "range");
   const spec = getState().schema[key];
   const lesson = lessonFor(type);
@@ -109,18 +109,18 @@ function LearnParamDialog({ onClose, props }: { onClose: () => void; props: Reco
 
   return (
     <Dialog title={lesson.heading} onClose={onClose} width={480}>
-      <div className="learn-param">
+      <div className="learn-knob">
         {spec && (
-          <p className="learn-param-name">
-            <span className="dim">Parameter</span> {spec.label} <code className="dim">P.{key}</code>
+          <p className="learn-knob-name">
+            <span className="dim">Knob</span> {spec.label} <code className="dim">P.{key}</code>
           </p>
         )}
         {lesson.body.map((p) => (
           <p key={p}>{p}</p>
         ))}
-        {lesson.tip && <p className="learn-param-tip">{lesson.tip}</p>}
+        {lesson.tip && <p className="learn-knob-tip">{lesson.tip}</p>}
         <div>
-          <h3 className="learn-param-sub eyebrow">Learn more</h3>
+          <h3 className="learn-knob-sub eyebrow">Learn more</h3>
           <ul className="learn-links">
             {lesson.links.map((l) => (
               <li key={l.title + l.source}>
@@ -144,10 +144,10 @@ function LearnParamDialog({ onClose, props }: { onClose: () => void; props: Reco
             <Button
               icon="animate"
               onClick={() => {
-                actions.openDialog("animate", { param: key });
+                actions.openDialog("animate", { knob: key });
               }}
             >
-              Animate this parameter
+              Animate this knob
             </Button>
           </div>
         )}
@@ -156,4 +156,4 @@ function LearnParamDialog({ onClose, props }: { onClose: () => void; props: Reco
   );
 }
 
-registerDialog("learn-param", LearnParamDialog);
+registerDialog("learn-knob", LearnKnobDialog);

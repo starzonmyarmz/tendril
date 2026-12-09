@@ -1,4 +1,4 @@
-const P = params({
+const P = knobs({
   seconds: { min: 2, max: 20, value: 8, label: "Loop length (seconds)" },
   rings: { type: "int", min: 4, max: 90, value: 42, label: "Rings" },
   innerRadius: { min: 0, max: 0.3, value: 0.06, label: "Inner radius" },

@@ -1,4 +1,4 @@
-const P = params({
+const P = knobs({
   depth: { type: "int", min: 1, max: 10, value: 7, label: "Depth" },
   stopChance: { min: 0, max: 0.6, value: 0.18, label: "Chance to stop early" },
   minSize: { min: 10, max: 200, value: 48, label: "Smallest block" },

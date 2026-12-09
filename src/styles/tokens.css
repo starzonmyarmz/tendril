@@ -35,7 +35,7 @@
   --cat-repeat: oklch(var(--cat-l) var(--cat-c) 145);
   --cat-data: oklch(var(--cat-l) var(--cat-c) 185);
   --cat-transform: oklch(var(--cat-l) var(--cat-c) 225);
-  --cat-params: oklch(var(--cat-l) var(--cat-c) 265);
+  --cat-knobs: oklch(var(--cat-l) var(--cat-c) 265);
   --cat-random: oklch(var(--cat-l) var(--cat-c) 305);
   --cat-math: oklch(var(--cat-l) var(--cat-c) 345);
 
