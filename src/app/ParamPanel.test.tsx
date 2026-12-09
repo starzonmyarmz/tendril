@@ -93,6 +93,11 @@ describe("ParamPanel", () => {
     expect(getState()).toMatchObject({ dialog: "animate", dialogProps: { param: "size" } });
   });
 
+  test("an animated knob is marked as animated", () => {
+    show({ animations: { size: { kind: "oscillate", from: 0, to: 100 } } });
+    expect(screen.getByRole("img", { name: "Animated" })).toBeInTheDocument();
+  });
+
   test("Escape closes a knob's menu", async () => {
     show();
     await userEvent.click(screen.getByRole("button", { name: "More for Size" }));

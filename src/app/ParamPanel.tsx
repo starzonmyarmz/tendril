@@ -167,7 +167,7 @@ function ParamRow({ name, spec, value, animated }: { name: string; spec: ParamSp
         <span className="param-label">
           {spec.label}
           {animated && (
-            <span className="param-anim-badge" title="Animated">
+            <span className="param-anim-badge" role="img" aria-label="Animated" title="Animated">
               <Icon name="animate" size={13} />
             </span>
           )}
