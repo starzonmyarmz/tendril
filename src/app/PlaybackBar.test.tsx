@@ -90,4 +90,24 @@ describe("PlaybackBar", () => {
     await userEvent.pointer({ target: document.body, coords: { clientX: 200 } });
     expect(live).not.toHaveBeenCalled();
   });
+
+  test("the time slider can be moved with the keyboard within the current loop", async () => {
+    show({ time: 6, loopSeconds: 4 });
+    const slider = screen.getByRole("slider", { name: "Time" });
+    expect(slider).toHaveAttribute("aria-valuetext", "0:02.00");
+    slider.focus();
+    const scrubbedTo = () => getState().runtime.time;
+
+    await userEvent.keyboard("{ArrowRight}");
+    expect(getState().paused).toBe(true);
+    expect(scrubbedTo()).toBeCloseTo(6.1);
+    await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+    expect(scrubbedTo()).toBeCloseTo(5.1);
+    await userEvent.keyboard("{Home}");
+    expect(scrubbedTo()).toBe(4);
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(scrubbedTo()).toBe(4);
+    await userEvent.keyboard("{End}");
+    expect(scrubbedTo()).toBe(8);
+  });
 });
