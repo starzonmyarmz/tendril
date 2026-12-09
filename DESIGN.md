@@ -70,7 +70,7 @@ Not spacing, so exempt: borders and hairline offsets (1–3px), and fixed compon
 
 ## Shape
 
-- Radius: `--radius-s` 4px (chips, small buttons, inputs), `--radius-m` 6px (buttons, menus, blocks, toasts), `--radius-l` 10px (dialogs, panels, the canvas mat). Fully round (`50%` or `999px`) only for dots, handles and avatars.
+- Radius: `--radius-s` 4px (chips, small buttons, inputs), `--radius-m` 6px (buttons, menus, block fields, toasts), `--radius-l` 10px (dialogs, panels, the canvas mat, blocks). A nested shape is never rounder than its container. Fully round (`50%` or `999px`) only for dots, handles and avatars.
 - Borders are hairlines: 1px in `--hairline` or `--hairline-strong`.
 
 ## Elevation and layers
@@ -120,7 +120,7 @@ The artwork sits centered with generous margins on `--paper`, like a matted prin
 
 Flat, rounded blocks set in `--font-ui`, so they look like part of the app, not like Scratch. Spacing inside blocks follows the same scale as the rest of the app.
 
-Inside a value block, a field or nested block sits `--space-1` from every edge it touches; a text label gets `--space-2`, since text needs more room than a boxed field.
+Inside a value block, a field or nested block sits `--space-1` from every edge it touches; a text label gets `--space-2`, since text needs more room than a boxed field. Every block uses `--radius-l`, which is `--radius-m` (the fields) plus that `--space-1` inset, so a value block's corners run parallel to its fields', and no block is rounder than the block it sits in. The inner corners of a C-block's mouth stay `--radius-m`.
 
 Each category has a dusty tint. A block's fill is the tint mixed 13% into `--paper-raised` (20% in dark mode) and its edge 55% (60%); the toolbox dot is the tint itself.
 
