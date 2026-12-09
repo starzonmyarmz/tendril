@@ -93,4 +93,12 @@ describe("TitleBar", () => {
     expect(getState().current!.meta.title).toBe("Sketch");
     expect(backend.writeSketchFiles).not.toHaveBeenCalled();
   });
+
+  test("Escape throws the edit away", async () => {
+    show();
+    await userEvent.type(title(), " two{Escape}");
+    expect(title()).toHaveValue("Sketch");
+    expect(title()).not.toHaveFocus();
+    expect(getState().current!.meta.title).toBe("Sketch");
+  });
 });
