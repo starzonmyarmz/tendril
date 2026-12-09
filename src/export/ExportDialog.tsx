@@ -169,7 +169,7 @@ interface PngPaneProps {
 }
 
 function PngPane({ busy, run }: PngPaneProps) {
-  const [scale, setScale] = useState("4");
+  const [scale, setScale] = useState("2");
   const width = useStore((s) => s.runtime.width);
   const height = useStore((s) => s.runtime.height);
   const n = Number(scale);

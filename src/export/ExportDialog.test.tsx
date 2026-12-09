@@ -75,12 +75,12 @@ describe("ExportDialog", () => {
   test("PNG size options update the pixel dimensions and what gets exported", async () => {
     exporters.exportPng.mockResolvedValue({ path: "/art/piece.png" });
     show();
-    expect(screen.getByText("3200 × 2400 px")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("radio", { name: "2×" }));
     expect(screen.getByText("1600 × 1200 px")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "4×" }));
+    expect(screen.getByText("3200 × 2400 px")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Save PNG" }));
-    expect(exporters.exportPng).toHaveBeenCalledWith(2);
+    expect(exporters.exportPng).toHaveBeenCalledWith(4);
     expect(messages()).toEqual(["Saved piece.png."]);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
