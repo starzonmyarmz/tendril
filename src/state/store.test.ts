@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { KnobAnimation, KnobSchema, KnobSpec } from "../../runtime/tendril.d.ts";
 import { backend } from "../lib/backend";
 import { serializeMeta, type SketchMeta } from "../lib/sketchFormat";
-import { actions, currentKnobs, getState, persistMetaNow, registerLiveSender, setState } from "./store";
+import { actions, currentKnobs, getState, isSidebarOpen, persistMetaNow, registerLiveSender, setState } from "./store";
 
 vi.mock("../lib/backend", () => ({
   backend: {
@@ -252,10 +252,32 @@ describe("deleteSketch", () => {
   });
 });
 
-describe("setView", () => {
-  test("switching to blocks closes the sidebar", () => {
-    setState({ view: "canvas", sidebarOpen: true });
+describe("sidebar", () => {
+  const sketch = { id: "s", path: "", files: {}, meta: { title: "S", seed: 1 } };
+
+  beforeEach(() => {
+    setState({ current: sketch, browsing: false, view: "canvas", sidebarOpen: { canvas: true, blocks: false } });
+  });
+
+  test("Edit hides the library and Play brings it back", () => {
     actions.setView("blocks");
-    expect(getState()).toMatchObject({ view: "blocks", sidebarOpen: false });
+    expect(isSidebarOpen(getState())).toBe(false);
+    actions.setView("canvas");
+    expect(isSidebarOpen(getState())).toBe(true);
+  });
+
+  test("opening a lesson or example from the gallery in Edit hides the library", () => {
+    setState({ view: "blocks", browsing: true });
+    expect(isSidebarOpen(getState())).toBe(true);
+    actions.setView("blocks");
+    expect(isSidebarOpen(getState())).toBe(false);
+  });
+
+  test("toggling remembers the choice per view", () => {
+    actions.setView("blocks");
+    actions.toggleSidebar();
+    actions.setView("canvas");
+    actions.toggleSidebar();
+    expect(getState().sidebarOpen).toEqual({ canvas: false, blocks: true });
   });
 });

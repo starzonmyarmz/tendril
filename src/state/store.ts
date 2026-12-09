@@ -43,7 +43,7 @@ export interface AppState {
   runtime: RuntimeState;
   view: View;
   browsing: boolean;
-  sidebarOpen: boolean;
+  sidebarOpen: Record<View, boolean>;
   panelOpen: Record<View, boolean>;
   focusMode: boolean;
   dragging: boolean;
@@ -77,7 +77,7 @@ let state: AppState = {
   runtime: initialRuntime,
   view: "canvas",
   browsing: false,
-  sidebarOpen: true,
+  sidebarOpen: { canvas: true, blocks: false },
   panelOpen: { canvas: true, blocks: false },
   focusMode: false,
   dragging: false,
@@ -175,6 +175,12 @@ export async function runtimeJs(): Promise<string> {
 }
 
 // ---------- actions ----------
+
+function sidebarView(s: AppState): View {
+  return s.browsing || !s.current ? "canvas" : s.view;
+}
+
+export const isSidebarOpen = (s: AppState) => s.sidebarOpen[sidebarView(s)];
 
 export const actions = {
   async loadLibrary() {
@@ -413,8 +419,13 @@ export const actions = {
   },
 
   setView(view: View) {
-    if (view === "blocks" && state.view !== "blocks") setState({ view, browsing: false, sidebarOpen: false });
-    else setState({ view, browsing: false });
+    setState({ view, browsing: false });
+  },
+  toggleSidebar() {
+    setState((s) => {
+      const key = sidebarView(s);
+      return { sidebarOpen: { ...s.sidebarOpen, [key]: !s.sidebarOpen[key] }, focusMode: false };
+    });
   },
   openDialog(dialog: string, dialogProps: Record<string, unknown> = {}) {
     setState({ dialog, dialogProps, paletteOpen: false });
