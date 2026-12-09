@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { ParamAnimation, ParamSchema, ParamValue, ParamValues } from "../../runtime/tendril.d.ts";
 import { backend, type SketchSummary } from "../lib/backend";
+import { prefersReducedMotion } from "../lib/motion";
 import {
   indexHtml,
   newSeed,
@@ -198,7 +199,7 @@ export const actions = {
         revision: s.revision + 1,
         schema: {},
         runtime: { ...initialRuntime },
-        paused: false,
+        paused: prefersReducedMotion(),
         compare: null,
         browsing: false,
       }));
@@ -375,7 +376,7 @@ export const actions = {
       return { ...m, animations };
     });
     sendLive({ type: "setAnimations", animations: state.current?.meta.animations || {} });
-    if (anim && state.paused) actions.play();
+    if (anim && state.paused && !prefersReducedMotion()) actions.play();
   },
 
   setSize(size: [number, number] | null) {
