@@ -19,3 +19,4 @@ jobs:
           LEFTHOOK: 0
       - run: npm run typecheck
       - run: npm run lint:css
+      - run: npm test

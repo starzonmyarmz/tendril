@@ -15,3 +15,5 @@ pre-push:
       run: npm run typecheck
     - name: stylelint
       run: npm run lint:css
+    - name: test
+      run: npm test
