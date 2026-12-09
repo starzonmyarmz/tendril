@@ -16,7 +16,7 @@
 .export-format {
   display: grid;
   gap: 1px;
-  padding: 6px 8px;
+  padding: 6px var(--space-2);
   border-radius: var(--radius-m);
   text-align: left;
   transition: background var(--fast) var(--ease);
@@ -111,7 +111,7 @@
 
 .export-command {
   justify-self: start;
-  padding: 3px 8px;
+  padding: 3px var(--space-2);
   border-radius: var(--radius-s);
   background: var(--paper-sunken);
   -webkit-user-select: all;

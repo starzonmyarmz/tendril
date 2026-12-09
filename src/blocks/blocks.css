@@ -12,7 +12,7 @@
   gap: var(--space-1);
   height: 40px;
   padding-inline: var(--space-2);
-  border-bottom: 1px solid var(--hairline);
+  border-block-end: 1px solid var(--hairline);
 
   .btn[aria-pressed="true"] {
     background: var(--wash-strong);
@@ -40,7 +40,6 @@
 }
 
 .blocks-canvas {
-  --toolbox-w: 136px;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -61,7 +60,7 @@
 .code-line {
   display: block;
   padding-inline: var(--space-3) var(--space-4);
-  border-left: 2px solid transparent;
+  border-inline-start: 2px solid transparent;
   transition: background var(--fast) var(--ease);
 
   &.is-linked:hover {
@@ -70,14 +69,14 @@
 
   &.is-lit {
     background: var(--wash-strong);
-    border-left-color: var(--ink);
+    border-inline-start-color: var(--ink);
   }
 }
 
 .code-line-number {
   display: inline-block;
   width: 2.5em;
-  margin-right: var(--space-3);
+  margin-inline-end: var(--space-3);
   color: var(--ink-4);
   text-align: right;
   -webkit-user-select: none;
@@ -89,7 +88,7 @@
 .block-info {
   position: absolute;
   inset-block-end: var(--space-3);
-  inset-inline: calc(var(--toolbox-w, 140px) + var(--space-3)) var(--space-3);
+  inset-inline: calc(var(--toolbox-w) + var(--space-3)) var(--space-3);
   z-index: 5;
   display: flex;
   gap: var(--space-3);
@@ -146,8 +145,8 @@
 
 .block-info-close {
   position: absolute;
-  inset-block-start: 4px;
-  inset-inline-end: 4px;
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-1);
   width: 22px;
   height: 22px;
 }
@@ -766,7 +765,7 @@
 
 .ctx-menu {
   position: fixed;
-  z-index: 50;
+  z-index: var(--layer-context);
 }
 
 .prompt-form {

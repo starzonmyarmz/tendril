@@ -180,7 +180,7 @@ code,
   .slider-fill {
     position: absolute;
     inset-inline-start: 0;
-    top: 50%;
+    inset-block-start: 50%;
     height: 1px;
     translate: 0 -50%;
   }
@@ -196,7 +196,7 @@ code,
 
   .slider-dot {
     position: absolute;
-    top: 50%;
+    inset-block-start: 50%;
     width: 9px;
     height: 9px;
     border-radius: 50%;
@@ -255,8 +255,8 @@ code,
 
   .toggle-dot {
     position: absolute;
-    top: 2px;
-    left: 2px;
+    inset-block-start: 2px;
+    inset-inline-start: 2px;
     width: 9px;
     height: 9px;
     border-radius: 50%;
@@ -286,7 +286,7 @@ code,
 
   button {
     height: 22px;
-    padding-inline: 8px;
+    padding-inline: var(--space-2);
     border-radius: var(--radius-s);
     font-size: var(--text-s);
     color: var(--ink-3);
@@ -305,8 +305,9 @@ code,
 
 .select,
 .text-input {
+  width: 100%;
   height: 28px;
-  padding-inline: 8px;
+  padding-inline: var(--space-2);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-m);
   background: var(--paper-raised);
@@ -320,19 +321,11 @@ code,
   }
 }
 
-.select {
-  width: 100%;
-}
-
-.text-input {
-  width: 100%;
-}
-
 .menu {
   position: absolute;
-  z-index: 40;
+  z-index: var(--layer-popover);
   min-width: 200px;
-  padding: 4px;
+  padding: var(--space-1);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-l);
   background: var(--paper-raised);
@@ -342,10 +335,10 @@ code,
   [role="menuitem"] {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     width: 100%;
     height: 28px;
-    padding-inline: 8px;
+    padding-inline: var(--space-2);
     border-radius: var(--radius-s);
     font-size: var(--text-s);
     text-align: left;
@@ -378,7 +371,7 @@ kbd {
   height: 20px;
   padding-inline: 5px;
   border: 1px solid var(--hairline-strong);
-  border-bottom-width: 2px;
+  border-block-end-width: 2px;
   border-radius: var(--radius-s);
   background: var(--paper-raised);
   font-family: var(--font-mono);
@@ -403,11 +396,11 @@ kbd {
   align-items: center;
   gap: var(--space-3);
   padding-inline: var(--space-3);
-  border-bottom: 1px solid var(--hairline);
+  border-block-end: 1px solid var(--hairline);
   transition: opacity var(--calm) var(--ease);
 
   &.is-mac .titlebar-start {
-    padding-left: 72px;
+    padding-inline-start: 72px;
   }
 }
 
@@ -461,7 +454,7 @@ kbd {
 .mode-tab {
   height: 24px;
   min-width: 64px;
-  padding-inline: 12px;
+  padding-inline: var(--space-3);
   border-radius: var(--radius-s);
   font-size: var(--text-s);
   font-weight: 500;
@@ -497,12 +490,12 @@ kbd {
 
 .sidebar {
   width: var(--sidebar-w);
-  border-right: 1px solid var(--hairline);
+  border-inline-end: 1px solid var(--hairline);
 }
 
 .panel {
   width: var(--panel-w);
-  border-left: 1px solid var(--hairline);
+  border-inline-start: 1px solid var(--hairline);
 }
 
 .sidebar.is-collapsed,
@@ -621,10 +614,6 @@ body[data-resizing] {
   }
 }
 
-.app.is-focus .titlebar:hover {
-  opacity: 1;
-}
-
 /* ---------- sidebar ---------- */
 
 .sidebar-inner {
@@ -662,11 +651,11 @@ body[data-resizing] {
 .sidebar-browse {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   width: 100%;
   height: 32px;
   margin-block-end: var(--space-2);
-  padding-inline: 8px;
+  padding-inline: var(--space-2);
   border-radius: var(--radius-m);
   font-size: var(--text-s);
   color: var(--ink-2);
@@ -814,7 +803,7 @@ body[data-resizing] {
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-4);
-  border-top: 1px solid var(--hairline);
+  border-block-start: 1px solid var(--hairline);
 }
 
 .scrubber {
@@ -827,13 +816,13 @@ body[data-resizing] {
   .scrubber-track,
   .scrubber-fill {
     position: absolute;
-    left: 0;
-    top: 50%;
+    inset-inline-start: 0;
+    inset-block-start: 50%;
     height: 1px;
   }
 
   .scrubber-track {
-    right: 0;
+    inset-inline-end: 0;
     background: var(--hairline-strong);
   }
 
@@ -843,7 +832,7 @@ body[data-resizing] {
 
   .scrubber-dot {
     position: absolute;
-    top: 50%;
+    inset-block-start: 50%;
     width: 1.5px;
     height: 12px;
     background: var(--ink);
@@ -879,7 +868,7 @@ body[data-resizing] {
 }
 
 .variations {
-  border-top: 1px solid var(--hairline);
+  border-block-start: 1px solid var(--hairline);
   padding: var(--space-2) var(--space-4) var(--space-3);
 }
 
@@ -889,7 +878,7 @@ body[data-resizing] {
   justify-content: space-between;
   gap: var(--space-3);
   min-height: 28px;
-  margin-bottom: var(--space-2);
+  margin-block-end: var(--space-2);
 }
 
 .variations-tools {
@@ -1004,12 +993,12 @@ body[data-resizing] {
   width: var(--panel-w);
   height: 100%;
   overflow-y: auto;
-  padding-bottom: var(--space-6);
+  padding-block-end: var(--space-6);
 }
 
 .panel-section {
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--hairline);
+  border-block-end: 1px solid var(--hairline);
 }
 
 .panel-heading {
@@ -1017,7 +1006,7 @@ body[data-resizing] {
   align-items: center;
   justify-content: space-between;
   min-height: 24px;
-  margin-bottom: var(--space-2);
+  margin-block-end: var(--space-2);
 
   h2 {
     font-size: var(--text-xs);
@@ -1049,7 +1038,7 @@ body[data-resizing] {
   font-size: var(--text-m);
   color: var(--ink);
   text-align: left;
-  padding-inline: 4px;
+  padding-inline: var(--space-1);
 }
 
 .preset-menu-anchor {
@@ -1058,8 +1047,8 @@ body[data-resizing] {
 }
 
 .preset-menu {
-  right: 0;
-  top: 32px;
+  inset-inline-end: 0;
+  inset-block-start: var(--space-6);
   max-height: 360px;
   overflow-y: auto;
 
@@ -1074,7 +1063,7 @@ body[data-resizing] {
 }
 
 .menu-note {
-  padding: 6px 8px;
+  padding: 6px var(--space-2);
   font-size: var(--text-s);
   color: var(--ink-3);
 }
@@ -1117,7 +1106,7 @@ body[data-resizing] {
   flex: 1;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   font-size: var(--text-s);
   color: var(--ink-2);
 }
@@ -1128,13 +1117,13 @@ body[data-resizing] {
 }
 
 .param-menu {
-  right: 0;
-  top: 30px;
+  inset-inline-end: 0;
+  inset-block-start: 30px;
 }
 
 .param .segmented,
 .param .select {
-  margin-top: 4px;
+  margin-block-start: var(--space-1);
 }
 
 .swatch,
@@ -1160,7 +1149,7 @@ body[data-resizing] {
 
 .palette-editor {
   position: relative;
-  margin-top: 4px;
+  margin-block-start: var(--space-1);
 }
 
 .palette-swatches {
@@ -1171,8 +1160,8 @@ body[data-resizing] {
 }
 
 .palette-menu {
-  left: 0;
-  top: 30px;
+  inset-inline-start: 0;
+  inset-block-start: 30px;
   max-height: 320px;
   overflow-y: auto;
 }
@@ -1198,7 +1187,7 @@ body[data-resizing] {
   gap: var(--space-3);
   height: 36px;
   padding-inline: var(--space-4) var(--space-2);
-  border-bottom: 1px solid var(--hairline);
+  border-block-end: 1px solid var(--hairline);
   font-size: var(--text-s);
   white-space: nowrap;
 }
@@ -1245,8 +1234,6 @@ body[data-resizing] {
   color: var(--code-call);
 }
 
-/* ---------- empty state ---------- */
-
 /* ---------- browse ---------- */
 
 .browse {
@@ -1279,11 +1266,11 @@ body[data-resizing] {
 .browse-title {
   font-family: var(--font-title);
   font-weight: 400;
-  font-size: 40px;
+  font-size: var(--title-l);
   line-height: 1.05;
 
   .browse-head & {
-    font-size: 30px;
+    font-size: var(--title-m);
   }
 }
 
@@ -1352,7 +1339,7 @@ body[data-resizing] {
 
 .example-title {
   font-family: var(--font-title);
-  font-size: 18px;
+  font-size: var(--title-s);
   line-height: 1.15;
 }
 
@@ -1366,10 +1353,10 @@ body[data-resizing] {
 .dialog-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: var(--layer-dialog);
   display: grid;
   place-items: start center;
-  padding-top: 12vh;
+  padding-block-start: 12vh;
   background: var(--scrim);
   animation: fade var(--calm) var(--ease);
 }
@@ -1392,7 +1379,7 @@ body[data-resizing] {
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--hairline);
+  border-block-end: 1px solid var(--hairline);
 
   h2 {
     font-size: var(--text-l);
@@ -1413,17 +1400,17 @@ body[data-resizing] {
 
 .toasts {
   position: fixed;
-  bottom: var(--space-4);
-  left: 50%;
+  inset-block-end: var(--space-4);
+  inset-inline-start: 50%;
   translate: -50% 0;
-  z-index: 90;
+  z-index: var(--layer-toast);
   display: grid;
   gap: var(--space-2);
   justify-items: center;
 }
 
 .toast {
-  padding: 8px 14px;
+  padding: var(--space-2) 14px;
   border-radius: var(--radius-m);
   background: var(--ink);
   color: var(--paper);

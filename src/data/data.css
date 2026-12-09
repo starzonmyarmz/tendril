@@ -168,7 +168,7 @@
 
 .data-idea-title {
   font-family: var(--font-title);
-  font-size: 18px;
+  font-size: var(--title-s);
   line-height: 1.15;
   color: var(--ink);
 }

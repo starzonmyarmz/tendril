@@ -48,6 +48,10 @@
   --text-m: 13px;
   --text-l: 15px;
 
+  --title-s: 18px;
+  --title-m: 30px;
+  --title-l: 40px;
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -59,9 +63,16 @@
   --fast: 150ms;
   --calm: 200ms;
 
+  --layer-popover: 40;
+  --layer-context: 50;
+  --layer-dialog: 80;
+  --layer-palette: 85;
+  --layer-toast: 90;
+
   --titlebar-h: 52px;
   --sidebar-w: 232px;
   --panel-w: 280px;
+  --toolbox-w: 136px;
 }
 
 @media (prefers-color-scheme: dark) {
