@@ -7,7 +7,7 @@ import { backend, inTauri, invoke } from "../lib/backend";
 import { DEFAULT_STYLE, escapeHtml, indexHtml, type Sketch } from "../lib/sketchFormat";
 import { liveController, parseData } from "../sketch/LiveFrame";
 import { mountExportFrame, renderSvg } from "../sketch/offscreen";
-import { currentParams, getState, runtimeJs } from "../state/store";
+import { currentKnobs, getState, runtimeJs } from "../state/store";
 
 export const isWindows = typeof navigator !== "undefined" && /Win/.test(navigator.platform);
 
@@ -19,14 +19,14 @@ function requireSketch(): Sketch {
   return cur;
 }
 
-function exportParams(cur: Sketch) {
-  return { ...(cur.meta.params || {}), ...currentParams() };
+function exportKnobs(cur: Sketch) {
+  return { ...(cur.meta.params || {}), ...currentKnobs() };
 }
 
 function frameInit(cur: Sketch, extra: { density?: number; time?: number } = {}) {
   return {
     seed: cur.meta.seed,
-    params: exportParams(cur),
+    params: exportKnobs(cur),
     animations: cur.meta.animations || {},
     size: cur.meta.size || null,
     data: parseData(cur.files["data.json"]),
@@ -54,7 +54,7 @@ function scriptText(code: string) {
 function initJs(cur: Sketch) {
   const init = {
     seed: cur.meta.seed,
-    params: exportParams(cur),
+    params: exportKnobs(cur),
     animations: cur.meta.animations || {},
     size: cur.meta.size || null,
   };

@@ -1,11 +1,11 @@
-import type { ParamSchema, ParamValues } from "../../runtime/tendril.d.ts";
+import type { KnobSchema, KnobValues } from "../../runtime/tendril.d.ts";
 
 export interface SketchMessage {
   source: "tendril-sketch";
   frameId: string;
   type: "ready" | "schema" | "loop" | "tick" | "error" | "firstFrame" | "thumbnail" | "svg" | "frame";
-  schema?: ParamSchema;
-  values?: ParamValues;
+  schema?: KnobSchema;
+  values?: KnobValues;
   loopSeconds?: number;
   still?: boolean;
   seconds?: number;
@@ -56,7 +56,7 @@ export function uid(prefix = "f") {
 }
 
 export type HostMessage =
-  | { type: "setParams"; values: ParamValues }
+  | { type: "setKnobs"; values: KnobValues }
   | { type: "setSeed"; seed: number }
   | { type: "setAnimations"; animations: Record<string, unknown> }
   | { type: "play" }

@@ -1,12 +1,12 @@
-import type { ParamSchema, ParamSpec, ParamValues } from "../../runtime/tendril.d.ts";
-import { actions, currentParams, getState } from "../state/store";
+import type { KnobSchema, KnobSpec, KnobValues } from "../../runtime/tendril.d.ts";
+import { actions, currentKnobs, getState } from "../state/store";
 import { newSeed } from "../lib/sketchFormat";
 
 export const WILD_STRENGTH = 0.5;
 
 export const mutateSettings = { strength: 0.1 };
 
-function snapNumber(spec: Extract<ParamSpec, { type: "range" | "int" }>, v: number) {
+function snapNumber(spec: Extract<KnobSpec, { type: "range" | "int" }>, v: number) {
   const clamped = Math.min(spec.max, Math.max(spec.min, v));
   if (spec.type === "int") return Math.round(clamped);
   if (!(spec.step > 0)) return clamped;
@@ -14,9 +14,9 @@ function snapNumber(spec: Extract<ParamSpec, { type: "range" | "int" }>, v: numb
   return Number(Math.min(spec.max, snapped).toFixed(10));
 }
 
-/** Nudge every parameter by up to `strength` of its range (0.1 = ±10%). */
-export function mutateValues(schema: ParamSchema, values: ParamValues, strength: number, rng: () => number = Math.random): ParamValues {
-  const out: ParamValues = {};
+/** Nudge every knob by up to `strength` of its range (0.1 = ±10%). */
+export function mutateValues(schema: KnobSchema, values: KnobValues, strength: number, rng: () => number = Math.random): KnobValues {
+  const out: KnobValues = {};
   const flip = Math.min(0.6, strength * 0.8);
   for (const [key, spec] of Object.entries(schema)) {
     const v = values[key] ?? spec.value;
@@ -42,7 +42,7 @@ export function mutateCurrent(wild = false) {
   const s = getState();
   if (!s.current) return;
   const strength = wild ? WILD_STRENGTH : mutateSettings.strength;
-  actions.setParams(mutateValues(s.schema, currentParams(), strength));
+  actions.setKnobs(mutateValues(s.schema, currentKnobs(), strength));
   if (wild) actions.setSeed(newSeed(), { record: false });
   actions.recordHistory();
 }

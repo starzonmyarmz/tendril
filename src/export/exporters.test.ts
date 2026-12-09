@@ -25,7 +25,7 @@ vi.mock("../sketch/LiveFrame", () => ({
 }));
 vi.mock("../sketch/offscreen", () => ({ mountExportFrame: vi.fn(), renderSvg: vi.fn() }));
 vi.mock("../state/store", () => ({
-  currentParams: () => flags.params,
+  currentKnobs: () => flags.params,
   getState: vi.fn(),
   runtimeJs: async () => "/* runtime */",
 }));

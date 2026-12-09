@@ -17,7 +17,7 @@ registerCommands("generators", () => {
       title: `Animate ${spec.label}…`,
       group: "Variations",
       keywords: `animation keyframes oscillate ${key}`,
-      run: () => actions.openDialog("animate", { param: key }),
+      run: () => actions.openDialog("animate", { knob: key }),
     });
   }
   return cmds;

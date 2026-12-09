@@ -10,7 +10,7 @@ export const TOKEN_FOR: Record<CategoryKey, string> = {
   transform: "--cat-transform",
   data: "--cat-data",
   time: "--cat-time",
-  knobs: "--cat-params",
+  knobs: "--cat-knobs",
   math: "--cat-math",
   code: "--ink-3",
 };

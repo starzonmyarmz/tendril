@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { ParamValues } from "../../runtime/tendril.d.ts";
+import type { KnobValues } from "../../runtime/tendril.d.ts";
 import { renderThumbnail } from "./offscreen";
 import { parseData } from "./LiveFrame";
 import type { Sketch } from "../lib/sketchFormat";
@@ -7,7 +7,7 @@ import type { Sketch } from "../lib/sketchFormat";
 const cache = new Map<string, string>();
 
 /** Render a small still of a sketch for a given seed and params, cached. */
-export function useThumbnail(sketch: Sketch | null, seed: number, params: ParamValues | undefined, width = 200, time = 0) {
+export function useThumbnail(sketch: Sketch | null, seed: number, params: KnobValues | undefined, width = 200, time = 0) {
   const sketchJs = sketch?.files["sketch.js"] || "";
   const key = sketch ? `${sketch.id}|${hash(sketchJs)}|${seed}|${JSON.stringify(params || {})}|${width}|${time}` : "";
   const [url, setUrl] = useState<string | null>(() => cache.get(key) || null);

@@ -29,7 +29,7 @@ function updateSketch(patch: (s: NonNullable<ReturnType<typeof getState>["curren
 }
 
 const setSeed = (seed: number) => updateSketch((c) => ({ meta: { ...c.meta, seed } }));
-const setParams = (params: Record<string, number>) => updateSketch((c) => ({ meta: { ...c.meta, params } }));
+const setKnobs = (params: Record<string, number>) => updateSketch((c) => ({ meta: { ...c.meta, params } }));
 const setFile = (name: string, text: string) => updateSketch((c) => ({ files: { ...c.files, [name]: text } }));
 
 function tick(ms: number) {
@@ -400,10 +400,10 @@ const SOLUTIONS: Record<string, Solution[]> = {
     {
       solve: (ws) => {
         ws.load(firstPiece({ turn: 15, times: 24, size: knob("size", 160, 10, 300) }) as never);
-        setParams({ size: 160 });
+        setKnobs({ size: 160 });
       },
     },
-    { solve: () => setParams({ size: 220 }) },
+    { solve: () => setKnobs({ size: 220 }) },
     { solve: load(firstPiece({ turn: 15, times: 24, size: knob("size", 160, 10, 300), color: true })) },
     { solve: () => setSeed(getState().current!.meta.seed + 1) },
     {},
@@ -460,7 +460,7 @@ test("the maze only turns tiles by quarter turns", () => {
   const passes = (turn: Record<string, InputValue>) => {
     const ws = new Workspace();
     ws.load(mazeProgram({ inside: true, place: true, turn }) as never);
-    return step.check!({ ws, state: getState(), startSeed: 0, paramChanged: () => false });
+    return step.check!({ ws, state: getState(), startSeed: 0, knobChanged: () => false });
   };
   expect(passes({ A: 0, B: 90 })).toBe(true);
   expect(passes({ A: 90, B: 180, C: 0 })).toBe(true);
@@ -476,7 +476,7 @@ test("the mirror step needs the shape mirrored left and right", () => {
   const passes = (mirror: "x" | "y" | "xy") => {
     const ws = new Workspace();
     ws.load(mirrorProgram({ wander: true, mirror }) as never);
-    return step.check!({ ws, state: getState(), startSeed: 0, paramChanged: () => false });
+    return step.check!({ ws, state: getState(), startSeed: 0, knobChanged: () => false });
   };
   expect(passes("x")).toBe(true);
   expect(passes("xy")).toBe(true);

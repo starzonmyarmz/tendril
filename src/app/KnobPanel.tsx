@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import clsx from "clsx";
-import type { ParamSpec, ParamValue } from "../../runtime/tendril.d.ts";
+import type { KnobSpec, KnobValue } from "../../runtime/tendril.d.ts";
 import { actions, useStore } from "../state/store";
 import { Button, IconButton, NumberField, Segmented, Slider, Toggle, useDismiss } from "../ui/controls";
 import { Icon } from "../ui/Icon";
@@ -17,7 +17,7 @@ const ASPECTS: { label: string; size: [number, number] | null }[] = [
   { label: "A4 · 1240 × 1754", size: [1240, 1754] },
 ];
 
-export function ParamPanel() {
+export function KnobPanel() {
   const current = useStore((s) => s.current)!;
   const schema = useStore((s) => s.schema);
   const ready = useStore((s) => s.runtime.ready);
@@ -33,11 +33,11 @@ export function ParamPanel() {
         <SeedRow seed={current.meta.seed} />
       </section>
 
-      <section className="panel-section panel-params">
+      <section className="panel-section panel-knobs">
         <div className="panel-heading">
           <h2 className="eyebrow">Knobs</h2>
           {keys.length > 0 && (
-            <button className="link dim" onClick={() => actions.setParams(Object.fromEntries(keys.map((k) => [k, schema[k].value])), { record: true })}>
+            <button className="link dim" onClick={() => actions.setKnobs(Object.fromEntries(keys.map((k) => [k, schema[k].value])), { record: true })}>
               Reset all
             </button>
           )}
@@ -54,7 +54,7 @@ export function ParamPanel() {
           </p>
         )}
         {keys.map((key) => (
-          <ParamRow
+          <KnobRow
             key={key}
             name={key}
             spec={schema[key]}
@@ -148,7 +148,7 @@ function PresetMenu() {
   );
 }
 
-function ParamRow({ name, spec, value, animated }: { name: string; spec: ParamSpec; value: ParamValue; animated: boolean }) {
+function KnobRow({ name, spec, value, animated }: { name: string; spec: KnobSpec; value: KnobValue; animated: boolean }) {
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   useDismiss(menu, () => setMenu(false), menuRef);
@@ -156,18 +156,18 @@ function ParamRow({ name, spec, value, animated }: { name: string; spec: ParamSp
 
   return (
     <div
-      className={clsx("param", `param-${spec.type}`, animated && "is-animated")}
+      className={clsx("knob", `knob-${spec.type}`, animated && "is-animated")}
       onContextMenu={(e) => {
         e.preventDefault();
         setMenu(true);
       }}
       title={spec.help}
     >
-      <div className="param-head">
-        <span className="param-label">
+      <div className="knob-head">
+        <span className="knob-label">
           {spec.label}
           {animated && (
-            <span className="param-anim-badge" role="img" aria-label="Animated" title="Animated">
+            <span className="knob-anim-badge" role="img" aria-label="Animated" title="Animated">
               <Icon name="animate" size={13} />
             </span>
           )}
@@ -179,13 +179,13 @@ function ParamRow({ name, spec, value, animated }: { name: string; spec: ParamSp
             step={spec.step}
             min={spec.min}
             max={spec.max}
-            onChange={(v) => actions.setParam(name, spec.type === "int" ? Math.round(v) : v)}
+            onChange={(v) => actions.setKnob(name, spec.type === "int" ? Math.round(v) : v)}
             onCommit={() => actions.recordHistory()}
           />
         )}
-        {spec.type === "bool" && <Toggle label={spec.label} checked={!!value} onChange={(v) => actions.setParams({ [name]: v }, { record: true })} />}
-        {spec.type === "color" && <ColorSwatch label={spec.label} value={String(value)} onChange={(v) => actions.setParam(name, v)} />}
-        <IconButton className="param-more" icon="more" label={`More for ${spec.label}`} onClick={() => setMenu(true)} />
+        {spec.type === "bool" && <Toggle label={spec.label} checked={!!value} onChange={(v) => actions.setKnobs({ [name]: v }, { record: true })} />}
+        {spec.type === "color" && <ColorSwatch label={spec.label} value={String(value)} onChange={(v) => actions.setKnob(name, v)} />}
+        <IconButton className="knob-more" icon="more" label={`More for ${spec.label}`} onClick={() => setMenu(true)} />
       </div>
       {numeric && (
         <Slider
@@ -194,15 +194,15 @@ function ParamRow({ name, spec, value, animated }: { name: string; spec: ParamSp
           min={spec.min}
           max={spec.max}
           step={spec.step}
-          onChange={(v) => actions.setParam(name, v)}
+          onChange={(v) => actions.setKnob(name, v)}
           onCommit={() => actions.recordHistory()}
         />
       )}
       {spec.type === "choice" &&
         (spec.options.length <= 4 ? (
-          <Segmented label={spec.label} value={String(value)} options={spec.options.map((o) => ({ value: o, label: o }))} onChange={(v) => actions.setParams({ [name]: v }, { record: true })} />
+          <Segmented label={spec.label} value={String(value)} options={spec.options.map((o) => ({ value: o, label: o }))} onChange={(v) => actions.setKnobs({ [name]: v }, { record: true })} />
         ) : (
-          <select className="select" aria-label={spec.label} value={String(value)} onChange={(e) => actions.setParams({ [name]: e.target.value }, { record: true })}>
+          <select className="select" aria-label={spec.label} value={String(value)} onChange={(e) => actions.setKnobs({ [name]: e.target.value }, { record: true })}>
             {spec.options.map((o) => (
               <option key={o}>{o}</option>
             ))}
@@ -210,9 +210,9 @@ function ParamRow({ name, spec, value, animated }: { name: string; spec: ParamSp
         ))}
       {spec.type === "palette" && <PaletteEditor name={name} value={value as string[]} label={spec.label} />}
       {menu && (
-        <div ref={menuRef} className="menu param-menu" role="menu">
+        <div ref={menuRef} className="menu knob-menu" role="menu">
           {numeric && (
-            <button role="menuitem" onClick={() => { setMenu(false); actions.openDialog("animate", { param: name }); }}>
+            <button role="menuitem" onClick={() => { setMenu(false); actions.openDialog("animate", { knob: name }); }}>
               <Icon name="animate" size={15} /> {animated ? "Edit animation…" : "Animate…"}
             </button>
           )}
@@ -221,10 +221,10 @@ function ParamRow({ name, spec, value, animated }: { name: string; spec: ParamSp
               Stop animating
             </button>
           )}
-          <button role="menuitem" onClick={() => { setMenu(false); actions.resetParam(name); actions.recordHistory(); }}>
+          <button role="menuitem" onClick={() => { setMenu(false); actions.resetKnob(name); actions.recordHistory(); }}>
             Reset to default
           </button>
-          <button role="menuitem" onClick={() => { setMenu(false); actions.openDialog("learn-param", { param: name, type: spec.type }); }}>
+          <button role="menuitem" onClick={() => { setMenu(false); actions.openDialog("learn-knob", { knob: name, type: spec.type }); }}>
             <Icon name="learn" size={15} /> Learn about {spec.type === "range" || spec.type === "int" ? "numbers" : spec.type}
           </button>
         </div>
@@ -258,13 +258,13 @@ function PaletteEditor({ name, value, label }: { name: string; value: string[]; 
               onChange={(e) => {
                 const next = colors.slice();
                 next[i] = e.target.value;
-                actions.setParam(name, next);
+                actions.setKnob(name, next);
               }}
               onBlur={() => actions.recordHistory()}
             />
           </label>
         ))}
-        <IconButton icon="shuffle" label="Shuffle colour order" onClick={() => actions.setParams({ [name]: shuffle(colors) }, { record: true })} />
+        <IconButton icon="shuffle" label="Shuffle colour order" onClick={() => actions.setKnobs({ [name]: shuffle(colors) }, { record: true })} />
         <IconButton icon="chevronDown" label="Choose a palette" onClick={() => setOpen(true)} />
       </div>
       {open && (
@@ -274,7 +274,7 @@ function PaletteEditor({ name, value, label }: { name: string; value: string[]; 
             title="Build a palette around the second colour"
             onClick={() => {
               setOpen(false);
-              actions.setParams({ [name]: harmonize(colors[1] || colors[0] || "#b5452f", colors.length) }, { record: true });
+              actions.setKnobs({ [name]: harmonize(colors[1] || colors[0] || "#b5452f", colors.length) }, { record: true });
             }}
           >
             <Icon name="mutate" size={15} /> Harmonize from colour 2
@@ -285,7 +285,7 @@ function PaletteEditor({ name, value, label }: { name: string; value: string[]; 
               role="menuitem"
               onClick={() => {
                 setOpen(false);
-                actions.setParams({ [name]: p.colors.slice(0, Math.max(2, colors.length || p.colors.length)) }, { record: true });
+                actions.setKnobs({ [name]: p.colors.slice(0, Math.max(2, colors.length || p.colors.length)) }, { record: true });
               }}
             >
               <span className="palette-preview">

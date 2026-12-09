@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { ParamSchema } from "../../runtime/tendril.d.ts";
+import type { KnobSchema } from "../../runtime/tendril.d.ts";
 import { harmonize, mutateValues, shuffle } from "./mutate";
 
 function seeded(seed: number) {
@@ -10,7 +10,7 @@ function seeded(seed: number) {
   };
 }
 
-const schema: ParamSchema = {
+const schema: KnobSchema = {
   size: { type: "range", min: 0, max: 1, step: 0.05, value: 0.5, label: "Size" },
   count: { type: "int", min: 1, max: 10, step: 1, value: 5, label: "Count" },
   mode: { type: "choice", options: ["a", "b", "c"], value: "a", label: "Mode" },

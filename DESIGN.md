@@ -134,7 +134,7 @@ The tints share one lightness and chroma (`--cat-l` 58%, 72% in dark mode; `--ca
 | Repeat | `--cat-repeat` | 145 |
 | Data | `--cat-data` | 185 |
 | Move and turn | `--cat-transform` | 225 |
-| Knobs | `--cat-params` | 265 |
+| Knobs | `--cat-knobs` | 265 |
 | Randomness | `--cat-random` | 305 |
 | Numbers and Variables | `--cat-math` | 345 |
 

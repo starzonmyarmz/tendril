@@ -2,24 +2,24 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { ParamSchema } from "../../runtime/tendril.d.ts";
+import type { KnobSchema } from "../../runtime/tendril.d.ts";
 import { dialogs } from "../app/registry";
 import { getState, setState } from "../state/store";
-import "./learnParam";
+import "./learnKnob";
 
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 
 const onClose = vi.fn();
 
-const schema: ParamSchema = {
+const schema: KnobSchema = {
   size: { type: "range", min: 0, max: 100, step: 1, value: 50, label: "Size" },
   wavy: { type: "bool", value: false, label: "Wavy" },
 };
 
-function show(param: string, type: string) {
+function show(knob: string, type: string) {
   setState({ schema, dialog: null, dialogProps: {} });
-  const Learn = dialogs["learn-param"];
-  return render(<Learn onClose={onClose} props={{ param, type }} />);
+  const Learn = dialogs["learn-knob"];
+  return render(<Learn onClose={onClose} props={{ knob, type }} />);
 }
 
 const open = vi.fn();
@@ -34,7 +34,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("LearnParamDialog", () => {
+describe("LearnKnobDialog", () => {
   test("explains number knobs and names the knob", () => {
     show("size", "range");
     expect(screen.getByRole("dialog", { name: "Number knobs" })).toBeInTheDocument();
@@ -96,6 +96,6 @@ describe("LearnParamDialog", () => {
   test("number lessons can jump to animating the knob", async () => {
     show("size", "range");
     await userEvent.click(screen.getByRole("button", { name: "Animate this knob" }));
-    expect(getState()).toMatchObject({ dialog: "animate", dialogProps: { param: "size" } });
+    expect(getState()).toMatchObject({ dialog: "animate", dialogProps: { knob: "size" } });
   });
 });

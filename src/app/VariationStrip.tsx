@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
-import type { ParamValues } from "../../runtime/tendril.d.ts";
-import { actions, currentParams, getState, setState, useStore } from "../state/store";
+import type { KnobValues } from "../../runtime/tendril.d.ts";
+import { actions, currentKnobs, getState, setState, useStore } from "../state/store";
 import { useThumbnail } from "../sketch/useThumbnail";
 import { newSeed, type HistoryEntry, type Sketch } from "../lib/sketchFormat";
 import { IconButton, Segmented, Slider } from "../ui/controls";
@@ -13,7 +13,7 @@ type Tab = "seeds" | "mutations" | "history";
 
 interface Candidate {
   seed: number;
-  params: ParamValues | undefined;
+  params: KnobValues | undefined;
 }
 
 export function VariationStrip() {
@@ -27,7 +27,7 @@ export function VariationStrip() {
   const [mutations, setMutations] = useState<Candidate[]>([]);
   const [picked, setPicked] = useState<HistoryEntry | null>(null);
   const history = current.meta.history || [];
-  const hasParams = Object.keys(schema).length > 0;
+  const hasKnobs = Object.keys(schema).length > 0;
 
   const seeds = useMemo<Candidate[]>(
     () => Array.from({ length: COUNT }, () => ({ seed: newSeed(), params: current.meta.params })),
@@ -37,7 +37,7 @@ export function VariationStrip() {
   const remutate = useCallback(() => {
     const s = getState();
     if (!s.current) return;
-    const base = currentParams();
+    const base = currentKnobs();
     setMutations(
       Array.from({ length: COUNT }, (_, i) => ({
         seed: i % 2 === 1 ? newSeed() : s.current!.meta.seed,
@@ -47,8 +47,8 @@ export function VariationStrip() {
   }, []);
 
   useEffect(() => {
-    if (tab === "mutations" && ready && hasParams) remutate();
-  }, [tab, ready, hasParams, current.id, remutate]);
+    if (tab === "mutations" && ready && hasKnobs) remutate();
+  }, [tab, ready, hasKnobs, current.id, remutate]);
 
   function adopt(c: Candidate) {
     actions.restoreHistory({ seed: c.seed, params: c.params || {}, at: Date.now() });
@@ -70,7 +70,7 @@ export function VariationStrip() {
           ]}
         />
         {tab === "seeds" && <IconButton icon="shuffle" label="Show different seeds" onClick={() => setBatch((b) => b + 1)} />}
-        {tab === "mutations" && hasParams && (
+        {tab === "mutations" && hasKnobs && (
           <div className="variations-tools">
             <span className="variations-label">Strength</span>
             <Slider
@@ -109,7 +109,7 @@ export function VariationStrip() {
               onClick={() => actions.setSeed(c.seed)}
             />
           ))}
-        {tab === "mutations" && !hasParams && (
+        {tab === "mutations" && !hasKnobs && (
           <p className="variations-empty">Mutations nudge a sketch’s knobs. This sketch doesn’t have any yet.</p>
         )}
         {tab === "mutations" &&

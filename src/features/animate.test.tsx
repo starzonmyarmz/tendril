@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { ParamAnimation, ParamSchema } from "../../runtime/tendril.d.ts";
+import type { KnobAnimation, KnobSchema } from "../../runtime/tendril.d.ts";
 import { dialogs } from "../app/registry";
 import type { SketchMeta } from "../lib/sketchFormat";
 import { getState, registerLiveSender, setState } from "../state/store";
@@ -12,14 +12,14 @@ vi.mock("../lib/backend", () => ({ backend: { writeSketchFiles: vi.fn(async () =
 const live = vi.fn();
 const onClose = vi.fn();
 
-const schema: ParamSchema = {
+const schema: KnobSchema = {
   size: { type: "range", min: 0, max: 100, step: 1, value: 50, label: "Size" },
   count: { type: "int", min: 0, max: 10, step: 1, value: 5, label: "Count" },
   flag: { type: "int", min: 0, max: 1, step: 1, value: 0, label: "Flag" },
   wavy: { type: "bool", value: false, label: "Wavy" },
 };
 
-function show(param: string, meta: Partial<SketchMeta> = {}, runtime: { loopSeconds?: number } = {}) {
+function show(knob: string, meta: Partial<SketchMeta> = {}, runtime: { loopSeconds?: number } = {}) {
   setState({
     current: { id: "sketch", path: "", files: {}, meta: { title: "Sketch", seed: 7, ...meta } },
     schema,
@@ -27,7 +27,7 @@ function show(param: string, meta: Partial<SketchMeta> = {}, runtime: { loopSeco
     dialog: null,
   });
   const Animate = dialogs.animate;
-  return render(<Animate onClose={onClose} props={{ param }} />);
+  return render(<Animate onClose={onClose} props={{ knob }} />);
 }
 
 const animation = (key = "size") => getState().current!.meta.animations?.[key];
@@ -39,7 +39,7 @@ async function setNumber(label: string, current: string, text: string) {
   await userEvent.type(input, `${text}{Enter}`);
 }
 
-const keyed: ParamAnimation = {
+const keyed: KnobAnimation = {
   kind: "keyframes",
   keys: [
     { t: 0, value: 25 },
@@ -59,7 +59,7 @@ beforeEach(() => {
 
 describe("valueAt", () => {
   test("an oscillation starts at its low end, peaks halfway and returns", () => {
-    const anim: ParamAnimation = { kind: "oscillate", from: 10, to: 30 };
+    const anim: KnobAnimation = { kind: "oscillate", from: 10, to: 30 };
     expect(valueAt(anim, 0)).toBeCloseTo(10);
     expect(valueAt(anim, 0.5)).toBeCloseTo(30);
     expect(valueAt(anim, 1)).toBeCloseTo(10);
@@ -73,7 +73,7 @@ describe("valueAt", () => {
   });
 
   test("keyframes hold before the first key, blend between keys and wrap back round", () => {
-    const anim: ParamAnimation = {
+    const anim: KnobAnimation = {
       kind: "keyframes",
       keys: [
         { t: 0.5, value: 40 },
@@ -192,13 +192,13 @@ describe("AnimateDialog", () => {
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Easing" }), "Sine");
     const anim = animation();
     expect(anim).toMatchObject({ kind: "keyframes" });
-    expect((anim as Extract<ParamAnimation, { kind: "keyframes" }>).keys[0]).toEqual({ t: 0.2, value: 40, easing: "sine" });
+    expect((anim as Extract<KnobAnimation, { kind: "keyframes" }>).keys[0]).toEqual({ t: 0.2, value: 40, easing: "sine" });
   });
 
   test("a key can be deleted while others remain", async () => {
     show("size", { animations: { size: keyed } });
     await userEvent.click(screen.getByRole("button", { name: "Delete this key" }));
-    const keys = (animation() as Extract<ParamAnimation, { kind: "keyframes" }>).keys;
+    const keys = (animation() as Extract<KnobAnimation, { kind: "keyframes" }>).keys;
     expect(keys).toEqual([{ t: 0.5, value: 75 }]);
     expect(screen.getByText("Select a key to edit it, or click the timeline to add one.")).toBeInTheDocument();
   });
@@ -213,10 +213,10 @@ describe("AnimateDialog", () => {
     expect(screen.getByText("Key 2")).toBeInTheDocument();
 
     await userEvent.keyboard("{Delete}");
-    expect((animation() as Extract<ParamAnimation, { kind: "keyframes" }>).keys).toEqual([{ t: 0, value: 25 }]);
+    expect((animation() as Extract<KnobAnimation, { kind: "keyframes" }>).keys).toEqual([{ t: 0, value: 25 }]);
 
     await userEvent.click(screen.getByRole("button", { name: "Add a key" }));
-    expect((animation() as Extract<ParamAnimation, { kind: "keyframes" }>).keys).toEqual([
+    expect((animation() as Extract<KnobAnimation, { kind: "keyframes" }>).keys).toEqual([
       { t: 0, value: 25 },
       { t: 0.5, value: 25 },
     ]);
@@ -230,13 +230,13 @@ describe("AnimateDialog", () => {
     fireEvent.pointerUp(window);
     expect(second).toHaveFocus();
     await userEvent.keyboard("{Delete}");
-    expect((animation() as Extract<ParamAnimation, { kind: "keyframes" }>).keys).toEqual([{ t: 0, value: 25 }]);
+    expect((animation() as Extract<KnobAnimation, { kind: "keyframes" }>).keys).toEqual([{ t: 0, value: 25 }]);
   });
 
   test("a new key goes in the widest gap, including the one before the first key", async () => {
     show("size", { animations: { size: { ...keyed, keys: [{ t: 0.9, value: 25 }] } } });
     await userEvent.click(screen.getByRole("button", { name: "Add a key" }));
-    expect((animation() as Extract<ParamAnimation, { kind: "keyframes" }>).keys[1].t).toBeCloseTo(0.45);
+    expect((animation() as Extract<KnobAnimation, { kind: "keyframes" }>).keys[1].t).toBeCloseTo(0.45);
   });
 
   test("switching back from keyframes uses the lowest and highest key values", async () => {
@@ -272,7 +272,7 @@ describe("AnimateDialog", () => {
   });
 
   test("Cancel puts back the animation the sketch had before the edits", async () => {
-    const before: ParamAnimation = { kind: "oscillate", from: 20, to: 80, period: 5 };
+    const before: KnobAnimation = { kind: "oscillate", from: 20, to: 80, period: 5 };
     show("size", { animations: { size: before } });
     await setNumber("From", "20", "0");
     expect(animation()).toMatchObject({ from: 0 });

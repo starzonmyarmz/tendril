@@ -4,7 +4,7 @@ import { actions, getState, setState, useStore } from "../state/store";
 import { TitleBar } from "./TitleBar";
 import { Sidebar } from "./Sidebar";
 import { Stage } from "./Stage";
-import { ParamPanel } from "./ParamPanel";
+import { KnobPanel } from "./KnobPanel";
 import { Toasts } from "./Toasts";
 import { dialogs } from "./registry";
 import { registerCommands, modKey } from "./commands";
@@ -100,7 +100,7 @@ export function App() {
           <Workspace browse={showBrowse} />
         </main>
         <aside className={clsx("panel", !showPanel && "is-collapsed")} aria-hidden={!showPanel}>
-          {current && <ParamPanel />}
+          {current && <KnobPanel />}
         </aside>
       </div>
       {Dialog && <Dialog onClose={actions.closeDialog} props={dialogProps} />}

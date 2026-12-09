@@ -1,4 +1,4 @@
-.learn-param {
+.learn-knob {
   display: grid;
   gap: var(--space-3);
   font-size: var(--text-m);
@@ -7,18 +7,18 @@
   user-select: text;
 }
 
-.learn-param-name {
+.learn-knob-name {
   color: var(--ink);
   font-weight: 600;
 }
 
-.learn-param-tip {
+.learn-knob-tip {
   padding: var(--space-2) var(--space-3);
   border-inline-start: 2px solid var(--hairline-strong);
   font-size: var(--text-s);
 }
 
-.learn-param-sub {
+.learn-knob-sub {
   margin-block-end: var(--space-1);
 }
 

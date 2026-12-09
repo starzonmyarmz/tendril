@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { ParamSchema } from "../../runtime/tendril.d.ts";
+import type { KnobSchema } from "../../runtime/tendril.d.ts";
 import type { HistoryEntry, SketchMeta } from "../lib/sketchFormat";
 import { getState, registerLiveSender, setState } from "../state/store";
 import { VariationStrip } from "./VariationStrip";
@@ -11,7 +11,7 @@ vi.mock("../sketch/useThumbnail", () => ({ useThumbnail: () => null }));
 
 const live = vi.fn();
 
-const schema: ParamSchema = {
+const schema: KnobSchema = {
   size: { type: "range", min: 0, max: 100, step: 1, value: 10, label: "Size" },
 };
 
@@ -21,7 +21,7 @@ const entries: HistoryEntry[] = [
   { seed: 103, params: { size: 30 }, at: 1 },
 ];
 
-function show(meta: Partial<SketchMeta> = {}, s: ParamSchema = schema) {
+function show(meta: Partial<SketchMeta> = {}, s: KnobSchema = schema) {
   setState({
     current: { id: "sketch", path: "", files: {}, meta: { title: "Sketch", seed: 7, params: { size: 10 }, ...meta } },
     schema: s,
@@ -73,7 +73,7 @@ describe("VariationStrip", () => {
     expect(thumbs().map(seedOf)).toEqual([101, 102, 103]);
     await userEvent.click(screen.getByRole("button", { name: "Version 2, seed 102" }));
     expect(getState().current!.meta).toMatchObject({ seed: 102, params: { size: 20 } });
-    expect(live).toHaveBeenCalledWith({ type: "setParams", values: { size: 20 } });
+    expect(live).toHaveBeenCalledWith({ type: "setKnobs", values: { size: 20 } });
   });
 
   test("shift-clicking two history entries opens a comparison, and it can be closed", async () => {

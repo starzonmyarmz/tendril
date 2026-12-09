@@ -444,7 +444,7 @@
     var m = ev.data;
     if (!m || m.source !== "tendril-host") return;
     switch (m.type) {
-      case "setParams":
+      case "setKnobs":
         Object.keys(m.values || {}).forEach(function (k) {
           state.baseValues[k] = m.values[k];
         });

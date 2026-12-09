@@ -9,7 +9,7 @@ export interface CheckContext {
   /** The seed when the step began. */
   startSeed: number;
   /** True once any knob has moved away from the value it had when the step began. */
-  paramChanged: () => boolean;
+  knobChanged: () => boolean;
 }
 
 export interface TutorialStep {
@@ -110,7 +110,7 @@ const firstPiece: Tutorial = {
     {
       title: "Turn the knob",
       body: "Drag the size slider in the knobs panel and watch the rosette open and close. Knobs let you explore without touching the blocks.",
-      check: ({ paramChanged }) => paramChanged(),
+      check: ({ knobChanged }) => knobChanged(),
     },
     {
       title: "Add color",
