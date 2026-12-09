@@ -1,0 +1,10 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+public/vendor/
+public/examples/
+public/tendril.js
+.playwright-mcp/
+.claude/
+.DS_Store

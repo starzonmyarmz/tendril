@@ -1,0 +1,150 @@
+.export {
+  display: grid;
+  grid-template-columns: 184px 1fr;
+  gap: var(--space-4);
+  min-height: 300px;
+}
+
+.export-formats {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding-inline-end: var(--space-3);
+  border-inline-end: 1px solid var(--hairline);
+}
+
+.export-format {
+  display: grid;
+  gap: 1px;
+  padding: 6px 8px;
+  border-radius: var(--radius-m);
+  text-align: left;
+  transition: background var(--fast) var(--ease);
+
+  &:hover:not(:disabled) {
+    background: var(--wash);
+  }
+
+  &.is-active {
+    background: var(--wash-strong);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+  }
+}
+
+.export-format-label {
+  font-size: var(--text-m);
+  font-weight: 500;
+}
+
+.export-format-hint {
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+
+.export-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.export-text {
+  color: var(--ink-2);
+}
+
+.export-note {
+  font-size: var(--text-s);
+  color: var(--ink-3);
+}
+
+.export-fields {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.export-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+  font-size: var(--text-s);
+}
+
+.export-label {
+  flex: none;
+  width: 72px;
+  color: var(--ink-3);
+}
+
+.export-seconds {
+  width: 72px;
+}
+
+.export-dims {
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+
+.export-actions {
+  margin-block-start: auto;
+  padding-block-start: var(--space-2);
+}
+
+.export-error {
+  font-size: var(--text-s);
+  color: var(--danger);
+  user-select: text;
+}
+
+.export-ffmpeg {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-m);
+  font-size: var(--text-s);
+}
+
+.export-command {
+  justify-self: start;
+  padding: 3px 8px;
+  border-radius: var(--radius-s);
+  background: var(--paper-sunken);
+  user-select: all;
+}
+
+.export-progress {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.export-bar {
+  position: relative;
+  height: 2px;
+  background: var(--hairline);
+  overflow: hidden;
+}
+
+.export-bar-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: var(--ink);
+  transition: width var(--fast) linear;
+}
+
+.export-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-s);
+}
+
+.code-view-actions {
+  display: flex;
+  gap: 2px;
+  margin-inline-start: auto;
+}

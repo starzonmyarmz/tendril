@@ -1,0 +1,6 @@
+{
+  "title": "Harmonograph",
+  "techniques": ["oscillation", "seamless loop"],
+  "description": "Two swinging pendulums trace a fading line. Their timing drifts through one full turn every loop.",
+  "seed": 44021
+}

@@ -1,0 +1,36 @@
+city,continent,lat,lon,population_millions
+Tokyo,Asia,35.68,139.69,37.4
+Delhi,Asia,28.61,77.21,32.9
+Shanghai,Asia,31.23,121.47,29.2
+São Paulo,South America,-23.55,-46.63,22.6
+Mexico City,North America,19.43,-99.13,21.9
+Cairo,Africa,30.04,31.24,21.3
+Mumbai,Asia,19.08,72.88,20.7
+Beijing,Asia,39.9,116.41,20.5
+Dhaka,Asia,23.81,90.41,21.7
+Osaka,Asia,34.69,135.5,19.1
+New York,North America,40.71,-74.01,18.8
+Karachi,Asia,24.86,67,16.8
+Buenos Aires,South America,-34.6,-58.38,15.4
+Istanbul,Europe,41.01,28.98,15.6
+Kolkata,Asia,22.57,88.36,15.1
+Lagos,Africa,6.52,3.38,15.4
+Manila,Asia,14.6,120.98,14.4
+Rio de Janeiro,South America,-22.91,-43.17,13.6
+Guangzhou,Asia,23.13,113.26,13.9
+Los Angeles,North America,34.05,-118.24,12.5
+Moscow,Europe,55.76,37.62,12.6
+Paris,Europe,48.86,2.35,11.1
+Bogotá,South America,4.71,-74.07,11.3
+Jakarta,Asia,-6.21,106.85,11.2
+Lima,South America,-12.05,-77.04,11
+Bangkok,Asia,13.76,100.5,10.7
+Seoul,Asia,37.57,126.98,9.97
+London,Europe,51.51,-0.13,9.6
+Tehran,Asia,35.69,51.39,9.4
+Chicago,North America,41.88,-87.63,8.9
+Johannesburg,Africa,-26.2,28.05,6.1
+Sydney,Oceania,-33.87,151.21,5.3
+Toronto,North America,43.65,-79.38,6.3
+Nairobi,Africa,-1.29,36.82,5.1
+Berlin,Europe,52.52,13.4,3.6

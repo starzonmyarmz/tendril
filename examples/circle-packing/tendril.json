@@ -1,0 +1,6 @@
+{
+  "title": "Packed Circles",
+  "techniques": ["circle packing", "color"],
+  "description": "Circles grow into the space left between their neighbours, then fill with rings.",
+  "seed": 20417
+}

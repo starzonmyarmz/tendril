@@ -1,0 +1,6 @@
+{
+  "title": "Gravity Silk",
+  "techniques": ["particles", "physics"],
+  "description": "Particles launched from a ring fall toward a few hidden wells, leaving faint trails as they swing around them.",
+  "seed": 60613
+}

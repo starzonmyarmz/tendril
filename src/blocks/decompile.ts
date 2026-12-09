@@ -1,0 +1,510 @@
+import * as Blockly from "blockly/core";
+import { parse, parseExpressionAt, type Comment, type Node, type Program } from "acorn";
+import { compileWorkspaceJson, ensureBlocks, generateBlock, MODULES } from "./registry";
+import { chain } from "./programs";
+import type { BlockState } from "./defs/shared";
+
+/*
+ * Reads sketch.js into blocks. Statements and values whose code a Tendril block generates exactly become
+ * that block; everything else is kept as text in code blocks (defs/code.ts). Every guess is checked by
+ * compiling it back and comparing syntax trees, so the blocks always run the same code as the file.
+ */
+
+type AnyNode = Node & Record<string, unknown>;
+type Check = string[] | null;
+
+const IGNORED_KEYS = new Set(["start", "end", "raw", "loc", "range"]);
+const HIDDEN_TYPES = /^(code_|knob_|canvas_setup$|canvas_draw$)/;
+const ANGLE_TYPES = new Set(["transform_rotate", "math_trig"]);
+const CENTER_TYPES = new Set(["shape_rect", "shape_square"]);
+const MAX_COMBOS = 32;
+
+interface FieldSlot {
+  field: string;
+  kind: "number" | "string";
+  accepts: (v: unknown) => boolean;
+}
+
+interface Template {
+  type: string;
+  fields: Record<string, unknown>;
+  fieldSlots: Map<unknown, FieldSlot>;
+  /** Placeholder identifier → input name. */
+  inputs: Map<string, string>;
+  checks: Record<string, Check>;
+  /** Output check for value blocks; undefined for statements. */
+  output?: Check;
+  value: boolean;
+  ast: AnyNode | AnyNode[];
+  body?: { input: string; at: number };
+  size: number;
+}
+
+interface Bindings {
+  inputs: Map<string, AnyNode>;
+  fields: Record<string, unknown>;
+}
+
+const inputPlaceholder = (name: string) => `__tendril_in_${name}`;
+const BODY_PLACEHOLDER = "__tendril_body";
+
+let templates: Template[] | null = null;
+
+function sizeOf(n: unknown): number {
+  if (!n || typeof n !== "object") return 0;
+  if (Array.isArray(n)) return n.reduce((s, x) => s + sizeOf(x), 0);
+  let s = 1;
+  for (const [k, v] of Object.entries(n)) if (!IGNORED_KEYS.has(k)) s += sizeOf(v);
+  return s;
+}
+
+function blockTypes() {
+  const types = new Set<string>();
+  for (const m of MODULES) {
+    for (const d of m.blocks) types.add(d.type);
+    for (const t of m.toolbox) if (t.kind === "block") types.add(t.type);
+  }
+  return [...types].filter((t) => !HIDDEN_TYPES.test(t) && Blockly.Blocks[t]);
+}
+
+const NUMBER_SENTINELS = [7919.375, 613.625, 97.125, 7919, 613, 97, 37, 0.375];
+let stringSentinel = 0;
+
+function buildTemplates(): Template[] {
+  ensureBlocks();
+  const ws = new Blockly.Workspace();
+  const out: Template[] = [];
+  Blockly.Events.disable();
+  try {
+    for (const type of blockTypes()) {
+      const probe = ws.newBlock(type);
+      const valueInputs: Array<{ name: string; check: Check }> = [];
+      const statementInputs: string[] = [];
+      const choices: Array<{ field: string; options: unknown[] }> = [];
+      const slots: Array<{ field: string; sentinel: unknown; slot: FieldSlot }> = [];
+      let unsupported = !!probe.nextConnection !== !!probe.previousConnection;
+      for (const input of probe.inputList) {
+        if (input.type === Blockly.inputs.inputTypes.VALUE) valueInputs.push({ name: input.name, check: input.connection?.getCheck() ?? null });
+        else if (input.type === Blockly.inputs.inputTypes.STATEMENT) statementInputs.push(input.name);
+        for (const f of input.fieldRow) {
+          if (!f.name || !f.EDITABLE) continue;
+          if (f instanceof Blockly.FieldVariable) unsupported = true;
+          else if (f instanceof Blockly.FieldDropdown) choices.push({ field: f.name, options: f.getOptions(false).flatMap((o) => (Array.isArray(o) ? [o[1]] : [])) });
+          else if (f instanceof Blockly.FieldCheckbox) choices.push({ field: f.name, options: ["TRUE", "FALSE"] });
+          else if (f instanceof Blockly.FieldNumber) {
+            const field = f;
+            const accepts = (v: unknown) => {
+              const before = field.getValue();
+              field.setValue(v);
+              const ok = field.getValue() === v;
+              field.setValue(before);
+              return ok;
+            };
+            const sentinel = NUMBER_SENTINELS.find((n) => accepts(n) && !slots.some((s) => s.sentinel === n));
+            if (sentinel == null) unsupported = true;
+            else slots.push({ field: f.name, sentinel, slot: { field: f.name, kind: "number", accepts: (v) => typeof v === "number" && accepts(v) } });
+          } else if (f instanceof Blockly.FieldTextInput) {
+            const field = f;
+            const accepts = (v: unknown) => {
+              const before = field.getValue();
+              field.setValue(v);
+              const ok = field.getValue() === v;
+              field.setValue(before);
+              return ok;
+            };
+            const n = ++stringSentinel;
+            const sentinel = [`#${String(n).padStart(6, "0")}`, `tdl${n}`].find(accepts);
+            if (sentinel == null) unsupported = true;
+            else slots.push({ field: f.name, sentinel, slot: { field: f.name, kind: "string", accepts: (v) => typeof v === "string" && accepts(v) } });
+          }
+        }
+      }
+      const output = probe.outputConnection ? (probe.outputConnection.getCheck() ?? null) : undefined;
+      probe.dispose(false);
+      if (unsupported || statementInputs.length > 1) continue;
+
+      let combos: Array<Record<string, unknown>> = [{}];
+      for (const c of choices) combos = combos.flatMap((combo) => c.options.map((o) => ({ ...combo, [c.field]: o })));
+      if (combos.length > MAX_COMBOS) continue;
+
+      for (const fields of combos) {
+        const state: BlockState = { type, fields: { ...fields } };
+        for (const s of slots) state.fields![s.field] = s.sentinel;
+        state.inputs = {};
+        for (const v of valueInputs) state.inputs[v.name] = { block: { type: "code_value", fields: { CODE: inputPlaceholder(v.name) } } };
+        for (const name of statementInputs) state.inputs[name] = { block: { type: "code_line", fields: { CODE: `${BODY_PLACEHOLDER};` } } };
+        let block: Blockly.Block;
+        try {
+          block = Blockly.serialization.blocks.append(state as Blockly.serialization.blocks.State, ws);
+        } catch {
+          continue;
+        }
+        const gen = generateBlock(ws, block);
+        block.dispose(false);
+        if (!gen || gen.definitions || !gen.code.trim()) continue;
+        let ast: AnyNode | AnyNode[];
+        try {
+          ast = gen.value ? (parseExpressionAt(gen.code, 0, { ecmaVersion: "latest" }) as AnyNode) : (parse(gen.code, { ecmaVersion: "latest" }).body as AnyNode[]);
+        } catch {
+          continue;
+        }
+        const text = JSON.stringify(ast, (k, v) => (IGNORED_KEYS.has(k) ? undefined : v));
+        if (valueInputs.some((v) => !text.includes(`"${inputPlaceholder(v.name)}"`))) continue;
+        const inputs = new Map(valueInputs.map((v) => [inputPlaceholder(v.name), v.name]));
+        const checks = Object.fromEntries(valueInputs.map((v) => [v.name, v.check]));
+        const fieldSlots = new Map(slots.map((s) => [s.sentinel, s.slot]));
+        let body: Template["body"];
+        if (statementInputs.length) {
+          const list = ast as AnyNode[];
+          const at = list.findIndex(isBodyPlaceholder);
+          if (at < 0 || list.filter(isBodyPlaceholder).length > 1) continue;
+          body = { input: statementInputs[0], at };
+        }
+        out.push({ type, fields, fieldSlots, inputs, checks, output, value: gen.value, ast, body, size: sizeOf(ast) });
+      }
+    }
+  } finally {
+    Blockly.Events.enable();
+  }
+  return out.sort((a, b) => a.inputs.size + a.fieldSlots.size - (b.inputs.size + b.fieldSlots.size) || b.size - a.size);
+}
+
+function isBodyPlaceholder(n: AnyNode) {
+  return n.type === "ExpressionStatement" && (n.expression as AnyNode).type === "Identifier" && (n.expression as AnyNode).name === BODY_PLACEHOLDER;
+}
+
+function unify(t: unknown, a: unknown, tpl: Template | null, b: Bindings): boolean {
+  if (t === null || typeof t !== "object") return t === a;
+  if (Array.isArray(t)) return Array.isArray(a) && t.length === a.length && t.every((x, i) => unify(x, a[i], tpl, b));
+  if (!a || typeof a !== "object" || Array.isArray(a)) return false;
+  const tn = t as AnyNode;
+  const an = a as AnyNode;
+  if (tpl && tn.type === "Identifier" && tpl.inputs.has(tn.name as string)) {
+    if (!isExpression(an)) return false;
+    const prev = b.inputs.get(tn.name as string);
+    if (prev) return unify(prev, an, null, b);
+    b.inputs.set(tn.name as string, an);
+    return true;
+  }
+  if (tpl && tn.type === "Literal" && tpl.fieldSlots.has(tn.value)) {
+    const slot = tpl.fieldSlots.get(tn.value)!;
+    if (an.type !== "Literal" || !slot.accepts(an.value)) return false;
+    if (slot.field in b.fields) return b.fields[slot.field] === an.value;
+    b.fields[slot.field] = an.value;
+    return true;
+  }
+  if (tn.type !== an.type) {
+    if (tn.type === "BlockStatement" && (tn.body as AnyNode[]).length === 1) return unify((tn.body as AnyNode[])[0], an, tpl, b);
+    if (an.type === "BlockStatement" && (an.body as AnyNode[]).length === 1) return unify(tn, (an.body as AnyNode[])[0], tpl, b);
+    return false;
+  }
+  for (const [k, v] of Object.entries(tn)) {
+    if (IGNORED_KEYS.has(k)) continue;
+    if (!unify(v, an[k], tpl, b)) return false;
+  }
+  return true;
+}
+
+function isExpression(n: AnyNode) {
+  return !["SpreadElement", "Property", "TemplateElement", "VariableDeclarator", "RestElement"].includes(n.type) && !n.type.endsWith("Statement") && !n.type.endsWith("Declaration");
+}
+
+export function sameAst(a: unknown, b: unknown) {
+  return unify(a, b, null, { inputs: new Map(), fields: {} });
+}
+
+function compatible(output: Check | undefined, check: Check) {
+  if (output == null || check == null) return true;
+  return output.some((o) => check.includes(o));
+}
+
+// ---------- reading ----------
+
+class Reader {
+  private commentCursor = 0;
+
+  constructor(
+    private src: string,
+    private comments: Comment[],
+    private allowed: (type: string) => boolean,
+  ) {}
+
+  text(n: { start: number; end: number }) {
+    return this.src.slice(n.start, n.end);
+  }
+
+  /** A raw expression for a value input. */
+  value(n: AnyNode, check: Check): BlockState {
+    for (const t of templates!) {
+      if (!t.value || !this.allowed(t.type) || !compatible(t.output, check)) continue;
+      const b: Bindings = { inputs: new Map(), fields: {} };
+      if (!unify(t.ast, n, t, b)) continue;
+      return this.fromTemplate(t, b, []);
+    }
+    return { type: "code_value", fields: { CODE: this.oneLine(n) ?? this.text(n) } };
+  }
+
+  private fromTemplate(t: Template, b: Bindings, body: AnyNode[]): BlockState {
+    const state: BlockState = { type: t.type, fields: { ...t.fields, ...b.fields }, inputs: {} };
+    for (const [ph, input] of t.inputs) state.inputs![input] = { block: this.value(b.inputs.get(ph)!, t.checks[input]) };
+    if (t.body && body.length) {
+      const stack = this.statements(body);
+      if (stack.length) state.inputs![t.body.input] = { block: chain(stack) };
+    }
+    return state;
+  }
+
+  /** Text on one line, or null when joining lines would change what the code means. */
+  private oneLine(n: { start: number; end: number }) {
+    const t = this.text(n);
+    if (!t.includes("\n")) return t;
+    if (this.comments.some((c) => c.start >= n.start && c.end <= n.end)) return null;
+    if (/`/.test(t)) return null;
+    return t.replace(/\s*\n\s*/g, " ");
+  }
+
+  private raw(n: AnyNode): BlockState[] {
+    const one = this.oneLine(n);
+    if (one != null) return [{ type: "code_line", fields: { CODE: one } }];
+    const lineStart = this.src.lastIndexOf("\n", n.start - 1) + 1;
+    const indent = this.src.slice(lineStart, n.start);
+    return this.text(n)
+      .split("\n")
+      .map((l, i) => ({ type: "code_line", fields: { CODE: i && l.startsWith(indent) ? l.slice(indent.length) : l } }));
+  }
+
+  /** Comments that end before `pos` and haven't been used yet. */
+  private takeComments(pos: number) {
+    const out: string[] = [];
+    while (this.commentCursor < this.comments.length && this.comments[this.commentCursor].end <= pos) {
+      const c = this.comments[this.commentCursor++];
+      if (c.type === "Line") out.push(c.value.replace(/^ /, ""));
+      else out.push(...c.value.split("\n").map((l) => l.replace(/^\s*\*? ?/, "").trimEnd()).filter((l, i, all) => l || (i > 0 && i < all.length - 1)));
+    }
+    return out;
+  }
+
+  private skipComments(pos: number) {
+    while (this.commentCursor < this.comments.length && this.comments[this.commentCursor].end <= pos) this.commentCursor++;
+  }
+
+  statements(nodes: AnyNode[], end?: number): BlockState[] {
+    const out: BlockState[] = [];
+    let i = 0;
+    while (i < nodes.length) {
+      const lead = this.takeComments(nodes[i].start);
+      const [blocks, used] = this.statementAt(nodes, i);
+      if (lead.length && blocks.length) blocks[0] = { ...blocks[0], icons: { comment: { text: lead.join("\n"), pinned: false } } };
+      out.push(...blocks);
+      i += used;
+    }
+    if (end != null) for (const c of this.takeComments(end)) out.push({ type: "code_line", fields: { CODE: `// ${c}` } });
+    return out;
+  }
+
+  private statementAt(nodes: AnyNode[], i: number): [BlockState[], number] {
+    const matched = this.matchTemplate(nodes, i);
+    if (matched) return matched;
+    const n = nodes[i];
+    switch (n.type) {
+      case "IfStatement":
+        return [this.ifChain(n, ""), 1];
+      case "ForStatement":
+      case "ForInStatement":
+      case "ForOfStatement":
+      case "WhileStatement":
+      case "FunctionDeclaration":
+        return [[this.withBody(n, n.body as AnyNode)], 1];
+      default:
+        return [this.raw(n), 1];
+    }
+  }
+
+  private withBody(n: AnyNode, body: AnyNode, prefix = ""): BlockState {
+    const header = prefix + this.src.slice(n.start, body.start).trim();
+    return this.codeBlock(header, body);
+  }
+
+  private codeBlock(header: string, body: AnyNode): BlockState {
+    const list = body.type === "BlockStatement" ? (body.body as AnyNode[]) : [body];
+    const stack = this.statements(list, body.type === "BlockStatement" ? body.end : undefined);
+    const state: BlockState = { type: "code_block", fields: { HEADER: header } };
+    if (stack.length) state.inputs = { DO: { block: chain(stack) } };
+    return state;
+  }
+
+  private ifChain(n: AnyNode, prefix: string): BlockState[] {
+    const cons = n.consequent as AnyNode;
+    const out = [this.withBody(n, cons, prefix)];
+    const alt = n.alternate as AnyNode | null;
+    if (!alt) return out;
+    this.skipComments(alt.start);
+    if (alt.type === "IfStatement") return [...out, ...this.ifChain(alt, "else ")];
+    return [...out, this.codeBlock("else", alt)];
+  }
+
+  private matchTemplate(nodes: AnyNode[], i: number): [BlockState[], number] | null {
+    for (const t of templates!) {
+      if (t.value || !this.allowed(t.type)) continue;
+      const list = t.ast as AnyNode[];
+      const b: Bindings = { inputs: new Map(), fields: {} };
+      if (!t.body) {
+        if (i + list.length > nodes.length || !unify(list, nodes.slice(i, i + list.length), t, b)) continue;
+        const state = this.fromTemplate(t, b, []);
+        if (this.verify([state], nodes.slice(i, i + list.length))) return [[state], list.length];
+        continue;
+      }
+      const pre = list.slice(0, t.body.at);
+      const post = list.slice(t.body.at + 1);
+      if (i + pre.length + post.length > nodes.length || !unify(pre, nodes.slice(i, i + pre.length), t, b)) continue;
+      for (let j = i + pre.length; j + post.length <= nodes.length; j++) {
+        const tail: Bindings = { inputs: new Map(b.inputs), fields: { ...b.fields } };
+        if (!unify(post, nodes.slice(j, j + post.length), t, tail)) continue;
+        const inner = nodes.slice(i + pre.length, j);
+        if (!balanced(inner, pre[0], post[0])) continue;
+        const saved = this.commentCursor;
+        const state = this.fromTemplate(t, tail, inner);
+        const used = j + post.length - i;
+        if (this.verify([state], nodes.slice(i, i + used))) return [[state], used];
+        this.commentCursor = saved;
+      }
+    }
+    return null;
+  }
+
+  /** True when the blocks compile to the same statements. */
+  private verify(states: BlockState[], nodes: AnyNode[]) {
+    const code = compileStates(states);
+    if (code == null) return false;
+    try {
+      return sameAst(parse(code, { ecmaVersion: "latest" }).body, nodes);
+    } catch {
+      return false;
+    }
+  }
+
+  program(ast: Program): BlockState[] {
+    const tops: BlockState[] = [];
+    let globals: AnyNode[] = [];
+    const flushGlobals = () => {
+      if (!globals.length) return;
+      tops.push({ type: "code_global", inputs: { DO: { block: chain(this.statements(globals)) } } });
+      globals = [];
+    };
+    for (const raw of ast.body as AnyNode[]) {
+      if (raw.type === "FunctionDeclaration" || isParamsDeclaration(raw)) {
+        flushGlobals();
+        const lead = this.takeComments(raw.start);
+        const hat = raw.type === "FunctionDeclaration" ? this.functionHat(raw) : this.paramsHat(raw);
+        if (lead.length) hat.icons = { comment: { text: lead.join("\n"), pinned: false } };
+        tops.push(hat);
+      } else globals.push(raw);
+    }
+    flushGlobals();
+    const trailing = this.takeComments(ast.end + 1);
+    if (trailing.length) tops.push({ type: "code_global", inputs: { DO: { block: chain(trailing.map((c) => ({ type: "code_line", fields: { CODE: `// ${c}` } }))) } } });
+    return tops;
+  }
+
+  private functionHat(n: AnyNode): BlockState {
+    const body = n.body as AnyNode;
+    const stack = this.statements(body.body as AnyNode[], body.end);
+    const state: BlockState = { type: "code_function", fields: { HEADER: this.src.slice(n.start, body.start).trim() } };
+    if (stack.length) state.inputs = { DO: { block: chain(stack) } };
+    return state;
+  }
+
+  private paramsHat(n: AnyNode): BlockState {
+    const obj = ((n.declarations as AnyNode[])[0].init as AnyNode).arguments as AnyNode[];
+    const props = (obj[0] as AnyNode).properties as AnyNode[];
+    const entries: BlockState[] = [];
+    for (const p of props) {
+      const lead = this.takeComments(p.start);
+      for (const c of lead) entries.push({ type: "code_line", fields: { CODE: `// ${c}` } });
+      const one = this.oneLine(p);
+      if (one != null) entries.push({ type: "code_line", fields: { CODE: `${one},` } });
+      else {
+        const lines = this.raw(p);
+        const last = lines[lines.length - 1];
+        last.fields = { CODE: `${last.fields!.CODE},` };
+        entries.push(...lines);
+      }
+    }
+    this.skipComments(n.end);
+    const state: BlockState = { type: "code_params" };
+    if (entries.length) state.inputs = { DO: { block: chain(entries) } };
+    return state;
+  }
+}
+
+function isParamsDeclaration(n: AnyNode) {
+  if (n.type !== "VariableDeclaration" || n.kind !== "const") return false;
+  const decls = n.declarations as AnyNode[];
+  if (decls.length !== 1) return false;
+  const d = decls[0];
+  const init = d.init as AnyNode | null;
+  const args = init?.arguments as AnyNode[] | undefined;
+  return (
+    (d.id as AnyNode).type === "Identifier" &&
+    (d.id as AnyNode).name === "P" &&
+    init?.type === "CallExpression" &&
+    (init.callee as AnyNode).type === "Identifier" &&
+    (init.callee as AnyNode).name === "params" &&
+    args?.length === 1 &&
+    args[0].type === "ObjectExpression"
+  );
+}
+
+/** True when `inner` holds as many statements like `open` as like `close`, so push/pop pairs nest. */
+function balanced(inner: AnyNode[], open: AnyNode | undefined, close: AnyNode | undefined) {
+  if (!open || !close) return true;
+  const count = (t: AnyNode) => inner.filter((n) => sameAst(t, n)).length;
+  return count(open) === count(close);
+}
+
+function layout(tops: BlockState[]): object {
+  return {
+    blocks: {
+      languageVersion: 0,
+      blocks: tops.map((b, i) => ({ ...b, x: 40, y: 40 + i * 400 })),
+    },
+  };
+}
+
+function compileStates(states: BlockState[]): string | null {
+  try {
+    return compileWorkspaceJson(layout([{ type: "code_global", inputs: { DO: { block: chain(states) } } }]));
+  } catch {
+    return null;
+  }
+}
+
+/** Every line of the file in one "top of the sketch" block. Used when the code can't be read any other way. */
+function verbatim(code: string): object {
+  const lines = code.replace(/\n$/, "").split("\n");
+  return layout([{ type: "code_global", inputs: { DO: { block: chain(lines.map((l) => ({ type: "code_line", fields: { CODE: l } }))) } } }]);
+}
+
+/** Workspace JSON (what blocks.json holds) for a sketch.js. Compiling it gives back code that runs the same. */
+export function decompile(code: string): object {
+  ensureBlocks();
+  templates ??= buildTemplates();
+  let ast: Program;
+  const comments: Comment[] = [];
+  try {
+    ast = parse(code, { ecmaVersion: "latest", sourceType: "script", onComment: comments });
+  } catch {
+    return verbatim(code);
+  }
+  const degrees = /angleMode\(\s*DEGREES\s*\)/.test(code);
+  const centered = /rectMode\(\s*CENTER\s*\)/.test(code);
+  const allowed = (type: string) => (degrees || !ANGLE_TYPES.has(type)) && (centered || !CENTER_TYPES.has(type));
+  try {
+    const json = layout(new Reader(code, comments, allowed).program(ast));
+    const back = compileWorkspaceJson(json);
+    if (sameAst(parse(back, { ecmaVersion: "latest" }).body, ast.body)) return json;
+  } catch (e) {
+    console.error(e);
+  }
+  return verbatim(code);
+}

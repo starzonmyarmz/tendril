@@ -1,0 +1,212 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {
+        "type": "canvas_setup",
+        "fields": {
+          "W": 1080,
+          "H": 1350,
+          "MODE": "still"
+        },
+        "x": 40,
+        "y": 40
+      },
+      {
+        "type": "canvas_draw",
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "canvas_background",
+              "inputs": {
+                "COLOR": {
+                  "shadow": {
+                    "type": "color_value",
+                    "fields": {
+                      "COLOR": "#1a1917"
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "color_stroke",
+                  "inputs": {
+                    "COLOR": {
+                      "shadow": {
+                        "type": "color_value",
+                        "fields": {
+                          "COLOR": "#1a1917"
+                        }
+                      }
+                    }
+                  },
+                  "next": {
+                    "block": {
+                      "type": "color_stroke_weight",
+                      "inputs": {
+                        "W": {
+                          "block": {
+                            "type": "knob_number",
+                            "fields": {
+                              "NAME": "lines",
+                              "VALUE": 10,
+                              "MIN": 1,
+                              "MAX": 30
+                            }
+                          }
+                        }
+                      },
+                      "next": {
+                        "block": {
+                          "type": "repeat_split",
+                          "fields": {
+                            "X": {
+                              "name": "x"
+                            },
+                            "Y": {
+                              "name": "y"
+                            },
+                            "W": {
+                              "name": "w"
+                            },
+                            "H": {
+                              "name": "h"
+                            }
+                          },
+                          "inputs": {
+                            "DEPTH": {
+                              "block": {
+                                "type": "knob_number",
+                                "fields": {
+                                  "NAME": "depth",
+                                  "VALUE": 7,
+                                  "MIN": 1,
+                                  "MAX": 12
+                                }
+                              }
+                            },
+                            "CHANCE": {
+                              "block": {
+                                "type": "knob_number",
+                                "fields": {
+                                  "NAME": "splitChance",
+                                  "VALUE": 80,
+                                  "MIN": 30,
+                                  "MAX": 100
+                                }
+                              }
+                            },
+                            "DO": {
+                              "block": {
+                                "type": "color_fill",
+                                "inputs": {
+                                  "COLOR": {
+                                    "block": {
+                                      "type": "random_pick",
+                                      "inputs": {
+                                        "A": {
+                                          "shadow": {
+                                            "type": "color_value",
+                                            "fields": {
+                                              "COLOR": "#f2efe6"
+                                            }
+                                          }
+                                        },
+                                        "B": {
+                                          "shadow": {
+                                            "type": "color_value",
+                                            "fields": {
+                                              "COLOR": "#f2efe6"
+                                            }
+                                          }
+                                        },
+                                        "C": {
+                                          "block": {
+                                            "type": "color_random_from_palette",
+                                            "inputs": {
+                                              "PALETTE": {
+                                                "block": {
+                                                  "type": "knob_palette",
+                                                  "fields": {
+                                                    "NAME": "palette",
+                                                    "C1": "#d62828",
+                                                    "C2": "#1d3557",
+                                                    "C3": "#f2c14e",
+                                                    "C4": "#f2efe6",
+                                                    "C5": "#f2efe6"
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "next": {
+                                  "block": {
+                                    "type": "shape_rect",
+                                    "inputs": {
+                                      "X": {
+                                        "block": {
+                                          "type": "variables_get",
+                                          "fields": {
+                                            "VAR": {
+                                              "name": "x"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "Y": {
+                                        "block": {
+                                          "type": "variables_get",
+                                          "fields": {
+                                            "VAR": {
+                                              "name": "y"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "W": {
+                                        "block": {
+                                          "type": "variables_get",
+                                          "fields": {
+                                            "VAR": {
+                                              "name": "w"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "H": {
+                                        "block": {
+                                          "type": "variables_get",
+                                          "fields": {
+                                            "VAR": {
+                                              "name": "h"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x": 40,
+        "y": 190
+      }
+    ]
+  }
+}

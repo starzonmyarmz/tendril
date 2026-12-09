@@ -1,0 +1,9 @@
+{
+  "title": "Block Split",
+  "techniques": [
+    "recursion",
+    "color"
+  ],
+  "description": "Built with blocks: the canvas splits in half again and again, and each room gets a color.",
+  "seed": 1311
+}

@@ -1,0 +1,586 @@
+/*!
+ * tendril.js — the Tendril sketch runtime (MIT License)
+ *
+ * Load after p5.js and before sketch.js. It adds a few globals:
+ *   params(schema)        typed knobs; returns a live object of values
+ *   seed()                the current seed
+ *   rand(a, b) randInt(a, b) pick(list) chance(p)   seeded randomness
+ *   canvasSize(w, h)      default size, which Tendril can override
+ *   loopLength(seconds)   make the sketch a seamless loop
+ *   time() phase()        seconds since start, and 0..1 through the loop
+ *   loopNoise(x, y, r)    noise that returns to where it started each loop
+ *   osc(min, max, period) oscillate between two values
+ *   ease(name, t)         easing curves: linear, inOut, in, out, inOutCubic, sine
+ *   data()                the loaded data file (an array of records)
+ *
+ * Inside Tendril it talks to the app over postMessage. Anywhere else (a
+ * browser, CodePen) it shows a small panel so the sketch can still be tweaked.
+ */
+(function () {
+  "use strict";
+
+  var init = window.__TENDRIL_INIT__ || null;
+  var hosted = !!(init && init.frameId) && window.parent !== window;
+  var mode = (init && init.mode) || "live";
+
+  var state = {
+    seed: init && init.seed != null ? init.seed : Math.floor(Math.random() * 100000),
+    schema: {},
+    values: {},
+    baseValues: {},
+    animations: (init && init.animations) || {},
+    loopSeconds: 0,
+    time: init && init.time ? init.time : 0,
+    speed: 1,
+    playing: !(init && init.paused),
+    fixedTime: mode !== "live",
+    lastTick: 0,
+    fps: 0,
+    size: init && init.size ? init.size : null,
+    data: init && init.data !== undefined ? init.data : undefined,
+    gui: null,
+    errored: false,
+    still: false,
+    inSetup: false,
+  };
+
+  var live = {};
+
+  function post(type, payload) {
+    if (!hosted) return;
+    var msg = Object.assign({ source: "tendril-sketch", type: type, frameId: init.frameId }, payload || {});
+    window.parent.postMessage(msg, "*");
+  }
+
+  // ---------- params ----------
+
+  function isHex(v) {
+    return typeof v === "string" && /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v);
+  }
+
+  function labelFor(key) {
+    var s = key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ");
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  function normalize(key, spec) {
+    var p;
+    if (typeof spec === "number") {
+      var max = spec === 0 ? 1 : Math.abs(spec) * 2;
+      p = { type: "range", min: spec < 0 ? -max : 0, max: max, value: spec };
+    } else if (typeof spec === "boolean") {
+      p = { type: "bool", value: spec };
+    } else if (isHex(spec)) {
+      p = { type: "color", value: spec };
+    } else if (Array.isArray(spec)) {
+      if (spec.length && spec.every(isHex)) p = { type: "palette", value: spec.slice() };
+      else p = { type: "choice", options: spec.slice(), value: spec[0] };
+    } else if (spec && typeof spec === "object") {
+      p = Object.assign({}, spec);
+      if (!p.type) {
+        if (p.options) p.type = "choice";
+        else if (typeof p.value === "boolean") p.type = "bool";
+        else if (isHex(p.value)) p.type = "color";
+        else if (Array.isArray(p.value)) p.type = "palette";
+        else p.type = "range";
+      }
+    } else {
+      p = { type: "choice", options: [String(spec)], value: String(spec) };
+    }
+    if (p.type === "range" || p.type === "int") {
+      if (p.min == null) p.min = 0;
+      if (p.max == null) p.max = p.value != null ? Math.max(1, Math.abs(p.value) * 2) : 1;
+      if (p.value == null) p.value = (p.min + p.max) / 2;
+      if (p.step == null) p.step = p.type === "int" ? 1 : niceStep(p.max - p.min);
+    }
+    if (p.type === "choice" && p.value == null) p.value = p.options[0];
+    if (p.type === "palette" && !p.value) p.value = ["#1a1917", "#f4f2ee"];
+    if (!p.label) p.label = labelFor(key);
+    return p;
+  }
+
+  function niceStep(span) {
+    if (!(span > 0)) return 0.01;
+    var raw = span / 200;
+    var pow = Math.pow(10, Math.floor(Math.log10(raw)));
+    var n = raw / pow;
+    var nice = n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10;
+    return nice * pow;
+  }
+
+  function params(schema) {
+    var initial = (init && init.params) || {};
+    Object.keys(schema || {}).forEach(function (key) {
+      var p = normalize(key, schema[key]);
+      state.schema[key] = p;
+      var v = Object.prototype.hasOwnProperty.call(initial, key) ? initial[key] : p.value;
+      state.baseValues[key] = v;
+      live[key] = v;
+    });
+    applyAnimations();
+    post("schema", { schema: state.schema, values: state.baseValues });
+    if (!hosted) scheduleGui();
+    return live;
+  }
+
+  // ---------- parameter animation ----------
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  var easings = {
+    linear: function (t) { return t; },
+    in: function (t) { return t * t; },
+    out: function (t) { return 1 - (1 - t) * (1 - t); },
+    inOut: function (t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; },
+    inOutCubic: function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; },
+    sine: function (t) { return 0.5 - Math.cos(Math.PI * t) / 2; },
+  };
+
+  function animatedValue(anim, base, t) {
+    var period = anim.period || state.loopSeconds || 4;
+    if (anim.kind === "oscillate") {
+      var w = 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / period);
+      return lerp(anim.from, anim.to, w);
+    }
+    if (anim.kind === "ease") {
+      var u = (t % period) / period;
+      var back = anim.pingpong !== false ? (u < 0.5 ? u * 2 : 2 - u * 2) : u;
+      return lerp(anim.from, anim.to, (easings[anim.easing] || easings.inOut)(back));
+    }
+    if (anim.kind === "keyframes" && anim.keys && anim.keys.length) {
+      var keys = anim.keys.slice().sort(function (a, b) { return a.t - b.t; });
+      var x = (t % period) / period;
+      if (x <= keys[0].t) return keys[0].value;
+      for (var i = 0; i < keys.length - 1; i++) {
+        var k0 = keys[i], k1 = keys[i + 1];
+        if (x >= k0.t && x <= k1.t) {
+          var local = (x - k0.t) / Math.max(1e-6, k1.t - k0.t);
+          return lerp(k0.value, k1.value, (easings[k1.easing || anim.easing] || easings.inOut)(local));
+        }
+      }
+      if (anim.loop !== false) {
+        var last = keys[keys.length - 1], first = keys[0];
+        var span = 1 - last.t + first.t;
+        var lx = (x - last.t) / Math.max(1e-6, span);
+        return lerp(last.value, first.value, (easings[anim.easing] || easings.inOut)(lx));
+      }
+      return keys[keys.length - 1].value;
+    }
+    return base;
+  }
+
+  function applyAnimations() {
+    Object.keys(state.schema).forEach(function (key) {
+      var anim = state.animations[key];
+      var base = state.baseValues[key];
+      var p = state.schema[key];
+      if (anim && (p.type === "range" || p.type === "int")) {
+        var v = animatedValue(anim, base, state.time);
+        live[key] = p.type === "int" ? Math.round(v) : v;
+      } else {
+        live[key] = base;
+      }
+    });
+  }
+
+  // ---------- seeded randomness and time ----------
+
+  function seed() {
+    return state.seed;
+  }
+
+  function rand(a, b) {
+    if (a === undefined) return window.random();
+    if (Array.isArray(a)) return pick(a);
+    if (b === undefined) return window.random(a);
+    return window.random(a, b);
+  }
+
+  function randInt(a, b) {
+    if (b === undefined) { b = a; a = 0; }
+    return Math.floor(window.random(a, b));
+  }
+
+  function pick(list) {
+    return list[Math.floor(window.random(list.length))];
+  }
+
+  function chance(p) {
+    return window.random() < p;
+  }
+
+  function time() {
+    return state.time;
+  }
+
+  function loopLength(seconds) {
+    state.loopSeconds = seconds;
+    post("loop", { seconds: seconds });
+  }
+
+  function phase() {
+    if (!state.loopSeconds) return 0;
+    var x = state.time / state.loopSeconds;
+    return x - Math.floor(x);
+  }
+
+  function loopNoise(x, y, radius) {
+    var a = phase() * Math.PI * 2;
+    var r = radius == null ? 1 : radius;
+    return window.noise((x || 0) + r * Math.cos(a) + 1000, (y || 0) + r * Math.sin(a) + 1000);
+  }
+
+  function osc(min, max, period) {
+    var per = period || state.loopSeconds || 2;
+    var w = 0.5 - 0.5 * Math.cos((2 * Math.PI * state.time) / per);
+    return lerp(min == null ? -1 : min, max == null ? 1 : max, w);
+  }
+
+  function ease(name, t) {
+    if (typeof name === "number") return easings.inOut(name);
+    return (easings[name] || easings.inOut)(t);
+  }
+
+  function canvasSize(w, h) {
+    if (state.size) return state.size.slice();
+    return [w || 800, h || 800];
+  }
+
+  function data() {
+    if (state.data !== undefined) return state.data;
+    if (window.TENDRIL_DATA !== undefined) return window.TENDRIL_DATA;
+    return [];
+  }
+
+  // ---------- p5 integration ----------
+
+  function reseed() {
+    if (typeof window.randomSeed === "function") window.randomSeed(state.seed);
+    if (typeof window.noiseSeed === "function") window.noiseSeed(state.seed);
+  }
+
+  function hasAnimations() {
+    return Object.keys(state.animations).some(function (k) { return !!state.animations[k]; });
+  }
+
+  // A still sketch (noLoop in setup) with animated params has to keep drawing,
+  // and each of its frames must start from the same random sequence.
+  function shouldAnimateStill() {
+    return state.still && state.playing && !state.fixedTime && hasAnimations();
+  }
+
+  function restart(resetTime) {
+    if (resetTime) state.time = 0;
+    applyAnimations();
+    reseed();
+    try {
+      var wasLooping = window.isLooping();
+      window._setProperty && window._setProperty("frameCount", 0);
+      if (window._renderer && window._renderer.resetMatrix) window.resetMatrix();
+      state.still = false;
+      state.inSetup = true;
+      try {
+        if (typeof window.setup === "function") window.setup();
+      } finally {
+        state.inSetup = false;
+      }
+      if ((wasLooping && state.playing && !state.fixedTime) || shouldAnimateStill()) window.loop();
+      if (!window.isLooping() || !state.playing) window.redraw();
+    } catch (e) {
+      reportError(e);
+    }
+  }
+
+  function canvasEl() {
+    return document.querySelector("canvas");
+  }
+
+  function svgEl() {
+    return document.querySelector("svg");
+  }
+
+  function reportError(e) {
+    state.errored = true;
+    var message = (e && e.message) || String(e);
+    post("error", { message: message, line: e && e.lineNumber });
+    if (!hosted) console.error(e);
+  }
+
+  window.addEventListener("error", function (ev) {
+    reportError({ message: ev.message, lineNumber: ev.lineno });
+  });
+
+  if (window.p5 && window.p5.prototype && window.p5.prototype.registerMethod) {
+    var proto = window.p5.prototype;
+
+    proto.registerMethod("beforeSetup", function () {
+      this.pixelDensity((init && init.density) || 1);
+      if (state.fixedTime || !state.playing) this.noLoop();
+      this.randomSeed(state.seed);
+      this.noiseSeed(state.seed);
+      if (!window.__tendrilNoLoopPatched && typeof window.noLoop === "function") {
+        window.__tendrilNoLoopPatched = true;
+        var noLoop = window.noLoop;
+        window.noLoop = function () {
+          if (state.inSetup) state.still = true;
+          return noLoop.apply(this, arguments);
+        };
+      }
+      state.still = false;
+      state.inSetup = true;
+      if (mode === "svg" && window.SVG && !window.__tendrilSvgPatched) {
+        window.__tendrilSvgPatched = true;
+        var create = window.createCanvas;
+        window.createCanvas = function (w, h) {
+          return create(w, h, window.SVG);
+        };
+      }
+    });
+
+    proto.registerMethod("afterSetup", function () {
+      state.inSetup = false;
+      if (state.fixedTime || !state.playing) this.noLoop();
+      else if (shouldAnimateStill()) this.loop();
+      var c = canvasEl();
+      post("ready", {
+        schema: state.schema,
+        values: state.baseValues,
+        loopSeconds: state.loopSeconds,
+        still: state.still,
+        width: this.width,
+        height: this.height,
+        seed: state.seed,
+      });
+      if (c) c.setAttribute("aria-label", "Sketch canvas");
+    });
+
+    proto.registerMethod("pre", function () {
+      if (!state.fixedTime && state.playing && this.isLooping()) {
+        var dt = Math.min(this.deltaTime || 16.7, 100) / 1000;
+        if (this.frameCount > 1) state.time += dt * state.speed;
+      }
+      if (state.still) reseed();
+      applyAnimations();
+    });
+
+    var firstDrawPosted = false;
+    proto.registerMethod("post", function () {
+      var now = performance.now();
+      if (!firstDrawPosted) {
+        firstDrawPosted = true;
+        post("firstFrame", {});
+        if (mode === "thumbnail") sendThumbnail();
+        if (mode === "svg") sendSvg();
+      }
+      if (now - state.lastTick > 100) {
+        state.lastTick = now;
+        post("tick", {
+          time: state.time,
+          fps: this.frameRate(),
+          frameCount: this.frameCount,
+          playing: state.playing && this.isLooping(),
+        });
+      }
+    });
+  }
+
+  function sendThumbnail() {
+    var c = canvasEl();
+    if (!c) return;
+    var w = (init && init.thumbWidth) || 240;
+    var h = Math.round((w * c.height) / c.width);
+    var off = document.createElement("canvas");
+    off.width = w;
+    off.height = h;
+    off.getContext("2d").drawImage(c, 0, 0, w, h);
+    post("thumbnail", { dataUrl: off.toDataURL("image/png"), requestId: init.requestId });
+  }
+
+  function sendSvg() {
+    var s = svgEl();
+    if (!s) {
+      post("svg", { error: "This sketch didn't draw an SVG.", requestId: init.requestId });
+      return;
+    }
+    var markup = new XMLSerializer().serializeToString(s);
+    post("svg", { svg: markup, requestId: init.requestId });
+  }
+
+  function captureFrame(scale, requestId, t) {
+    try {
+      var prevDensity = window.pixelDensity();
+      var wasLooping = window.isLooping();
+      var prevTime = state.time;
+      window.noLoop();
+      if (t != null) state.time = t;
+      if (scale && scale !== prevDensity) {
+        window.pixelDensity(scale);
+        restart(false);
+      } else {
+        applyAnimations();
+        window.redraw();
+      }
+      var c = canvasEl();
+      var dataUrl = c.toDataURL("image/png");
+      post("frame", { dataUrl: dataUrl, requestId: requestId, width: c.width, height: c.height });
+      if (scale && scale !== prevDensity) {
+        window.pixelDensity(prevDensity);
+        state.time = prevTime;
+        restart(false);
+      } else if (t != null) {
+        state.time = prevTime;
+      }
+      if (wasLooping && state.playing && !state.fixedTime) window.loop();
+    } catch (e) {
+      post("frame", { error: (e && e.message) || String(e), requestId: requestId });
+    }
+  }
+
+  // ---------- messages from Tendril ----------
+
+  window.addEventListener("message", function (ev) {
+    var m = ev.data;
+    if (!m || m.source !== "tendril-host") return;
+    switch (m.type) {
+      case "setParams":
+        Object.keys(m.values || {}).forEach(function (k) {
+          state.baseValues[k] = m.values[k];
+        });
+        restart(false);
+        break;
+      case "setSeed":
+        state.seed = m.seed;
+        restart(true);
+        break;
+      case "setAnimations":
+        state.animations = m.animations || {};
+        applyAnimations();
+        if (shouldAnimateStill()) window.loop();
+        else if (state.still && window.isLooping() && !hasAnimations()) window.noLoop();
+        if (!window.isLooping()) window.redraw();
+        break;
+      case "play":
+        state.playing = true;
+        state.fixedTime = false;
+        window.loop();
+        break;
+      case "pause":
+        state.playing = false;
+        window.noLoop();
+        break;
+      case "step":
+        state.time += (m.dt || 1 / 60) * (m.direction || 1);
+        if (state.time < 0) state.time = 0;
+        applyAnimations();
+        window.redraw();
+        break;
+      case "setTime":
+        state.time = Math.max(0, m.time);
+        applyAnimations();
+        if (m.replay) restart(false);
+        else window.redraw();
+        break;
+      case "setSpeed":
+        state.speed = m.speed;
+        break;
+      case "restart":
+        restart(true);
+        break;
+      case "capture":
+        captureFrame(m.scale, m.requestId, m.time);
+        break;
+      case "renderFrame":
+        state.fixedTime = true;
+        state.playing = false;
+        window.noLoop();
+        state.time = m.time;
+        applyAnimations();
+        window.redraw();
+        var c = canvasEl();
+        post("frame", { dataUrl: c.toDataURL("image/png"), requestId: m.requestId, width: c.width, height: c.height });
+        break;
+      case "getSvg":
+        sendSvg();
+        break;
+    }
+  });
+
+  // ---------- standalone panel (outside Tendril) ----------
+
+  var guiScheduled = false;
+  function scheduleGui() {
+    if (guiScheduled) return;
+    guiScheduled = true;
+    setTimeout(buildGui, 0);
+  }
+
+  function loadGui(cb) {
+    if (window.lil && window.lil.GUI) return cb();
+    var s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/lil-gui@0.21/dist/lil-gui.umd.min.js";
+    s.onload = cb;
+    document.head.appendChild(s);
+  }
+
+  function buildGui() {
+    loadGui(function () {
+      if (!window.lil) return;
+      var gui = new window.lil.GUI({ title: "Tendril" });
+      state.gui = gui;
+      var model = { seed: state.seed, newSeed: function () {
+        model.seed = Math.floor(Math.random() * 100000);
+        state.seed = model.seed;
+        gui.controllersRecursive().forEach(function (c) { c.updateDisplay(); });
+        restart(true);
+      } };
+      gui.add(model, "seed", 0, 99999, 1).name("Seed").onFinishChange(function (v) {
+        state.seed = v;
+        restart(true);
+      });
+      gui.add(model, "newSeed").name("New seed");
+      Object.keys(state.schema).forEach(function (key) {
+        var p = state.schema[key];
+        var ctl;
+        if (p.type === "range" || p.type === "int") ctl = gui.add(state.baseValues, key, p.min, p.max, p.step);
+        else if (p.type === "bool") ctl = gui.add(state.baseValues, key);
+        else if (p.type === "color") ctl = gui.addColor(state.baseValues, key);
+        else if (p.type === "choice") ctl = gui.add(state.baseValues, key, p.options);
+        else if (p.type === "palette") {
+          var folder = gui.addFolder(p.label);
+          state.baseValues[key].forEach(function (_, i) {
+            folder.addColor(state.baseValues[key], i).name(String(i + 1)).onChange(function () { restart(false); });
+          });
+          return;
+        }
+        if (ctl) ctl.name(p.label).onChange(function () { restart(false); });
+      });
+    });
+  }
+
+  // ---------- exports ----------
+
+  var api = {
+    params: params,
+    seed: seed,
+    rand: rand,
+    randInt: randInt,
+    pick: pick,
+    chance: chance,
+    time: time,
+    phase: phase,
+    loopLength: loopLength,
+    loopNoise: loopNoise,
+    osc: osc,
+    ease: ease,
+    canvasSize: canvasSize,
+    data: data,
+    hosted: hosted,
+    mode: mode,
+  };
+  window.tendril = api;
+  Object.keys(api).forEach(function (k) {
+    if (k !== "hosted" && k !== "mode") window[k] = api[k];
+  });
+})();

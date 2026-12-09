@@ -1,0 +1,78 @@
+{
+ "name": "Plants",
+ "children": [
+  {
+   "name": "Trees",
+   "children": [
+    {
+     "name": "Oak",
+     "size": 40
+    },
+    {
+     "name": "Maple",
+     "size": 30
+    },
+    {
+     "name": "Pine",
+     "children": [
+      {
+       "name": "Scots pine",
+       "size": 12
+      },
+      {
+       "name": "Stone pine",
+       "size": 8
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Flowers",
+   "children": [
+    {
+     "name": "Rose",
+     "size": 22
+    },
+    {
+     "name": "Tulip",
+     "size": 14
+    },
+    {
+     "name": "Daisy",
+     "size": 9
+    },
+    {
+     "name": "Orchid",
+     "children": [
+      {
+       "name": "Moth orchid",
+       "size": 6
+      },
+      {
+       "name": "Lady slipper",
+       "size": 4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Ferns",
+   "children": [
+    {
+     "name": "Maidenhair",
+     "size": 7
+    },
+    {
+     "name": "Bracken",
+     "size": 11
+    }
+   ]
+  },
+  {
+   "name": "Mosses",
+   "size": 10
+  }
+ ]
+}

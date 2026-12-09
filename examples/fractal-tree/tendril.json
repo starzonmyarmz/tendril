@@ -1,0 +1,6 @@
+{
+  "title": "Recursive Tree",
+  "techniques": ["recursion"],
+  "description": "A branch that draws two smaller branches, which draw two smaller branches, and so on.",
+  "seed": 3141
+}

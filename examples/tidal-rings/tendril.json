@@ -1,0 +1,6 @@
+{
+  "title": "Tidal Rings",
+  "techniques": ["seamless loop", "noise", "color"],
+  "description": "Rings breathe with loop noise and return exactly to where they started, so the loop never jumps.",
+  "seed": 51870
+}

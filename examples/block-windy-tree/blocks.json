@@ -1,0 +1,201 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {
+        "type": "canvas_setup",
+        "fields": {
+          "W": 1080,
+          "H": 1350,
+          "MODE": "animated"
+        },
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "canvas_loop_length",
+              "fields": {
+                "SECONDS": 8
+              }
+            }
+          }
+        },
+        "x": 40,
+        "y": 40
+      },
+      {
+        "type": "canvas_draw",
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "canvas_background",
+              "inputs": {
+                "COLOR": {
+                  "block": {
+                    "type": "knob_color",
+                    "fields": {
+                      "NAME": "sky",
+                      "COLOR": "#eef0ea"
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "color_stroke",
+                  "inputs": {
+                    "COLOR": {
+                      "block": {
+                        "type": "knob_color",
+                        "fields": {
+                          "NAME": "bark",
+                          "COLOR": "#2b2a26"
+                        }
+                      }
+                    }
+                  },
+                  "next": {
+                    "block": {
+                      "type": "repeat_tree",
+                      "fields": {
+                        "LEN": {
+                          "name": "len"
+                        },
+                        "LEVEL": {
+                          "name": "level"
+                        }
+                      },
+                      "inputs": {
+                        "TRUNK": {
+                          "block": {
+                            "type": "knob_number",
+                            "fields": {
+                              "NAME": "trunk",
+                              "VALUE": 300,
+                              "MIN": 100,
+                              "MAX": 450
+                            }
+                          }
+                        },
+                        "LEVELS": {
+                          "block": {
+                            "type": "knob_number",
+                            "fields": {
+                              "NAME": "levels",
+                              "VALUE": 10,
+                              "MIN": 2,
+                              "MAX": 13
+                            }
+                          }
+                        },
+                        "SPREAD": {
+                          "block": {
+                            "type": "math_arithmetic",
+                            "fields": {
+                              "OP": "ADD"
+                            },
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "knob_number",
+                                  "fields": {
+                                    "NAME": "spread",
+                                    "VALUE": 22,
+                                    "MIN": 5,
+                                    "MAX": 60
+                                  }
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "time_osc",
+                                  "inputs": {
+                                    "A": {
+                                      "shadow": {
+                                        "type": "math_number",
+                                        "fields": {
+                                          "NUM": -6
+                                        }
+                                      }
+                                    },
+                                    "B": {
+                                      "shadow": {
+                                        "type": "math_number",
+                                        "fields": {
+                                          "NUM": 6
+                                        }
+                                      }
+                                    },
+                                    "PERIOD": {
+                                      "shadow": {
+                                        "type": "math_number",
+                                        "fields": {
+                                          "NUM": 8
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "SHRINK": {
+                          "block": {
+                            "type": "knob_number",
+                            "fields": {
+                              "NAME": "shrink",
+                              "VALUE": 0.72,
+                              "MIN": 0.5,
+                              "MAX": 0.85
+                            }
+                          }
+                        },
+                        "DO": {
+                          "block": {
+                            "type": "color_stroke_weight",
+                            "inputs": {
+                              "W": {
+                                "block": {
+                                  "type": "math_arithmetic",
+                                  "fields": {
+                                    "OP": "MULTIPLY"
+                                  },
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "variables_get",
+                                        "fields": {
+                                          "VAR": {
+                                            "name": "level"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "B": {
+                                      "shadow": {
+                                        "type": "math_number",
+                                        "fields": {
+                                          "NUM": 1.4
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x": 40,
+        "y": 238
+      }
+    ]
+  }
+}

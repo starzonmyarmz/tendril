@@ -1,0 +1,262 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {
+        "type": "canvas_setup",
+        "fields": {
+          "W": 1080,
+          "H": 1080,
+          "MODE": "animated"
+        },
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "canvas_loop_length",
+              "fields": {
+                "SECONDS": 6
+              }
+            }
+          }
+        },
+        "x": 40,
+        "y": 40
+      },
+      {
+        "type": "canvas_draw",
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "canvas_background",
+              "inputs": {
+                "COLOR": {
+                  "block": {
+                    "type": "knob_color",
+                    "fields": {
+                      "NAME": "paper",
+                      "COLOR": "#f4f2ee"
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "color_no_fill",
+                  "next": {
+                    "block": {
+                      "type": "color_stroke_weight",
+                      "inputs": {
+                        "W": {
+                          "block": {
+                            "type": "knob_number",
+                            "fields": {
+                              "NAME": "thickness",
+                              "VALUE": 2,
+                              "MIN": 1,
+                              "MAX": 8
+                            }
+                          }
+                        }
+                      },
+                      "next": {
+                        "block": {
+                          "type": "repeat_times",
+                          "fields": {
+                            "VAR": {
+                              "name": "ring"
+                            }
+                          },
+                          "inputs": {
+                            "TIMES": {
+                              "block": {
+                                "type": "knob_number",
+                                "fields": {
+                                  "NAME": "rings",
+                                  "VALUE": 5,
+                                  "MIN": 1,
+                                  "MAX": 12
+                                }
+                              }
+                            },
+                            "DO": {
+                              "block": {
+                                "type": "color_stroke",
+                                "inputs": {
+                                  "COLOR": {
+                                    "block": {
+                                      "type": "color_from_palette",
+                                      "inputs": {
+                                        "INDEX": {
+                                          "block": {
+                                            "type": "variables_get",
+                                            "fields": {
+                                              "VAR": {
+                                                "name": "ring"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "PALETTE": {
+                                          "block": {
+                                            "type": "knob_palette",
+                                            "fields": {
+                                              "NAME": "palette",
+                                              "C1": "#1d3557",
+                                              "C2": "#457b9d",
+                                              "C3": "#e63946",
+                                              "C4": "#a8dadc",
+                                              "C5": "#1a1917"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "next": {
+                                  "block": {
+                                    "type": "repeat_radial",
+                                    "fields": {
+                                      "ANGLE": {
+                                        "name": "angle"
+                                      },
+                                      "I": {
+                                        "name": "i"
+                                      }
+                                    },
+                                    "inputs": {
+                                      "COUNT": {
+                                        "block": {
+                                          "type": "knob_number",
+                                          "fields": {
+                                            "NAME": "copies",
+                                            "VALUE": 12,
+                                            "MIN": 3,
+                                            "MAX": 36
+                                          }
+                                        }
+                                      },
+                                      "RADIUS": {
+                                        "block": {
+                                          "type": "math_arithmetic",
+                                          "fields": {
+                                            "OP": "ADD"
+                                          },
+                                          "inputs": {
+                                            "A": {
+                                              "block": {
+                                                "type": "math_arithmetic",
+                                                "fields": {
+                                                  "OP": "MULTIPLY"
+                                                },
+                                                "inputs": {
+                                                  "A": {
+                                                    "block": {
+                                                      "type": "variables_get",
+                                                      "fields": {
+                                                        "VAR": {
+                                                          "name": "ring"
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  "B": {
+                                                    "shadow": {
+                                                      "type": "math_number",
+                                                      "fields": {
+                                                        "NUM": 50
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "B": {
+                                              "block": {
+                                                "type": "time_osc",
+                                                "inputs": {
+                                                  "A": {
+                                                    "shadow": {
+                                                      "type": "math_number",
+                                                      "fields": {
+                                                        "NUM": 40
+                                                      }
+                                                    }
+                                                  },
+                                                  "B": {
+                                                    "shadow": {
+                                                      "type": "math_number",
+                                                      "fields": {
+                                                        "NUM": 160
+                                                      }
+                                                    }
+                                                  },
+                                                  "PERIOD": {
+                                                    "shadow": {
+                                                      "type": "math_number",
+                                                      "fields": {
+                                                        "NUM": 6
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "DO": {
+                                        "block": {
+                                          "type": "shape_circle",
+                                          "inputs": {
+                                            "X": {
+                                              "shadow": {
+                                                "type": "math_number",
+                                                "fields": {
+                                                  "NUM": 0
+                                                }
+                                              }
+                                            },
+                                            "Y": {
+                                              "shadow": {
+                                                "type": "math_number",
+                                                "fields": {
+                                                  "NUM": 0
+                                                }
+                                              }
+                                            },
+                                            "SIZE": {
+                                              "block": {
+                                                "type": "knob_number",
+                                                "fields": {
+                                                  "NAME": "size",
+                                                  "VALUE": 90,
+                                                  "MIN": 10,
+                                                  "MAX": 300
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x": 40,
+        "y": 238
+      }
+    ]
+  }
+}

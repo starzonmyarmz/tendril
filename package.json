@@ -1,0 +1,42 @@
+{
+  "name": "tendril",
+  "private": true,
+  "version": "0.1.0",
+  "description": "An open-source desktop app for making generative art with blocks and p5.js",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "tauri": "tauri",
+    "app": "tauri dev",
+    "bundle": "tauri build",
+    "predev": "node scripts/vendor.mjs",
+    "prebuild": "node scripts/vendor.mjs"
+  },
+  "dependencies": {
+    "@fontsource/dm-mono": "^5.3.0",
+    "@fontsource/instrument-sans": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
+    "@tauri-apps/api": "^2.12.5",
+    "@tauri-apps/plugin-dialog": "^2.8.4",
+    "@tauri-apps/plugin-opener": "^2.7.3",
+    "acorn": "^8.19.0",
+    "blockly": "^12.5.1",
+    "clsx": "^2.1.1",
+    "lil-gui": "^0.21.0",
+    "p5": "^1.11.13",
+    "p5.js-svg": "^1.6.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.12.6",
+    "@types/react": "^19.3.1",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}

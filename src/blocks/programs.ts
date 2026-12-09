@@ -1,0 +1,205 @@
+import { MODULES } from "./registry";
+import type { BlockState, InputState } from "./defs/shared";
+
+/** A value for an input: a number or "#hex" become editable shadows; a block is plugged in; an array is a stack of statements. */
+export type InputValue = number | string | BlockState | BlockState[];
+
+let varFields: Map<string, Set<string>> | null = null;
+function variableFields(type: string) {
+  if (!varFields) {
+    varFields = new Map([
+      ["variables_get", new Set(["VAR"])],
+      ["variables_set", new Set(["VAR"])],
+      ["math_change", new Set(["VAR"])],
+    ]);
+    for (const m of MODULES) {
+      for (const def of m.blocks) {
+        const names = new Set<string>();
+        for (const [k, v] of Object.entries(def)) {
+          if (!k.startsWith("args") || !Array.isArray(v)) continue;
+          for (const a of v as Array<{ type?: string; name?: string }>) if (a.type === "field_variable" && a.name) names.add(a.name);
+        }
+        if (names.size) varFields.set(def.type, names);
+      }
+    }
+  }
+  return varFields.get(type);
+}
+
+function toInput(v: InputValue): InputState | undefined {
+  if (typeof v === "number") return { shadow: { type: "math_number", fields: { NUM: v } } };
+  if (typeof v === "string") return { shadow: { type: "color_value", fields: { COLOR: v } } };
+  if (Array.isArray(v)) return v.length ? { block: chain(v) } : undefined;
+  return { block: v };
+}
+
+/** Links statement blocks into one stack (each becomes the previous one's `next`). */
+export function chain(blocks: BlockState[]): BlockState {
+  const copy = blocks.map((b) => ({ ...b }));
+  for (let i = copy.length - 2; i >= 0; i--) copy[i].next = { block: copy[i + 1] };
+  return copy[0];
+}
+
+/**
+ * Builds one block for workspace JSON.
+ * Variable fields take a plain name: `block("repeat_grid", { X: "x" }, { COLS: 8, ROWS: 8, DO: [...] })`.
+ */
+export function block(type: string, fields: Record<string, unknown> = {}, inputs: Record<string, InputValue> = {}): BlockState {
+  const vf = variableFields(type);
+  const f: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(fields)) f[k] = vf?.has(k) && typeof v === "string" ? { name: v } : v;
+  const ins: Record<string, InputState> = {};
+  for (const [k, v] of Object.entries(inputs)) {
+    const s = toInput(v);
+    if (s) ins[k] = s;
+  }
+  return { type, ...(Object.keys(f).length ? { fields: f } : {}), ...(Object.keys(ins).length ? { inputs: ins } : {}) };
+}
+
+/** Shorthand for a variable getter block. */
+export const v = (name: string) => block("variables_get", { VAR: name });
+
+/** Shorthand for a number knob block. */
+export const knob = (name: string, value: number, min: number, max: number) => block("knob_number", { NAME: name, VALUE: value, MIN: min, MAX: max });
+
+/** Shorthand for `a op b`, op one of ADD, MINUS, MULTIPLY, DIVIDE, POWER. */
+export const math = (op: "ADD" | "MINUS" | "MULTIPLY" | "DIVIDE" | "POWER", a: InputValue, b: InputValue) =>
+  block("math_arithmetic", { OP: op }, { A: a, B: b });
+
+export interface ProgramSpec {
+  width?: number;
+  height?: number;
+  mode?: "still" | "animated";
+  /** Statements for the "at start" block. */
+  setup?: BlockState[];
+  /** Statements for the "draw" block. */
+  draw: BlockState[];
+}
+
+/** Builds complete workspace JSON (what blocks.json holds) from an "at start" and a "draw" stack. */
+export function buildWorkspaceJson(spec: ProgramSpec) {
+  const setup = block("canvas_setup", { W: spec.width ?? 1080, H: spec.height ?? 1080, MODE: spec.mode ?? "still" }, { DO: spec.setup ?? [] });
+  const draw = block("canvas_draw", {}, { DO: spec.draw });
+  const setupHeight = 150 + (spec.setup?.length ?? 0) * 48;
+  return {
+    blocks: {
+      languageVersion: 0,
+      blocks: [
+        { ...setup, x: 40, y: 40 },
+        { ...draw, x: 40, y: 40 + setupHeight },
+      ],
+    },
+  };
+}
+
+const PALETTE = { NAME: "palette", C1: "#264653", C2: "#2a9d8f", C3: "#e9c46a", C4: "#f4a261", C5: "#e76f51" };
+
+/** The program a new sketch starts with: a grid of dots in random palette colors. */
+export function starterWorkspace() {
+  return buildWorkspaceJson({
+    mode: "still",
+    draw: [
+      block("canvas_background", {}, { COLOR: block("knob_color", { NAME: "paper", COLOR: "#f4f2ee" }) }),
+      block("color_no_stroke"),
+      block(
+        "repeat_grid",
+        { X: "x", Y: "y", SIZE: "cell", I: "i" },
+        {
+          COLS: knob("count", 9, 2, 30),
+          ROWS: knob("count", 9, 2, 30),
+          DO: [
+            block("color_fill", {}, { COLOR: block("color_random_from_palette", {}, { PALETTE: block("knob_palette", PALETTE) }) }),
+            block("shape_circle", {}, { X: v("x"), Y: v("y"), SIZE: math("MULTIPLY", v("cell"), block("random_between", {}, { A: 0.3, B: 0.95 })) }),
+          ],
+        },
+      ),
+    ],
+  });
+}
+
+/** Example programs shipped in examples/ (kept here so they can be recompiled). */
+export const EXAMPLE_PROGRAMS = {
+  "block-split": () =>
+    buildWorkspaceJson({
+      width: 1080,
+      height: 1350,
+      mode: "still",
+      draw: [
+        block("canvas_background", {}, { COLOR: "#1a1917" }),
+        block("color_stroke", {}, { COLOR: "#1a1917" }),
+        block("color_stroke_weight", {}, { W: knob("lines", 10, 1, 30) }),
+        block(
+          "repeat_split",
+          { X: "x", Y: "y", W: "w", H: "h" },
+          {
+            DEPTH: knob("depth", 7, 1, 12),
+            CHANCE: knob("splitChance", 80, 30, 100),
+            DO: [
+              block("color_fill", {}, {
+                COLOR: block("random_pick", {}, {
+                  A: "#f2efe6",
+                  B: "#f2efe6",
+                  C: block("color_random_from_palette", {}, { PALETTE: block("knob_palette", { NAME: "palette", C1: "#d62828", C2: "#1d3557", C3: "#f2c14e", C4: "#f2efe6", C5: "#f2efe6" }) }),
+                }),
+              }),
+              block("shape_rect", {}, { X: v("x"), Y: v("y"), W: v("w"), H: v("h") }),
+            ],
+          },
+        ),
+      ],
+    }),
+  "block-breathing-rings": () =>
+    buildWorkspaceJson({
+      mode: "animated",
+      setup: [block("canvas_loop_length", { SECONDS: 6 })],
+      draw: [
+        block("canvas_background", {}, { COLOR: block("knob_color", { NAME: "paper", COLOR: "#f4f2ee" }) }),
+        block("color_no_fill"),
+        block("color_stroke_weight", {}, { W: knob("thickness", 2, 1, 8) }),
+        block(
+          "repeat_times",
+          { VAR: "ring" },
+          {
+            TIMES: knob("rings", 5, 1, 12),
+            DO: [
+              block("color_stroke", {}, {
+                COLOR: block("color_from_palette", {}, { INDEX: v("ring"), PALETTE: block("knob_palette", { NAME: "palette", C1: "#1d3557", C2: "#457b9d", C3: "#e63946", C4: "#a8dadc", C5: "#1a1917" }) }),
+              }),
+              block(
+                "repeat_radial",
+                { ANGLE: "angle", I: "i" },
+                {
+                  COUNT: knob("copies", 12, 3, 36),
+                  RADIUS: math("ADD", math("MULTIPLY", v("ring"), 50), block("time_osc", {}, { A: 40, B: 160, PERIOD: 6 })),
+                  DO: [block("shape_circle", {}, { X: 0, Y: 0, SIZE: knob("size", 90, 10, 300) })],
+                },
+              ),
+            ],
+          },
+        ),
+      ],
+    }),
+  "block-windy-tree": () =>
+    buildWorkspaceJson({
+      width: 1080,
+      height: 1350,
+      mode: "animated",
+      setup: [block("canvas_loop_length", { SECONDS: 8 })],
+      draw: [
+        block("canvas_background", {}, { COLOR: block("knob_color", { NAME: "sky", COLOR: "#eef0ea" }) }),
+        block("color_stroke", {}, { COLOR: block("knob_color", { NAME: "bark", COLOR: "#2b2a26" }) }),
+        block(
+          "repeat_tree",
+          { LEN: "len", LEVEL: "level" },
+          {
+            TRUNK: knob("trunk", 300, 100, 450),
+            LEVELS: knob("levels", 10, 2, 13),
+            SPREAD: math("ADD", knob("spread", 22, 5, 60), block("time_osc", {}, { A: -6, B: 6, PERIOD: 8 })),
+            SHRINK: knob("shrink", 0.72, 0.5, 0.85),
+            DO: [block("color_stroke_weight", {}, { W: math("MULTIPLY", v("level"), 1.4) })],
+          },
+        ),
+      ],
+    }),
+};
+

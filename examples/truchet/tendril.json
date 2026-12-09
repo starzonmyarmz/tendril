@@ -1,0 +1,6 @@
+{
+  "title": "Truchet Weave",
+  "techniques": ["grid", "tiling"],
+  "description": "One tile, turned at random in each cell, joins up into long winding paths.",
+  "seed": 7731
+}

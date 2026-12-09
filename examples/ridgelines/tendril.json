@@ -1,0 +1,6 @@
+{
+  "title": "Ridgelines",
+  "techniques": ["noise", "waves"],
+  "description": "Stacked lines rise into noisy peaks. Each line is filled, so it hides the ones behind it.",
+  "seed": 1979
+}

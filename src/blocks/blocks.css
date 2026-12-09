@@ -1,0 +1,382 @@
+.split > .blocks-view {
+  flex: 1.8;
+}
+
+.blocks-view {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  contain: inline-size;
+  min-height: 0;
+}
+
+.blocks-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 40px;
+  padding-inline: var(--space-2);
+  border-bottom: 1px solid var(--hairline);
+
+  .btn[aria-pressed="true"] {
+    background: var(--wash-strong);
+  }
+}
+
+.blocks-bar-spacer {
+  flex: 1;
+}
+
+.blocks-bar-note {
+  padding-inline: var(--space-2);
+  font-size: var(--text-s);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.blocks-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.blocks-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.blocks-host {
+  position: absolute;
+  inset: 0;
+}
+
+.blocks-code {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 40%;
+  min-height: 0;
+  border-top: 1px solid var(--hairline);
+  background: var(--paper-raised);
+
+  .code-block {
+    padding-inline: 0;
+  }
+}
+
+.code-line {
+  display: block;
+  padding-inline: var(--space-3) var(--space-4);
+  border-left: 2px solid transparent;
+  transition: background var(--fast) var(--ease);
+
+  &.is-linked:hover {
+    background: var(--wash);
+  }
+
+  &.is-lit {
+    background: var(--wash-strong);
+    border-left-color: var(--ink);
+  }
+}
+
+.code-line-number {
+  display: inline-block;
+  width: 2.5em;
+  margin-right: var(--space-3);
+  color: var(--ink-4);
+  text-align: right;
+  user-select: none;
+}
+
+/* ---------- block info card ---------- */
+
+.block-info {
+  position: absolute;
+  inset-block-end: var(--space-3);
+  inset-inline: calc(var(--toolbox-w, 140px) + var(--space-3)) var(--space-3);
+  z-index: 5;
+  display: flex;
+  gap: var(--space-3);
+  max-width: 480px;
+  padding: var(--space-3) var(--space-5) var(--space-3) var(--space-3);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-l);
+  background: var(--paper-raised);
+  box-shadow: var(--mat-shadow);
+  animation: rise var(--calm) var(--ease);
+}
+
+.block-info-preview {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-m);
+  background: var(--paper);
+}
+
+.block-info-body {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-width: 0;
+  font-size: var(--text-s);
+}
+
+.block-info-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: var(--text-m);
+}
+
+.block-info-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.block-info-hint {
+  color: var(--ink-2);
+}
+
+.block-info-links {
+  display: grid;
+  gap: 1px;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.block-info-close {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  width: 22px;
+  height: 22px;
+}
+
+/* ---------- Blockly ---------- */
+
+.blocks-view .blocks-host .injectionDiv {
+  font-family: var(--font-ui);
+
+  .blocklyMainBackground {
+    stroke: 0;
+  }
+
+  .blocklyGridPattern line {
+    stroke: var(--hairline-strong);
+  }
+
+  .blocklyText,
+  .blocklyFlyoutLabelText {
+    font-family: var(--font-ui) !important;
+    fill: var(--ink) !important;
+  }
+
+  .blocklyEditableField > .blocklyFieldRect,
+  .blocklyEditableText > rect {
+    fill: var(--paper-raised) !important;
+    fill-opacity: 1 !important;
+    stroke: var(--hairline-strong);
+  }
+
+  .blocklyEditableField > text,
+  .blocklyEditableText > text,
+  .blocklyNonEditableField > text {
+    fill: var(--ink) !important;
+  }
+
+  .blocklyDropdownText,
+  .blocklyDropdownArrow,
+  .blocklyDropDownArrow {
+    fill: var(--ink-2) !important;
+  }
+
+  .blocklySelected > .blocklyPath {
+    stroke: var(--ink) !important;
+    stroke-width: 1.5px;
+  }
+
+  .tendril-block-highlight > .blocklyPath {
+    stroke: var(--ink) !important;
+    stroke-width: 2.5px;
+  }
+
+  .blocklyDisabled > .blocklyPath,
+  .blocklyDisabledPattern > .blocklyPath {
+    fill-opacity: 0.35;
+    stroke-opacity: 0.4;
+  }
+
+  .blocklyToolbox {
+    padding: var(--space-2) var(--space-1);
+    border-right: 1px solid var(--hairline);
+    background: var(--paper) !important;
+  }
+
+  .blocklyToolboxCategory {
+    display: flex;
+    align-items: center;
+    height: 28px;
+    margin-block-end: 1px;
+    padding-inline: var(--space-2) var(--space-4) !important;
+    border: 0 !important;
+    border-radius: var(--radius-m);
+    background: transparent !important;
+    color: var(--ink-2);
+    transition:
+      background var(--fast) var(--ease),
+      color var(--fast) var(--ease);
+
+    &:hover {
+      background: var(--wash) !important;
+      color: var(--ink);
+    }
+
+    &.blocklyToolboxSelected {
+      background: var(--wash-strong) !important;
+      color: var(--ink);
+    }
+
+    &.tb-is-highlighted {
+      outline: 1.5px solid var(--ink);
+      outline-offset: -1.5px;
+      animation: tb-pulse 1.6s var(--ease) infinite;
+    }
+  }
+
+  .blocklyToolboxCategoryLabel {
+    font-family: var(--font-ui);
+    font-size: var(--text-s);
+    font-weight: 500;
+    color: inherit !important;
+  }
+
+  .blocklyFlyoutBackground {
+    fill: var(--paper-raised);
+    fill-opacity: 1;
+  }
+
+  .blocklyFlyout {
+    filter: drop-shadow(1px 0 0 var(--hairline));
+  }
+
+  .blocklyScrollbarHandle {
+    fill: var(--ink-4);
+  }
+
+}
+
+.tb-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: var(--space-2);
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+
+.tb-dot-canvas {
+  background: var(--ink);
+}
+
+.tb-dot-shapes {
+  background: var(--cat-shapes);
+}
+
+.tb-dot-color {
+  background: var(--cat-color);
+}
+
+.tb-dot-repeat {
+  background: var(--cat-repeat);
+}
+
+.tb-dot-random {
+  background: var(--cat-random);
+}
+
+.tb-dot-transform {
+  background: var(--cat-transform);
+}
+
+.tb-dot-time {
+  background: var(--cat-time);
+}
+
+.tb-dot-knobs {
+  background: var(--cat-params);
+}
+
+.tb-dot-data {
+  background: var(--cat-data);
+}
+
+.tb-dot-code {
+  background: var(--ink-2);
+}
+
+@keyframes tb-pulse {
+  50% {
+    outline-color: transparent;
+  }
+}
+
+/* Blockly puts these at the end of <body>. */
+.blocklyTooltipDiv {
+  max-width: 280px;
+  padding: 6px 10px !important;
+  border: 0 !important;
+  border-radius: var(--radius-m) !important;
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+  font-family: var(--font-ui) !important;
+  font-size: var(--text-s) !important;
+  line-height: 1.4;
+  box-shadow: var(--mat-shadow) !important;
+  opacity: 1 !important;
+}
+
+.blocklyWidgetDiv .blocklyMenu,
+.blocklyDropDownDiv {
+  border: 1px solid var(--hairline-strong) !important;
+  border-radius: var(--radius-l) !important;
+  background: var(--paper-raised) !important;
+  box-shadow: var(--mat-shadow) !important;
+  font-family: var(--font-ui) !important;
+  color: var(--ink);
+}
+
+.blocklyDropDownDiv .blocklyMenuItem,
+.blocklyWidgetDiv .blocklyMenuItem {
+  border-radius: var(--radius-s);
+  font-family: var(--font-ui);
+  font-size: var(--text-s);
+  color: var(--ink) !important;
+
+  .blocklyMenuItemContent,
+  .blocklyMenuItemCheckbox {
+    color: var(--ink) !important;
+  }
+
+  &.blocklyMenuItemHighlight {
+    background: var(--ink) !important;
+
+    .blocklyMenuItemContent,
+    .blocklyMenuItemCheckbox {
+      color: var(--paper) !important;
+    }
+  }
+}
+
+.blocklyWidgetDiv .blocklyHtmlInput {
+  font-family: var(--font-ui);
+  background: var(--paper-raised);
+  color: var(--ink);
+}

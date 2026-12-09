@@ -1,0 +1,156 @@
+import { useEffect } from "react";
+import clsx from "clsx";
+import { actions, getState, setState, useStore } from "../state/store";
+import { TitleBar } from "./TitleBar";
+import { Sidebar } from "./Sidebar";
+import { Stage } from "./Stage";
+import { ParamPanel } from "./ParamPanel";
+import { Toasts } from "./Toasts";
+import { dialogs } from "./registry";
+import { registerCommands, modKey } from "./commands";
+import { BlocksView } from "../blocks/BlocksView";
+import { BrowseView } from "./BrowseView";
+import { setBlocksUi } from "../blocks/workspace";
+import { CommandPalette } from "../palette/CommandPalette";
+import "../features";
+
+export function App() {
+  const view = useStore((s) => s.view);
+  const current = useStore((s) => s.current);
+  const browsing = useStore((s) => s.browsing);
+  const sidebarOpen = useStore((s) => s.sidebarOpen);
+  const panelOpen = useStore((s) => s.panelOpen[s.view]);
+  const focusMode = useStore((s) => s.focusMode);
+  const dragging = useStore((s) => s.dragging);
+  const dialog = useStore((s) => s.dialog);
+  const dialogProps = useStore((s) => s.dialogProps);
+  const paletteOpen = useStore((s) => s.paletteOpen);
+
+  useEffect(() => {
+    actions.loadLibrary().then((lib) => {
+      const last = localStorage.getItem("tendril.lastSketch");
+      const pick = lib.find((l) => l.id === last) || lib[0];
+      if (pick) actions.openSketch(pick.id);
+      else setState({ browsing: true });
+    });
+  }, []);
+
+  useEffect(() => registerCommands("core", coreCommands), []);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const target = e.target as HTMLElement;
+      const typing =
+        target.isContentEditable ||
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+        !!target.closest(".blocklyWidgetDiv, .blocklyHtmlInput, .injectionDiv");
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setState((s) => ({ paletteOpen: !s.paletteOpen }));
+        return;
+      }
+      if (mod && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        actions.recordHistory();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        actions.openDialog("export");
+        return;
+      }
+      if (mod && e.key === "\\") {
+        e.preventDefault();
+        setState((s) => ({ sidebarOpen: !s.sidebarOpen }));
+        return;
+      }
+      if (typing || mod || e.altKey) return;
+      const playing = getState().view === "canvas" && !getState().browsing;
+      if (e.key === " " && playing) {
+        e.preventDefault();
+        actions.togglePlay();
+      } else if (e.key === "f" && !getState().dialog) {
+        actions.toggleFocus();
+      } else if (e.key === "r" && playing) {
+        actions.shuffleSeed();
+      } else if (e.key === "." && playing) {
+        actions.step(1);
+      } else if (e.key === "Escape" && getState().focusMode) {
+        setState({ focusMode: false });
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const Dialog = dialog ? dialogs[dialog] : null;
+  const showSidebar = sidebarOpen && !focusMode;
+  const showBrowse = browsing || !current;
+  const showPanel = panelOpen && !focusMode && !showBrowse;
+
+  return (
+    <div className={clsx("app", focusMode && "is-focus", dragging && "is-dragging", `view-${view}`)}>
+      <TitleBar />
+      <div className="app-body">
+        <aside className={clsx("sidebar", !showSidebar && "is-collapsed")} aria-hidden={!showSidebar}>
+          <Sidebar />
+        </aside>
+        <main className="workspace">
+          <Workspace browse={showBrowse} />
+        </main>
+        <aside className={clsx("panel", !showPanel && "is-collapsed")} aria-hidden={!showPanel}>
+          {current && <ParamPanel />}
+        </aside>
+      </div>
+      {Dialog && <Dialog onClose={actions.closeDialog} props={dialogProps} />}
+      {paletteOpen && <CommandPalette onClose={() => setState({ paletteOpen: false })} />}
+      <Toasts />
+    </div>
+  );
+}
+
+function Workspace({ browse }: { browse: boolean }) {
+  const view = useStore((s) => s.view);
+  const libraryLoaded = useStore((s) => s.libraryLoaded);
+  if (browse) return libraryLoaded ? <BrowseView /> : null;
+  if (view === "blocks") return <BlocksView />;
+  return <Stage />;
+}
+
+function coreCommands() {
+  const s = getState();
+  const cmds = [
+    { id: "new-sketch", title: "New sketch", group: "Sketch", run: () => void actions.createBlankSketch() },
+    { id: "toggle-sidebar", title: "Toggle library", group: "View", shortcut: `${modKey}\\`, run: () => setState({ sidebarOpen: !s.sidebarOpen }) },
+    { id: "toggle-panel", title: "Toggle parameters", group: "View", run: actions.togglePanel },
+    { id: "focus", title: "Focus mode", group: "View", shortcut: "F", keywords: "hide fullscreen zen", run: actions.toggleFocus },
+    { id: "gallery", title: "Browse examples and lessons", group: "Learn", keywords: "gallery tutorials", run: () => setState({ browsing: true }) },
+  ];
+  if (s.current) {
+    cmds.push(
+      { id: "shuffle", title: "New seed", group: "Sketch", shortcut: "R", keywords: "random shuffle", run: actions.shuffleSeed },
+      { id: "play", title: s.paused ? "Play" : "Pause", group: "Playback", shortcut: "Space", run: actions.togglePlay },
+      { id: "step", title: "Step one frame", group: "Playback", shortcut: ".", run: () => actions.step(1) },
+      { id: "restart", title: "Restart from the beginning", group: "Playback", run: actions.restart },
+      { id: "duplicate", title: "Duplicate sketch", group: "Sketch", run: () => void actions.duplicateSketch() },
+      { id: "save-history", title: "Save this version to history", group: "Sketch", shortcut: `${modKey}S`, run: actions.recordHistory },
+      { id: "rename", title: "Rename sketch", group: "Sketch", run: () => actions.openDialog("rename") },
+    );
+    cmds.push(
+      { id: "view-canvas", title: "Play", group: "View", keywords: "canvas tweak", run: () => actions.setView("canvas") },
+      { id: "view-blocks", title: "Edit blocks", group: "View", keywords: "blocks build", run: () => actions.setView("blocks") },
+      {
+        id: "view-code",
+        title: "Show code",
+        group: "View",
+        keywords: "source javascript",
+        run: () => {
+          setBlocksUi({ showCode: true });
+          actions.setView("blocks");
+        },
+      },
+    );
+  }
+  return cmds;
+}

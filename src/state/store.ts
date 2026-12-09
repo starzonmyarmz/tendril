@@ -1,0 +1,446 @@
+import { useSyncExternalStore } from "react";
+import type { ParamAnimation, ParamSchema, ParamValue, ParamValues } from "../../runtime/tendril.d.ts";
+import { backend, type SketchSummary } from "../lib/backend";
+import {
+  indexHtml,
+  newSeed,
+  newSketchFiles,
+  parseMeta,
+  serializeMeta,
+  type HistoryEntry,
+  type Preset,
+  type Sketch,
+  type SketchMeta,
+} from "../lib/sketchFormat";
+
+export type View = "canvas" | "blocks";
+
+export interface RuntimeState {
+  time: number;
+  fps: number;
+  playing: boolean;
+  loopSeconds: number;
+  still: boolean;
+  width: number;
+  height: number;
+  error: string | null;
+  ready: boolean;
+}
+
+export interface Toast {
+  id: number;
+  message: string;
+  tone?: "info" | "error";
+}
+
+export interface AppState {
+  library: SketchSummary[];
+  libraryLoaded: boolean;
+  current: Sketch | null;
+  revision: number;
+  schema: ParamSchema;
+  runtime: RuntimeState;
+  view: View;
+  browsing: boolean;
+  sidebarOpen: boolean;
+  panelOpen: Record<View, boolean>;
+  focusMode: boolean;
+  dragging: boolean;
+  speed: number;
+  paused: boolean;
+  dialog: string | null;
+  dialogProps: Record<string, unknown>;
+  paletteOpen: boolean;
+  toasts: Toast[];
+  compare: [HistoryEntry, HistoryEntry] | null;
+}
+
+const initialRuntime: RuntimeState = {
+  time: 0,
+  fps: 0,
+  playing: false,
+  loopSeconds: 0,
+  still: false,
+  width: 0,
+  height: 0,
+  error: null,
+  ready: false,
+};
+
+let state: AppState = {
+  library: [],
+  libraryLoaded: false,
+  current: null,
+  revision: 0,
+  schema: {},
+  runtime: initialRuntime,
+  view: "canvas",
+  browsing: false,
+  sidebarOpen: true,
+  panelOpen: { canvas: true, blocks: false },
+  focusMode: false,
+  dragging: false,
+  speed: 1,
+  paused: false,
+  dialog: null,
+  dialogProps: {},
+  paletteOpen: false,
+  toasts: [],
+  compare: null,
+};
+
+const listeners = new Set<() => void>();
+
+export function getState() {
+  return state;
+}
+
+export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
+  const p = typeof patch === "function" ? patch(state) : patch;
+  state = { ...state, ...p };
+  listeners.forEach((l) => l());
+}
+
+export function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+export function useStore<T>(selector: (s: AppState) => T): T {
+  return useSyncExternalStore(subscribe, () => selector(state));
+}
+
+// ---------- live sketch channel ----------
+// The stage's live iframe registers itself here so actions can talk to it.
+
+type LiveSender = (msg: Record<string, unknown> & { type: string }) => void;
+let liveSender: LiveSender | null = null;
+export function registerLiveSender(fn: LiveSender | null) {
+  liveSender = fn;
+}
+export function sendLive(msg: Record<string, unknown> & { type: string }) {
+  liveSender?.(msg);
+}
+
+// ---------- toasts ----------
+
+let toastId = 0;
+export function toast(message: string, tone: Toast["tone"] = "info") {
+  const id = ++toastId;
+  setState((s) => ({ toasts: [...s.toasts, { id, message, tone }] }));
+  setTimeout(() => setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), tone === "error" ? 6000 : 3200);
+}
+
+// ---------- persistence ----------
+
+let metaTimer: ReturnType<typeof setTimeout> | null = null;
+function persistMetaSoon() {
+  if (metaTimer) clearTimeout(metaTimer);
+  metaTimer = setTimeout(persistMetaNow, 400);
+}
+
+export async function persistMetaNow() {
+  if (metaTimer) clearTimeout(metaTimer);
+  metaTimer = null;
+  const cur = state.current;
+  if (!cur) return;
+  const json = serializeMeta(cur.meta);
+  cur.files["tendril.json"] = json;
+  try {
+    await backend.writeSketchFiles(cur.id, { "tendril.json": json });
+  } catch (e) {
+    toast(`Couldn't save: ${errorMessage(e)}`, "error");
+  }
+}
+
+export function errorMessage(e: unknown) {
+  return e instanceof Error ? e.message : String(e);
+}
+
+function updateMeta(fn: (m: SketchMeta) => SketchMeta, persist = true) {
+  const cur = state.current;
+  if (!cur) return;
+  const meta = fn(cur.meta);
+  setState({ current: { ...cur, meta } });
+  if (persist) persistMetaSoon();
+}
+
+let runtimeSource: string | null = null;
+export async function runtimeJs(): Promise<string> {
+  if (runtimeSource == null) {
+    runtimeSource = await fetch(`${import.meta.env.BASE_URL}tendril.js`).then((r) => r.text());
+  }
+  return runtimeSource as string;
+}
+
+// ---------- actions ----------
+
+export const actions = {
+  async loadLibrary() {
+    try {
+      const library = await backend.listSketches();
+      setState({ library, libraryLoaded: true });
+      return library;
+    } catch (e) {
+      toast(`Couldn't load your library: ${errorMessage(e)}`, "error");
+      setState({ libraryLoaded: true });
+      return [];
+    }
+  },
+
+  async openSketch(id: string) {
+    await persistMetaNow();
+    try {
+      const res = await backend.readSketch(id);
+      const meta = parseMeta(res.files["tendril.json"], id);
+      setState((s) => ({
+        current: { id: res.id, path: res.path, files: res.files, meta },
+        revision: s.revision + 1,
+        schema: {},
+        runtime: { ...initialRuntime },
+        paused: false,
+        compare: null,
+        browsing: false,
+      }));
+      localStorage.setItem("tendril.lastSketch", id);
+    } catch (e) {
+      toast(`Couldn't open that sketch: ${errorMessage(e)}`, "error");
+    }
+  },
+
+  async createSketch(title: string, files: Record<string, string>, open = true) {
+    const withRuntime: Record<string, string> = { ...files, "tendril.js": await runtimeJs() };
+    if (!withRuntime["index.html"]) withRuntime["index.html"] = indexHtml(title, { data: !!files["data.json"] });
+    const id = await backend.createSketch(title, withRuntime);
+    await actions.loadLibrary();
+    if (open) await actions.openSketch(id);
+    return id;
+  },
+
+  async createBlankSketch() {
+    const title = `Untitled No. ${state.library.length + 1}`;
+    const { starterBlocksFiles } = await import("../blocks");
+    const starter = starterBlocksFiles();
+    const id = await actions.createSketch(title, { ...newSketchFiles(title, starter["sketch.js"]), "blocks.json": starter["blocks.json"] });
+    actions.setView("blocks");
+    return id;
+  },
+
+  async openExample(slug: string) {
+    const base = `${import.meta.env.BASE_URL}examples/${slug}/`;
+    const fetchText = (name: string) => fetch(base + name).then((r) => (r.ok ? r.text() : undefined));
+    const [sketchJs, metaRaw, blocks, data, style] = await Promise.all([
+      fetchText("sketch.js"),
+      fetchText("tendril.json"),
+      fetchText("blocks.json"),
+      fetchText("data.json"),
+      fetchText("style.css"),
+    ]);
+    if (!sketchJs) {
+      toast("That example is missing its sketch.js.", "error");
+      return;
+    }
+    const meta = parseMeta(metaRaw, slug);
+    const files = newSketchFiles(meta.title, sketchJs, meta);
+    if (blocks && !blocks.trimStart().startsWith("<")) files["blocks.json"] = blocks;
+    if (data && !data.trimStart().startsWith("<")) files["data.json"] = data;
+    if (style && !style.trimStart().startsWith("<")) files["style.css"] = style;
+    return actions.createSketch(meta.title, files);
+  },
+
+  async deleteSketch(id: string) {
+    await backend.deleteSketch(id);
+    if (state.current?.id === id) setState({ current: null, schema: {} });
+    const lib = await actions.loadLibrary();
+    if (!state.current && lib[0]) await actions.openSketch(lib[0].id);
+  },
+
+  async duplicateSketch() {
+    const cur = state.current;
+    if (!cur) return;
+    await persistMetaNow();
+    const title = `${cur.meta.title} (copy)`;
+    const meta: SketchMeta = { ...cur.meta, title, history: [], created: new Date().toISOString() };
+    await actions.createSketch(title, { ...cur.files, "tendril.json": serializeMeta(meta) });
+  },
+
+  async renameSketch(title: string) {
+    updateMeta((m) => ({ ...m, title }));
+    await persistMetaNow();
+    actions.loadLibrary();
+  },
+
+  /** Replace sketch files (e.g. blocks recompiled, or a file changed on disk) and reload the canvas. */
+  async updateFiles(files: Record<string, string>, opts: { persist?: boolean; reload?: boolean } = {}) {
+    const cur = state.current;
+    if (!cur) return;
+    const merged = { ...cur.files, ...files };
+    let meta = cur.meta;
+    if (files["tendril.json"]) meta = parseMeta(files["tendril.json"], cur.meta.title);
+    setState((s) => ({
+      current: { ...cur, files: merged, meta },
+      revision: opts.reload === false ? s.revision : s.revision + 1,
+    }));
+    if (opts.persist !== false) {
+      try {
+        await backend.writeSketchFiles(cur.id, files);
+      } catch (e) {
+        toast(`Couldn't save: ${errorMessage(e)}`, "error");
+      }
+    }
+  },
+
+  updateMeta,
+
+  setSchema(schema: ParamSchema, values?: ParamValues) {
+    setState({ schema });
+    const cur = state.current;
+    if (cur && values) {
+      const params = { ...values, ...(cur.meta.params || {}) };
+      for (const k of Object.keys(params)) if (!(k in schema)) delete params[k];
+      updateMeta((m) => ({ ...m, params }), false);
+    }
+  },
+
+  setParam(key: string, value: ParamValue) {
+    updateMeta((m) => ({ ...m, params: { ...(m.params || {}), [key]: value } }));
+    sendLive({ type: "setParams", values: { [key]: value } });
+  },
+
+  setParams(values: ParamValues, opts: { record?: boolean } = {}) {
+    updateMeta((m) => ({ ...m, params: { ...(m.params || {}), ...values } }));
+    sendLive({ type: "setParams", values });
+    if (opts.record) actions.recordHistory();
+  },
+
+  resetParam(key: string) {
+    const spec = state.schema[key];
+    if (spec) actions.setParam(key, spec.value);
+  },
+
+  setSeed(seed: number, opts: { record?: boolean } = { record: true }) {
+    updateMeta((m) => ({ ...m, seed }));
+    sendLive({ type: "setSeed", seed });
+    if (opts.record !== false) actions.recordHistory();
+  },
+
+  shuffleSeed() {
+    actions.setSeed(newSeed());
+  },
+
+  recordHistory() {
+    const cur = state.current;
+    if (!cur) return;
+    const entry: HistoryEntry = { seed: cur.meta.seed, params: { ...(cur.meta.params || {}) }, at: Date.now() };
+    updateMeta((m) => {
+      const history = [entry, ...(m.history || []).filter((h) => !(h.seed === entry.seed && sameParams(h.params, entry.params)))];
+      return { ...m, history: history.slice(0, 60) };
+    });
+  },
+
+  restoreHistory(entry: HistoryEntry) {
+    updateMeta((m) => ({ ...m, seed: entry.seed, params: { ...(m.params || {}), ...entry.params } }));
+    sendLive({ type: "setParams", values: entry.params });
+    sendLive({ type: "setSeed", seed: entry.seed });
+  },
+
+  savePreset(name: string) {
+    const cur = state.current;
+    if (!cur) return;
+    const preset: Preset = { name, seed: cur.meta.seed, params: { ...(cur.meta.params || {}) } };
+    updateMeta((m) => ({ ...m, presets: [...(m.presets || []).filter((p) => p.name !== name), preset] }));
+    toast(`Saved preset “${name}”`);
+  },
+
+  applyPreset(preset: Preset) {
+    actions.restoreHistory({ ...preset, at: Date.now() });
+    actions.recordHistory();
+  },
+
+  deletePreset(name: string) {
+    updateMeta((m) => ({ ...m, presets: (m.presets || []).filter((p) => p.name !== name) }));
+  },
+
+  setAnimation(key: string, anim: ParamAnimation | null) {
+    updateMeta((m) => {
+      const animations = { ...(m.animations || {}) };
+      if (anim) animations[key] = anim;
+      else delete animations[key];
+      return { ...m, animations };
+    });
+    sendLive({ type: "setAnimations", animations: state.current?.meta.animations || {} });
+    if (anim && state.paused) actions.play();
+  },
+
+  setSize(size: [number, number] | null) {
+    updateMeta((m) => ({ ...m, size }));
+    setState((s) => ({ revision: s.revision + 1 }));
+  },
+
+  play() {
+    setState({ paused: false });
+    sendLive({ type: "play" });
+  },
+  pause() {
+    setState({ paused: true });
+    sendLive({ type: "pause" });
+  },
+  togglePlay() {
+    if (state.paused || !state.runtime.playing) actions.play();
+    else actions.pause();
+  },
+  step(direction: 1 | -1 = 1) {
+    actions.pause();
+    sendLive({ type: "step", dt: 1 / 60, direction });
+  },
+  scrub(time: number) {
+    sendLive({ type: "setTime", time });
+    setState((s) => ({ runtime: { ...s.runtime, time } }));
+  },
+  setSpeed(speed: number) {
+    setState({ speed });
+    sendLive({ type: "setSpeed", speed });
+  },
+  restart() {
+    sendLive({ type: "restart" });
+  },
+
+  setView(view: View) {
+    if (view === "blocks" && state.view !== "blocks") setState({ view, browsing: false, sidebarOpen: false });
+    else setState({ view, browsing: false });
+  },
+  openDialog(dialog: string, dialogProps: Record<string, unknown> = {}) {
+    setState({ dialog, dialogProps, paletteOpen: false });
+  },
+  closeDialog() {
+    setState({ dialog: null, dialogProps: {} });
+  },
+  togglePanel() {
+    setState((s) => ({ panelOpen: { ...s.panelOpen, [s.view]: !s.panelOpen[s.view] }, focusMode: false }));
+  },
+  toggleFocus() {
+    setState((s) => ({ focusMode: !s.focusMode }));
+  },
+
+  async saveThumbnail(dataUrl: string) {
+    const cur = state.current;
+    if (!cur) return;
+    try {
+      await backend.writeSketchThumb(cur.id, dataUrl);
+      setState((s) => ({ library: s.library.map((l) => (l.id === cur.id ? { ...l, thumb: dataUrl } : l)) }));
+    } catch {
+      // thumbnails are best-effort
+    }
+  },
+};
+
+function sameParams(a: ParamValues, b: ParamValues) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+export function currentParams(): ParamValues {
+  const cur = state.current;
+  const out: ParamValues = {};
+  for (const [k, spec] of Object.entries(state.schema)) out[k] = cur?.meta.params?.[k] ?? spec.value;
+  return out;
+}

@@ -1,0 +1,6 @@
+{
+  "title": "Divided Rooms",
+  "techniques": ["recursion", "color"],
+  "description": "A rectangle splits in two, again and again, and each room picks colours from one palette.",
+  "seed": 90211
+}

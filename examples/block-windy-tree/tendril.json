@@ -1,0 +1,9 @@
+{
+  "title": "Windy Tree",
+  "techniques": [
+    "recursion",
+    "seamless loop"
+  ],
+  "description": "Built with blocks: a branching tree whose branches sway in the wind.",
+  "seed": 808
+}
