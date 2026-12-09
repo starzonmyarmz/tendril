@@ -118,10 +118,7 @@ fn launch(launcher: &Launcher, dir: &Path) -> bool {
     cmd.stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    match cmd.spawn() {
-        Ok(_) => true,
-        Err(_) => false,
-    }
+    cmd.spawn().is_ok()
 }
 
 /// Code editors installed on this computer, in Tendril's order of preference.
