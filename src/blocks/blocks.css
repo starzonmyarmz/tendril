@@ -248,8 +248,12 @@
   background: var(--cat-data);
 }
 
+.tb-dot-math {
+  background: var(--cat-math);
+}
+
 .tb-dot-code {
-  background: var(--ink-2);
+  background: var(--ink-3);
 }
 
 @keyframes tb-pulse {
@@ -438,7 +442,7 @@
 }
 
 .cat-canvas {
-  --tint: var(--ink-2);
+  --tint: var(--ink);
 }
 
 .cat-shapes {
@@ -473,8 +477,12 @@
   --tint: var(--cat-params);
 }
 
+.cat-math {
+  --tint: var(--cat-math);
+}
+
 .cat-code {
-  --tint: var(--ink-2);
+  --tint: var(--ink-3);
 }
 
 .blk-row {

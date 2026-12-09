@@ -27,14 +27,17 @@
   --code-number: oklch(var(--code-l) 0.065 245);
   --code-call: oklch(var(--code-l) 0.065 304);
 
-  --cat-shapes: oklch(58.8% 0.039 77);
-  --cat-repeat: oklch(56.7% 0.03 138);
-  --cat-random: oklch(55.4% 0.043 309);
-  --cat-color: oklch(58% 0.059 36);
-  --cat-transform: oklch(56.5% 0.036 243);
-  --cat-data: oklch(59.1% 0.028 164);
-  --cat-time: oklch(59.7% 0.061 94);
-  --cat-params: oklch(47.3% 0.011 78);
+  --cat-l: 58%;
+  --cat-c: 0.085;
+  --cat-color: oklch(var(--cat-l) var(--cat-c) 25);
+  --cat-shapes: oklch(var(--cat-l) var(--cat-c) 65);
+  --cat-time: oklch(var(--cat-l) var(--cat-c) 105);
+  --cat-repeat: oklch(var(--cat-l) var(--cat-c) 145);
+  --cat-data: oklch(var(--cat-l) var(--cat-c) 185);
+  --cat-transform: oklch(var(--cat-l) var(--cat-c) 225);
+  --cat-params: oklch(var(--cat-l) var(--cat-c) 265);
+  --cat-random: oklch(var(--cat-l) var(--cat-c) 305);
+  --cat-math: oklch(var(--cat-l) var(--cat-c) 345);
 
   --radius-s: 4px;
   --radius-m: 6px;
@@ -79,5 +82,6 @@
     --danger: oklch(70% 0.122 31);
 
     --code-l: 78%;
+    --cat-l: 72%;
   }
 }

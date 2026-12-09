@@ -2,7 +2,7 @@
 export type CategoryKey = "canvas" | "shapes" | "repeat" | "random" | "color" | "transform" | "data" | "time" | "knobs" | "math" | "code";
 
 export const TOKEN_FOR: Record<CategoryKey, string> = {
-  canvas: "--ink-2",
+  canvas: "--ink",
   shapes: "--cat-shapes",
   repeat: "--cat-repeat",
   random: "--cat-random",
@@ -11,8 +11,8 @@ export const TOKEN_FOR: Record<CategoryKey, string> = {
   data: "--cat-data",
   time: "--cat-time",
   knobs: "--cat-params",
-  math: "--ink-3",
-  code: "--ink-2",
+  math: "--cat-math",
+  code: "--ink-3",
 };
 
 /** The `style` name block definitions use for a category. */

@@ -118,7 +118,25 @@ The artwork sits centered with generous margins on `--paper`, like a matted prin
 
 ## Blocks
 
-Flat, rounded, mostly neutral blocks set in `--font-ui`, so they look like part of the app, not like Scratch. Each category gets a muted tint (`--cat-shapes`, `--cat-repeat`, `--cat-random`, `--cat-color`, `--cat-transform`, `--cat-data`, `--cat-time`, `--cat-params`), shown as a colored edge or a small dot, never as the fill. Spacing inside blocks follows the same scale as the rest of the app.
+Flat, rounded blocks set in `--font-ui`, so they look like part of the app, not like Scratch. Spacing inside blocks follows the same scale as the rest of the app.
+
+Each category has a dusty tint. A block's fill is the tint mixed 13% into `--paper-raised` (20% in dark mode) and its edge 55% (60%); the toolbox dot is the tint itself.
+
+The tints share one lightness and chroma (`--cat-l` 58%, 72% in dark mode; `--cat-c` 0.085) and sit 40° apart in hue, so no two are closer than about 0.058 in OKLab:
+
+| Category | Token | Hue |
+| --- | --- | --- |
+| Color | `--cat-color` | 25 |
+| Shapes | `--cat-shapes` | 65 |
+| Time | `--cat-time` | 105 |
+| Repeat | `--cat-repeat` | 145 |
+| Data | `--cat-data` | 185 |
+| Move and turn | `--cat-transform` | 225 |
+| Knobs | `--cat-params` | 265 |
+| Randomness | `--cat-random` | 305 |
+| Numbers and Variables | `--cat-math` | 345 |
+
+Canvas uses `--ink` and Code uses `--ink-3`: neutral, and told apart by lightness. A new category takes a free hue only if it stays at least 0.05 from every other tint; otherwise it shares one.
 
 ## Not yet in the code
 
