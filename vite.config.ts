@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -25,5 +26,11 @@ export default defineConfig({
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 4000,
+  },
+  test: {
+    projects: [
+      { extends: true, test: { name: "unit", include: ["{src,runtime}/**/*.test.ts"] } },
+      { extends: true, test: { name: "ui", include: ["src/**/*.test.tsx"], environment: "happy-dom", setupFiles: ["src/test/setup-ui.ts"] } },
+    ],
   },
 });
