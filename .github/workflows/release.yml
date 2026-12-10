@@ -41,7 +41,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-          key: ${{ matrix.os }}
+          shared-key: release-${{ matrix.os }}-${{ hashFiles('.github/workflows/release.yml', '.github/workflows/warm-release-cache.yml', 'src-tauri/tauri.conf.json') }}
+          save-if: false
       - run: npm ci
         env:
           LEFTHOOK: 0
