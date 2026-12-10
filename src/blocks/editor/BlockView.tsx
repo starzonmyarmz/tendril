@@ -1,19 +1,17 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, memo, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import clsx from "clsx";
 import { Icon } from "../../ui/Icon";
 import type { FieldSpec } from "../engine/fields";
 import type { Block, Workspace } from "../engine/model";
 import { rowsOf, type Part } from "../engine/spec";
-import { setEditorState } from "../workspace";
+import { setEditorState, useEditorState } from "../workspace";
 import { knobNames, knobOutput } from "../defs/knobs";
 
+/** Shared by every block, so a new value redraws them all. */
 export interface BlockContext {
   ws: Workspace;
   /** Fields can't be edited (flyout blocks). */
   readOnly: boolean;
-  selectedId: string | null;
-  litIds: ReadonlySet<string>;
-  draggingId: string | null;
   promptName(title: string, initial: string): Promise<string | null>;
   editComment(block: Block): void;
 }
@@ -26,14 +24,34 @@ function useBlockCtx() {
   return ctx;
 }
 
+/** Lets tests hear about each block drawn. */
+export const testHooks: { onDraw: ((block: Block) => void) | null } = { onDraw: null };
+
 const CODE_TYPES = /^code_/;
 const NEW_VARIABLE = "\0new";
 const RENAME_VARIABLE = "\0rename";
 
-/** A block followed by the blocks after it. */
-export function StackView({ first }: { first: Block }) {
+/** Redraws the calling component when a change to `ws` gives `key` a new value. */
+function useRedrawOn(ws: Workspace, key: () => string) {
+  useSyncExternalStore(ws.onRender, key);
+}
+
+function stackOf(first: Block) {
   const blocks: Block[] = [];
   for (let b: Block | null = first; b; b = b.next) blocks.push(b);
+  return blocks;
+}
+
+/** Everything a block draws itself. The blocks in its inputs draw themselves, so only which ones they are counts. */
+function drawnKey(block: Block) {
+  const inputs = [...block.slots.values()].map((s) => (s.block ?? s.shadow)?.serial ?? 0);
+  return JSON.stringify([block.fields, block.extra, block.comment, block.shadow, inputs]);
+}
+
+/** A block followed by the blocks after it. */
+export const StackView = memo(function StackView({ first }: { first: Block }) {
+  useRedrawOn(first.workspace, () => stackOf(first).map((b) => b.serial).join());
+  const blocks = stackOf(first);
   return (
     <>
       {blocks.map((b) => (
@@ -41,7 +59,7 @@ export function StackView({ first }: { first: Block }) {
       ))}
     </>
   );
-}
+});
 
 /** The field of a block that's just one field, like a number shadow: it draws as the bare field. */
 function loneField(block: Block) {
@@ -76,8 +94,12 @@ interface BlockViewProps {
   slotLabel?: string;
 }
 
-export function BlockView({ block, slotLabel }: BlockViewProps) {
+export const BlockView = memo(function BlockView({ block, slotLabel }: BlockViewProps) {
+  testHooks.onDraw?.(block);
   const ctx = useBlockCtx();
+  useRedrawOn(block.workspace, () => drawnKey(block));
+  const selected = useEditorState((s) => !ctx.readOnly && s.selectedId === block.id);
+  const lit = useEditorState((s) => !ctx.readOnly && s.highlightedIds.includes(block.id));
   const rows = rowsOf(block.spec, block.extra);
   const field = loneField(block);
   const lone = !!field;
@@ -92,8 +114,8 @@ export function BlockView({ block, slotLabel }: BlockViewProps) {
         "is-shadow": block.shadow,
         "is-lone": lone,
         "is-code": CODE_TYPES.test(block.type),
-        "is-selected": ctx.selectedId === block.id,
-        "is-lit": ctx.litIds.has(block.id),
+        "is-selected": selected,
+        "is-lit": lit,
       })}
       data-id={block.id}
       data-drag={block.shadow ? undefined : block.id}
@@ -111,7 +133,7 @@ export function BlockView({ block, slotLabel }: BlockViewProps) {
       {block.type === "controls_if" && !ctx.readOnly && <IfControls block={block} />}
     </div>
   );
-}
+});
 
 interface RowViewProps {
   block: Block;
@@ -260,20 +282,8 @@ function FieldView({ block, spec, label }: FieldViewProps) {
       );
     case "variable":
       return <VariableField block={block} name={spec.name} value={String(value)} disabled={disabled} label={ariaLabel} />;
-    case "knob": {
-      const kind = knobOutput(ctx.ws, String(value))?.[0];
-      const sameKind = knobNames(ctx.ws).filter((n) => !kind || knobOutput(ctx.ws, n)?.[0] === kind);
-      const names = [...new Set([...sameKind, String(value)])];
-      return (
-        <Select
-          value={String(value)}
-          options={names.map((n) => [n, n])}
-          disabled={disabled}
-          label={ariaLabel}
-          onChange={(v) => commit(ctx.ws, block, spec.name, v)}
-        />
-      );
-    }
+    case "knob":
+      return <KnobField block={block} name={spec.name} value={String(value)} disabled={disabled} label={ariaLabel} />;
   }
 }
 
@@ -394,6 +404,35 @@ function Select({ value, options, disabled, label: ariaLabel, symbol, extra, onC
   );
 }
 
+/** A knob's name and the knobs of the same kind that could take its place. */
+function knobChoices(ws: Workspace, name: string) {
+  const kind = knobOutput(ws, name)?.[0];
+  const sameKind = knobNames(ws).filter((n) => !kind || knobOutput(ws, n)?.[0] === kind);
+  return [...new Set([...sameKind, name])];
+}
+
+interface KnobFieldProps {
+  block: Block;
+  name: string;
+  value: string;
+  disabled: boolean;
+  label?: string;
+}
+
+function KnobField({ block, name, value, disabled, label }: KnobFieldProps) {
+  const { ws } = useBlockCtx();
+  useRedrawOn(ws, () => knobChoices(ws, value).join());
+  return (
+    <Select
+      value={value}
+      options={knobChoices(ws, value).map((n) => [n, n])}
+      disabled={disabled}
+      label={label}
+      onChange={(v) => commit(ws, block, name, v)}
+    />
+  );
+}
+
 interface VariableFieldProps {
   block: Block;
   name: string;
@@ -405,6 +444,7 @@ interface VariableFieldProps {
 function VariableField({ block, name, value, disabled, label }: VariableFieldProps) {
   const ctx = useBlockCtx();
   const { ws } = ctx;
+  useRedrawOn(ws, () => ws.variables.join());
   const names = [...new Set([...ws.variables, value])];
   const onChange = async (v: string) => {
     if (v === NEW_VARIABLE) {

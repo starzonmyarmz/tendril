@@ -66,6 +66,17 @@ describe("BlocksView loading", () => {
     expect(screen.getByRole("group", { name: "no fill" })).toBeInTheDocument();
   });
 
+  test("a change to the code leaves the other blocks on the page, and the selection", () => {
+    open();
+    const circle = screen.getByRole("group", { name: "circle at x y size" });
+    act(() => setEditorState({ selectedId: circle.dataset.id! }));
+    const edited = code.replace("noStroke();", "noStroke();\n  noFill();");
+    act(() => void actions.updateFiles({ "sketch.js": edited }, { persist: false }));
+    expect(screen.getByRole("group", { name: "no fill" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "circle at x y size" })).toBe(circle);
+    expect(circle).toHaveClass("is-selected");
+  });
+
   test("a change from outside is one undo step, and saves its blocks", async () => {
     open();
     const edited = code.replace("noStroke();", "noStroke();\n  noFill();");

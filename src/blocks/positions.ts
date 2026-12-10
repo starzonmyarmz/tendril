@@ -3,7 +3,7 @@ import { KNOB_LIST } from "./defs/knobs";
 import type { Workspace, WorkspaceState } from "./engine/model";
 
 /** A name for a top-level stack that stays the same when the code is read into blocks again. */
-function stackKey(type: string, fields: Record<string, unknown> | undefined) {
+export function stackKey(type: string, fields: Record<string, unknown> | undefined) {
   if (type === "canvas_setup") return "function setup";
   if (type === "canvas_draw") return "function draw";
   if (type === "code_function") {

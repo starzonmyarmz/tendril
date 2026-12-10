@@ -41,8 +41,12 @@ export function genId() {
   return id;
 }
 
+let blocksMade = 0;
+
 export class Block {
   readonly id: string;
+  /** Unlike `id`, which undo can give to a new object, this is never used twice. */
+  readonly serial = ++blocksMade;
   readonly type: string;
   readonly spec: BlockSpec;
   readonly workspace: Workspace;
@@ -55,7 +59,7 @@ export class Block {
   x = 0;
   y = 0;
   comment: string | null = null;
-  extra: Record<string, unknown>;
+  extra: Record<string, unknown> = {};
   shadow = false;
 
   constructor(ws: Workspace, type: string, id?: string) {
@@ -65,9 +69,23 @@ export class Block {
     this.type = type;
     this.spec = spec;
     this.id = id && !ws.getBlockById(id) ? id : genId();
-    this.extra = spec.defaultExtra?.() ?? {};
+    this.reset();
+  }
+
+  /** Makes this a fresh block of its type, unhooked from everything. */
+  reset() {
+    this.extra = this.spec.defaultExtra?.() ?? {};
+    this.fields = {};
     for (const f of this.fieldSpecs()) this.fields[f.name] = f.default;
+    this.slots = new Map();
     this.syncSlots();
+    this.next = null;
+    this.parent = null;
+    this.parentInput = null;
+    this.x = 0;
+    this.y = 0;
+    this.comment = null;
+    this.shadow = false;
   }
 
   fieldSpecs(): FieldSpec[] {
@@ -239,10 +257,10 @@ export class Workspace {
   private renderListeners = new Set<() => void>();
 
   /** Calls `fn` after every change, for redrawing. Returns an unsubscribe function. */
-  onRender(fn: () => void) {
+  onRender = (fn: () => void) => {
     this.renderListeners.add(fn);
     return () => void this.renderListeners.delete(fn);
-  }
+  };
 
   /** Redraws without recording a change (layout after loading). */
   touch() {
@@ -432,8 +450,14 @@ export class Workspace {
     this.created?.push(b);
   }
 
+  /** The blocks from before a load, for it to use again. */
+  private previous: Map<string, Block> | null = null;
+
   newBlock(type: string, id?: string) {
-    const b = new Block(this, type, id);
+    const old = id && !this.byId.has(id) ? this.previous?.get(id) : undefined;
+    const reuse = old?.type === type ? old : null;
+    reuse?.reset();
+    const b = reuse ?? new Block(this, type, id);
     this.register(b);
     return b;
   }
@@ -548,12 +572,14 @@ export class Workspace {
   /** Brings saved state from older versions up to date before it's loaded. */
   static upgrade: (json: WorkspaceState) => WorkspaceState = (json) => json;
 
+  /** Replaces the program. Blocks it has in common with the current one stay the same objects, so only what differs is redrawn. */
   load(json: WorkspaceState) {
     json = Workspace.upgrade(json);
     this.batch++;
     try {
       this.topBlocks = [];
-      this.byId.clear();
+      this.previous = this.byId;
+      this.byId = new Map();
       this.variables = [];
       this.pendingVariables = new Map();
       for (const v of json.variables ?? []) {
@@ -564,6 +590,7 @@ export class Workspace {
       for (const s of json.blocks?.blocks ?? []) this.append(s);
       this.pendingVariables = new Map();
     } finally {
+      this.previous = null;
       this.batch--;
     }
     this.changed();

@@ -23,7 +23,7 @@ function Harness({ top, ctx }: { top: Block; ctx: BlockContext }) {
 function show(state: BlockState, opts: Partial<BlockContext> = {}) {
   ws = new Workspace();
   const top = ws.append(state);
-  const ctx: BlockContext = { ws, readOnly: false, selectedId: null, litIds: new Set(), draggingId: null, promptName, editComment, ...opts };
+  const ctx: BlockContext = { ws, readOnly: false, promptName, editComment, ...opts };
   render(<Harness top={top} ctx={ctx} />);
   return top;
 }

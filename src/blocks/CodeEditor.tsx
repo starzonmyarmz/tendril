@@ -184,11 +184,16 @@ export function CodeEditor({ value, readOnly, marks, error, revealError, onError
   }, [value, marks, error]);
 
   const firstLit = marks.lit.size ? Math.min(...marks.lit) : -1;
+  const last = useRef({ firstLit: -1, value });
   useEffect(() => {
     const view = viewRef.current;
-    if (!view || firstLit < 0 || dirty.current || firstLit >= view.state.doc.lines) return;
+    const moved = firstLit !== last.current.firstLit;
+    const edited = value !== last.current.value;
+    last.current = { firstLit, value };
+    if (!view || firstLit < 0 || !moved || dirty.current || firstLit >= view.state.doc.lines) return;
+    if (edited && view.hasFocus) return;
     view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(firstLit + 1).from, { y: "nearest" }) });
-  }, [firstLit]);
+  }, [firstLit, value]);
 
   useEffect(() => {
     const view = viewRef.current;
