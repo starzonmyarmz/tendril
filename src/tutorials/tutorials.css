@@ -8,11 +8,13 @@
   border: 1px solid var(--hairline);
   border-radius: var(--radius-l);
   text-align: left;
-  transition: border-color var(--fast) var(--ease);
+  transition:
+    border-color var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease);
 
   &:hover {
     border-color: var(--hairline-strong);
-    background: var(--wash);
+    box-shadow: var(--mat-shadow);
   }
 
   .example-thumb {

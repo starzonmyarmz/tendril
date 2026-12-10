@@ -9,4 +9,5 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - The first time you open Tendril, a welcome screen grows the Tendril logo, explains what it does and offers three ways in: the first lesson, an example or a blank canvas. Help › Welcome to Tendril brings it back.
 
 ### Changed
+- Lesson cards in the gallery lift with a shadow when you hover them, like the example artwork does.
 - The app icon's tendril is now a smooth shape that tapers from a thick stem to fine curls.
