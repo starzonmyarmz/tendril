@@ -59,4 +59,6 @@ What was learned the hard way. Add to this list whenever something breaks in a w
 
 Releases happen only when asked. Never bump, tag or publish on your own.
 
-`scripts/release` works out the bump from commits since the last tag, finalizes the changelog, commits `chore(Release): X.Y.Z`, tags `vX.Y.Z` and pushes. The tag triggers `.github/workflows/release.yml`.
+`scripts/release` works out the bump from commits since the last tag, finalizes the changelog, commits `chore(Release): X.Y.Z`, tags `vX.Y.Z` and pushes. The tag triggers `.github/workflows/release.yml`, which builds the macOS, Windows and Linux installers and attaches them to the GitHub release with a `SHA256SUMS` file.
+
+The Mac build is signed with the long-lived self-signed certificate in the `SIGNING_CERT_P12` and `SIGNING_CERT_PASSWORD` secrets, and fails without them: an ad hoc signature changes with every build, so macOS would forget Tendril's permissions, such as access to `~/Documents`, after each update.
