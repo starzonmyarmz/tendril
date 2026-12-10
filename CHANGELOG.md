@@ -4,6 +4,9 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Fixed
+- Pictures of seeds, mutations and history redraw when you change the canvas size, style, data or animations, instead of showing the old version.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added

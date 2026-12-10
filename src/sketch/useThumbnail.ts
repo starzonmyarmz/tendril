@@ -6,10 +6,26 @@ import type { Sketch } from "../lib/sketchFormat";
 
 const cache = new Map<string, string>();
 
+const DRAWN_FILES = ["sketch.js", "style.css", "data.json"];
+const fileHashes = new WeakMap<Sketch["files"], string>();
+
+function hashFiles(files: Sketch["files"]) {
+  let key = fileHashes.get(files);
+  if (key == null) {
+    key = DRAWN_FILES.map((name) => hash(files[name] ?? "")).join("-");
+    fileHashes.set(files, key);
+  }
+  return key;
+}
+
+function cacheKey(sketch: Sketch, ...request: unknown[]) {
+  const { animations = {}, size = null } = sketch.meta;
+  return `${sketch.id}|${hashFiles(sketch.files)}|${JSON.stringify([animations, size, ...request])}`;
+}
+
 /** Render a small still of a sketch for a given seed and params, cached. */
 export function useThumbnail(sketch: Sketch | null, seed: number, params: KnobValues | undefined, width = 200, time = 0) {
-  const sketchJs = sketch?.files["sketch.js"] || "";
-  const key = sketch ? `${sketch.id}|${hash(sketchJs)}|${seed}|${JSON.stringify(params || {})}|${width}|${time}` : "";
+  const key = sketch ? cacheKey(sketch, seed, params ?? {}, width, time) : "";
   const [url, setUrl] = useState<string | null>(() => cache.get(key) || null);
 
   useEffect(() => {
@@ -22,7 +38,7 @@ export function useThumbnail(sketch: Sketch | null, seed: number, params: KnobVa
     setUrl(null);
     let alive = true;
     renderThumbnail(
-      { sketchJs, styleCss: sketch.files["style.css"] },
+      { sketchJs: sketch.files["sketch.js"] || "", styleCss: sketch.files["style.css"] },
       {
         seed,
         params: params || {},
@@ -46,7 +62,7 @@ export function useThumbnail(sketch: Sketch | null, seed: number, params: KnobVa
   return url;
 }
 
-export function hash(s: string) {
+function hash(s: string) {
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
