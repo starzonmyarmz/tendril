@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Stage } from "../app/Stage";
 import { actions, getState, toast, useStore } from "../state/store";
-import { Button } from "../ui/controls";
 import { Divider, useSplit } from "../ui/Divider";
 import { compileWorkspace, ensureBlocks } from "./registry";
 import { blocksFile, workspaceFor } from "./sync";
@@ -140,13 +139,7 @@ export function BlocksView() {
   return (
     <div className="split">
       <div className="blocks-view" style={{ flex: `0 0 ${viewSplit}%` }}>
-        <header className="blocks-bar">
-          <Button variant="ghost" icon="code" aria-pressed={showCode} onClick={() => setBlocksUi({ showCode: !showCode })}>
-            {showCode ? "Hide code" : "Show code"}
-          </Button>
-          <span className="blocks-bar-spacer" />
-          {fromCode && <span className="dim blocks-bar-note">Read from sketch.js. Changing a block rewrites the file.</span>}
-        </header>
+        {fromCode && <p className="blocks-note">Read from sketch.js. Changing a block rewrites the file.</p>}
         <div className="blocks-main">
           <div
             className="blocks-canvas"
@@ -158,19 +151,23 @@ export function BlocksView() {
             {selected && !selected.shadow && <BlockInfo type={selected.type} onClose={() => setEditorState({ selectedId: null })} />}
           </div>
           {showCode && result && (
-            <>
-              <Divider
-                orientation="horizontal"
-                label="Resize code panel"
-                value={canvasSplit}
-                defaultValue={DEFAULT_CANVAS_SPLIT}
-                minBefore={MIN_CANVAS}
-                minAfter={MIN_CODE}
-                onChange={setCanvasSplit}
-              />
-              <CodePanel result={result} litIds={litIds} onPickBlock={pickBlock} />
-            </>
+            <Divider
+              orientation="horizontal"
+              label="Resize code panel"
+              value={canvasSplit}
+              defaultValue={DEFAULT_CANVAS_SPLIT}
+              minBefore={MIN_CANVAS}
+              minAfter={MIN_CODE}
+              onChange={setCanvasSplit}
+            />
           )}
+          <CodePanel
+            result={result}
+            litIds={litIds}
+            onPickBlock={pickBlock}
+            open={showCode}
+            onToggle={() => setBlocksUi({ showCode: !showCode })}
+          />
         </div>
       </div>
       <Divider

@@ -34,7 +34,7 @@ const result: CompileResult = {
 
 function show(props: Partial<Parameters<typeof CodePanel>[0]> = {}) {
   const onPickBlock = vi.fn();
-  render(<CodePanel result={result} litIds={[]} onPickBlock={onPickBlock} {...props} />);
+  render(<CodePanel result={result} litIds={[]} onPickBlock={onPickBlock} open onToggle={vi.fn()} {...props} />);
   return onPickBlock;
 }
 
@@ -95,6 +95,24 @@ describe("CodePanel", () => {
     expect(revealCurrentSketch).toHaveBeenCalledOnce();
     await userEvent.click(screen.getByRole("button", { name: "Open in VS Code" }));
     expect(openInEditor).toHaveBeenCalledWith(env.editors[0]);
+  });
+
+  test("closed, the bar only offers to show the code", async () => {
+    env.tauri = true;
+    env.editors = [{ id: "code", name: "VS Code" }];
+    const onToggle = vi.fn();
+    show({ open: false, onToggle });
+    expect(screen.queryByRole("region", { name: "Generated code" })).not.toBeInTheDocument();
+    expect(screen.queryByText("sketch.js")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open folder" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show code" }));
+    expect(onToggle).toHaveBeenCalledOnce();
+  });
+
+  test("shows no code while there's nothing compiled", () => {
+    show({ result: null });
+    expect(screen.queryByRole("region", { name: "Generated code" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hide code" })).toBeInTheDocument();
   });
 
   test("offers no editor button when none is installed", () => {
