@@ -504,31 +504,32 @@ kbd {
 
 .mode-switch {
   display: inline-flex;
-  padding: 2px;
-  gap: 2px;
-  border-radius: var(--radius-m);
-  background: var(--wash);
+  gap: var(--space-1);
 }
 
 .mode-tab {
-  height: 24px;
+  height: var(--control-h);
   min-width: 64px;
   padding-inline: var(--space-3);
-  border-radius: var(--radius-s);
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
   font-size: var(--text-s);
-  color: var(--ink-3);
+  color: var(--ink-2);
   transition:
     color var(--fast) var(--ease),
-    background var(--fast) var(--ease);
+    background var(--fast) var(--ease),
+    border-color var(--fast) var(--ease);
 
   &:hover {
     color: var(--ink);
+    background: var(--wash);
   }
 
   &.is-active {
-    color: var(--ink);
+    border-color: var(--hairline-strong);
     background: var(--paper-raised);
-    box-shadow: 0 0 0 1px var(--hairline);
+    color: var(--ink);
+    font-weight: 600;
   }
 }
 
