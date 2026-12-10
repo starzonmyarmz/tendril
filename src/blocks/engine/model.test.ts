@@ -29,6 +29,41 @@ const stackIds = (b: Block | null) => {
   return out;
 };
 
+describe("loading over a program", () => {
+  test("a block in both stays the same object, with only what the new program says", () => {
+    const ws = load({ ...circle("a"), icons: { comment: { text: "hello" } }, next: { block: circle("b") } });
+    const a = at(ws, "a");
+    ws.load({ blocks: { blocks: [circle("b"), { ...circle("a"), x: 5, y: 6 }] } });
+    expect(at(ws, "a")).toBe(a);
+    expect(a).toMatchObject({ comment: null, next: null, parent: null, x: 5, y: 6 });
+    expect(ws.getTopBlocks().map((b) => b.id)).toEqual(["b", "a"]);
+    expect(at(ws, "b").parent).toBeNull();
+  });
+
+  test("a block of another type gets a new object, even with the same id", () => {
+    const ws = load(circle("a"));
+    const a = at(ws, "a");
+    ws.load({ blocks: { blocks: [num("a", 3)] } });
+    expect(at(ws, "a")).not.toBe(a);
+    expect(at(ws, "a").type).toBe("math_number");
+  });
+
+  test("branches added to an if block don't outlive a load that lacks them", () => {
+    const ws = load(withId("if", block("controls_if")));
+    const before = ws.save();
+    ws.setExtra(at(ws, "if"), { elseIfCount: 1, hasElse: true });
+    ws.load(before);
+    expect(ws.save()).toEqual(before);
+    expect(at(ws, "if").slots.has("ELSE")).toBe(false);
+  });
+
+  test("a program that repeats an id gets a separate block for each", () => {
+    const ws = load(circle("a"));
+    ws.load({ blocks: { blocks: [circle("a"), circle("a")] } });
+    expect(new Set(ws.getTopBlocks()).size).toBe(2);
+  });
+});
+
 describe("canConnect", () => {
   const make = (type: string) => new Workspace().newBlock(type);
 

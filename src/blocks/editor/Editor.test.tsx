@@ -63,6 +63,13 @@ describe("Editor redraws", () => {
     expect(block("no outline")).not.toHaveClass("is-selected");
   });
 
+  test("undoing a change redraws only its block", () => {
+    load();
+    act(() => ws.transact(() => first("knob_color").setFieldValue("COLOR", "#ff0000")));
+    expect(redrawnBy(() => ws.undo())).toEqual(["knob_color"]);
+    expect(screen.getByLabelText("color knob", { selector: "input[type=color]" })).toHaveValue("#f4f2ee");
+  });
+
   test("adding a block to a stack draws only the new one", () => {
     load();
     const added = redrawnBy(() => ws.transact(() => ws.attachNext(first("color_no_stroke"), ws.append({ type: "color_no_fill" }))));
