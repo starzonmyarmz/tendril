@@ -202,6 +202,6 @@ describe("singleHtml", () => {
 
   test("fails with a readable message when a vendor file is missing", async () => {
     stubFetch({ "vendor/p5.min.js": "/* p5 */" });
-    await expect(singleHtml(sketch())).rejects.toThrow("Couldn't load vendor/lil-gui.umd.min.js.");
+    await expect(singleHtml(sketch())).rejects.toThrow("Couldn’t load vendor/lil-gui.umd.min.js.");
   });
 });

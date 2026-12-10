@@ -56,7 +56,7 @@ export const dataModule: BlockModule = {
       args0: [{ type: "field_input", name: "FIELD", text: "group" }, { type: "input_value", name: "ROW" }],
       inputsInline: true,
       output: "Number",
-      tooltip: "Turns a word like a city's continent into a number: the first group is 0, the next 1, and so on.",
+      tooltip: "Turns a word like a city’s continent into a number: the first group is 0, the next 1, and so on.",
       style,
     },
     {

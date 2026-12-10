@@ -205,7 +205,7 @@ function SvgPane({ busy, run }: SvgPaneProps) {
       note={
         pixels
           ? "This sketch seems to use pixel effects, such as pixels, filter(), images or WebGL. SVG only holds shapes, so those parts will be missing or look different."
-          : "SVG only holds shapes. Pixel effects, such as filter(), images or WebGL, won't come through."
+          : "SVG only holds shapes. Pixel effects, such as filter(), images or WebGL, won’t come through."
       }
       action={
         <Button variant="primary" disabled={busy} onClick={() => run(exportSvg)}>

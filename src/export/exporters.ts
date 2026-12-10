@@ -90,7 +90,7 @@ function dataUrlBytes(dataUrl: string) {
 
 async function fetchText(path: string) {
   const res = await fetch(`${import.meta.env.BASE_URL}${path}`);
-  if (!res.ok) throw new Error(`Couldn't load ${path}.`);
+  if (!res.ok) throw new Error(`Couldn’t load ${path}.`);
   return res.text();
 }
 

@@ -401,7 +401,7 @@
   function sendSvg() {
     var s = svgEl();
     if (!s) {
-      post("svg", { error: "This sketch didn't draw an SVG.", requestId: init.requestId });
+      post("svg", { error: "This sketch didn’t draw an SVG.", requestId: init.requestId });
       return;
     }
     var markup = new XMLSerializer().serializeToString(s);

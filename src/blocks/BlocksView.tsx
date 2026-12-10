@@ -148,7 +148,7 @@ export function BlocksView() {
       ws.load(state as WorkspaceState);
     } catch (e) {
       console.error(e);
-      toast("Couldn't show this sketch as blocks.", "error");
+      toast("Couldn’t show this sketch as blocks.", "error");
     } finally {
       loading.current = false;
     }

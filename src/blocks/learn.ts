@@ -47,7 +47,7 @@ const L = {
 export const LEARN: Record<string, LearnEntry> = {
   canvas_setup: {
     label: "At start",
-    hint: "Runs once before drawing: sets the canvas size and whether it's a still image or an animation.",
+    hint: "Runs once before drawing: sets the canvas size and whether it’s a still image or an animation.",
     links: [ref("setup"), ref("createCanvas"), ref("noLoop")],
   },
   canvas_draw: {
@@ -185,13 +185,13 @@ export const LEARN: Record<string, LearnEntry> = {
   },
   knob_color: { label: "Color knob", hint: "A color you can change in the knobs panel. Goes in the knobs block.", links: [L.color] },
   knob_palette: { label: "Palette knob", hint: "A set of colors you can edit in the knobs panel. Goes in the knobs block.", links: [L.color] },
-  knob_get: { label: "Knob", hint: "The knob's current value. Drop it anywhere that takes a value.", links: [L.variables] },
+  knob_get: { label: "Knob", hint: "The knob’s current value. Drop it anywhere that takes a value.", links: [L.variables] },
 
   math_number: { label: "Number", hint: "A number.", links: [L.variables] },
   math_arithmetic: { label: "Math", hint: "Adds, subtracts, multiplies or divides two numbers.", links: [L.variables] },
   math_trig: { label: "Sine and cosine", hint: "Wave functions, in degrees. Great for circles and swinging motion.", links: [L.sine, L.polar, ref("sin")] },
   math_round: { label: "Round", hint: "Rounds a number to a whole number.", links: [ref("round")] },
-  math_modulo: { label: "Remainder", hint: "What's left over after dividing. Useful for every-other patterns.", links: [L.conditionals] },
+  math_modulo: { label: "Remainder", hint: "What’s left over after dividing. Useful for every-other patterns.", links: [L.conditionals] },
   logic_compare: { label: "Compare", hint: "Checks whether two values are equal, bigger or smaller.", links: [L.conditionals] },
   logic_operation: { label: "And / or", hint: "Combines two true-or-false checks.", links: [L.conditionals] },
   logic_negate: { label: "Not", hint: "Flips true to false and false to true.", links: [L.conditionals] },

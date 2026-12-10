@@ -152,7 +152,7 @@ export async function persistMetaNow() {
   try {
     await backend.writeSketchFiles(cur.id, { "tendril.json": json });
   } catch (e) {
-    toast(`Couldn't save: ${errorMessage(e)}`, "error");
+    toast(`Couldn’t save: ${errorMessage(e)}`, "error");
   }
 }
 
@@ -202,7 +202,7 @@ export const actions = {
       setState({ library, libraryLoaded: true });
       return library;
     } catch (e) {
-      toast(`Couldn't load your library: ${errorMessage(e)}`, "error");
+      toast(`Couldn’t load your library: ${errorMessage(e)}`, "error");
       setState({ libraryLoaded: true });
       return [];
     }
@@ -224,7 +224,7 @@ export const actions = {
       }));
       localStorage.setItem("tendril.lastSketch", id);
     } catch (e) {
-      toast(`Couldn't open that sketch: ${errorMessage(e)}`, "error");
+      toast(`Couldn’t open that sketch: ${errorMessage(e)}`, "error");
     }
   },
 
@@ -306,7 +306,7 @@ export const actions = {
         await backend.writeSketchFiles(cur.id, files);
         if (files["sketch.js"] != null) void refreshRuntime(cur.id);
       } catch (e) {
-        toast(`Couldn't save: ${errorMessage(e)}`, "error");
+        toast(`Couldn’t save: ${errorMessage(e)}`, "error");
       }
     }
   },

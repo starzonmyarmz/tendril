@@ -61,7 +61,7 @@ function goesAllTheWayRound(ws: Workspace | null) {
 const firstPiece: Tutorial = {
   id: "first-piece",
   title: "A rosette of circles",
-  summary: "Repeat one circle, turn it, add a knob and color. You'll end with a finished piece.",
+  summary: "Repeat one circle, turn it, add a knob and color. You’ll end with a finished piece.",
   minutes: 8,
   sketchTitle: "My first rosette",
   finished: () =>
@@ -109,7 +109,7 @@ const firstPiece: Tutorial = {
     },
     {
       title: "Put the circle inside",
-      body: "Drag the circle into the repeat block's gap. Now it's drawn 10 times, but every copy lands on the same spot, so it still looks like one.",
+      body: "Drag the circle into the repeat block’s gap. Now it’s drawn 10 times, but every copy lands on the same spot, so it still looks like one.",
       highlight: { block: "shape_circle" },
       check: ({ ws }) => isInside(ws, "shape_circle", "repeat_times"),
     },
@@ -127,7 +127,7 @@ const firstPiece: Tutorial = {
     },
     {
       title: "Add a knob",
-      body: "Open Knobs, click New knob… and call it size. Then drag the new “size” block onto the circle's size, where it says 160. A knob turns a number into a slider in the panel on the right.",
+      body: "Open Knobs, click New knob… and call it size. Then drag the new “size” block onto the circle’s size, where it says 160. A knob turns a number into a slider in the panel on the right.",
       highlight: { category: "knobs" },
       learn: learn("knob_number"),
       check: ({ ws }) => blocksOf(ws, "shape_circle").some((c) => inputContains(c, "SIZE", "knob_get")),
@@ -153,7 +153,7 @@ const firstPiece: Tutorial = {
     },
     {
       title: "Your first piece",
-      body: "That's a finished artwork, saved in your sketches. Try more copies with smaller turns, a bigger knob range, or your own palette colors.",
+      body: "That’s a finished artwork, saved in your sketches. Try more copies with smaller turns, a bigger knob range, or your own palette colors.",
     },
   ],
 };
@@ -243,7 +243,7 @@ const makeItLoop: Tutorial = {
   steps: [
     {
       title: "Loops that never end",
-      body: "Animations in Tendril are loops: the last frame leads straight back into the first, so they can play forever without a jump. Let's make this ring move.",
+      body: "Animations in Tendril are loops: the last frame leads straight back into the first, so they can play forever without a jump. Let’s make this ring move.",
     },
     {
       title: "Make it an animation",
@@ -274,14 +274,14 @@ const makeItLoop: Tutorial = {
     },
     {
       title: "Let the circles breathe",
-      body: "Drop “swing between” from Time onto the circle's size. Make it swing between 40 and 110 every 6 seconds, the same as the loop, so the swing also ends where it started.",
+      body: "Drop “swing between” from Time onto the circle’s size. Make it swing between 40 and 110 every 6 seconds, the same as the loop, so the swing also ends where it started.",
       highlight: { category: "time", block: "time_osc" },
       learn: learn("time_osc"),
       check: ({ ws }) => breathesInTime(ws),
     },
     {
       title: "Watch it loop",
-      body: "Press play under the canvas if it's paused and watch the time bar. When it wraps around, nothing jumps: that's a seamless loop.",
+      body: "Press play under the canvas if it’s paused and watch the time bar. When it wraps around, nothing jumps: that’s a seamless loop.",
     },
     {
       title: "A loop of your own",
@@ -359,7 +359,7 @@ const yourData: Tutorial = {
     },
     {
       title: "Spread them out",
-      body: "Drop “map range” from Data onto the circle's x. Put “n” from Variables in its first slot and map from 0 – 365 to 0 – 1080. Day 0 lands on the left, the last day on the right.",
+      body: "Drop “map range” from Data onto the circle’s x. Put “n” from Variables in its first slot and map from 0 – 365 to 0 – 1080. Day 0 lands on the left, the last day on the right.",
       highlight: { category: "data", block: "data_map" },
       learn: learn("data_map", 1),
       check: ({ ws }) =>
@@ -367,7 +367,7 @@ const yourData: Tutorial = {
     },
     {
       title: "Height from temperature",
-      body: "Drop another “map range” onto the circle's y. Put “value of row” from Data in its first slot and type high where it says value. Map from -10 – 35 to 1000 – 80, so warm days float up.",
+      body: "Drop another “map range” onto the circle’s y. Put “value of row” from Data in its first slot and type high where it says value. Map from -10 – 35 to 1000 – 80, so warm days float up.",
       highlight: { category: "data", block: "data_field" },
       check: ({ ws, state }) => {
         const fields = dataFields(state);
@@ -466,7 +466,7 @@ const tileMaze: Tutorial = {
     },
     {
       title: "Put the tile inside",
-      body: "Drag “with saved position” into the grid's gap. The tile is now drawn 81 times, but every copy lands in the middle.",
+      body: "Drag “with saved position” into the grid’s gap. The tile is now drawn 81 times, but every copy lands in the middle.",
       highlight: { block: "transform_saved" },
       check: ({ ws }) => isInside(ws, "transform_saved", "repeat_grid"),
     },

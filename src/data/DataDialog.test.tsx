@@ -101,7 +101,7 @@ describe("DataDialog", () => {
     show();
     await sample(/Big cities/);
     expect(await screen.findByRole("button", { name: "Choose a file…" })).toBeInTheDocument();
-    expect(messages()).toEqual(["Couldn't load the sample: Not Found"]);
+    expect(messages()).toEqual(["Couldn’t load the sample: Not Found"]);
     expect(getState().toasts[0].tone).toBe("error");
   });
 
@@ -138,7 +138,7 @@ describe("DataDialog", () => {
     show();
     await userEvent.click(screen.getByRole("button", { name: "Choose a file…" }));
     await screen.findByRole("button", { name: "Choose a file…" });
-    expect(messages()[0]).toMatch(/^Couldn't read broken\.json: /);
+    expect(messages()[0]).toMatch(/^Couldn’t read broken\.json: /);
   });
 
   test("a file that can't be opened shows an error toast", async () => {
@@ -147,7 +147,7 @@ describe("DataDialog", () => {
     show();
     await userEvent.click(screen.getByRole("button", { name: "Choose a file…" }));
     await screen.findByRole("button", { name: "Choose a file…" });
-    expect(messages()).toEqual(["Couldn't open that file: permission denied"]);
+    expect(messages()).toEqual(["Couldn’t open that file: permission denied"]);
   });
 
   test("Choose other data goes back to the picker", async () => {

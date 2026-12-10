@@ -127,7 +127,7 @@ describe("ExportDialog", () => {
 
   test("SVG says what it leaves out", () => {
     show({ format: "svg" });
-    expect(screen.getByText(/won't come through/)).toBeInTheDocument();
+    expect(screen.getByText(/won’t come through/)).toBeInTheDocument();
   });
 
   test("SVG warns more specifically when the sketch uses pixel effects", () => {
