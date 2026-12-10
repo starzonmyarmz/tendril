@@ -1,10 +1,14 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import { actions, useStore } from "../state/store";
+import { actions, useStore, type View } from "../state/store";
 import { openLink } from "../blocks/BlockInfo";
 import { Button, IconButton } from "../ui/controls";
 import { Icon } from "../ui/Icon";
 import { setLoadedData } from "../data/store";
 import { back, exitTutorial, next, returnToLesson, useRunner } from "./runner";
+import { placeCard, type Box, type Spot } from "./placement";
+
+const COACH_WIDTH = 320;
 
 function nextLabel(last: boolean, waiting: boolean) {
   if (last) return "Finish";
@@ -17,13 +21,21 @@ export function Coach() {
   const currentId = useStore((s) => s.current?.id);
   const view = useStore((s) => s.view);
   const dialog = useStore((s) => s.dialog);
-  if (!tutorial) return null;
-  const s = tutorial.steps[step];
-  const away = currentId !== sketchId || view !== "blocks";
+  const s = tutorial?.steps[step];
+  const otherSketch = currentId !== sketchId;
+  const away = otherSketch || (view !== "blocks" && !s?.panel);
+  const { ref, spot } = useCoachSpot(!!tutorial, view, away, `${step}:${satisfied}`);
+  if (!tutorial || !s) return null;
   const last = step === tutorial.steps.length - 1;
 
   return (
-    <section className={clsx("coach", dialog && "is-behind")} aria-label={`Lesson: ${tutorial.title}`} aria-live="polite">
+    <section
+      ref={ref}
+      className={clsx("coach", dialog && "is-behind", spot && "is-placed")}
+      style={spot ?? undefined}
+      aria-label={`Lesson: ${tutorial.title}`}
+      aria-live="polite"
+    >
       <header className="coach-head">
         <span className="coach-count mono">
           {step + 1} / {tutorial.steps.length}
@@ -36,7 +48,7 @@ export function Coach() {
           <span key={i} className={clsx(i < step && "is-done", i === step && "is-current")} />
         ))}
       </div>
-      {away ? (
+      {away && otherSketch && (
         <div className="coach-body">
           <p>This lesson happens in its own sketch.</p>
           <div className="coach-actions">
@@ -45,7 +57,18 @@ export function Coach() {
             </Button>
           </div>
         </div>
-      ) : (
+      )}
+      {away && !otherSketch && (
+        <div className="coach-body">
+          <p>This step happens in Edit, with the blocks.</p>
+          <div className="coach-actions">
+            <Button variant="primary" onClick={() => actions.setView("blocks")}>
+              Back to Edit
+            </Button>
+          </div>
+        </div>
+      )}
+      {!away && (
         <div className="coach-body">
           <h3 className="coach-title">
             {s.title}
@@ -89,4 +112,78 @@ export function Coach() {
       )}
     </section>
   );
+}
+
+const OBSTACLES: [string, number][] = [
+  [".blk.is-lit", 20],
+  [".variations", 8],
+  [".playback", 8],
+  [".flyout", 6],
+  [".block-info", 6],
+  [".panel:not(.is-collapsed) .panel-section", 4],
+  [".mat", 3],
+  [".blk-stack", 2],
+];
+
+function boxOf(el: Element): Box {
+  const r = el.getBoundingClientRect();
+  return { left: r.left, top: r.top, width: r.width, height: r.height };
+}
+
+function areasFor(view: View, away: boolean) {
+  const panel = ".panel:not(.is-collapsed)";
+  if (view === "blocks" && !away) return [".blocks-canvas-area", panel];
+  return [panel, ".workspace"];
+}
+
+/** Keeps the card in the corner where it hides the least of what the step is about. */
+function useCoachSpot(active: boolean, view: View, away: boolean, key: string) {
+  const ref = useRef<HTMLElement>(null);
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const spotRef = useRef<Spot | null>(null);
+
+  useLayoutEffect(() => {
+    const card = ref.current;
+    if (!active) {
+      spotRef.current = null;
+      setSpot(null);
+    }
+    if (!active || !card) return;
+    let frame = 0;
+
+    const measure = () => {
+      frame = 0;
+      if (document.querySelector(".blocks-editor.is-dragging, body[data-resizing]")) return;
+      const areas = areasFor(view, away)
+        .map((sel) => document.querySelector(sel))
+        .filter((el): el is Element => !!el)
+        .map(boxOf);
+      const obstacles = OBSTACLES.flatMap(([sel, weight]) => [...document.querySelectorAll(sel)].map((el) => ({ box: boxOf(el), weight })));
+      const inset = parseFloat(getComputedStyle(card).getPropertyValue("--space-4")) || 16;
+      const next = placeCard(areas, { width: COACH_WIDTH, height: card.offsetHeight, renderedWidth: card.offsetWidth }, inset, obstacles, spotRef.current);
+      const prev = spotRef.current;
+      if (next && prev && next.left === prev.left && next.top === prev.top && next.width === prev.width) return;
+      spotRef.current = next;
+      setSpot(next);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+
+    measure();
+    const ro = new ResizeObserver(schedule);
+    ro.observe(card);
+    const app = document.querySelector(".app");
+    const mo = new MutationObserver(schedule);
+    if (app) mo.observe(app, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style"] });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      mo.disconnect();
+      window.removeEventListener("resize", schedule);
+    };
+  }, [active, view, away, key]);
+
+  return { ref, spot };
 }

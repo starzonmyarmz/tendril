@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { Workspace, WorkspaceEvent } from "../blocks/engine/model";
 import { categoryOf, compileWorkspaceJson, highlightBlocks, highlightToolboxCategory, onActiveWorkspace, getActiveWorkspace } from "../blocks";
-import { actions, getState, subscribe } from "../state/store";
+import { actions, getState, setState, subscribe } from "../state/store";
 import { newSketchFiles, type SketchMeta } from "../lib/sketchFormat";
 import type { KnobValue } from "../../runtime/tendril.d.ts";
 import { TUTORIALS, type Tutorial } from "./tutorials";
@@ -93,6 +93,7 @@ function enterStep(step: number) {
   startSeed = cur?.meta.seed ?? 0;
   baseline = new Map(Object.entries(cur?.meta.params || {}));
   set({ step, satisfied: false });
+  if (runner.tutorial?.steps[step]?.panel) setState({ panelOpen: { blocks: true, canvas: true } });
   if (runner.tutorial) saveProgress(runner.tutorial.id, { step, sketchId: runner.sketchId ?? undefined });
   applyHighlight();
   evaluate();

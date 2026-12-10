@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { Workspace, type Block } from "../engine/model";
-import { starterWorkspace } from "../programs";
+import { buildWorkspaceJson, starterWorkspace } from "../programs";
 import { ensureBlocks } from "../registry";
 import { getEditorState, setEditorState } from "../workspace";
 import { Editor } from "./Editor";
@@ -218,6 +218,26 @@ describe("Editor toolbox", () => {
     expect(getEditorState().openCategory).toBe("shapes");
     await userEvent.click(shapes);
     expect(shapes).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("a hint points to the categories until one is first opened", async () => {
+    localStorage.removeItem("tendril.toolboxOpened");
+    const { unmount } = load();
+    const hint = "Click a category to see its blocks.";
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Shapes" }));
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    unmount();
+    load();
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+  });
+
+  test("an empty block mouth invites a drop on the workspace but not in the flyout", async () => {
+    load(buildWorkspaceJson({ mode: "still", draw: [] }));
+    expect(within(block("draw")).getByText("Drop blocks here")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Repeat" }));
+    const flyoutRepeat = screen.getAllByRole("button", { name: /^repeat/ })[0];
+    expect(within(flyoutRepeat).queryByText("Drop blocks here")).not.toBeInTheDocument();
   });
 
   test("only one flyout is open at a time", async () => {

@@ -61,6 +61,18 @@
   animation: rise var(--calm) var(--ease);
   transition: opacity var(--fast) var(--ease);
 
+  &.is-placed {
+    inset: auto;
+    transition:
+      opacity var(--fast) var(--ease),
+      left var(--calm) var(--ease),
+      top var(--calm) var(--ease);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: opacity var(--fast) var(--ease);
+    }
+  }
+
   &.is-behind {
     opacity: 0;
     pointer-events: none;

@@ -19,6 +19,8 @@ export interface TutorialStep {
   highlight?: { category?: string; block?: string };
   learn?: LearnLink;
   action?: "open-data";
+  /** Happens in the knobs panel: the panel opens in Edit, and the step carries on in Play. */
+  panel?: boolean;
   /** Moves on by itself once this returns true. Steps without a check show a Next button. */
   check?: (ctx: CheckContext) => boolean;
 }
@@ -133,6 +135,7 @@ const firstPiece: Tutorial = {
     {
       title: "Turn the knob",
       body: "Drag the size slider in the knobs panel and watch the rosette open and close. Knobs let you explore without touching the blocks.",
+      panel: true,
       check: ({ knobChanged }) => knobChanged(),
     },
     {
@@ -145,6 +148,7 @@ const firstPiece: Tutorial = {
     {
       title: "Try another seed",
       body: "The random colors come from the seed. Click New seed in the knobs panel to roll a different set of colors. Keep the one you like best.",
+      panel: true,
       check: ({ state, startSeed }) => !!state.current && state.current.meta.seed !== startSeed,
     },
     {
@@ -483,6 +487,7 @@ const tileMaze: Tutorial = {
     {
       title: "Try another seed",
       body: "Which way each tile turns comes from the seed. Click New seed in the knobs panel for a different maze.",
+      panel: true,
       check: ({ state, startSeed }) => !!state.current && state.current.meta.seed !== startSeed,
     },
     {
@@ -570,6 +575,7 @@ const mirrorShape: Tutorial = {
     {
       title: "Roll the seed",
       body: "Click New seed a few times. Every copy uses the same random numbers, so the halves always match.",
+      panel: true,
       check: ({ state, startSeed }) => !!state.current && state.current.meta.seed !== startSeed,
     },
     {

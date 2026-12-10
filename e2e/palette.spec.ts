@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openKnobsSketch } from "./helpers";
+import { openKnobsSketch, storedMeta } from "./helpers";
 
 test("the command palette opens with the keyboard and runs a command", async ({ page }) => {
   await openKnobsSketch(page);
@@ -26,4 +26,18 @@ test("Escape closes the command palette", async ({ page }) => {
   await expect(palette).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(palette).toBeHidden();
+});
+
+test("a sketch with no randomness has no New seed command or R shortcut", async ({ page }) => {
+  await openKnobsSketch(page, { random: false });
+  await expect(page.getByRole("button", { name: /^Seed: / })).toHaveCount(0);
+
+  await page.keyboard.press("ControlOrMeta+k");
+  const palette = page.getByRole("dialog", { name: "Search actions" });
+  await page.getByRole("combobox", { name: "Search actions, sketches and examples" }).fill("new seed");
+  await expect(palette.getByRole("option", { name: /^New seed/ })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  await page.keyboard.press("r");
+  await expect.poll(async () => (await storedMeta(page)).seed).toBe(7);
 });

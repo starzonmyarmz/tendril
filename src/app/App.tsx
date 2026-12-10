@@ -11,6 +11,7 @@ import { registerCommands, modKey } from "./commands";
 import { BlocksView } from "../blocks/BlocksView";
 import { BrowseView } from "./BrowseView";
 import { setBlocksUi } from "../blocks/workspace";
+import { usesRandomness } from "../lib/usesRandomness";
 import { CommandPalette } from "../palette/CommandPalette";
 import "../features";
 
@@ -72,7 +73,7 @@ export function App() {
         actions.togglePlay();
       } else if (e.key === "f" && !getState().dialog) {
         actions.toggleFocus();
-      } else if (e.key === "r" && playing) {
+      } else if (e.key === "r" && playing && usesRandomness(getState().current?.files["sketch.js"])) {
         actions.shuffleSeed();
       } else if (e.key === "." && playing) {
         actions.step(1);
@@ -127,9 +128,11 @@ function coreCommands() {
     { id: "focus", title: "Focus mode", group: "View", shortcut: "F", keywords: "hide fullscreen zen", run: actions.toggleFocus },
     { id: "gallery", title: "Browse examples and lessons", group: "Learn", keywords: "gallery tutorials", run: () => setState({ browsing: true }) },
   ];
+  if (s.current && usesRandomness(s.current.files["sketch.js"])) {
+    cmds.push({ id: "shuffle", title: "New seed", group: "Sketch", shortcut: "R", keywords: "random shuffle", run: actions.shuffleSeed });
+  }
   if (s.current) {
     cmds.push(
-      { id: "shuffle", title: "New seed", group: "Sketch", shortcut: "R", keywords: "random shuffle", run: actions.shuffleSeed },
       { id: "play", title: s.paused ? "Play" : "Pause", group: "Playback", shortcut: "Space", run: actions.togglePlay },
       { id: "step", title: "Step one frame", group: "Playback", shortcut: ".", run: () => actions.step(1) },
       { id: "restart", title: "Restart from the beginning", group: "Playback", run: actions.restart },

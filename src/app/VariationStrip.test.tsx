@@ -21,9 +21,11 @@ const entries: HistoryEntry[] = [
   { seed: 103, params: { size: 30 }, at: 1 },
 ];
 
-function show(meta: Partial<SketchMeta> = {}, s: KnobSchema = schema) {
+const RANDOM_SKETCH = "function draw() { circle(rand(0, width), 50, 20); }";
+
+function show(meta: Partial<SketchMeta> = {}, s: KnobSchema = schema, sketchJs = RANDOM_SKETCH) {
   setState({
-    current: { id: "sketch", path: "", files: {}, meta: { title: "Sketch", seed: 7, params: { size: 10 }, ...meta } },
+    current: { id: "sketch", path: "", files: { "sketch.js": sketchJs }, meta: { title: "Sketch", seed: 7, params: { size: 10 }, ...meta } },
     schema: s,
     runtime: { ...getState().runtime, ready: true },
     compare: null,
@@ -109,5 +111,23 @@ describe("VariationStrip", () => {
     expect(meta.history).toHaveLength(1);
     expect(meta.history![0]).toMatchObject({ seed: meta.seed, params: meta.params });
     expect(thumbs()).toHaveLength(8);
+  });
+
+  test("without randomness the Seeds tab is gone and Mutations is the first tab", () => {
+    show({}, schema, "function draw() { circle(50, 50, 20); }");
+    expect(screen.queryByRole("radio", { name: "Seeds" })).not.toBeInTheDocument();
+    expect(tab("Mutations")).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByRole("button", { name: "Show different seeds" })).not.toBeInTheDocument();
+  });
+
+  test("without randomness or knobs the strip opens on History", () => {
+    show({ history: entries }, {}, "function draw() { circle(50, 50, 20); }");
+    expect(tab("History · 3")).toHaveAttribute("aria-checked", "true");
+    expect(thumbs(/^Version /)).toHaveLength(3);
+  });
+
+  test("without randomness, knobs or history there is no strip", () => {
+    show({}, {}, "function draw() { circle(50, 50, 20); }");
+    expect(screen.queryByRole("radiogroup", { name: "Variations" })).not.toBeInTheDocument();
   });
 });

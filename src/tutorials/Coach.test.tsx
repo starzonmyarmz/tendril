@@ -121,15 +121,33 @@ describe("Coach", () => {
     expect(open).toHaveBeenCalledWith(link.url, "_blank", "noopener");
   });
 
-  test("leaving the lesson's sketch or the block view offers a way back", async () => {
+  test("switching to Play during a block step offers a way back to Edit", async () => {
     await begin("first-piece");
     setState({ view: "canvas" });
-    expect(await screen.findByText("This lesson happens in its own sketch.")).toBeInTheDocument();
+    expect(await screen.findByText("This step happens in Edit, with the blocks.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Back to the lesson" }));
+    await userEvent.click(screen.getByRole("button", { name: "Back to Edit" }));
     expect(getState().view).toBe("blocks");
     expect(await screen.findByRole("heading", { name: first.steps[0].title })).toBeInTheDocument();
+  });
+
+  test("leaving the lesson's sketch offers a way back to it", async () => {
+    await begin("first-piece");
+    setState((s) => ({ current: s.current && { ...s.current, id: "another-sketch" } }));
+    expect(await screen.findByText("This lesson happens in its own sketch.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Back to the lesson" })).toBeInTheDocument();
+  });
+
+  test("a knobs panel step carries on in Play and opens the panel in both views", async () => {
+    await begin("first-piece");
+    setState({ panelOpen: { blocks: false, canvas: false } });
+    const knobStep = first.steps.findIndex((s) => s.panel);
+    await pressNext(knobStep);
+    expect(getState().panelOpen).toEqual({ blocks: true, canvas: true });
+
+    setState({ view: "canvas" });
+    expect(await screen.findByRole("heading", { name: first.steps[knobStep].title })).toBeInTheDocument();
   });
 
   test("a data step has an Open data button that opens the data dialog on its picker", async () => {

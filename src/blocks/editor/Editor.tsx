@@ -113,6 +113,12 @@ export function Editor({ ws }: EditorProps) {
   const highlightedIds = useEditorState((s) => s.highlightedIds);
   const highlightedCategory = useEditorState((s) => s.highlightedCategory);
   const openCategory = useEditorState((s) => s.openCategory);
+  const [toolboxOpened, setToolboxOpened] = useState(() => localStorage.getItem("tendril.toolboxOpened") === "1");
+  useEffect(() => {
+    if (!openCategory || toolboxOpened) return;
+    localStorage.setItem("tendril.toolboxOpened", "1");
+    setToolboxOpened(true);
+  }, [openCategory, toolboxOpened]);
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
@@ -656,6 +662,7 @@ export function Editor({ ws }: EditorProps) {
             {c.name}
           </button>
         ))}
+        {!toolboxOpened && <p className="tb-hint">Click a category to see its blocks.</p>}
       </nav>
       <div ref={canvasRef} className="blocks-canvas-area" role="region" aria-label="Block workspace" onPointerDown={onCanvasPointerDown} onContextMenu={onContextMenu}>
         <BlockCtx.Provider value={ctx}>
