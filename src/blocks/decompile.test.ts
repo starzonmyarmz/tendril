@@ -235,6 +235,11 @@ describe("programs blocks wrote", () => {
     expect(regenerate(code)).toBe(code);
   });
 
+  test("the starter's grid comes back as a grid block, with its own variable lines", () => {
+    expect(typesOf(code)).toContain("repeat_grid");
+    expect(typesOf(code)).not.toContain("code_block");
+  });
+
   test("setup without the canvas lines stays a function", () => {
     const own = "function setup() {\n  createCanvas(100, 100);\n}\n\nfunction draw() {\n  circle(1, 2, 3);\n}\n";
     expect(typesOf(own)).not.toContain("canvas_setup");

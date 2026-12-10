@@ -57,6 +57,8 @@ interface Bindings {
 
 const inputPlaceholder = (name: string) => `__tendril_in_${name}`;
 const BODY_PLACEHOLDER = "__tendril_body";
+const USE_VAR = "__tendril_use";
+const MAX_VARS = 4;
 
 let templates: Template[] | null = null;
 
@@ -123,13 +125,15 @@ function buildTemplates(): Template[] {
       for (const c of choices) combos = combos.flatMap((combo) => c.options.map((o) => ({ ...combo, [c.field]: o })));
       if (combos.length > MAX_COMBOS) continue;
 
-      for (const fields of combos) {
+      const varSets = statementInputs.length && vars.length <= MAX_VARS ? subsets(vars) : [[]];
+      for (const [fields, used] of combos.flatMap((c) => varSets.map((u) => [c, u] as const))) {
         const state: BlockState = { type, fields: { ...fields } };
         for (const s of slots) state.fields![s.field] = s.sentinel;
         for (const v of vars) state.fields![v.field] = v.sentinel;
         state.inputs = {};
         for (const v of valueInputs) state.inputs[v.name] = { block: { type: "code_value", fields: { CODE: inputPlaceholder(v.name) } } };
-        for (const name of statementInputs) state.inputs[name] = { block: { type: "code_line", fields: { CODE: `${BODY_PLACEHOLDER};` } } };
+        const uses = used.map((v): BlockState => ({ type: "variables_set", fields: { VAR: USE_VAR }, inputs: { VALUE: { block: { type: "variables_get", fields: { VAR: v.sentinel } } } } }));
+        for (const name of statementInputs) state.inputs[name] = { block: chain([...uses, { type: "code_line", fields: { CODE: `${BODY_PLACEHOLDER};` } }]) };
         let block: Block;
         try {
           block = ws.append(state);
@@ -141,7 +145,7 @@ function buildTemplates(): Template[] {
         if (!gen || gen.definitions || !gen.code.trim()) continue;
         let ast: AnyNode | AnyNode[];
         try {
-          ast = gen.value ? (parseExpressionAt(gen.code, 0, { ecmaVersion: "latest" }) as AnyNode) : (parse(gen.code, { ecmaVersion: "latest" }).body as AnyNode[]);
+          ast = gen.value ? (parseExpressionAt(gen.code, 0, { ecmaVersion: "latest" }) as AnyNode) : (withoutUses(parse(gen.code, { ecmaVersion: "latest" }).body) as AnyNode[]);
         } catch {
           continue;
         }
@@ -163,6 +167,22 @@ function buildTemplates(): Template[] {
   }
   const slotCount = (t: Template) => t.inputs.size + t.fieldSlots.size + t.varSlots.size;
   return out.sort((a, b) => b.size - a.size || slotCount(a) - slotCount(b));
+}
+
+function subsets<T>(items: T[]): T[][] {
+  return items.reduce<T[][]>((all, item) => [...all, ...all.map((s) => [...s, item])], [[]]);
+}
+
+/** The AST without the `__tendril_use = …;` statements that only make a template's body use its variables. */
+function withoutUses(n: unknown): unknown {
+  if (Array.isArray(n)) return n.filter((x) => !isUse(x as AnyNode)).map(withoutUses);
+  if (!n || typeof n !== "object") return n;
+  return Object.fromEntries(Object.entries(n).map(([k, v]) => [k, withoutUses(v)]));
+}
+
+function isUse(n: AnyNode | null) {
+  const e = n?.type === "ExpressionStatement" ? (n.expression as AnyNode) : null;
+  return e?.type === "AssignmentExpression" && (e.left as AnyNode).type === "Identifier" && (e.left as AnyNode).name === USE_VAR;
 }
 
 function isBodyPlaceholder(n: AnyNode) {
