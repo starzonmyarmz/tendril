@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import examples from "../../examples/index.json";
 import { codeError, decompile } from "./decompile";
 import { compileWorkspaceJson } from "./registry";
+import { starterWorkspace } from "./programs";
 
 const files = import.meta.glob<string>("../../examples/*/sketch.js", { query: "?raw", import: "default", eager: true });
 
@@ -146,16 +147,26 @@ describe("structure", () => {
     expect(typesOf(code)).not.toContain("knob_list");
   });
 
-  test("loops and while become code blocks with their body inside", () => {
-    const code = "function draw() {\n  for (let i = 0; i < 10; i++) {\n    circle(i, 0, 5);\n  }\n  while (x < 9) {\n    x++;\n  }\n}\n";
-    expect(ofType(code, "code_block").map((b) => b.fields?.HEADER)).toEqual(["for (let i = 0; i < 10; i++)", "while (x < 9)"]);
+  test("a counting loop becomes a repeat block with its body inside", () => {
+    const code = "function draw() {\n  for (let i = 0; i < 10; i++) {\n    // each dot\n    circle(i, 0, 5);\n    // done\n  }\n  circle(0, 0, 1);\n}\n";
+    expect(typesOf(code)).toContain("repeat_times");
+    expect(ofType(code, "repeat_times")[0].fields?.VAR).toBe("i");
+    expect(ofType(code, "code_block")).toEqual([]);
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("other loops become code blocks with their body inside", () => {
+    const code = "function draw() {\n  for (let i = 10; i > 0; i--) {\n    circle(i, 0, 5);\n  }\n  while (x < 9) {\n    x++;\n  }\n}\n";
+    expect(ofType(code, "code_block").map((b) => b.fields?.HEADER)).toEqual(["for (let i = 10; i > 0; i--)", "while (x < 9)"]);
     expect(typesOf(code)).toContain("shape_circle");
     expect(regenerate(code)).toBe(code);
   });
 
-  test("for...of over data() stays a code block", () => {
+  test("for...of over data() becomes a data block", () => {
     const code = "function draw() {\n  for (const row of data()) {\n    circle(row.x, 0, 5);\n  }\n}\n";
-    expect(ofType(code, "code_block").map((b) => b.fields?.HEADER)).toEqual(["for (const row of data())"]);
+    expect(typesOf(code)).toContain("data_each_row");
+    expect(ofType(code, "code_block")).toEqual([]);
+    expect(regenerate(code)).toBe(code);
   });
 
   test("an if / else if / else chain becomes one code block per branch", () => {
@@ -212,6 +223,35 @@ describe("code with no matching block", () => {
 
   test("a multi-line statement without comments or template strings joins onto one line", () => {
     expect(regenerate("const o = {\n  k: 1,\n};\n")).toBe("const o = { k: 1, };\n");
+  });
+});
+
+describe("programs blocks wrote", () => {
+  const code = compileWorkspaceJson(starterWorkspace());
+
+  test("come back as at start and draw blocks", () => {
+    expect(typesOf(code)).toEqual(expect.arrayContaining(["canvas_setup", "canvas_draw"]));
+    expect(typesOf(code)).not.toContain("code_function");
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("setup without the canvas lines stays a function", () => {
+    const own = "function setup() {\n  createCanvas(100, 100);\n}\n\nfunction draw() {\n  circle(1, 2, 3);\n}\n";
+    expect(typesOf(own)).not.toContain("canvas_setup");
+    expect(regenerate(own)).toBe(own);
+  });
+
+  test("a negative number is a number block", () => {
+    const own = "function draw() {\n  circle(-40, 0, 10);\n}\n";
+    expect(ofType(own, "math_number").map((b) => b.fields?.NUM)).toEqual([-40, 0, 10]);
+    expect(regenerate(own)).toBe(own);
+  });
+
+  test("a variable the code declares itself is still read, as code", () => {
+    const own = "let x = 5;\n\nfunction draw() {\n  circle(x, 0, 10);\n}\n";
+    expect(typesOf(own)).toContain("shape_circle");
+    expect(typesOf(own)).not.toContain("variables_get");
+    expect(regenerate(own)).toBe(own);
   });
 });
 
