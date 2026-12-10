@@ -64,7 +64,7 @@ export function TitleBar() {
 
 function SketchTitle({ title }: { title: string }) {
   const [draft, setDraft] = useState(title);
-  const cancelled = useRef(false);
+  const canceled = useRef(false);
   useEffect(() => setDraft(title), [title]);
   return (
     <input
@@ -75,14 +75,14 @@ function SketchTitle({ title }: { title: string }) {
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
         const next = draft.trim();
-        if (!cancelled.current && next && next !== title) actions.renameSketch(next);
+        if (!canceled.current && next && next !== title) actions.renameSketch(next);
         else setDraft(title);
-        cancelled.current = false;
+        canceled.current = false;
       }}
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();
         if (e.key === "Escape") {
-          cancelled.current = true;
+          canceled.current = true;
           e.currentTarget.blur();
         }
       }}

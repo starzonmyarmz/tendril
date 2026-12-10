@@ -50,7 +50,7 @@ function ExportDialog({ onClose, props }: ExportDialogProps) {
 
   useEffect(
     () => () => {
-      if (jobRef.current) jobRef.current.cancelled = true;
+      if (jobRef.current) jobRef.current.canceled = true;
     },
     [],
   );
@@ -256,7 +256,7 @@ function VideoPane({ busy, run, jobRef }: VideoPaneProps) {
   const missing = needsFfmpeg && ffmpeg === null;
 
   function start() {
-    const job: VideoJob = { cancelled: false, onProgress: (done, total) => setProgress([done, total]) };
+    const job: VideoJob = { canceled: false, onProgress: (done, total) => setProgress([done, total]) };
     jobRef.current = job;
     setProgress([0, frames]);
     run(() => exportVideo({ format: kind, seconds: secs, fps: effectiveFps, scale: n }, job), {
@@ -285,7 +285,7 @@ function VideoPane({ busy, run, jobRef }: VideoPaneProps) {
           </span>
           <Button
             onClick={() => {
-              if (jobRef.current) jobRef.current.cancelled = true;
+              if (jobRef.current) jobRef.current.canceled = true;
             }}
           >
             Cancel

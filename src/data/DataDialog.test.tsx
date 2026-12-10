@@ -115,7 +115,7 @@ describe("DataDialog", () => {
     expect(screen.getByRole("row", { name: /^visits/ })).toBeInTheDocument();
   });
 
-  test("cancelling the file chooser stays on the picker", async () => {
+  test("canceling the file chooser stays on the picker", async () => {
     vi.mocked(open).mockResolvedValue(null);
     show();
     await userEvent.click(screen.getByRole("button", { name: "Choose a file…" }));

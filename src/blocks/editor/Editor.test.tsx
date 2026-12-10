@@ -415,14 +415,14 @@ describe("Editor context menu", () => {
     expect(ofType("color_no_stroke")[0].comment).toBeNull();
   });
 
-  test("the comment prompt's text area is labelled with its title", async () => {
+  test("the comment prompt's text area is labeled with its title", async () => {
     load();
     fireEvent.contextMenu(block("no outline"));
     await userEvent.click(screen.getByRole("menuitem", { name: "Add comment" }));
     expect(screen.getByRole("textbox", { name: "Add comment" })).toHaveFocus();
   });
 
-  test("cancelling the comment prompt leaves the block alone", async () => {
+  test("canceling the comment prompt leaves the block alone", async () => {
     load();
     fireEvent.contextMenu(block("no outline"));
     await userEvent.click(screen.getByRole("menuitem", { name: "Add comment" }));

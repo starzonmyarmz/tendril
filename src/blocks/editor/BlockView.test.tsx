@@ -129,7 +129,7 @@ describe("BlockView variable field", () => {
     expect(ws.variables).toContain("speed");
   });
 
-  test("cancelling the name prompt keeps the current variable", async () => {
+  test("canceling the name prompt keeps the current variable", async () => {
     const top = show(set());
     promptName.mockResolvedValue(null);
     await userEvent.selectOptions(screen.getByRole("combobox"), "New variable…");

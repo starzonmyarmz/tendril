@@ -274,7 +274,7 @@ function PaletteEditor({ name, value, label }: { name: string; value: string[]; 
             />
           </label>
         ))}
-        <IconButton icon="shuffle" label="Shuffle colour order" onClick={() => actions.setKnobs({ [name]: shuffle(colors) }, { record: true })} />
+        <IconButton icon="shuffle" label="Shuffle color order" onClick={() => actions.setKnobs({ [name]: shuffle(colors) }, { record: true })} />
         <IconButton icon="chevronDown" label="Choose a palette" onClick={() => setOpen(true)} />
       </div>
       {open && (
