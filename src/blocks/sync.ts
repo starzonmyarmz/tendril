@@ -1,5 +1,5 @@
 import type { SketchMeta } from "../lib/sketchFormat";
-import { decompile } from "./decompile";
+import { codeError, decompile, type CodeError } from "./decompile";
 import { compileWorkspaceJson } from "./registry";
 
 /** cyrb53: a short, stable fingerprint of sketch.js. */
@@ -40,18 +40,31 @@ function compilesTo(state: object, code: string) {
   }
 }
 
+const EMPTY_WORKSPACE = { blocks: { languageVersion: 0, blocks: [] } };
+
+/**
+ * Where the blocks for a sketch come from:
+ * - `blocks`: blocks.json, saved with this very sketch.js.
+ * - `legacy`: blocks.json from before it carried a fingerprint. The blocks win and sketch.js is rewritten from them.
+ * - `code`: read from sketch.js.
+ * - `paused`: sketch.js doesn't parse. The last good blocks are shown, if any, and `error` says what's wrong.
+ */
+export type WorkspaceSource = "blocks" | "legacy" | "code" | "paused";
+
 /**
  * The blocks to show for a sketch. sketch.js is the source of truth: saved blocks are used only while
  * they still match it (or for sketches saved as block sketches before every sketch had blocks).
- * Otherwise the blocks are read from the code. `source` says which happened.
+ * Otherwise the blocks are read from the code.
  */
-export function workspaceFor(files: Record<string, string>, meta: SketchMeta): { state: object; source: "blocks" | "code" } {
+export function workspaceFor(files: Record<string, string>, meta: SketchMeta): { state: object; source: WorkspaceSource; error?: CodeError } {
   const code = files["sketch.js"] ?? "";
   const stored = readBlocksFile(files["blocks.json"]);
-  if (stored) {
-    if (stored.hash ? stored.hash === codeHash(code) : meta.kind === "blocks" || compilesTo(stored.state, code)) {
-      return { state: stored.state, source: "blocks" };
-    }
+  const error = codeError(code);
+  if (error) return { state: stored?.state ?? EMPTY_WORKSPACE, source: "paused", error };
+  if (stored?.hash) {
+    if (stored.hash === codeHash(code)) return { state: stored.state, source: "blocks" };
+  } else if (stored && (meta.kind === "blocks" || compilesTo(stored.state, code))) {
+    return { state: stored.state, source: "legacy" };
   }
   return { state: decompile(code), source: "code" };
 }

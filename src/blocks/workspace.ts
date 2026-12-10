@@ -102,6 +102,8 @@ export interface EditorView {
   freeSpot(): { x: number; y: number };
   /** Call after loading a program: scrolls to it, first laying the stacks out in a column with `cleanUp`. */
   afterLoad(cleanUp: boolean): void;
+  /** Call after code rebuilt the blocks: once drawn, places the stacks `unplaced` lists below the others and moves apart stacks that overlap. */
+  afterRebuild(unplaced: string[]): void;
 }
 
 let view: EditorView | null = null;

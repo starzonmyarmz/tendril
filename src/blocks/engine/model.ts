@@ -218,6 +218,8 @@ export class Workspace {
   private lastSnapshot: string | null = null;
   private mergeKey: string | null = null;
   private mergeUntil = 0;
+  /** sketch.js as written. Undo steps keep it together with the blocks, so undo restores both. */
+  source = "";
 
   addChangeListener(fn: Listener) {
     this.listeners.add(fn);
@@ -277,7 +279,7 @@ export class Workspace {
       const now = Date.now();
       const merging = merge && merge === this.mergeKey && now < this.mergeUntil;
       if (!merging) {
-        this.undoStack.push(this.lastSnapshot ?? JSON.stringify(this.save()));
+        this.undoStack.push(this.lastSnapshot ?? this.snapshot());
         if (this.undoStack.length > 200) this.undoStack.shift();
         this.redoStack = [];
       }
@@ -290,7 +292,7 @@ export class Workspace {
   end() {
     this.batch--;
     if (this.batch > 0) return;
-    this.lastSnapshot = JSON.stringify(this.save());
+    this.lastSnapshot = this.snapshot();
     if (this.undoStack.at(-1) === this.lastSnapshot) this.undoStack.pop();
     this.emit({ isUiEvent: false });
   }
@@ -298,8 +300,32 @@ export class Workspace {
   clearUndo() {
     this.undoStack = [];
     this.redoStack = [];
-    this.lastSnapshot = JSON.stringify(this.save());
+    this.lastSnapshot = this.snapshot();
     this.mergeKey = null;
+  }
+
+  private snapshot() {
+    return JSON.stringify({ blocks: this.save(), source: this.source });
+  }
+
+  /** Replaces sketch.js as written, and the blocks with `state` when given, as one undo step. */
+  setSource(source: string, state?: WorkspaceState) {
+    this.transact(() => {
+      if (state) this.load(state);
+      this.source = source;
+      this.changed();
+    });
+  }
+
+  /** Sets sketch.js as written without an undo step, for code that says what the blocks already say. */
+  adoptSource(source: string) {
+    this.source = source;
+    this.rememberLayout();
+  }
+
+  /** Makes the current step remember stacks moved without an undo step of their own (placed after loading). */
+  rememberLayout() {
+    if (!this.batch) this.lastSnapshot = this.snapshot();
   }
 
   canUndo() {
@@ -315,10 +341,12 @@ export class Workspace {
     const to = redo ? this.undoStack : this.redoStack;
     const snap = from.pop();
     if (!snap) return;
-    to.push(this.lastSnapshot ?? JSON.stringify(this.save()));
+    to.push(this.lastSnapshot ?? this.snapshot());
     this.batch++;
     try {
-      this.load(JSON.parse(snap));
+      const { blocks, source } = JSON.parse(snap) as { blocks: WorkspaceState; source: string };
+      this.load(blocks);
+      this.source = source;
     } finally {
       this.batch--;
     }

@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole("button", { name: "Show code" }).click();
 });
 
-const code = (page: Page) => page.getByRole("region", { name: "Generated code" });
+const code = (page: Page) => page.getByRole("region", { name: "Code" });
 const workspace = (page: Page) => page.getByRole("region", { name: "Block workspace" });
 
 test("editing a number in a block rewrites sketch.js", async ({ page }) => {
@@ -42,7 +42,7 @@ test("a block dragged from the toolbox snaps in under the block it's dropped on"
   await page.mouse.move(to.x + 10, to.y + to.height + 10, { steps: 10 });
   await page.mouse.up();
 
-  await expect(code(page)).toContainText(/noStroke\(\);\d+\s*circle\(width \/ 2, height \/ 2, 200\);/);
+  await expect(code(page)).toContainText(/noStroke\(\);\s*circle\(width \/ 2, height \/ 2, 200\);/);
 });
 
 test("deleting a block removes its code and undo brings it back", async ({ page }) => {
@@ -57,4 +57,24 @@ test("deleting a block removes its code and undo brings it back", async ({ page 
   await page.keyboard.press("ControlOrMeta+z");
   await expect(workspace(page).getByRole("group", { name: "no outline" })).toBeVisible();
   await expect(code(page)).toContainText("noStroke();");
+});
+
+test("code typed in the code panel becomes blocks, and broken code pauses them", async ({ page }) => {
+  const editor = code(page).getByRole("textbox", { name: "sketch.js" });
+  await editor.getByText("noStroke();").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type("\nnoFill();");
+  await expect(workspace(page).getByRole("group", { name: "no fill" })).toBeVisible();
+
+  await page.keyboard.type("(");
+  const paused = page.getByRole("status").filter({ hasText: "the blocks are paused" });
+  await expect(paused).toBeVisible();
+  await expect(page.getByText("Fix 1 error to update the blocks.")).toBeVisible();
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(paused).toHaveCount(0);
+  await expect(workspace(page).getByRole("group", { name: "no fill" })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(workspace(page).getByRole("group", { name: "no fill" })).toHaveCount(0);
+  await expect(code(page)).not.toContainText("noFill();");
 });

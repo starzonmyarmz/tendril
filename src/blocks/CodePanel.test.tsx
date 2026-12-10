@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { EditorView } from "@codemirror/view";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { CompileResult } from "./generator";
@@ -19,23 +20,52 @@ vi.mock("../export/editors", () => ({ useEditors: () => env.editors, openInEdito
 const { revealCurrentSketch } = await import("../export");
 const { openInEditor } = await import("../export/editors");
 
-const code = ["const P = knobs({", "  size: range(1, 9),", "});", "", "function draw() {", "  circle(1, 2, P.size);", "}", ""].join("\n");
+const code = ["const P = knobs({", "  size: range(1, 9),", "});", "", "function draw() {", "  circle(1, 2, P.size);", "  wobble();", "}", ""].join("\n");
 
-const result: CompileResult = {
-  code,
-  knobs: ["size"],
-  animated: false,
-  lines: {
-    knob: [[1, 1]],
-    draw: [[4, 6]],
-    circle: [[5, 5]],
-  },
+const lineMap: CompileResult["lines"] = {
+  knob: [[1, 1]],
+  draw: [[4, 7]],
+  circle: [[5, 5]],
+  wobble: [[6, 6]],
 };
 
 function show(props: Partial<Parameters<typeof CodePanel>[0]> = {}) {
-  const onPickBlock = vi.fn();
-  render(<CodePanel result={result} litIds={[]} onPickBlock={onPickBlock} open onToggle={vi.fn()} {...props} />);
-  return onPickBlock;
+  const handlers = { onPickBlock: vi.fn(), onCommit: vi.fn(), onUndo: vi.fn() };
+  render(
+    <CodePanel
+      code={code}
+      lineMap={lineMap}
+      codeBlockIds={new Set(["wobble"])}
+      error={null}
+      revealError={false}
+      onErrorRevealed={vi.fn()}
+      readOnly={false}
+      litIds={[]}
+      open
+      onToggle={vi.fn()}
+      {...handlers}
+      {...props}
+    />,
+  );
+  return handlers;
+}
+
+const editor = () => EditorView.findFromDOM(screen.getByRole("textbox", { name: "sketch.js" }))!;
+const lineEl = (text: string) => screen.getByText((_, el) => !!el?.classList.contains("cm-line") && el.textContent?.trim() === text);
+
+function clickLine(line: number) {
+  const view = editor();
+  act(() => view.dispatch({ selection: { anchor: view.state.doc.line(line + 1).from }, userEvent: "select.pointer" }));
+}
+
+function type(text: string) {
+  const view = editor();
+  act(() => view.dispatch({ changes: { from: view.state.doc.length, insert: text }, userEvent: "input.type" }));
+}
+
+function pressUndo(extra: { shiftKey?: boolean } = {}) {
+  const mod = /Mac/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true };
+  fireEvent.keyDown(editor().contentDOM, { key: extra.shiftKey ? "Z" : "z", keyCode: 90, ...mod, ...extra });
 }
 
 beforeEach(() => {
@@ -43,42 +73,100 @@ beforeEach(() => {
   env.editors = [];
   vi.mocked(revealCurrentSketch).mockClear();
   vi.mocked(openInEditor).mockClear();
-  Element.prototype.scrollIntoView = vi.fn();
 });
 
 describe("CodePanel", () => {
-  test("shows the generated code", () => {
+  test("shows sketch.js in an editor", () => {
     show();
-    const panel = screen.getByRole("region", { name: "Generated code" });
-    expect(panel).toHaveTextContent("function draw() {");
-    expect(panel).toHaveTextContent("circle(1, 2, P.size);");
-    expect(screen.getByText("sketch.js")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Code" })).toHaveTextContent("circle(1, 2, P.size);");
+    expect(editor().state.doc.toString()).toBe(code);
+    expect(screen.getByText("sketch.js", { selector: ".mono" })).toBeInTheDocument();
   });
 
-  test("clicking a line picks the innermost block that made it", async () => {
-    const onPickBlock = show();
-    await userEvent.click(screen.getByText("circle"));
+  test("clicking a line picks the innermost block that made it", () => {
+    const { onPickBlock } = show();
+    clickLine(5);
     expect(onPickBlock).toHaveBeenLastCalledWith("circle");
-    await userEvent.click(screen.getByText("draw"));
+    clickLine(4);
     expect(onPickBlock).toHaveBeenLastCalledWith("draw");
-    await userEvent.click(screen.getByText("range"));
+    clickLine(1);
     expect(onPickBlock).toHaveBeenLastCalledWith("knob");
   });
 
-  test("clicking a line no block made does nothing", async () => {
-    const onPickBlock = show();
-    await userEvent.click(screen.getByText("const"));
+  test("clicking a line no block made does nothing", () => {
+    const { onPickBlock } = show();
+    clickLine(0);
     expect(onPickBlock).not.toHaveBeenCalled();
   });
 
-  test("scrolls the first line of a lit block into view", () => {
-    show({ litIds: ["draw"] });
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce();
+  test("lights the lines of the lit blocks", () => {
+    show({ litIds: ["circle"] });
+    expect(lineEl("circle(1, 2, P.size);")).toHaveClass("is-lit");
+    expect(lineEl("function draw() {")).not.toHaveClass("is-lit");
   });
 
-  test("doesn't scroll when nothing is lit", () => {
+  test("tints lines that show as code blocks and counts them", () => {
     show();
-    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    expect(lineEl("wobble();")).toHaveClass("is-code-block");
+    expect(lineEl("wobble();")).toHaveAttribute("title", "Shows as a code block");
+    expect(screen.getByText("1 part shows as a code block.")).toBeInTheDocument();
+  });
+
+  test("counts code blocks on separate lines as separate parts", () => {
+    show({ codeBlockIds: new Set(["wobble", "knob"]) });
+    expect(screen.getByText("2 parts show as code blocks.")).toBeInTheDocument();
+  });
+
+  test("the bar names an error and the editor shows where it is", () => {
+    show({ error: { line: 6, column: 3, from: 70, to: 76, message: "Unexpected token" }, lineMap: {} });
+    expect(screen.getByText("Fix 1 error to update the blocks.")).toBeInTheDocument();
+    expect(screen.getByText("Line 6: Unexpected token")).toBeInTheDocument();
+    expect(document.querySelector(".code-error")).not.toBeNull();
+  });
+
+  test("typing is handed over once it pauses, not on each key", async () => {
+    const { onCommit } = show();
+    type("// a");
+    type("b");
+    expect(onCommit).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(onCommit).toHaveBeenCalledOnce());
+    expect(onCommit).toHaveBeenCalledWith(`${code}// ab`);
+  });
+
+  test("lines stop being lit while typing", () => {
+    show({ litIds: ["circle"] });
+    type(" ");
+    expect(document.querySelector(".is-lit")).toBeNull();
+  });
+
+  test("undo hands over unfinished typing first", () => {
+    const { onCommit, onUndo } = show();
+    type("x");
+    pressUndo();
+    expect(onCommit).toHaveBeenCalledWith(`${code}x`);
+    expect(onUndo).toHaveBeenCalledWith(false);
+    expect(onCommit.mock.invocationCallOrder[0]).toBeLessThan(onUndo.mock.invocationCallOrder[0]);
+    pressUndo({ shiftKey: true });
+    expect(onUndo).toHaveBeenLastCalledWith(true);
+  });
+
+  test("puts the cursor on the error once when asked", () => {
+    const error = { line: 6, column: 3, from: 70, to: 76, message: "Unexpected token" };
+    const onErrorRevealed = vi.fn();
+    show({ error, lineMap: {}, revealError: true, onErrorRevealed });
+    expect(editor().state.selection.main.head).toBe(70);
+    expect(onErrorRevealed).toHaveBeenCalledOnce();
+  });
+
+  test("doesn't move the cursor to the error unless asked", () => {
+    show({ error: { line: 6, column: 3, from: 70, to: 76, message: "Unexpected token" }, lineMap: {} });
+    expect(editor().state.selection.main.head).toBe(0);
+  });
+
+  test("is read-only in a lesson", () => {
+    show({ readOnly: true, codeBlockIds: new Set() });
+    expect(editor().state.readOnly).toBe(true);
+    expect(screen.getByText("Read-only during a lesson. Click a line to find its block.")).toBeInTheDocument();
   });
 
   test("has no folder or editor buttons outside the desktop app", () => {
@@ -102,17 +190,11 @@ describe("CodePanel", () => {
     env.editors = [{ id: "code", name: "VS Code" }];
     const onToggle = vi.fn();
     show({ open: false, onToggle });
-    expect(screen.queryByRole("region", { name: "Generated code" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Code" })).not.toBeInTheDocument();
     expect(screen.queryByText("sketch.js")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open folder" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Show code" }));
     expect(onToggle).toHaveBeenCalledOnce();
-  });
-
-  test("shows no code while there's nothing compiled", () => {
-    show({ result: null });
-    expect(screen.queryByRole("region", { name: "Generated code" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Hide code" })).toBeInTheDocument();
   });
 
   test("offers no editor button when none is installed", () => {

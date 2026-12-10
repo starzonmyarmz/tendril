@@ -22,5 +22,5 @@ test("a sample dataset turns into a new sketch with the data attached", async ({
   await expect(page.getByRole("textbox", { name: "Sketch title" })).toHaveValue("Your data as a spiral");
   await expect(page.getByRole("button", { name: "Show code" })).toBeVisible();
   await page.getByRole("button", { name: "Show code" }).click();
-  await expect(page.getByRole("region", { name: "Generated code" })).toContainText("data");
+  await expect(page.getByRole("region", { name: "Code" })).toContainText("data");
 });

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { EditorView } from "@codemirror/view";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { backend } from "../lib/backend";
 import { actions, getState, setState } from "../state/store";
@@ -13,12 +14,21 @@ vi.mock("../lib/backend", () => ({ inTauri: false, invoke: vi.fn(), backend: { w
 vi.mock("../app/Stage", () => ({ Stage: () => null }));
 vi.mock("../export", () => ({ revealCurrentSketch: vi.fn() }));
 vi.mock("../export/editors", () => ({ useEditors: () => [], openInEditor: vi.fn() }));
+const runner = vi.hoisted(() => ({ current: { tutorial: null as { id: string } | null, sketchId: null as string | null } }));
+vi.mock("../tutorials/runner", () => ({ useRunner: () => runner.current }));
 
 const state = starterWorkspace();
 const code = compileWorkspaceJson(state);
 const blocksJson = blocksFile(state, code);
 const sketchJs = () => getState().current!.files["sketch.js"];
 const written = () => vi.mocked(backend.writeSketchFiles).mock.calls;
+const editor = () => EditorView.findFromDOM(screen.getByRole("textbox", { name: "sketch.js" }))!;
+
+function replaceCode(from: string, to: string) {
+  const view = editor();
+  const at = view.state.doc.toString().indexOf(from);
+  act(() => view.dispatch({ changes: { from: at, to: at + from.length, insert: to }, userEvent: "input.type" }));
+}
 
 function open(files: Record<string, string> = { "sketch.js": code, "blocks.json": blocksJson }) {
   setState({ current: { id: "sketch", path: "", files, meta: { title: "Sketch", seed: 1 } }, revision: 0 });
@@ -26,6 +36,7 @@ function open(files: Record<string, string> = { "sketch.js": code, "blocks.json"
 }
 
 beforeEach(() => {
+  runner.current = { tutorial: null, sketchId: null };
   vi.mocked(backend.writeSketchFiles).mockClear();
   localStorage.clear();
   setBlocksUi({ showCode: false });
@@ -41,9 +52,8 @@ describe("BlocksView loading", () => {
     expect(getState().revision).toBe(0);
   });
 
-  test("reads blocks from hand-written code and says the file gets rewritten", () => {
+  test("reads blocks from hand-written code", () => {
     open({ "sketch.js": "function draw() {\n  background(20);\n  circle(10, 10, 50);\n}\n" });
-    expect(screen.getByText("Read from sketch.js. Changing a block rewrites the file.")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "background" })).toHaveValue("20");
     expect(written()).toHaveLength(0);
   });
@@ -54,7 +64,36 @@ describe("BlocksView loading", () => {
     const edited = code.replace("noStroke();", "noStroke();\n  noFill();");
     act(() => void actions.updateFiles({ "sketch.js": edited }, { persist: false }));
     expect(screen.getByRole("group", { name: "no fill" })).toBeInTheDocument();
-    expect(screen.getByText("Read from sketch.js. Changing a block rewrites the file.")).toBeInTheDocument();
+  });
+
+  test("a change from outside is one undo step, and saves its blocks", async () => {
+    open();
+    const edited = code.replace("noStroke();", "noStroke();\n  noFill();");
+    act(() => void actions.updateFiles({ "sketch.js": edited }, { persist: false }));
+    expect(JSON.parse(getState().current!.files["blocks.json"]).codeHash).toBe(codeHash(edited));
+    act(() => getActiveWorkspace()!.undo());
+    await vi.waitFor(() => expect(sketchJs()).toBe(code));
+    expect(screen.queryByRole("group", { name: "no fill" })).not.toBeInTheDocument();
+  });
+
+  test("a change from outside to both files loads the saved blocks", () => {
+    open();
+    const blocks = state.blocks!.blocks!.map((b, i) => ({ ...b, x: 500 + i, y: 700 + i }));
+    const edited = code.replace("noStroke();", "noStroke( );");
+    act(() => void actions.updateFiles({ "sketch.js": edited, "blocks.json": blocksFile({ ...state, blocks: { ...state.blocks, blocks } }, edited) }, { persist: false }));
+    expect(getActiveWorkspace()!.getTopBlocks().map((b) => b.x)).toEqual(blocks.map((b) => b.x));
+  });
+
+  test("code that doesn't parse pauses the last good blocks", async () => {
+    open({ "sketch.js": code.replace("noStroke();", "noStroke(;"), "blocks.json": blocksJson });
+    expect(screen.getByRole("status")).toHaveTextContent(/^Line \d+ of the code has an error, so the blocks are paused\./);
+    expect(screen.getByRole("group", { name: "no outline" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Block workspace" }).closest("[inert]")).not.toBeNull();
+    expect(screen.getByText("Fix 1 error to update the blocks.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show error" }));
+    expect(screen.getByRole("region", { name: "Code" })).toBeInTheDocument();
+    expect(editor().state.selection.main.head).toBe(code.indexOf("noStroke(") + "noStroke(".length);
+    expect(written()).toHaveLength(0);
   });
 
   test("registers its workspace while open and drops it on close", () => {
@@ -131,22 +170,22 @@ describe("BlocksView saving", () => {
 });
 
 describe("BlocksView code panel", () => {
-  test("Show code toggles the generated code beside the blocks", async () => {
+  test("Show code toggles the code beside the blocks", async () => {
     open();
-    expect(screen.queryByRole("region", { name: "Generated code" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Code" })).not.toBeInTheDocument();
     const toggle = screen.getByRole("button", { name: "Show code" });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(toggle);
-    expect(screen.getByRole("region", { name: "Generated code" })).toHaveTextContent("noStroke();");
+    expect(screen.getByRole("region", { name: "Code" })).toHaveTextContent("noStroke();");
     expect(screen.getByRole("button", { name: "Hide code" })).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(screen.getByRole("button", { name: "Hide code" }));
-    expect(screen.queryByRole("region", { name: "Generated code" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Code" })).not.toBeInTheDocument();
   });
 
   test("the code follows edits to the blocks", async () => {
     setBlocksUi({ showCode: true });
     open();
-    const panel = screen.getByRole("region", { name: "Generated code" });
+    const panel = screen.getByRole("region", { name: "Code" });
     expect(panel).not.toHaveTextContent("canvasSize(500");
     const width = screen.getByRole("textbox", { name: "canvas" });
     await userEvent.clear(width);
@@ -154,12 +193,88 @@ describe("BlocksView code panel", () => {
     await vi.waitFor(() => expect(panel).toHaveTextContent("canvasSize(500"));
   });
 
-  test("clicking a line of code selects its block", async () => {
+  test("clicking a line of code selects its block", () => {
     setBlocksUi({ showCode: true });
     open();
-    await userEvent.click(within(screen.getByRole("region", { name: "Generated code" })).getByText("noStroke"));
+    const view = editor();
+    const at = view.state.doc.toString().indexOf("noStroke");
+    act(() => view.dispatch({ selection: { anchor: at }, userEvent: "select.pointer" }));
     expect(getEditorState().selectedId).not.toBeNull();
     expect(getActiveWorkspace()!.getBlockById(getEditorState().selectedId!)!.type).toBe("color_no_stroke");
+  });
+
+  test("typed code updates the blocks and the stage once typing pauses", async () => {
+    setBlocksUi({ showCode: true });
+    open();
+    replaceCode("noStroke();", "noStroke();\n  noFill();");
+    await vi.waitFor(() => expect(screen.getByRole("group", { name: "no fill" })).toBeInTheDocument());
+    expect(sketchJs()).toContain("noFill();");
+    expect(getState().revision).toBe(1);
+    expect(JSON.parse(getState().current!.files["blocks.json"]).codeHash).toBe(codeHash(sketchJs()));
+  });
+
+  test("typed code is saved as written, even when blocks would write it differently", async () => {
+    setBlocksUi({ showCode: true });
+    open();
+    replaceCode("noStroke();", "noStroke( ) ;");
+    await vi.waitFor(() => expect(sketchJs()).toContain("noStroke( ) ;"));
+    expect(written().at(-1)![1]["sketch.js"]).toContain("noStroke( ) ;");
+  });
+
+  test("typed code that doesn't parse is saved, pauses the blocks and keeps the stage running", async () => {
+    setBlocksUi({ showCode: true });
+    open();
+    replaceCode("noStroke();", "noStroke(;");
+    await vi.waitFor(() => expect(sketchJs()).toContain("noStroke(;"));
+    expect(screen.getByRole("status")).toHaveTextContent("the blocks are paused");
+    expect(getState().current!.files["blocks.json"]).toBe(blocksJson);
+    expect(getState().revision).toBe(0);
+    expect(written().at(-1)![1]).toEqual({ "sketch.js": sketchJs() });
+  });
+
+  test("undo steps back through code and block edits together", async () => {
+    setBlocksUi({ showCode: true });
+    open();
+    replaceCode("noStroke();", "noStroke();\n  noFill();");
+    await vi.waitFor(() => expect(sketchJs()).toContain("noFill();"));
+    replaceCode("noFill();", "noFill(;");
+    await vi.waitFor(() => expect(sketchJs()).toContain("noFill(;"));
+    act(() => getActiveWorkspace()!.undo());
+    await vi.waitFor(() => expect(sketchJs()).toContain("noFill();"));
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    act(() => getActiveWorkspace()!.undo());
+    await vi.waitFor(() => expect(sketchJs()).toBe(code));
+    expect(screen.queryByRole("group", { name: "no fill" })).not.toBeInTheDocument();
+    expect(editor().state.doc.toString()).toBe(code);
+  });
+
+  test("typed code keeps the blocks where they were", async () => {
+    setBlocksUi({ showCode: true });
+    open();
+    const ws = getActiveWorkspace()!;
+    const before = ws.getTopBlocks().map((b) => [b.type, b.x, b.y]);
+    replaceCode("noStroke();", "noStroke();\n  noFill();");
+    await vi.waitFor(() => expect(screen.getByRole("group", { name: "no fill" })).toBeInTheDocument());
+    expect(ws.getTopBlocks().map((b) => [b.type, b.x, b.y])).toEqual(before);
+  });
+
+  test("a block edit keeps the rest of the code as it was typed", async () => {
+    setBlocksUi({ showCode: true });
+    open();
+    replaceCode("noStroke();", "noStroke( ) ;");
+    await vi.waitFor(() => expect(sketchJs()).toContain("noStroke( ) ;"));
+    const width = screen.getByRole("textbox", { name: "canvas" });
+    await userEvent.clear(width);
+    await userEvent.type(width, "500{Enter}");
+    await vi.waitFor(() => expect(sketchJs()).toContain("canvasSize(500"));
+    expect(sketchJs()).toContain("noStroke( ) ;");
+  });
+
+  test("the code is read-only in a lesson", () => {
+    setBlocksUi({ showCode: true });
+    runner.current = { tutorial: { id: "t" }, sketchId: "sketch" };
+    open();
+    expect(editor().state.readOnly).toBe(true);
   });
 });
 

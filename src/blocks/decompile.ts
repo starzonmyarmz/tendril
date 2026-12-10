@@ -33,6 +33,8 @@ interface Template {
   type: string;
   fields: Record<string, unknown>;
   fieldSlots: Map<unknown, FieldSlot>;
+  /** Placeholder variable name → variable field. */
+  varSlots: Map<string, string>;
   /** Placeholder identifier → input name. */
   inputs: Map<string, string>;
   checks: Record<string, Check>;
@@ -40,6 +42,7 @@ interface Template {
   output?: Check;
   value: boolean;
   ast: AnyNode | AnyNode[];
+  /** Where the statement input's blocks go: at an index of the top-level statements, or -1 inside braces. */
   body?: { input: string; at: number };
   size: number;
 }
@@ -47,10 +50,15 @@ interface Template {
 interface Bindings {
   inputs: Map<string, AnyNode>;
   fields: Record<string, unknown>;
+  /** Statements in place of a body placeholder inside braces, and where the braces end. */
+  body?: AnyNode[];
+  bodyEnd?: number;
 }
 
 const inputPlaceholder = (name: string) => `__tendril_in_${name}`;
 const BODY_PLACEHOLDER = "__tendril_body";
+const USE_VAR = "__tendril_use";
+const MAX_VARS = 4;
 
 let templates: Template[] | null = null;
 
@@ -62,8 +70,10 @@ function sizeOf(n: unknown): number {
   return s;
 }
 
+const VARIABLE_TYPES = new Set(["variables_get", "variables_set", "math_change"]);
+
 function blockTypes() {
-  const types = new Set<string>();
+  const types = new Set<string>(VARIABLE_TYPES);
   for (const m of MODULES) {
     for (const d of m.blocks) types.add(d.type);
     for (const t of m.toolbox) if (t.kind === "block") types.add(t.type);
@@ -85,13 +95,14 @@ function buildTemplates(): Template[] {
       const statementInputs: string[] = [];
       const choices: Array<{ field: string; options: unknown[] }> = [];
       const slots: Array<{ field: string; sentinel: unknown; slot: FieldSlot }> = [];
+      const vars: Array<{ field: string; sentinel: string }> = [];
       let unsupported = spec.next !== spec.previous;
       for (const p of inputParts(spec)) {
         if (p.kind === "value") valueInputs.push({ name: p.name, check: p.check });
         else statementInputs.push(p.name);
       }
       for (const f of fieldSpecs(spec)) {
-        if (f.kind === "variable") unsupported = true;
+        if (f.kind === "variable") vars.push({ field: f.name, sentinel: `tdlvar${++stringSentinel}` });
         else if (f.kind === "dropdown") choices.push({ field: f.name, options: f.options.map((o) => o[1]) });
         else if (f.kind === "checkbox") choices.push({ field: f.name, options: ["TRUE", "FALSE"] });
         else if (f.kind === "number") {
@@ -114,12 +125,15 @@ function buildTemplates(): Template[] {
       for (const c of choices) combos = combos.flatMap((combo) => c.options.map((o) => ({ ...combo, [c.field]: o })));
       if (combos.length > MAX_COMBOS) continue;
 
-      for (const fields of combos) {
+      const varSets = statementInputs.length && vars.length <= MAX_VARS ? subsets(vars) : [[]];
+      for (const [fields, used] of combos.flatMap((c) => varSets.map((u) => [c, u] as const))) {
         const state: BlockState = { type, fields: { ...fields } };
         for (const s of slots) state.fields![s.field] = s.sentinel;
+        for (const v of vars) state.fields![v.field] = v.sentinel;
         state.inputs = {};
         for (const v of valueInputs) state.inputs[v.name] = { block: { type: "code_value", fields: { CODE: inputPlaceholder(v.name) } } };
-        for (const name of statementInputs) state.inputs[name] = { block: { type: "code_line", fields: { CODE: `${BODY_PLACEHOLDER};` } } };
+        const uses = used.map((v): BlockState => ({ type: "variables_set", fields: { VAR: USE_VAR }, inputs: { VALUE: { block: { type: "variables_get", fields: { VAR: v.sentinel } } } } }));
+        for (const name of statementInputs) state.inputs[name] = { block: chain([...uses, { type: "code_line", fields: { CODE: `${BODY_PLACEHOLDER};` } }]) };
         let block: Block;
         try {
           block = ws.append(state);
@@ -131,7 +145,7 @@ function buildTemplates(): Template[] {
         if (!gen || gen.definitions || !gen.code.trim()) continue;
         let ast: AnyNode | AnyNode[];
         try {
-          ast = gen.value ? (parseExpressionAt(gen.code, 0, { ecmaVersion: "latest" }) as AnyNode) : (parse(gen.code, { ecmaVersion: "latest" }).body as AnyNode[]);
+          ast = gen.value ? (parseExpressionAt(gen.code, 0, { ecmaVersion: "latest" }) as AnyNode) : (withoutUses(parse(gen.code, { ecmaVersion: "latest" }).body) as AnyNode[]);
         } catch {
           continue;
         }
@@ -140,18 +154,35 @@ function buildTemplates(): Template[] {
         const inputs = new Map(valueInputs.map((v) => [inputPlaceholder(v.name), v.name]));
         const checks = Object.fromEntries(valueInputs.map((v) => [v.name, v.check]));
         const fieldSlots = new Map(slots.map((s) => [s.sentinel, s.slot]));
+        const varSlots = new Map(vars.map((v) => [v.sentinel, v.field]));
         let body: Template["body"];
         if (statementInputs.length) {
           const list = ast as AnyNode[];
-          const at = list.findIndex(isBodyPlaceholder);
-          if (at < 0 || list.filter(isBodyPlaceholder).length > 1) continue;
-          body = { input: statementInputs[0], at };
+          if (text.split(`"name":"${BODY_PLACEHOLDER}"`).length !== 2) continue;
+          body = { input: statementInputs[0], at: list.findIndex(isBodyPlaceholder) };
         }
-        out.push({ type, fields, fieldSlots, inputs, checks, output, value: gen.value, ast, body, size: sizeOf(ast) });
+        out.push({ type, fields, fieldSlots, varSlots, inputs, checks, output, value: gen.value, ast, body, size: sizeOf(ast) });
       }
     }
   }
-  return out.sort((a, b) => a.inputs.size + a.fieldSlots.size - (b.inputs.size + b.fieldSlots.size) || b.size - a.size);
+  const slotCount = (t: Template) => t.inputs.size + t.fieldSlots.size + t.varSlots.size;
+  return out.sort((a, b) => b.size - a.size || slotCount(a) - slotCount(b));
+}
+
+function subsets<T>(items: T[]): T[][] {
+  return items.reduce<T[][]>((all, item) => [...all, ...all.map((s) => [...s, item])], [[]]);
+}
+
+/** The AST without the `__tendril_use = …;` statements that only make a template's body use its variables. */
+function withoutUses(n: unknown): unknown {
+  if (Array.isArray(n)) return n.filter((x) => !isUse(x as AnyNode)).map(withoutUses);
+  if (!n || typeof n !== "object") return n;
+  return Object.fromEntries(Object.entries(n).map(([k, v]) => [k, withoutUses(v)]));
+}
+
+function isUse(n: AnyNode | null) {
+  const e = n?.type === "ExpressionStatement" ? (n.expression as AnyNode) : null;
+  return e?.type === "AssignmentExpression" && (e.left as AnyNode).type === "Identifier" && (e.left as AnyNode).name === USE_VAR;
 }
 
 function isBodyPlaceholder(n: AnyNode) {
@@ -160,7 +191,17 @@ function isBodyPlaceholder(n: AnyNode) {
 
 function unify(t: unknown, a: unknown, tpl: Template | null, b: Bindings): boolean {
   if (t === null || typeof t !== "object") return t === a;
-  if (Array.isArray(t)) return Array.isArray(a) && t.length === a.length && t.every((x, i) => unify(x, a[i], tpl, b));
+  if (Array.isArray(t)) {
+    if (!Array.isArray(a)) return false;
+    const k = tpl ? t.findIndex((x) => isBodyPlaceholder(x as AnyNode)) : -1;
+    if (k < 0) return t.length === a.length && t.every((x, i) => unify(x, a[i], tpl, b));
+    const tail = t.length - k - 1;
+    if (a.length < k + tail || b.body) return false;
+    if (!t.slice(0, k).every((x, i) => unify(x, a[i], tpl, b))) return false;
+    if (!t.slice(k + 1).every((x, i) => unify(x, a[a.length - tail + i], tpl, b))) return false;
+    b.body = a.slice(k, a.length - tail);
+    return true;
+  }
   if (!a || typeof a !== "object" || Array.isArray(a)) return false;
   const tn = t as AnyNode;
   const an = a as AnyNode;
@@ -171,11 +212,19 @@ function unify(t: unknown, a: unknown, tpl: Template | null, b: Bindings): boole
     b.inputs.set(tn.name as string, an);
     return true;
   }
+  if (tpl && tn.type === "Identifier" && tpl.varSlots.has(tn.name as string)) {
+    const field = tpl.varSlots.get(tn.name as string)!;
+    if (an.type !== "Identifier") return false;
+    if (field in b.fields) return b.fields[field] === an.name;
+    b.fields[field] = an.name;
+    return true;
+  }
   if (tpl && tn.type === "Literal" && tpl.fieldSlots.has(tn.value)) {
     const slot = tpl.fieldSlots.get(tn.value)!;
-    if (an.type !== "Literal" || !slot.accepts(an.value)) return false;
-    if (slot.field in b.fields) return b.fields[slot.field] === an.value;
-    b.fields[slot.field] = an.value;
+    const value = slot.kind === "number" ? literal(an) : an.type === "Literal" ? an.value : undefined;
+    if (value === undefined || !slot.accepts(value)) return false;
+    if (slot.field in b.fields) return b.fields[slot.field] === value;
+    b.fields[slot.field] = value;
     return true;
   }
   if (tn.type !== an.type) {
@@ -187,6 +236,7 @@ function unify(t: unknown, a: unknown, tpl: Template | null, b: Bindings): boole
     if (IGNORED_KEYS.has(k)) continue;
     if (!unify(v, an[k], tpl, b)) return false;
   }
+  if (tn.type === "BlockStatement" && b.body && b.bodyEnd == null) b.bodyEnd = an.end as number;
   return true;
 }
 
@@ -236,8 +286,9 @@ class Reader {
   private fromTemplate(t: Template, b: Bindings, body: AnyNode[]): BlockState {
     const state: BlockState = { type: t.type, fields: { ...t.fields, ...b.fields }, inputs: {} };
     for (const [ph, input] of t.inputs) state.inputs![input] = { block: this.value(b.inputs.get(ph)!, t.checks[input]) };
-    if (t.body && body.length) {
-      const stack = this.statements(body);
+    if (t.body) {
+      const nested = t.body.at < 0;
+      const stack = nested ? this.statements(b.body ?? [], b.bodyEnd) : this.statements(body);
       if (stack.length) state.inputs![t.body.input] = { block: chain(stack) };
     }
     return state;
@@ -337,10 +388,12 @@ class Reader {
       if (t.value || !this.allowed(t.type)) continue;
       const list = t.ast as AnyNode[];
       const b: Bindings = { inputs: new Map(), fields: {} };
-      if (!t.body) {
+      if (!t.body || t.body.at < 0) {
         if (i + list.length > nodes.length || !unify(list, nodes.slice(i, i + list.length), t, b)) continue;
+        const saved = this.commentCursor;
         const state = this.fromTemplate(t, b, []);
         if (this.verify([state], nodes.slice(i, i + list.length))) return [[state], list.length];
+        this.commentCursor = saved;
         continue;
       }
       const pre = list.slice(0, t.body.at);
@@ -366,8 +419,10 @@ class Reader {
     const code = compileStates(states);
     if (code == null) return false;
     try {
-      const body = parse(code, { ecmaVersion: "latest" }).body as AnyNode[];
-      return sameAst(body[0] && isKnobsDeclaration(body[0]) ? body.slice(1) : body, nodes);
+      let body = parse(code, { ecmaVersion: "latest" }).body as AnyNode[];
+      if (body[0] && isKnobsDeclaration(body[0])) body = body.slice(1);
+      if (body[0] && isVariableList(body[0]) && body.length === nodes.length + 1) body = body.slice(1);
+      return sameAst(body, nodes);
     } catch {
       return false;
     }
@@ -506,6 +561,16 @@ function isKnobsDeclaration(n: AnyNode) {
   );
 }
 
+/** `let a, b;`: the line blocks write to declare their variables. */
+function isVariableList(n: AnyNode) {
+  return n.type === "VariableDeclaration" && n.kind === "let" && (n.declarations as AnyNode[]).every((d) => d.init == null && (d.id as AnyNode).type === "Identifier");
+}
+
+function hasVariableField(type: string) {
+  const spec = getSpec(type);
+  return !!spec && fieldSpecs(spec).some((f) => f.kind === "variable");
+}
+
 /** True when `inner` holds as many statements like `open` as like `close`, so push/pop pairs nest. */
 function balanced(inner: AnyNode[], open: AnyNode | undefined, close: AnyNode | undefined) {
   if (!open || !close) return true;
@@ -530,33 +595,108 @@ function compileStates(states: BlockState[]): string | null {
   }
 }
 
-/** Every line of the file in one "top of the sketch" block. Used when the code can't be read any other way. */
+/** The blocks of a stack, top to bottom. */
+function unchain(first: BlockState | undefined): BlockState[] {
+  const out: BlockState[] = [];
+  for (let b = first; b; b = b.next?.block) out.push({ ...b, next: undefined });
+  return out;
+}
+
+const lineOf = (b: BlockState | undefined) => (b?.type === "code_line" && !b.icons ? String(b.fields?.CODE ?? "") : null);
+const functionName = (b: BlockState) => (b.type === "code_function" ? /^function\s+([\w$]+)\s*\(\s*\)$/.exec(String(b.fields?.HEADER ?? "").trim())?.[1] : undefined);
+
+/**
+ * The same program as "at start" and "draw" blocks, for code laid out the way those blocks write it:
+ * knobs, then `let` for variables, then setup() starting with the canvas size and modes, then draw().
+ * Null when it isn't. Helpers that blocks add after draw() are left for the blocks to write again.
+ */
+function asCanvasProgram(tops: BlockState[]): BlockState[] | null {
+  let setup: BlockState | undefined;
+  let draw: BlockState | undefined;
+  const out: BlockState[] = [];
+  for (const t of tops) {
+    const name = functionName(t);
+    if (draw) {
+      if (t.icons || (t.type !== "code_function" && t.type !== "code_global")) return null;
+    } else if (name === "setup" && !setup) setup = t;
+    else if (name === "draw" && !draw) draw = t;
+    else if (t.type === KNOB_LIST) out.push(t);
+    else if (t.type === "code_global") {
+      const body = unchain(t.inputs?.DO?.block);
+      if (t.icons || body.length !== 1 || !/^let [\w$]+(, [\w$]+)*;$/.test(lineOf(body[0]) ?? "")) return null;
+    } else if (t.type !== "code_function" || t.icons) return null;
+  }
+  if (!setup || setup.icons || draw?.icons) return null;
+
+  const body = unchain(setup.inputs?.DO?.block);
+  const size = /^createCanvas\(\.\.\.canvasSize\((\d+), (\d+)\)\);$/.exec(lineOf(body[0]) ?? "");
+  if (!size || lineOf(body[1]) !== "angleMode(DEGREES);" || lineOf(body[2]) !== "rectMode(CENTER);") return null;
+  let rest = body.slice(3);
+  const still = lineOf(rest[0]) === "noLoop();";
+  if (still) rest = rest.slice(1);
+  else if (lineOf(rest[0]) === "loopLength(6);") rest = rest.slice(1);
+  const hat = (type: string, stack: BlockState[], fields?: Record<string, unknown>): BlockState => ({ type, fields, ...(stack.length ? { inputs: { DO: { block: chain(stack) } } } : {}) });
+  out.push(hat("canvas_setup", rest, { W: Number(size[1]), H: Number(size[2]), MODE: still ? "still" : "animated" }));
+
+  let drawBody = unchain(draw?.inputs?.DO?.block);
+  if (!still && lineOf(drawBody[0]) === "randomSeed(seed());") drawBody = drawBody.slice(1);
+  out.push(hat("canvas_draw", drawBody));
+  return out;
+}
+
+/** Every line of the file in one "top of the sketch" block. Used when blocks can't say what the code does. */
 function verbatim(code: string): object {
   const lines = code.replace(/\n$/, "").split("\n");
   return layout([{ type: "code_global", inputs: { DO: { block: chain(lines.map((l) => ({ type: "code_line", fields: { CODE: l } }))) } } }]);
 }
 
-/** Workspace JSON (what blocks.json holds) for a sketch.js. Compiling it gives back code that runs the same. */
+/** A syntax error in sketch.js. `line` and `column` are 1-based; `from` and `to` are offsets into the code. */
+export interface CodeError {
+  line: number;
+  column: number;
+  from: number;
+  to: number;
+  message: string;
+}
+
+/** The first syntax error in the code, or null when it parses. */
+export function codeError(code: string): CodeError | null {
+  try {
+    parse(code, { ecmaVersion: "latest", sourceType: "script" });
+    return null;
+  } catch (e) {
+    const err = e as SyntaxError & { pos?: number; raisedAt?: number; loc?: { line: number; column: number } };
+    const from = Math.min(err.pos ?? 0, code.length);
+    const to = Math.min(Math.max(err.raisedAt ?? from, from + 1), code.length);
+    const line = err.loc?.line ?? 1;
+    return { line, column: (err.loc?.column ?? 0) + 1, from, to: Math.max(to, from), message: err.message.replace(/\s*\(\d+:\d+\)$/, "") };
+  }
+}
+
+/**
+ * Workspace JSON (what blocks.json holds) for a sketch.js. Compiling it gives back code that runs the same.
+ * Throws when the code doesn't parse: check `codeError` first.
+ */
 export function decompile(code: string): object {
   ensureBlocks();
   templates ??= buildTemplates();
-  let ast: Program;
   const comments: Comment[] = [];
-  try {
-    ast = parse(code, { ecmaVersion: "latest", sourceType: "script", onComment: comments });
-  } catch {
-    return verbatim(code);
-  }
+  const ast = parse(code, { ecmaVersion: "latest", sourceType: "script", onComment: comments });
   const degrees = /angleMode\(\s*DEGREES\s*\)/.test(code);
   const centered = /rectMode\(\s*CENTER\s*\)/.test(code);
   const allowed = (type: string) => (degrees || !ANGLE_TYPES.has(type)) && (centered || !CENTER_TYPES.has(type));
-  try {
-    const json = layout(new Reader(code, comments, allowed).program(ast));
-    const back = compileWorkspaceJson(json);
-    for (const n of ast.body as AnyNode[]) if (isKnobsDeclaration(n)) (((n.declarations as AnyNode[])[0].init as AnyNode).callee as AnyNode).name = "knobs";
-    if (sameAst(parse(back, { ecmaVersion: "latest" }).body, ast.body)) return json;
-  } catch (e) {
-    console.error(e);
+  const knobsNamed = structuredClone(ast);
+  for (const n of knobsNamed.body as AnyNode[]) if (isKnobsDeclaration(n)) (((n.declarations as AnyNode[])[0].init as AnyNode).callee as AnyNode).name = "knobs";
+  const runsTheSame = (json: object) => sameAst(parse(compileWorkspaceJson(json), { ecmaVersion: "latest" }).body, knobsNamed.body);
+  for (const blocks of [allowed, (type: string) => allowed(type) && !VARIABLE_TYPES.has(type) && !hasVariableField(type)]) {
+    try {
+      const tops = new Reader(code, comments, blocks).program(ast);
+      const canvas = asCanvasProgram(tops);
+      if (canvas && runsTheSame(layout(canvas))) return layout(canvas);
+      if (runsTheSame(layout(tops))) return layout(tops);
+    } catch (e) {
+      console.error(e);
+    }
   }
   return verbatim(code);
 }

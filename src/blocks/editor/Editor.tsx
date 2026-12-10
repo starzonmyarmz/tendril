@@ -204,15 +204,50 @@ export function Editor({ ws }: EditorProps) {
     [ws, stackEl],
   );
 
-  const pendingLoad = useRef<{ cleanUp: boolean } | null>(null);
+  /** Places `unplaced` stacks below the others, then moves each stack down past any stack above it that it overlaps. */
+  const settle = useCallback(
+    (unplaced: string[]) => {
+      const box = (b: Block) => {
+        const el = stackEl(b.id);
+        return { left: b.x, right: b.x + (el?.offsetWidth ?? 0), height: el?.offsetHeight ?? 0 };
+      };
+      const fresh = new Set(unplaced);
+      const placed = ws.getTopBlocks(true).filter((b) => !fresh.has(b.id));
+      let y = placed.length ? Math.max(...placed.map((b) => b.y + box(b).height)) + STACK_GAP : 0;
+      const x = placed.length ? Math.min(...placed.map((b) => b.x)) : 0;
+      for (const id of unplaced) {
+        const b = ws.getBlockById(id);
+        if (!b) continue;
+        b.x = x;
+        b.y = y;
+        y += box(b).height + STACK_GAP;
+      }
+      const stacks = [...ws.getTopBlocks()].sort((a, b) => a.y - b.y);
+      for (let i = 0; i < stacks.length; i++) {
+        const b = stacks[i];
+        const me = box(b);
+        for (const above of stacks.slice(0, i)) {
+          const it = box(above);
+          if (it.right <= me.left || me.right <= it.left) continue;
+          b.y = Math.max(b.y, above.y + it.height + STACK_GAP);
+        }
+      }
+      ws.touch();
+      ws.rememberLayout();
+    },
+    [ws, stackEl],
+  );
+
+  const pendingLoad = useRef<{ cleanUp: boolean } | { unplaced: string[] } | null>(null);
 
   useLayoutEffect(() => {
     const p = pendingLoad.current;
     if (!p) return;
     pendingLoad.current = null;
+    if ("unplaced" in p) return settle(p.unplaced);
     if (p.cleanUp) cleanUp(false);
     scrollToContent();
-  }, [version, cleanUp, scrollToContent]);
+  }, [version, cleanUp, scrollToContent, settle]);
 
   useLayoutEffect(() => {
     ws.disableOrphans = true;
@@ -238,7 +273,10 @@ export function Editor({ ws }: EditorProps) {
     const afterLoad = (c: boolean) => {
       pendingLoad.current = { cleanUp: c };
     };
-    setEditorView({ reveal, freeSpot, afterLoad });
+    const afterRebuild = (unplaced: string[]) => {
+      pendingLoad.current = { unplaced };
+    };
+    setEditorView({ reveal, freeSpot, afterLoad, afterRebuild });
     return () => setEditorView(null);
   }, [ws, applyView, toWorld, cleanUp, scrollToContent]);
 
