@@ -58,3 +58,23 @@ test("deleting a block removes its code and undo brings it back", async ({ page 
   await expect(workspace(page).getByRole("group", { name: "no outline" })).toBeVisible();
   await expect(code(page)).toContainText("noStroke();");
 });
+
+test("code typed in the code panel becomes blocks, and broken code pauses them", async ({ page }) => {
+  const editor = code(page).getByRole("textbox", { name: "sketch.js" });
+  await editor.getByText("noStroke();").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type("\nnoFill();");
+  await expect(workspace(page).getByRole("group", { name: "no fill" })).toBeVisible();
+
+  await page.keyboard.type("(");
+  const paused = page.getByRole("status").filter({ hasText: "the blocks are paused" });
+  await expect(paused).toBeVisible();
+  await expect(page.getByText("Fix 1 error to update the blocks.")).toBeVisible();
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(paused).toHaveCount(0);
+  await expect(workspace(page).getByRole("group", { name: "no fill" })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(workspace(page).getByRole("group", { name: "no fill" })).toHaveCount(0);
+  await expect(code(page)).not.toContainText("noFill();");
+});
