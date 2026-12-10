@@ -1,7 +1,8 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import clsx from "clsx";
-import { Button, Dialog, useDismiss } from "../../ui/controls";
+import { Button, Dialog } from "../../ui/controls";
+import { Menu, MenuItem } from "../../ui/Menu";
 import { trackPointer } from "../../ui/trackPointer";
 import { Workspace, canConnect, type Block, type BlockState } from "../engine/model";
 import { getSpec } from "../engine/spec";
@@ -797,8 +798,6 @@ interface ContextMenuProps {
 }
 
 function ContextMenu({ menu, ws, onClose, onDuplicate, onDelete, onComment, onCleanUp }: ContextMenuProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  useDismiss(true, onClose, ref);
   const b = menu.block;
   const items: Array<{ label: string; run: () => void; disabled?: boolean }> = [];
   if (b) {
@@ -823,22 +822,13 @@ function ContextMenu({ menu, ws, onClose, onDuplicate, onDelete, onComment, onCl
     items.push({ label: "Clean up blocks", run: onCleanUp, disabled: ws.getTopBlocks().length < 2 });
   }
   return (
-    <div ref={ref} className="menu ctx-menu" role="menu" style={{ left: menu.x, top: menu.y }}>
+    <Menu label={b ? "Block" : "Workspace"} className="ctx-menu" style={{ left: menu.x, top: menu.y }} onClose={onClose}>
       {items.map((it) => (
-        <button
-          key={it.label}
-          type="button"
-          role="menuitem"
-          disabled={it.disabled}
-          onClick={() => {
-            onClose();
-            it.run();
-          }}
-        >
+        <MenuItem key={it.label} disabled={it.disabled} onSelect={it.run}>
           {it.label}
-        </button>
+        </MenuItem>
       ))}
-    </div>
+    </Menu>
   );
 }
 

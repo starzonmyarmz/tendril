@@ -169,13 +169,19 @@ code,
     background var(--fast) var(--ease),
     color var(--fast) var(--ease);
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: var(--wash);
     color: var(--ink);
   }
 
-  &.is-active {
+  &.is-active,
+  &.is-active:hover {
+    background: var(--wash-strong);
     color: var(--ink);
+  }
+
+  &:disabled {
+    color: var(--ink-4);
   }
 }
 
@@ -375,27 +381,32 @@ code,
   min-width: 200px;
   padding: var(--space-1);
   border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-l);
+  border-radius: var(--radius-m);
   background: var(--paper-raised);
   box-shadow: var(--mat-shadow);
   animation: rise var(--calm) var(--ease);
+  outline: 0;
+}
 
-  [role="menuitem"] {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-    height: var(--control-h);
-    padding-inline: var(--space-2);
-    border-radius: var(--radius-s);
-    font-size: var(--text-s);
-    text-align: left;
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  height: var(--control-h);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-s);
+  font-size: var(--text-s);
+  text-align: left;
 
-    &:hover,
-    &:focus-visible {
-      background: var(--wash-strong);
-      outline: 0;
-    }
+  &:hover:not(:disabled),
+  &:focus-visible {
+    background: var(--wash-strong);
+    outline: 0;
+  }
+
+  &:disabled {
+    color: var(--ink-4);
   }
 }
 
@@ -819,6 +830,8 @@ body[data-resizing] {
   width: min(100cqw - 2 * var(--mat-pad), (100cqh - 2 * var(--mat-pad)) * var(--mat-w) / var(--mat-h));
   height: min(100cqh - 2 * var(--mat-pad), (100cqw - 2 * var(--mat-pad)) * var(--mat-h) / var(--mat-w));
   margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-l);
   background: var(--paper-raised);
   box-shadow: var(--mat-shadow);
 
@@ -849,7 +862,6 @@ body[data-resizing] {
   gap: var(--space-2);
   padding: var(--space-5);
   background: var(--overlay);
-  backdrop-filter: blur(6px);
   text-align: center;
   justify-items: center;
   animation: fade var(--calm) var(--ease);
@@ -1112,7 +1124,7 @@ body[data-resizing] {
   max-height: 360px;
   overflow-y: auto;
 
-  [role="menuitem"] span:first-child {
+  .menu-item span:first-child {
     flex: 1;
   }
 }
@@ -1120,6 +1132,11 @@ body[data-resizing] {
 .preset-menu-row {
   display: flex;
   align-items: center;
+
+  .icon-btn:focus-visible {
+    background: var(--wash-strong);
+    outline: 0;
+  }
 }
 
 .menu-note {
@@ -1424,7 +1441,7 @@ body[data-resizing] {
   border-block-end: 1px solid var(--hairline);
 
   h2 {
-    font-size: var(--text-l);
+    font-size: var(--title-s);
     font-weight: 600;
   }
 }

@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import clsx from "clsx";
 import type { KnobSpec, KnobValue } from "../../runtime/tendril.d.ts";
 import { actions, useStore } from "../state/store";
-import { Button, IconButton, NumberField, Segmented, Select, Slider, Toggle, useDismiss } from "../ui/controls";
+import { Button, IconButton, NumberField, Segmented, Select, Slider, Toggle } from "../ui/controls";
+import { Menu, MenuItem } from "../ui/Menu";
 import { Icon } from "../ui/Icon";
 import { PALETTES } from "./palettes";
 import { usesRandomness } from "../lib/usesRandomness";
@@ -118,41 +119,28 @@ function SeedRow({ seed, random }: SeedRowProps) {
 function PresetMenu() {
   const presets = useStore((s) => s.current?.meta.presets) || [];
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useDismiss(open, () => setOpen(false), ref);
+  const button = useRef<HTMLButtonElement>(null);
   return (
     <div className="preset-menu-anchor">
-      <Button variant="ghost" icon="heart" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(true)}>
+      <Button ref={button} variant="ghost" icon="heart" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         {presets.length ? `Presets · ${presets.length}` : "Presets"}
       </Button>
       {open && (
-        <div ref={ref} className="menu preset-menu" role="menu">
+        <Menu label="Presets" className="preset-menu" button={button} onClose={() => setOpen(false)}>
           {presets.map((p) => (
             <div key={p.name} className="preset-menu-row">
-              <button
-                role="menuitem"
-                onClick={() => {
-                  setOpen(false);
-                  actions.applyPreset(p);
-                }}
-              >
+              <MenuItem onSelect={() => actions.applyPreset(p)}>
                 <span>{p.name}</span>
                 <span className="mono dim">{p.seed}</span>
-              </button>
-              <IconButton icon="trash" label={`Delete preset ${p.name}`} onClick={() => actions.deletePreset(p.name)} />
+              </MenuItem>
+              <IconButton role="menuitem" icon="trash" label={`Delete preset ${p.name}`} onClick={() => actions.deletePreset(p.name)} />
             </div>
           ))}
           {presets.length === 0 && <p className="menu-note">Save a seed and its settings to come back to them.</p>}
-          <button
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              keepAsPreset();
-            }}
-          >
-            <Icon name="plus" size={15} /> Save current as preset
-          </button>
-        </div>
+          <MenuItem icon="plus" onSelect={() => keepAsPreset()}>
+            Save current as preset
+          </MenuItem>
+        </Menu>
       )}
     </div>
   );
@@ -160,8 +148,7 @@ function PresetMenu() {
 
 function KnobRow({ name, spec, value, animated }: { name: string; spec: KnobSpec; value: KnobValue; animated: boolean }) {
   const [menu, setMenu] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  useDismiss(menu, () => setMenu(false), menuRef);
+  const button = useRef<HTMLButtonElement>(null);
   const numeric = spec.type === "range" || spec.type === "int";
 
   return (
@@ -195,7 +182,7 @@ function KnobRow({ name, spec, value, animated }: { name: string; spec: KnobSpec
         )}
         {spec.type === "bool" && <Toggle label={spec.label} checked={!!value} onChange={(v) => actions.setKnobs({ [name]: v }, { record: true })} />}
         {spec.type === "color" && <ColorSwatch label={spec.label} value={String(value)} onChange={(v) => actions.setKnob(name, v)} />}
-        <IconButton className="knob-more" icon="more" label={`More for ${spec.label}`} onClick={() => setMenu(true)} />
+        <IconButton ref={button} className="knob-more" icon="more" label={`More for ${spec.label}`} onClick={() => setMenu((m) => !m)} />
       </div>
       {numeric && (
         <Slider
@@ -220,24 +207,25 @@ function KnobRow({ name, spec, value, animated }: { name: string; spec: KnobSpec
         ))}
       {spec.type === "palette" && <PaletteEditor name={name} value={value as string[]} label={spec.label} />}
       {menu && (
-        <div ref={menuRef} className="menu knob-menu" role="menu">
+        <Menu label={spec.label} className="knob-menu" button={button} onClose={() => setMenu(false)}>
           {numeric && (
-            <button role="menuitem" onClick={() => { setMenu(false); actions.openDialog("animate", { knob: name }); }}>
-              <Icon name="animate" size={15} /> {animated ? "Edit animation…" : "Animate…"}
-            </button>
+            <MenuItem icon="animate" onSelect={() => actions.openDialog("animate", { knob: name })}>
+              {animated ? "Edit animation…" : "Animate…"}
+            </MenuItem>
           )}
-          {animated && (
-            <button role="menuitem" onClick={() => { setMenu(false); actions.setAnimation(name, null); }}>
-              Stop animating
-            </button>
-          )}
-          <button role="menuitem" onClick={() => { setMenu(false); actions.resetKnob(name); actions.recordHistory(); }}>
+          {animated && <MenuItem onSelect={() => actions.setAnimation(name, null)}>Stop animating</MenuItem>}
+          <MenuItem
+            onSelect={() => {
+              actions.resetKnob(name);
+              actions.recordHistory();
+            }}
+          >
             Reset to default
-          </button>
-          <button role="menuitem" onClick={() => { setMenu(false); actions.openDialog("learn-knob", { knob: name, type: spec.type }); }}>
-            <Icon name="learn" size={15} /> Learn about {spec.type === "range" || spec.type === "int" ? "numbers" : spec.type}
-          </button>
-        </div>
+          </MenuItem>
+          <MenuItem icon="learn" onSelect={() => actions.openDialog("learn-knob", { knob: name, type: spec.type })}>
+            Learn about {numeric ? "numbers" : spec.type}
+          </MenuItem>
+        </Menu>
       )}
     </div>
   );
@@ -253,8 +241,7 @@ function ColorSwatch({ value, onChange, label }: { value: string; onChange: (v: 
 
 function PaletteEditor({ name, value, label }: { name: string; value: string[]; label: string }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useDismiss(open, () => setOpen(false), ref);
+  const button = useRef<HTMLButtonElement>(null);
   const colors = Array.isArray(value) ? value : [];
   return (
     <div className="palette-editor">
@@ -275,18 +262,14 @@ function PaletteEditor({ name, value, label }: { name: string; value: string[]; 
           </label>
         ))}
         <IconButton icon="shuffle" label="Shuffle color order" onClick={() => actions.setKnobs({ [name]: shuffle(colors) }, { record: true })} />
-        <IconButton icon="chevronDown" label="Choose a palette" onClick={() => setOpen(true)} />
+        <IconButton ref={button} icon="chevronDown" label="Choose a palette" onClick={() => setOpen((o) => !o)} />
       </div>
       {open && (
-        <div ref={ref} className="menu palette-menu" role="menu">
+        <Menu label="Palettes" className="palette-menu" button={button} onClose={() => setOpen(false)}>
           {PALETTES.map((p) => (
-            <button
+            <MenuItem
               key={p.name}
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                actions.setKnobs({ [name]: p.colors.slice(0, Math.max(2, colors.length || p.colors.length)) }, { record: true });
-              }}
+              onSelect={() => actions.setKnobs({ [name]: p.colors.slice(0, Math.max(2, colors.length || p.colors.length)) }, { record: true })}
             >
               <span className="palette-preview">
                 {p.colors.map((c) => (
@@ -294,9 +277,9 @@ function PaletteEditor({ name, value, label }: { name: string; value: string[]; 
                 ))}
               </span>
               {p.name}
-            </button>
+            </MenuItem>
           ))}
-        </div>
+        </Menu>
       )}
     </div>
   );
