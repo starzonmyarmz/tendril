@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import clsx from "clsx";
+import { listen } from "@tauri-apps/api/event";
+import { inTauri } from "../lib/backend";
 import { actions, getState, isSidebarOpen, setState, useStore } from "../state/store";
 import { TitleBar } from "./TitleBar";
 import { Sidebar } from "./Sidebar";
@@ -13,6 +15,7 @@ import { BrowseView } from "./BrowseView";
 import { setBlocksUi } from "../blocks/workspace";
 import { usesRandomness } from "../lib/usesRandomness";
 import { CommandPalette } from "../palette/CommandPalette";
+import { hasSeenWelcome, Welcome } from "../welcome/Welcome";
 import "../features";
 
 export function App() {
@@ -26,8 +29,10 @@ export function App() {
   const dialog = useStore((s) => s.dialog);
   const dialogProps = useStore((s) => s.dialogProps);
   const paletteOpen = useStore((s) => s.paletteOpen);
+  const welcomeOpen = useStore((s) => s.welcomeOpen);
 
   useEffect(() => {
+    if (!hasSeenWelcome()) setState({ welcomeOpen: true });
     actions.loadLibrary().then((lib) => {
       const last = localStorage.getItem("tendril.lastSketch");
       const pick = lib.find((l) => l.id === last) || lib[0];
@@ -39,12 +44,19 @@ export function App() {
   useEffect(() => registerCommands("core", coreCommands), []);
 
   useEffect(() => {
+    if (!inTauri) return;
+    const off = listen("show-welcome", () => setState({ welcomeOpen: true, paletteOpen: false }));
+    return () => void off.then((stop) => stop());
+  }, []);
+
+  useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement;
       const typing =
         target.isContentEditable ||
         ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
         !!target.closest(".blocks-editor");
+      if (getState().welcomeOpen) return;
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -91,23 +103,26 @@ export function App() {
   const showPanel = panelOpen && !focusMode && !showBrowse;
 
   return (
-    <div className={clsx("app", focusMode && "is-focus", dragging && "is-dragging", `view-${view}`)}>
-      <TitleBar />
-      <div className="app-body">
-        <aside className={clsx("sidebar", !showSidebar && "is-collapsed")} aria-hidden={!showSidebar}>
-          <Sidebar />
-        </aside>
-        <main className="workspace">
-          <Workspace browse={showBrowse} />
-        </main>
-        <aside className={clsx("panel", !showPanel && "is-collapsed")} aria-hidden={!showPanel}>
-          {current && <KnobPanel />}
-        </aside>
+    <>
+      <div className={clsx("app", focusMode && "is-focus", dragging && "is-dragging", `view-${view}`)} inert={welcomeOpen}>
+        <TitleBar />
+        <div className="app-body">
+          <aside className={clsx("sidebar", !showSidebar && "is-collapsed")} aria-hidden={!showSidebar}>
+            <Sidebar />
+          </aside>
+          <main className="workspace">
+            <Workspace browse={showBrowse} />
+          </main>
+          <aside className={clsx("panel", !showPanel && "is-collapsed")} aria-hidden={!showPanel}>
+            {current && <KnobPanel />}
+          </aside>
+        </div>
+        {Dialog && <Dialog onClose={actions.closeDialog} props={dialogProps} />}
+        {paletteOpen && <CommandPalette onClose={() => setState({ paletteOpen: false })} />}
+        <Toasts />
       </div>
-      {Dialog && <Dialog onClose={actions.closeDialog} props={dialogProps} />}
-      {paletteOpen && <CommandPalette onClose={() => setState({ paletteOpen: false })} />}
-      <Toasts />
-    </div>
+      {welcomeOpen && <Welcome />}
+    </>
   );
 }
 
@@ -127,6 +142,7 @@ function coreCommands() {
     { id: "toggle-panel", title: "Toggle knobs", group: "View", run: actions.togglePanel },
     { id: "focus", title: "Focus mode", group: "View", shortcut: "F", keywords: "hide fullscreen zen", run: actions.toggleFocus },
     { id: "gallery", title: "Browse examples and lessons", group: "Learn", keywords: "gallery tutorials", run: () => setState({ browsing: true }) },
+    { id: "welcome", title: "Show the welcome screen", group: "Learn", keywords: "intro start onboarding", run: () => setState({ welcomeOpen: true }) },
   ];
   if (s.current && usesRandomness(s.current.files["sketch.js"])) {
     cmds.push({ id: "shuffle", title: "New seed", group: "Sketch", shortcut: "R", keywords: "random shuffle", run: actions.shuffleSeed });

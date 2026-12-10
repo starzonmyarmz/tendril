@@ -6,6 +6,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ### Added
 - Tendril › About Tendril opens an About window with the icon, the version, and credits for p5.js, The Coding Train, The Nature of Code and the libraries and fonts Tendril is built with.
+- The first time you open Tendril, a welcome screen explains what it does and offers three ways in: the first lesson, an example or a blank canvas. Help › Welcome to Tendril brings it back.
 
 ### Changed
 - The app icon's tendril is now a smooth shape that tapers from a thick stem to fine curls.

@@ -13,6 +13,10 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:1420",
     trace: "on-first-retry",
+    storageState: {
+      cookies: [],
+      origins: [{ origin: "http://localhost:1420", localStorage: [{ name: "tendril.welcomed", value: "1" }] }],
+    },
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },

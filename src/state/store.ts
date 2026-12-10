@@ -52,6 +52,7 @@ export interface AppState {
   dialog: string | null;
   dialogProps: Record<string, unknown>;
   paletteOpen: boolean;
+  welcomeOpen: boolean;
   toasts: Toast[];
   compare: [HistoryEntry, HistoryEntry] | null;
 }
@@ -86,6 +87,7 @@ let state: AppState = {
   dialog: null,
   dialogProps: {},
   paletteOpen: false,
+  welcomeOpen: false,
   toasts: [],
   compare: null,
 };

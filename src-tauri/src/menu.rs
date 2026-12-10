@@ -1,23 +1,31 @@
-use tauri::menu::{Menu, MenuEvent, MenuItem};
-use tauri::{AppHandle, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
+use tauri::menu::{Menu, MenuEvent, MenuItem, HELP_SUBMENU_ID};
+use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
 
 const ABOUT_ID: &str = "tendril-about";
 const ABOUT_LABEL: &str = "about";
+const WELCOME_ID: &str = "tendril-welcome";
 
 pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let menu = Menu::default(app)?;
-    let item = MenuItem::with_id(app, ABOUT_ID, "About Tendril", true, None::<&str>)?;
+    let about = MenuItem::with_id(app, ABOUT_ID, "About Tendril", true, None::<&str>)?;
+    let welcome = MenuItem::with_id(app, WELCOME_ID, "Welcome to Tendril", true, None::<&str>)?;
 
     #[cfg(target_os = "macos")]
-    let submenu = menu.items()?.into_iter().next();
+    let app_menu = menu.items()?.into_iter().next();
     #[cfg(not(target_os = "macos"))]
-    let submenu = menu.get(tauri::menu::HELP_SUBMENU_ID);
+    let app_menu = menu.get(HELP_SUBMENU_ID);
 
-    if let Some(submenu) = submenu.and_then(|i| i.as_submenu().cloned()) {
+    if let Some(submenu) = app_menu.and_then(|i| i.as_submenu().cloned()) {
         if !submenu.items()?.is_empty() {
             submenu.remove_at(0)?;
         }
-        submenu.insert(&item, 0)?;
+        submenu.insert(&about, 0)?;
+    }
+    if let Some(help) = menu
+        .get(HELP_SUBMENU_ID)
+        .and_then(|i| i.as_submenu().cloned())
+    {
+        help.insert(&welcome, 0)?;
     }
     Ok(menu)
 }
@@ -25,6 +33,11 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
 pub fn on_event<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
     if event.id() == ABOUT_ID {
         let _ = show_about(app);
+    } else if event.id() == WELCOME_ID {
+        if let Some(main) = app.get_webview_window("main") {
+            let _ = main.set_focus();
+        }
+        let _ = app.emit_to("main", "show-welcome", ());
     }
 }
 
