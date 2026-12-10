@@ -34,7 +34,7 @@ const result: CompileResult = {
 
 function show(props: Partial<Parameters<typeof CodePanel>[0]> = {}) {
   const onPickBlock = vi.fn();
-  render(<CodePanel result={result} litIds={[]} onPickBlock={onPickBlock} open onToggle={vi.fn()} fromCode={false} {...props} />);
+  render(<CodePanel result={result} litIds={[]} onPickBlock={onPickBlock} open onToggle={vi.fn()} {...props} />);
   return onPickBlock;
 }
 

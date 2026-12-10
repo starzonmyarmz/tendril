@@ -14,7 +14,6 @@ interface CodePanelProps {
   onPickBlock: (id: string) => void;
   open: boolean;
   onToggle: () => void;
-  fromCode: boolean;
 }
 
 const EMPTY: CompileResult["lines"] = {};
@@ -23,7 +22,7 @@ const EMPTY: CompileResult["lines"] = {};
  * A bar along the bottom of the blocks that opens into the read-only generated code.
  * Lines of the selected or hovered block are lit.
  */
-export function CodePanel({ result, litIds, onPickBlock, open, onToggle, fromCode }: CodePanelProps) {
+export function CodePanel({ result, litIds, onPickBlock, open, onToggle }: CodePanelProps) {
   const code = result?.code ?? "";
   const lineMap = result?.lines ?? EMPTY;
   const lines = useMemo(() => code.replace(/\n$/, "").split("\n"), [code]);
@@ -64,9 +63,8 @@ export function CodePanel({ result, litIds, onPickBlock, open, onToggle, fromCod
           {open ? "Hide code" : "Show code"}
         </Button>
         {showsCode && <span className="mono">sketch.js</span>}
-        {fromCode && <span className="dim code-view-note">Read from sketch.js. Changing a block rewrites the file.</span>}
-        {showsCode && !fromCode && <span className="dim code-view-note">Click a line to find its block.</span>}
-        {inTauri && (
+        {showsCode && <span className="dim code-view-note">Click a line to find its block.</span>}
+        {showsCode && inTauri && (
           <span className="code-view-actions">
             <Button variant="ghost" icon="folder" onClick={revealCurrentSketch}>
               Open folder

@@ -6,6 +6,14 @@
   min-height: 0;
 }
 
+.blocks-note {
+  padding: var(--space-2) var(--space-4);
+  border-block-end: 1px solid var(--hairline);
+  background: var(--wash);
+  font-size: var(--text-s);
+  color: var(--ink-2);
+}
+
 .blocks-main {
   flex: 1;
   display: flex;

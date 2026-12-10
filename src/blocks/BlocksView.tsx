@@ -139,6 +139,7 @@ export function BlocksView() {
   return (
     <div className="split">
       <div className="blocks-view" style={{ flex: `0 0 ${viewSplit}%` }}>
+        {fromCode && <p className="blocks-note">Read from sketch.js. Changing a block rewrites the file.</p>}
         <div className="blocks-main">
           <div
             className="blocks-canvas"
@@ -166,7 +167,6 @@ export function BlocksView() {
             onPickBlock={pickBlock}
             open={showCode}
             onToggle={() => setBlocksUi({ showCode: !showCode })}
-            fromCode={fromCode}
           />
         </div>
       </div>
