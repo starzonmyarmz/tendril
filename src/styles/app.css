@@ -810,19 +810,25 @@ body[data-resizing] {
   min-height: 0;
   display: grid;
   place-items: center;
+  container-type: size;
 }
 
 .mat {
   position: relative;
+  width: min(100cqw - 2 * var(--mat-pad), (100cqh - 2 * var(--mat-pad)) * var(--mat-w) / var(--mat-h));
+  height: min(100cqh - 2 * var(--mat-pad), (100cqw - 2 * var(--mat-pad)) * var(--mat-h) / var(--mat-w));
   margin: 0;
   background: var(--paper-raised);
   box-shadow: var(--mat-shadow);
-  transition:
-    width var(--calm) var(--ease),
-    height var(--calm) var(--ease);
 
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
+  &.is-reshaping {
+    transition:
+      width var(--calm) var(--ease),
+      height var(--calm) var(--ease);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
 
   .art {
