@@ -40,7 +40,6 @@
   max-width: 520px;
   font-size: var(--text-read-l);
   color: var(--ink-2);
-  text-wrap: pretty;
 }
 
 .welcome-ways {

@@ -56,6 +56,8 @@ All three are SIL Open Font License and ship with the app. Never load them from 
 
 **Reading sizes:** text people read rather than scan is larger than the controls around it. `--text-read` 14px (card summaries, the lesson coach, block hints, dialog body text, About and welcome copy), `--text-read-l` 17px (ledes under a wall label, lesson step titles). Buttons, fields, labels and menus stay on the UI sizes.
 
+**Wrapping:** `body` sets `text-wrap: pretty`, so every paragraph avoids a lone last word. Don't set `balance` or `pretty` again on individual rules.
+
 **Title sizes:** `--title-s` 18px (dialog and panel headings), `--title-card` 20px (lesson, example and data idea card titles), `--title-m` 30px (the wall label in narrow windows), `--title-l` 40px (the wall label, empty states).
 
 **Weights:** two only. 400 for everything, 600 for emphasis (headings, active labels). Instrument Serif and DM Mono are always 400; DM Mono has no 600, so code keywords stand out by color, not weight.

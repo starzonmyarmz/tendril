@@ -43,7 +43,6 @@
 .about-lede {
   margin-block-start: var(--space-2);
   color: var(--ink-2);
-  text-wrap: balance;
 }
 
 .about-section {
