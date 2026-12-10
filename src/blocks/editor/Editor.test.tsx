@@ -481,6 +481,39 @@ describe("Editor dragging", () => {
     expect(getEditorState().selectedId).toBeNull();
   });
 
+  function cancelDragTo(target: HTMLElement, from: [number, number], to: [number, number]) {
+    fireEvent.pointerDown(target, { button: 0, clientX: from[0], clientY: from[1] });
+    fireEvent.pointerMove(window, { clientX: to[0], clientY: to[1] });
+    fireEvent.pointerCancel(window);
+  }
+
+  test("a canceled drag over the toolbox puts the block back", () => {
+    load();
+    const before = ws.save();
+    cancelDragTo(block(CIRCLE), [10, 10], [-20, 10]);
+    expect(ws.save()).toEqual(before);
+    expect(block(CIRCLE)).toBeInTheDocument();
+    expect(ws.canUndo()).toBe(false);
+  });
+
+  test("a canceled drag puts a stack back where it started", () => {
+    load();
+    const stack = () => block("draw").closest<HTMLElement>("[data-stack]")!;
+    const before = stack().style.transform;
+    cancelDragTo(block("draw"), [10, 10], [300, 200]);
+    expect(stack().style.transform).toBe(before);
+    fireEvent.pointerMove(window, { clientX: 500, clientY: 500 });
+    expect(stack().style.transform).toBe(before);
+  });
+
+  test("a canceled drag from the flyout adds nothing", async () => {
+    load({ blocks: { languageVersion: 0, blocks: [] } });
+    await userEvent.click(screen.getByRole("button", { name: "Shapes" }));
+    cancelDragTo(screen.getByRole("button", { name: CIRCLE }), [10, 10], [200, 120]);
+    expect(ws.getTopBlocks()).toHaveLength(0);
+    expect(getEditorState().selectedId).toBeNull();
+  });
+
   test("dragging a block from the flyout onto an empty canvas adds it", async () => {
     load({ blocks: { languageVersion: 0, blocks: [] } });
     await userEvent.click(screen.getByRole("button", { name: "Shapes" }));

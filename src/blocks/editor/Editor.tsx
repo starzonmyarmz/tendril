@@ -408,6 +408,20 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     [toWorld, showTarget],
   );
 
+  const cancelDrag = useCallback(() => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    showTarget(d, null);
+    ws.cancel();
+    const block = ws.getBlockById(d.block.id);
+    // React still has the stack where it started, so it won't undo the move made outside it.
+    if (block) d.el.style.transform = `translate(${Math.round(block.x)}px, ${Math.round(block.y)}px)`;
+    else setEditorState({ selectedId: null });
+    setDraggingId(null);
+    setOverTrash(false);
+  }, [ws, showTarget]);
+
   const endDrag = useCallback(
     (e: PointerEvent) => {
       const d = drag.current;
@@ -467,12 +481,13 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
         moveDrag(e);
       };
       const end = (e: PointerEvent) => {
-        if (started) endDrag(e);
+        if (started && e.type === "pointercancel") cancelDrag();
+        else if (started) endDrag(e);
         else click?.();
       };
       trackPointer({ move, end, capture: { element: canvasRef.current!, pointerId: down.pointerId } });
     },
-    [moveDrag, endDrag],
+    [moveDrag, endDrag, cancelDrag],
   );
 
   const onCanvasPointerDown = (e: React.PointerEvent) => {

@@ -297,6 +297,14 @@ export class Workspace {
     this.emit({ isUiEvent: false });
   }
 
+  /** Ends a change started with `begin()`, putting everything back as it was. */
+  cancel() {
+    this.lastSnapshot = this.undoStack.pop()!;
+    this.restore(this.lastSnapshot);
+    this.batch--;
+    this.emit({ isUiEvent: false });
+  }
+
   clearUndo() {
     this.undoStack = [];
     this.redoStack = [];
@@ -342,6 +350,13 @@ export class Workspace {
     const snap = from.pop();
     if (!snap) return;
     to.push(this.lastSnapshot ?? this.snapshot());
+    this.restore(snap);
+    this.lastSnapshot = snap;
+    this.mergeKey = null;
+    this.emit({ isUiEvent: false });
+  }
+
+  private restore(snap: string) {
     this.batch++;
     try {
       const { blocks, source } = JSON.parse(snap) as { blocks: WorkspaceState; source: string };
@@ -350,9 +365,6 @@ export class Workspace {
     } finally {
       this.batch--;
     }
-    this.lastSnapshot = snap;
-    this.mergeKey = null;
-    this.emit({ isUiEvent: false });
   }
 
   // ---------- lookup ----------
