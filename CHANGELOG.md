@@ -11,4 +11,4 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Changed
 - Text you read is larger: lesson and example cards, the lesson guide, block hints, dialog descriptions and empty-state notes. Buttons, fields and menus keep their size.
 - Lesson cards in the gallery lift with a shadow when you hover them, like the example artwork does.
-- The app icon's tendril is now a smooth shape that tapers from a thick stem to fine curls.
+- The app icon’s tendril is now a smooth shape that tapers from a thick stem to fine curls.

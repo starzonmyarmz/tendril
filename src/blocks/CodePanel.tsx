@@ -13,7 +13,7 @@ interface CodePanelProps {
   code: string;
   /** Block id → line ranges in `code`. Empty while the code doesn't parse. */
   lineMap: CompileResult["lines"];
-  /** Blocks that hold code as text (grey code blocks). */
+  /** Blocks that hold code as text (gray code blocks). */
   codeBlockIds: Set<string>;
   error: CodeError | null;
   revealError: boolean;

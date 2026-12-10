@@ -48,13 +48,13 @@ const LESSONS: Record<string, Lesson> = {
     ],
   },
   color: {
-    heading: "Colour knobs",
+    heading: "Color knobs",
     body: [
-      "A colour knob holds one colour, written as a hex code like #1a1917. The first two digits after # are red, the next two green and the last two blue.",
+      "A color knob holds one color, written as a hex code like #1a1917. The first two digits after # are red, the next two green and the last two blue.",
       "Sketches pass it to fill() or stroke() to paint shapes, or to background() to paint the whole canvas.",
     ],
     links: [
-      { title: "Colour in p5.js", source: "The Coding Train", url: CODING_TRAIN_P5 },
+      { title: "Color in p5.js", source: "The Coding Train", url: CODING_TRAIN_P5 },
       { title: "fill()", source: "p5.js reference", url: "https://p5js.org/reference/p5/fill/" },
       { title: "color()", source: "p5.js reference", url: "https://p5js.org/reference/p5/color/" },
     ],
@@ -62,8 +62,8 @@ const LESSONS: Record<string, Lesson> = {
   palette: {
     heading: "Palettes",
     body: [
-      "A palette is a short list of colours that belong together. Sketches usually pick one at random for each shape, or blend between them, so the whole picture stays in harmony.",
-      "Try a ready-made palette from the list, shuffle the order, or change single colours. Fewer colours often look calmer.",
+      "A palette is a short list of colors that belong together. Sketches usually pick one at random for each shape, or blend between them, so the whole picture stays in harmony.",
+      "Try a ready-made palette from the list, shuffle the order, or change single colors. Fewer colors often look calmer.",
     ],
     links: [
       { title: "Arrays", source: "The Coding Train", url: CODING_TRAIN_P5 },

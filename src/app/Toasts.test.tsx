@@ -17,12 +17,12 @@ describe("Toasts", () => {
     render(<Toasts />);
     act(() => {
       toast("Saved preset “One”");
-      toast("Couldn't save: disk full", "error");
+      toast("Couldn’t save: disk full", "error");
     });
     const region = screen.getByRole("status");
     expect(region).toHaveAttribute("aria-live", "polite");
     expect(region).toHaveTextContent("Saved preset “One”");
-    expect(region).toHaveTextContent("Couldn't save: disk full");
+    expect(region).toHaveTextContent("Couldn’t save: disk full");
   });
 
   test("messages go away on their own, errors lingering longer", () => {

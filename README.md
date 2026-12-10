@@ -23,7 +23,7 @@ Video export needs ffmpeg on your machine: `brew install ffmpeg` (macOS), `winge
 
 ## Sketches
 
-Sketches live in `~/Documents/Tendril/Sketches/`. Each one is a plain web sketch folder (`index.html`, `sketch.js`, `style.css`, `tendril.js`) plus `tendril.json` for Tendril's metadata, and it opens in any browser. See [ARCHITECTURE.md](ARCHITECTURE.md) for the format, the runtime API and how the app is put together.
+Sketches live in `~/Documents/Tendril/Sketches/`. Each one is a plain web sketch folder (`index.html`, `sketch.js`, `style.css`, `tendril.js`) plus `tendril.json` for Tendril’s metadata, and it opens in any browser. See [ARCHITECTURE.md](ARCHITECTURE.md) for the format, the runtime API and how the app is put together.
 
 ## License
 

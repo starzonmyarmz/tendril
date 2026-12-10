@@ -32,7 +32,7 @@ function DeleteSketchDialog({ onClose, props }: DeleteSketchDialogProps) {
                 toast(`Deleted “${title}”`);
                 onClose();
               } catch (e) {
-                toast(`Couldn't delete: ${errorMessage(e)}`, "error");
+                toast(`Couldn’t delete: ${errorMessage(e)}`, "error");
                 setBusy(false);
               }
             }}

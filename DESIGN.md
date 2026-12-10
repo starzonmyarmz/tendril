@@ -40,7 +40,7 @@ Write every UI color as `oklch()`, so lightness and chroma can be compared and t
 | `--code-string`, `--code-number`, `--code-call` | Syntax highlighting. Keywords use `--ink`, comments `--ink-3`. |
 | `--cat-*` | Block category tints (see Blocks). |
 
-There is no brand accent color. Selection and focus use `--ink`. If an accent is ever needed, take it from the current artwork's palette.
+There is no brand accent color. Selection and focus use `--ink`. If an accent is ever needed, take it from the current artwork’s palette.
 
 ## Typography
 
@@ -56,7 +56,7 @@ All three are SIL Open Font License and ship with the app. Never load them from 
 
 **Reading sizes:** text people read rather than scan is larger than the controls around it. `--text-read` 14px (card summaries, the lesson coach, block hints, dialog body text, About and welcome copy), `--text-read-l` 17px (ledes under a wall label, lesson step titles). Buttons, fields, labels and menus stay on the UI sizes.
 
-**Wrapping:** `body` sets `text-wrap: pretty`, so every paragraph avoids a lone last word. Don't set `balance` or `pretty` again on individual rules.
+**Wrapping:** `body` sets `text-wrap: pretty`, so every paragraph avoids a lone last word. Don’t set `balance` or `pretty` again on individual rules.
 
 **Title sizes:** `--title-s` 18px (dialog and panel headings), `--title-card` 20px (lesson, example and data idea card titles), `--title-m` 30px (the wall label in narrow windows), `--title-l` 40px (the wall label, empty states).
 
@@ -68,7 +68,7 @@ All three are SIL Open Font License and ship with the app. Never load them from 
 
 The scale is strict: `--space-1` 4px, `--space-2` 8px, `--space-3` 12px, `--space-4` 16px, `--space-5` 24px, `--space-6` 32px. Padding, margin, gap and inset values come from it, including inside dense controls.
 
-When a value falls between steps, snap it to the nearest one. If it's halfway, use the larger step for padding around text and the smaller step for gaps between an icon and its label.
+When a value falls between steps, snap it to the nearest one. If it’s halfway, use the larger step for padding around text and the smaller step for gaps between an icon and its label.
 
 Not spacing, so exempt: borders and hairline offsets (1–3px), and fixed component sizes such as control heights, icon sizes and panel widths. Sizes other values are measured from live in tokens: panels (`--titlebar-h`, `--sidebar-w`, `--panel-w`, `--toolbox-w`), the 28px control height (`--control-h`), pane toolbars (`--toolbar-h`) and the macOS traffic-light inset (`--traffic-lights-w`).
 
@@ -82,7 +82,7 @@ Not spacing, so exempt: borders and hairline offsets (1–3px), and fixed compon
 Shadows are rare, soft, and never colored.
 
 - `--mat-shadow`: the canvas mat, dialogs, menus and toasts.
-- `--drag-shadow`: a block or item while it's dragged.
+- `--drag-shadow`: a block or item while it’s dragged.
 
 Stacking uses named layers, lowest to highest:
 
@@ -94,15 +94,15 @@ Stacking uses named layers, lowest to highest:
 | `--layer-palette` | 85 | The command palette. |
 | `--layer-toast` | 90 | Toasts. |
 
-Small values (1–9) inside one component's own stacking context stay raw.
+Small values (1–9) inside one component’s own stacking context stay raw.
 
 ## Motion
 
-Small and calm: `--fast` 150ms for hover, press and small fades; `--calm` 200ms for panels, dialogs and the canvas frame changing aspect ratio. Both use `--ease` (ease-out). No bounce, no spring overshoot. Respect `prefers-reduced-motion` by dropping movement and keeping fades: entrances fade without rising, toggles and panels snap, the canvas frame resizes at once, and animated block previews hold still. Animated sketches open paused on their first frame, and adding an animation to a knob doesn't start them; only Play does.
+Small and calm: `--fast` 150ms for hover, press and small fades; `--calm` 200ms for panels, dialogs and the canvas frame changing aspect ratio. Both use `--ease` (ease-out). No bounce, no spring overshoot. Respect `prefers-reduced-motion` by dropping movement and keeping fades: entrances fade without rising, toggles and panels snap, the canvas frame resizes at once, and animated block previews hold still. Animated sketches open paused on their first frame, and adding an animation to a knob doesn’t start them; only Play does.
 
 ## Icons
 
-Line icons on a 20×20 viewBox with a 1.3 stroke, one weight everywhere, rendered at 18px by default (`src/ui/Icon.tsx`, paths in `src/ui/iconPaths.ts`). Prefer text to an icon when the meaning isn't obvious; every icon-only button has a label.
+Line icons on a 20×20 viewBox with a 1.3 stroke, one weight everywhere, rendered at 18px by default (`src/ui/Icon.tsx`, paths in `src/ui/iconPaths.ts`). Prefer text to an icon when the meaning isn’t obvious; every icon-only button has a label.
 
 ## Components
 
@@ -124,9 +124,9 @@ The artwork sits centered with generous margins on `--paper`, like a matted prin
 
 Flat, rounded blocks set in `--font-ui`, so they look like part of the app, not like Scratch. Spacing inside blocks follows the same scale as the rest of the app.
 
-Inside a value block, a field or nested block sits `--space-1` from every edge it touches; a text label gets `--space-2`, since text needs more room than a boxed field. Every block uses `--radius-l`, which is `--radius-m` (the fields) plus that `--space-1` inset, so a value block's corners run parallel to its fields', and no block is rounder than the block it sits in. The inner corners of a C-block's mouth stay `--radius-m`.
+Inside a value block, a field or nested block sits `--space-1` from every edge it touches; a text label gets `--space-2`, since text needs more room than a boxed field. Every block uses `--radius-l`, which is `--radius-m` (the fields) plus that `--space-1` inset, so a value block’s corners run parallel to its fields’, and no block is rounder than the block it sits in. The inner corners of a C-block’s mouth stay `--radius-m`.
 
-Each category has a dusty tint. A block's fill is the tint mixed 13% into `--paper-raised` (20% in dark mode) and its edge 55% (60%); the toolbox dot is the tint itself.
+Each category has a dusty tint. A block’s fill is the tint mixed 13% into `--paper-raised` (20% in dark mode) and its edge 55% (60%); the toolbox dot is the tint itself.
 
 The tints share one lightness and chroma (`--cat-l` 58%, 72% in dark mode; `--cat-c` 0.085) and sit 40° apart in hue, so no two are closer than about 0.058 in OKLab:
 
@@ -143,6 +143,10 @@ The tints share one lightness and chroma (`--cat-l` 58%, 72% in dark mode; `--ca
 | Numbers and Variables | `--cat-math` | 345 |
 
 Canvas uses `--ink` and Code uses `--ink-3`: neutral, and told apart by lightness. A new category takes a free hue only if it stays at least 0.05 from every other tint; otherwise it shares one.
+
+## Writing
+
+Text people read uses American spelling (color, gray, canceled) and smart punctuation: ’ for apostrophes, “ ” and ‘ ’ for quotes, … for an ellipsis, – for ranges and — for a break in a sentence. Code, hex colors and identifiers stay plain ASCII, and the block format keeps Blockly’s British `Colour` names, which saved block programs depend on.
 
 ## Enforcement
 

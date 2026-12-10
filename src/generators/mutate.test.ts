@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { KnobSchema } from "../../runtime/tendril.d.ts";
-import { harmonize, mutateValues, shuffle } from "./mutate";
+import { mutateValues, shuffle } from "./mutate";
 
 function seeded(seed: number) {
   let s = seed;
@@ -42,18 +42,5 @@ describe("shuffle", () => {
     const out = shuffle(items, seeded(3));
     expect(items).toEqual([1, 2, 3, 4, 5]);
     expect([...out].sort()).toEqual(items);
-  });
-});
-
-describe("harmonize", () => {
-  test("builds the requested number of hex colors around the base", () => {
-    const out = harmonize("#2a9d8f", 9);
-    expect(out).toHaveLength(9);
-    expect(out[1]).toBe("#2a9d8f");
-    for (const c of out) expect(c).toMatch(/^#[0-9a-f]{6}$/);
-  });
-
-  test("gives at least two colors", () => {
-    expect(harmonize("#888", 1)).toHaveLength(2);
   });
 });

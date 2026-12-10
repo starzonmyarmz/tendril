@@ -32,7 +32,6 @@ export const iconPaths: Record<string, string> = {
   external: "M11 4.5h4.5V9 M15.5 4.5L9 11 M13.5 12v3.5h-9v-9H8",
   heart: "M10 15.5S4 12 4 8a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z",
   compare: "M3.5 4.5h6v11h-6z M10.5 4.5h6v11h-6z",
-  mutate: "M10 3.5v3 M10 13.5v3 M3.5 10h3 M13.5 10h3 M5.4 5.4l2.1 2.1 M12.5 12.5l2.1 2.1 M5.4 14.6l2.1-2.1 M12.5 7.5l2.1-2.1",
   aspect: "M4.5 6.5h11v7h-11z",
   info: "M10 16.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z M10 9v4 M10 6.8h.01",
   note: "M4.5 4.5h11v7l-4 4h-7z M15.5 11.5h-4v4 M7 8h6 M7 10.5h3",

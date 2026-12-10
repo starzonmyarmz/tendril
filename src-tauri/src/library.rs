@@ -32,7 +32,7 @@ pub struct SketchFiles {
 pub fn library_root() -> Result<PathBuf, String> {
     let base = dirs::document_dir()
         .or_else(dirs::home_dir)
-        .ok_or("Couldn't find your Documents folder")?;
+        .ok_or("Couldn’t find your Documents folder")?;
     let dir = base.join("Tendril").join("Sketches");
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     Ok(dir)

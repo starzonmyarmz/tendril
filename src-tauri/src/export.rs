@@ -137,7 +137,7 @@ pub fn video_start(
     fps: u32,
     format: String,
 ) -> Result<u32, String> {
-    let ffmpeg = locate_ffmpeg().ok_or("Couldn't find ffmpeg.")?;
+    let ffmpeg = locate_ffmpeg().ok_or("Couldn’t find ffmpeg.")?;
     let mut cmd = Command::new(ffmpeg);
     cmd.args(["-y", "-hide_banner", "-loglevel", "error", "-nostats"])
         .args(["-f", "image2pipe", "-c:v", "png", "-framerate"])
@@ -151,7 +151,7 @@ pub fn video_start(
     hide_console(&mut cmd);
     let mut child = cmd
         .spawn()
-        .map_err(|e| format!("Couldn't start ffmpeg: {e}"))?;
+        .map_err(|e| format!("Couldn’t start ffmpeg: {e}"))?;
     let stdin = child.stdin.take();
     let stderr = Arc::new(Mutex::new(String::new()));
     let reader = child.stderr.take().map(|mut err| {
@@ -234,7 +234,7 @@ pub async fn video_frame(
         Some(stdin) => stdin.write_all(bytes).map_err(|e| e.to_string()),
         None => Err("That export is closed.".into()),
     };
-    result.map_err(|e| ffmpeg_error(&s, &format!("Couldn't send a frame to ffmpeg: {e}")))
+    result.map_err(|e| ffmpeg_error(&s, &format!("Couldn’t send a frame to ffmpeg: {e}")))
 }
 
 #[tauri::command]

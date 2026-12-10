@@ -50,7 +50,7 @@ describe("LearnKnobDialog", () => {
 
   test.each([
     ["bool", "On and off switches"],
-    ["color", "Colour knobs"],
+    ["color", "Color knobs"],
     ["palette", "Palettes"],
     ["choice", "Choices"],
   ])("a %s knob gets its own lesson", (type, heading) => {

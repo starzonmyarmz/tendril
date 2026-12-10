@@ -90,7 +90,7 @@ function dataUrlBytes(dataUrl: string) {
 
 async function fetchText(path: string) {
   const res = await fetch(`${import.meta.env.BASE_URL}${path}`);
-  if (!res.ok) throw new Error(`Couldn't load ${path}.`);
+  if (!res.ok) throw new Error(`Couldn’t load ${path}.`);
   return res.text();
 }
 
@@ -159,7 +159,7 @@ export interface VideoOptions {
 }
 
 export interface VideoJob {
-  cancelled: boolean;
+  canceled: boolean;
   onProgress: (done: number, total: number) => void;
 }
 
@@ -190,7 +190,7 @@ export async function exportVideo(opts: VideoOptions, job: VideoJob): Promise<Ex
     }
     let pending: Promise<unknown> = Promise.resolve();
     for (let i = 0; i < total; i++) {
-      if (job.cancelled) break;
+      if (job.canceled) break;
       const dataUrl = (await frame.controller.renderFrame(i / opts.fps)).dataUrl!;
       await pending;
       if (session != null) {
@@ -202,7 +202,7 @@ export async function exportVideo(opts: VideoOptions, job: VideoJob): Promise<Ex
       job.onProgress(i + 1, total);
     }
     await pending;
-    if (job.cancelled) {
+    if (job.canceled) {
       if (session != null) await invoke("video_cancel", { session });
       return null;
     }

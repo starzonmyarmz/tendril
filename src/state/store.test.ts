@@ -247,7 +247,7 @@ describe("persistMetaNow", () => {
   test("shows an error when the save fails", async () => {
     mocked.writeSketchFiles.mockRejectedValueOnce(new Error("disk full"));
     await persistMetaNow();
-    expect(getState().toasts).toMatchObject([{ message: "Couldn't save: disk full", tone: "error" }]);
+    expect(getState().toasts).toMatchObject([{ message: "Couldn’t save: disk full", tone: "error" }]);
   });
 });
 

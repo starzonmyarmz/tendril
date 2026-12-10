@@ -6,7 +6,7 @@ import { Button, IconButton, NumberField, Segmented, Select, Slider, Toggle, use
 import { Icon } from "../ui/Icon";
 import { PALETTES } from "./palettes";
 import { usesRandomness } from "../lib/usesRandomness";
-import { harmonize, keepAsPreset } from "../generators/mutate";
+import { keepAsPreset } from "../generators/mutate";
 
 const ASPECTS: { label: string; size: [number, number] | null }[] = [
   { label: "As the sketch sets it", size: null },
@@ -274,21 +274,11 @@ function PaletteEditor({ name, value, label }: { name: string; value: string[]; 
             />
           </label>
         ))}
-        <IconButton icon="shuffle" label="Shuffle colour order" onClick={() => actions.setKnobs({ [name]: shuffle(colors) }, { record: true })} />
+        <IconButton icon="shuffle" label="Shuffle color order" onClick={() => actions.setKnobs({ [name]: shuffle(colors) }, { record: true })} />
         <IconButton icon="chevronDown" label="Choose a palette" onClick={() => setOpen(true)} />
       </div>
       {open && (
         <div ref={ref} className="menu palette-menu" role="menu">
-          <button
-            role="menuitem"
-            title="Build a palette around the second colour"
-            onClick={() => {
-              setOpen(false);
-              actions.setKnobs({ [name]: harmonize(colors[1] || colors[0] || "#b5452f", colors.length) }, { record: true });
-            }}
-          >
-            <Icon name="mutate" size={15} /> Harmonize from colour 2
-          </button>
           {PALETTES.map((p) => (
             <button
               key={p.name}

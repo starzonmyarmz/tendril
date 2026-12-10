@@ -47,7 +47,7 @@ describe("delete sketch dialog", () => {
     mocked.deleteSketch.mockRejectedValueOnce(new Error("permission denied"));
     open();
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
-    expect(getState().toasts).toEqual([expect.objectContaining({ message: "Couldn't delete: permission denied", tone: "error" })]);
+    expect(getState().toasts).toEqual([expect.objectContaining({ message: "Couldn’t delete: permission denied", tone: "error" })]);
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
     expect(getState().current).not.toBeNull();

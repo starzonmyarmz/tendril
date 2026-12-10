@@ -57,7 +57,7 @@ function parse(fileName: string, text: string): LoadedData | null {
     }
     return data;
   } catch (e) {
-    toast(`Couldn't read ${fileName}: ${errorMessage(e)}`, "error");
+    toast(`Couldn’t read ${fileName}: ${errorMessage(e)}`, "error");
     return null;
   }
 }
@@ -82,7 +82,7 @@ export async function chooseDataFile(): Promise<LoadedData | null> {
       const text = await backend.readTextFile(path);
       return parse(path.split(/[\\/]/).pop() || path, text);
     } catch (e) {
-      toast(`Couldn't open that file: ${errorMessage(e)}`, "error");
+      toast(`Couldn’t open that file: ${errorMessage(e)}`, "error");
       return null;
     }
   }
@@ -97,7 +97,7 @@ export async function loadSample(file: string): Promise<LoadedData | null> {
     if (!res.ok) throw new Error(res.statusText);
     return parse(file, await res.text());
   } catch (e) {
-    toast(`Couldn't load the sample: ${errorMessage(e)}`, "error");
+    toast(`Couldn’t load the sample: ${errorMessage(e)}`, "error");
     return null;
   }
 }

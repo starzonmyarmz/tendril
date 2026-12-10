@@ -91,7 +91,7 @@ describe("ExportDialog", () => {
     expect(messages()).toEqual(["Saved piece.png."]);
   });
 
-  test("cancelling the save dialog leaves the export dialog open and quiet", async () => {
+  test("canceling the save dialog leaves the export dialog open and quiet", async () => {
     exporters.exportPng.mockResolvedValue(null);
     show();
     await userEvent.click(screen.getByRole("button", { name: "Save PNG" }));
@@ -127,7 +127,7 @@ describe("ExportDialog", () => {
 
   test("SVG says what it leaves out", () => {
     show({ format: "svg" });
-    expect(screen.getByText(/won't come through/)).toBeInTheDocument();
+    expect(screen.getByText(/won’t come through/)).toBeInTheDocument();
   });
 
   test("SVG warns more specifically when the sketch uses pixel effects", () => {
@@ -247,7 +247,7 @@ describe("ExportDialog", () => {
       expect(await screen.findByText("Frame 40 of 150")).toBeInTheDocument();
 
       await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-      expect(job.cancelled).toBe(true);
+      expect(job.canceled).toBe(true);
 
       finish(null);
       await waitFor(() => expect(screen.queryByRole("progressbar")).not.toBeInTheDocument());
