@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode } from "react";
 import { version } from "../../package.json";
-import icon from "../../src-tauri/icons/128x128@2x.png";
+import { GrowingTendril } from "../ui/GrowingTendril";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { inTauri } from "../lib/backend";
 
@@ -60,7 +60,7 @@ export function About() {
     <div className="about">
       <div className="about-drag" data-tauri-drag-region />
       <header className="about-head">
-        <img className="about-icon" src={icon} alt="" width={96} height={96} />
+        <GrowingTendril className="about-icon" size={96} />
         <h1 className="about-title">Tendril</h1>
         <p className="about-version mono">Version {version}</p>
         <p className="about-lede">An open-source desktop app for making generative art with blocks and p5.js.</p>

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import icon from "../../src-tauri/icons/128x128@2x.png";
+import { GrowingTendril } from "../ui/GrowingTendril";
 import { actions, setState } from "../state/store";
 import { Button } from "../ui/controls";
 import { Icon } from "../ui/Icon";
@@ -58,7 +58,7 @@ export function Welcome() {
     <div className="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <div className="welcome-drag" data-tauri-drag-region />
       <div className="welcome-inner">
-        <img className="welcome-icon" src={icon} alt="" width={96} height={96} />
+        <GrowingTendril className="welcome-icon" size={96} />
         <h1 id="welcome-title" className="welcome-title">
           Welcome to Tendril
         </h1>

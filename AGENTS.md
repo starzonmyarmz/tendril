@@ -42,6 +42,7 @@ What was learned the hard way. Add to this list whenever something breaks in a w
 - `@codemirror/view` is pinned to 6.44.0: 6.44.1 logs every key and click to the console.
 - The Playwright container image in `check.yml` must match `@playwright/test` in `package-lock.json`.
 - The sketch library lives in `~/Documents/Tendril/Sketches/`, not in the app's data folder, so it doesn't depend on the bundle ID. Front-end state such as the last open sketch and lesson progress is in the webview's localStorage, which does.
+- The app icon is generated, not drawn: `src/ui/tendril.ts` builds the tendril's outline, which the About window and welcome screen also animate. To change it, edit that file, run `node scripts/make-icon.ts`, then `npx tauri icon src-tauri/icons/icon.svg -o src-tauri/icons`. A test fails if `icon.svg` drifts from the module.
 
 ## Conventions
 
