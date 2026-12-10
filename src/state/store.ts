@@ -36,6 +36,8 @@ export interface Toast {
 
 export interface AppState {
   library: SketchSummary[];
+  /** Library pictures read so far, by sketch ID. */
+  thumbs: ReadonlyMap<string, string>;
   libraryLoaded: boolean;
   current: Sketch | null;
   revision: number;
@@ -71,6 +73,7 @@ const initialRuntime: RuntimeState = {
 
 let state: AppState = {
   library: [],
+  thumbs: new Map(),
   libraryLoaded: false,
   current: null,
   revision: 0,
@@ -195,17 +198,29 @@ function sidebarView(s: AppState): View {
 
 export const isSidebarOpen = (s: AppState) => s.sidebarOpen[sidebarView(s)];
 
+let libraryLoads = 0;
+let libraryShown = 0;
+
 export const actions = {
   async loadLibrary() {
+    const load = ++libraryLoads;
     try {
       const library = await backend.listSketches();
-      setState({ library, libraryLoaded: true });
+      if (load > libraryShown) {
+        libraryShown = load;
+        setState({ library, libraryLoaded: true });
+      }
       return library;
     } catch (e) {
       toast(`Couldn’t load your library: ${errorMessage(e)}`, "error");
       setState({ libraryLoaded: true });
       return [];
     }
+  },
+
+  async loadThumb(id: string) {
+    const thumb = await backend.readSketchThumb(id).catch(() => null);
+    if (thumb) setState((s) => (s.thumbs.has(id) ? {} : { thumbs: new Map(s.thumbs).set(id, thumb) }));
   },
 
   async openSketch(id: string) {
@@ -270,6 +285,7 @@ export const actions = {
 
   async deleteSketch(id: string) {
     await backend.deleteSketch(id);
+    setState((s) => ({ thumbs: new Map([...s.thumbs].filter(([key]) => key !== id)) }));
     if (state.current?.id === id) setState({ current: null, schema: {} });
     const lib = await actions.loadLibrary();
     if (!state.current && lib[0]) await actions.openSketch(lib[0].id);
@@ -459,7 +475,7 @@ export const actions = {
     if (!cur) return;
     try {
       await backend.writeSketchThumb(cur.id, dataUrl);
-      setState((s) => ({ library: s.library.map((l) => (l.id === cur.id ? { ...l, thumb: dataUrl } : l)) }));
+      setState((s) => ({ thumbs: new Map(s.thumbs).set(cur.id, dataUrl) }));
     } catch {
       // thumbnails are best-effort
     }

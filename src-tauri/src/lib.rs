@@ -17,6 +17,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             library::library_dir,
             library::list_sketches,
+            library::read_sketch_thumb,
             library::read_sketch,
             library::write_sketch_files,
             library::remove_sketch_file,

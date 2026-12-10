@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import clsx from "clsx";
 import { Button, Dialog, useDismiss } from "../../ui/controls";
+import { trackPointer } from "../../ui/trackPointer";
 import { Workspace, canConnect, type Block, type BlockState } from "../engine/model";
 import { getSpec } from "../engine/spec";
 import { toolboxCategories, type ToolboxCategory } from "../registry";
@@ -104,7 +105,7 @@ interface EditorProps {
 }
 
 /** The block editor: toolbox, flyout and a pannable, zoomable canvas of block stacks. */
-export function Editor({ ws }: EditorProps) {
+export const Editor = memo(function Editor({ ws }: EditorProps) {
   const version = useSyncExternalStore(
     useCallback((l: () => void) => ws.onRender(l), [ws]),
     () => ws.version,
@@ -407,6 +408,20 @@ export function Editor({ ws }: EditorProps) {
     [toWorld, showTarget],
   );
 
+  const cancelDrag = useCallback(() => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    showTarget(d, null);
+    ws.cancel();
+    const block = ws.getBlockById(d.block.id);
+    // React still has the stack where it started, so it won't undo the move made outside it.
+    if (block) d.el.style.transform = `translate(${Math.round(block.x)}px, ${Math.round(block.y)}px)`;
+    else setEditorState({ selectedId: null });
+    setDraggingId(null);
+    setOverTrash(false);
+  }, [ws, showTarget]);
+
   const endDrag = useCallback(
     (e: PointerEvent) => {
       const d = drag.current;
@@ -456,7 +471,7 @@ export function Editor({ ws }: EditorProps) {
       const sx = down.clientX;
       const sy = down.clientY;
       let started = false;
-      const onMove = (e: PointerEvent) => {
+      const move = (e: PointerEvent) => {
         if (!started && Math.hypot(e.clientX - sx, e.clientY - sy) < DRAG_THRESHOLD) return;
         if (!started) {
           started = true;
@@ -465,18 +480,14 @@ export function Editor({ ws }: EditorProps) {
         }
         moveDrag(e);
       };
-      const onUp = (e: PointerEvent) => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-        window.removeEventListener("pointercancel", onUp);
-        if (started) endDrag(e);
+      const end = (e: PointerEvent) => {
+        if (started && e.type === "pointercancel") cancelDrag();
+        else if (started) endDrag(e);
         else click?.();
       };
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
-      window.addEventListener("pointercancel", onUp);
+      trackPointer({ move, end, capture: { element: canvasRef.current!, pointerId: down.pointerId } });
     },
-    [moveDrag, endDrag],
+    [moveDrag, endDrag, cancelDrag],
   );
 
   const onCanvasPointerDown = (e: React.PointerEvent) => {
@@ -491,19 +502,14 @@ export function Editor({ ws }: EditorProps) {
       setEditorState({ selectedId: null, openCategory: null });
       const sx = e.clientX - view.current.x;
       const sy = e.clientY - view.current.y;
-      const onMove = (ev: PointerEvent) => {
+      const move = (ev: PointerEvent) => {
         view.current.x = ev.clientX - sx;
         view.current.y = ev.clientY - sy;
         applyView();
       };
-      const onUp = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-        canvasRef.current?.classList.remove("is-panning");
-      };
+      const end = () => canvasRef.current?.classList.remove("is-panning");
       canvasRef.current?.classList.add("is-panning");
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
+      trackPointer({ move, end, capture: { element: canvasRef.current!, pointerId: e.pointerId } });
       return;
     }
     e.preventDefault();
@@ -782,7 +788,7 @@ export function Editor({ ws }: EditorProps) {
       )}
     </div>
   );
-}
+});
 
 // ---------- menus and prompts ----------
 

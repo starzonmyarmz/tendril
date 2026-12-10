@@ -21,7 +21,7 @@ import { checkForUpdates } from "../features/updates";
 
 export function App() {
   const view = useStore((s) => s.view);
-  const current = useStore((s) => s.current);
+  const hasSketch = useStore((s) => !!s.current);
   const browsing = useStore((s) => s.browsing);
   const sidebarOpen = useStore(isSidebarOpen);
   const panelOpen = useStore((s) => s.panelOpen[s.view]);
@@ -107,7 +107,7 @@ export function App() {
 
   const Dialog = dialog ? dialogs[dialog] : null;
   const showSidebar = sidebarOpen && !focusMode;
-  const showBrowse = browsing || !current;
+  const showBrowse = browsing || !hasSketch;
   const showPanel = panelOpen && !focusMode && !showBrowse;
 
   return (
@@ -122,7 +122,7 @@ export function App() {
             <Workspace browse={showBrowse} />
           </main>
           <aside className={clsx("panel", !showPanel && "is-collapsed")} aria-hidden={!showPanel}>
-            {current && <KnobPanel />}
+            {hasSketch && <KnobPanel />}
           </aside>
         </div>
         {Dialog && <Dialog onClose={actions.closeDialog} props={dialogProps} />}

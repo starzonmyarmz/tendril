@@ -41,7 +41,7 @@ vi.stubGlobal(
 
 function show(library: { id: string }[] = []) {
   setState({
-    library: library.map((s) => ({ id: s.id, path: "", meta: { title: s.id }, modified: 0, thumb: null })),
+    library: library.map((s) => ({ id: s.id, path: "", meta: { title: s.id }, modified: 0 })),
     current: null,
     browsing: true,
   });

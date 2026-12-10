@@ -10,13 +10,13 @@ const MODES: { value: View; label: string }[] = [
 ];
 
 export function TitleBar() {
-  const current = useStore((s) => s.current);
+  const title = useStore((s) => s.current?.meta.title);
   const browsing = useStore((s) => s.browsing);
   const view = useStore((s) => s.view);
   const sidebarOpen = useStore(isSidebarOpen);
   const panelOpen = useStore((s) => s.panelOpen[s.view]);
   const focusMode = useStore((s) => s.focusMode);
-  const working = !!current && !browsing;
+  const working = title != null && !browsing;
 
   return (
     <header className={clsx("titlebar", isMac && "is-mac")} data-tauri-drag-region>
@@ -27,7 +27,7 @@ export function TitleBar() {
           active={sidebarOpen && !focusMode}
           onClick={actions.toggleSidebar}
         />
-        {working && <SketchTitle title={current.meta.title} />}
+        {working && <SketchTitle title={title} />}
       </div>
       {working && (
         <nav className="mode-switch" aria-label="Mode">

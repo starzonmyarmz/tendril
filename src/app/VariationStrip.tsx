@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import type { KnobValues } from "../../runtime/tendril.d.ts";
 import { actions, currentKnobs, getState, setState, useStore } from "../state/store";
+import { useOnScreen } from "../sketch/useOnScreen";
 import { useThumbnail } from "../sketch/useThumbnail";
 import { newSeed, type HistoryEntry, type Sketch } from "../lib/sketchFormat";
 import { IconButton, Segmented, Slider } from "../ui/controls";
@@ -160,9 +161,10 @@ interface VariationThumbProps {
 }
 
 function VariationThumb({ label, sketch, candidate, active, onClick }: VariationThumbProps) {
-  const url = useThumbnail(sketch, candidate.seed, candidate.params, 160);
+  const [ref, onScreen] = useOnScreen<HTMLButtonElement>();
+  const url = useThumbnail(onScreen ? sketch : null, candidate.seed, candidate.params, 160);
   return (
-    <button className={clsx("variation-thumb", active && "is-active")} aria-pressed={active} onClick={onClick} title={label}>
+    <button ref={ref} className={clsx("variation-thumb", active && "is-active")} aria-pressed={active} onClick={onClick} title={label}>
       {url ? <img src={url} alt="" /> : <span className="thumb-loading" />}
     </button>
   );

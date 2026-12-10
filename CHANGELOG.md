@@ -4,6 +4,17 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Changed
+- Creating, renaming and deleting sketches no longer pauses the window when your library is large.
+- Dragging a knob and moving over blocks stay smooth in sketches with a lot of blocks.
+- History, examples and lessons with a lot of pictures show up sooner, because Tendril only draws the ones on screen.
+
+### Fixed
+- A block drag the system interrupts puts the block back where it started, instead of dropping or deleting it.
+- A block you let go of over the artwork no longer stays stuck to the pointer.
+- A slider or number that’s interrupted while you drag it no longer leaves the window dimmed.
+- Pictures of seeds, mutations and history redraw when you change the canvas size, style, data or animations, instead of showing the old version.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added

@@ -3,6 +3,7 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard};
 
 const TEXT_FILES: &[&str] = &[
     "index.html",
@@ -13,13 +14,19 @@ const TEXT_FILES: &[&str] = &[
     "data.json",
 ];
 
+/// Keeps a listing, which runs off the main thread, from reading a file that's half written.
+static SKETCH_FILES: Mutex<()> = Mutex::new(());
+
+fn lock_sketch_files() -> MutexGuard<'static, ()> {
+    SKETCH_FILES.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 #[derive(Serialize)]
 pub struct SketchSummary {
     pub id: String,
     pub path: String,
     pub meta: serde_json::Value,
     pub modified: u64,
-    pub thumb: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -103,7 +110,7 @@ pub fn library_dir() -> Result<String, String> {
     Ok(library_root()?.to_string_lossy().into_owned())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_sketches() -> Result<Vec<SketchSummary>, String> {
     list_sketches_in(&library_root()?)
 }
@@ -116,7 +123,11 @@ fn list_sketches_in(root: &Path) -> Result<Vec<SketchSummary>, String> {
             continue;
         }
         let id = entry.file_name().to_string_lossy().into_owned();
-        let meta = fs::read_to_string(path.join("tendril.json"))
+        let json = {
+            let _lock = lock_sketch_files();
+            fs::read_to_string(path.join("tendril.json"))
+        };
+        let meta = json
             .ok()
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or(serde_json::json!({ "title": id }));
@@ -127,11 +138,15 @@ fn list_sketches_in(root: &Path) -> Result<Vec<SketchSummary>, String> {
             path: path.to_string_lossy().into_owned(),
             meta,
             modified,
-            thumb: thumb_data_url(&path),
         });
     }
     out.sort_by_key(|s| std::cmp::Reverse(s.modified));
     Ok(out)
+}
+
+#[tauri::command(async)]
+pub fn read_sketch_thumb(id: String) -> Result<Option<String>, String> {
+    Ok(thumb_data_url(&sketch_dir(&id)?))
 }
 
 #[tauri::command]
@@ -157,6 +172,7 @@ fn read_sketch_in(root: &Path, id: String) -> Result<SketchFiles, String> {
     })
 }
 
+// Keep commands that write on the main thread: it runs them in order.
 #[tauri::command]
 pub fn write_sketch_files(id: String, files: HashMap<String, String>) -> Result<(), String> {
     write_sketch_files_in(&library_root()?, &id, files)
@@ -172,6 +188,7 @@ fn write_sketch_files_in(
         check_file_name(name)?;
     }
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let _lock = lock_sketch_files();
     for (name, contents) in files {
         fs::write(dir.join(&name), contents).map_err(|e| e.to_string())?;
     }
@@ -450,13 +467,14 @@ mod tests {
     }
 
     #[test]
-    fn list_inlines_the_thumbnail_as_a_data_url() {
+    fn thumb_is_a_data_url_when_there_is_one() {
         let root = root();
         write_sketch_files_in(root.path(), "s", files(&[("sketch.js", "")])).unwrap();
-        assert!(list_sketches_in(root.path()).unwrap()[0].thumb.is_none());
-        fs::write(root.path().join("s/thumb.png"), [1u8, 2, 3]).unwrap();
+        let dir = root.path().join("s");
+        assert!(thumb_data_url(&dir).is_none());
+        fs::write(dir.join("thumb.png"), [1u8, 2, 3]).unwrap();
         assert_eq!(
-            list_sketches_in(root.path()).unwrap()[0].thumb.as_deref(),
+            thumb_data_url(&dir).as_deref(),
             Some("data:image/png;base64,AQID")
         );
     }

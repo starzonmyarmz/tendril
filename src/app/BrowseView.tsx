@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { actions, useStore } from "../state/store";
 import { Button } from "../ui/controls";
 import { Icon } from "../ui/Icon";
+import { useOnScreen } from "../sketch/useOnScreen";
 import { useThumbnail } from "../sketch/useThumbnail";
 import { parseMeta, type Sketch } from "../lib/sketchFormat";
 import { startTutorial, useProgress, useRunner } from "../tutorials/runner";
@@ -151,8 +152,9 @@ function useLessonSketch(t: Tutorial): Sketch | null {
 
 function LessonThumb({ tutorial }: { tutorial: Tutorial }) {
   const sketch = useLessonSketch(tutorial);
-  const url = useThumbnail(sketch, 1, undefined, 320);
-  return <span className="example-thumb">{url ? <img src={url} alt="" /> : <span className="thumb-loading" />}</span>;
+  const [ref, onScreen] = useOnScreen<HTMLSpanElement>();
+  const url = useThumbnail(onScreen ? sketch : null, 1, undefined, 320);
+  return <span ref={ref} className="example-thumb">{url ? <img src={url} alt="" /> : <span className="thumb-loading" />}</span>;
 }
 
 function useExampleSketch(slug: string): Sketch | null {
@@ -173,9 +175,10 @@ function useExampleSketch(slug: string): Sketch | null {
 
 function ExampleCard({ example }: { example: ExampleInfo }) {
   const sketch = useExampleSketch(example.slug);
-  const url = useThumbnail(sketch, sketch?.meta.seed ?? 0, sketch?.meta.params, 320);
+  const [ref, onScreen] = useOnScreen<HTMLButtonElement>();
+  const url = useThumbnail(onScreen ? sketch : null, sketch?.meta.seed ?? 0, sketch?.meta.params, 320);
   return (
-    <button className="example-card" onClick={() => actions.openExample(example.slug)} title={example.description}>
+    <button ref={ref} className="example-card" onClick={() => actions.openExample(example.slug)} title={example.description}>
       <span className="example-thumb">{url ? <img src={url} alt="" /> : <span className="thumb-loading" />}</span>
       <span className="example-title">{example.title}</span>
       {example.techniques?.length ? <span className="example-tags">{example.techniques.join(" · ")}</span> : null}
