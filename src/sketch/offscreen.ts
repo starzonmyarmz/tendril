@@ -27,44 +27,56 @@ function mountHidden(src: OffscreenSource, init: FrameInit, width = 400, height 
   return iframe;
 }
 
-function waitFor(frameId: string, types: SketchMessage["type"][], timeoutMs: number): Promise<SketchMessage> {
+function waitFor(frameId: string, types: SketchMessage["type"][], timeoutMs: number, signal?: AbortSignal): Promise<SketchMessage> {
   return new Promise((resolve, reject) => {
     const off = onFrameMessage(frameId, (m) => {
       if (m.type === "error") {
-        off();
-        clearTimeout(timer);
+        stop();
         reject(new Error(m.message || "The sketch has an error."));
       } else if (types.includes(m.type)) {
-        off();
-        clearTimeout(timer);
+        stop();
         resolve(m);
       }
     });
     const timer = setTimeout(() => {
-      off();
+      stop();
       reject(new Error("The sketch took too long to draw."));
     }, timeoutMs);
+    const onAbort = () => {
+      stop();
+      reject(signal!.reason);
+    };
+    signal?.addEventListener("abort", onAbort);
+    function stop() {
+      off();
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+    }
   });
 }
 
 let queue: Promise<unknown> = Promise.resolve();
-function serial<T>(fn: () => Promise<T>): Promise<T> {
-  const run = queue.then(fn, fn);
+function serial<T>(fn: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  const run = queue.then(() => {
+    signal?.throwIfAborted();
+    return fn();
+  });
   queue = run.catch(() => undefined);
   return run;
 }
 
-export function renderThumbnail(src: OffscreenSource, init: OffscreenInit, thumbWidth = 240): Promise<string> {
+/** Aborting `signal` drops the render, whether it's waiting its turn or already drawing. */
+export function renderThumbnail(src: OffscreenSource, init: OffscreenInit, thumbWidth = 240, signal?: AbortSignal): Promise<string> {
   return serial(async () => {
     const frameId = uid("thumb");
     const iframe = mountHidden(src, { ...init, frameId, mode: "thumbnail", thumbWidth, paused: true });
     try {
-      const m = await waitFor(frameId, ["thumbnail"], 15000);
+      const m = await waitFor(frameId, ["thumbnail"], 15000, signal);
       return m.dataUrl!;
     } finally {
       iframe.remove();
     }
-  });
+  }, signal);
 }
 
 export function renderSvg(src: OffscreenSource, init: OffscreenInit): Promise<string> {

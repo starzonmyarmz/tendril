@@ -194,6 +194,7 @@ interface SuggestViewProps {
 
 function SuggestView({ data, onBack, onPick }: SuggestViewProps) {
   const suggestions = useMemo(() => suggestSketches(data), [data]);
+  const records = useMemo(() => tidyRecords(data.records), [data]);
   return (
     <>
       <p>
@@ -203,7 +204,7 @@ function SuggestView({ data, onBack, onPick }: SuggestViewProps) {
       <ul className="data-ideas">
         {suggestions.map((s) => (
           <li key={s.id}>
-            <SuggestionCard suggestion={s} data={data} onPick={() => onPick(s)} />
+            <SuggestionCard suggestion={s} records={records} onPick={() => onPick(s)} />
           </li>
         ))}
       </ul>
@@ -218,22 +219,20 @@ function SuggestView({ data, onBack, onPick }: SuggestViewProps) {
 
 interface SuggestionCardProps {
   suggestion: Suggestion;
-  data: LoadedData;
+  records: ReturnType<typeof tidyRecords>;
   onPick: () => void;
 }
 
-function SuggestionCard({ suggestion, data, onPick }: SuggestionCardProps) {
+function SuggestionCard({ suggestion, records, onPick }: SuggestionCardProps) {
   const [thumb, setThumb] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    let alive = true;
-    renderThumbnail({ sketchJs: suggestion.code }, { seed: 7, params: {}, animations: {}, size: null, data: tidyRecords(data.records) }, 320)
-      .then((url) => alive && setThumb(url))
-      .catch(() => alive && setFailed(true));
-    return () => {
-      alive = false;
-    };
-  }, [suggestion.code, data]);
+    const abort = new AbortController();
+    renderThumbnail({ sketchJs: suggestion.code }, { seed: 7, params: {}, animations: {}, size: null, data: records }, 320, abort.signal)
+      .then((url) => !abort.signal.aborted && setThumb(url))
+      .catch(() => !abort.signal.aborted && setFailed(true));
+    return () => abort.abort();
+  }, [suggestion.code, records]);
   return (
     <button type="button" className="data-idea" onClick={onPick}>
       <span className="data-idea-thumb">
