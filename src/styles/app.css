@@ -169,14 +169,19 @@ code,
     background var(--fast) var(--ease),
     color var(--fast) var(--ease);
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: var(--wash);
     color: var(--ink);
   }
 
-  &.is-active {
+  &.is-active,
+  &.is-active:hover {
     background: var(--wash-strong);
     color: var(--ink);
+  }
+
+  &:disabled {
+    color: var(--ink-4);
   }
 }
 
@@ -392,10 +397,14 @@ code,
     font-size: var(--text-s);
     text-align: left;
 
-    &:hover,
+    &:hover:not(:disabled),
     &:focus-visible {
       background: var(--wash-strong);
       outline: 0;
+    }
+
+    &:disabled {
+      color: var(--ink-4);
     }
   }
 }
