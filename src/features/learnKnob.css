@@ -1,7 +1,7 @@
 .learn-knob {
   display: grid;
   gap: var(--space-3);
-  font-size: var(--text-m);
+  font-size: var(--text-read);
   color: var(--ink-2);
   -webkit-user-select: text;
   user-select: text;
@@ -15,7 +15,7 @@
 .learn-knob-tip {
   padding: var(--space-2) var(--space-3);
   border-inline-start: 2px solid var(--hairline-strong);
-  font-size: var(--text-s);
+  font-size: var(--text-m);
 }
 
 .learn-knob-sub {

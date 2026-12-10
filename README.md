@@ -1,6 +1,8 @@
-# Tendril
+# <img src="src-tauri/icons/icon.png" width="40" height="40" alt="" align="top"> Tendril
 
-An open-source desktop app for making generative art, built for curious beginners. You build artwork with drag-and-drop blocks, and every sketch is ordinary p5.js code underneath, so nothing is locked inside the app.
+An open-source desktop app for making generative art with blocks and p5.js
+
+Tendril is built for curious beginners. You build artwork with drag-and-drop blocks, and every sketch is ordinary p5.js code underneath, so nothing is locked inside the app.
 
 - **Blocks and code:** every sketch can be viewed as blocks or as p5.js code. The block editor compiles to readable p5.js, and hand-written sketches open as blocks too (code with no matching block shows as a code block). Hovering a block highlights its lines.
 - **Knobs:** sketches declare `knobs({...})` (`params({...})` still works), and Tendril builds the knobs panel from them (ranges, integers, colors, palettes, switches, choices).
@@ -13,17 +15,7 @@ An open-source desktop app for making generative art, built for curious beginner
 - **Your editor:** reveal a sketch folder or open it in Zed, VS Code, Cursor or Sublime Text (whichever you have). Tendril reloads when the files change.
 - **Command palette:** ⌘K / Ctrl+K searches every action, sketch, example and tutorial.
 
-## Run it
-
-You need Node 20+ and Rust (the repo pins a toolchain in `rust-toolchain.toml`). On Linux, also install the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
-
-```sh
-npm install
-npm run app        # starts the desktop app in development mode
-npm run bundle     # builds an installable app into src-tauri/target/release/bundle
-```
-
-`npm run dev` runs only the front end in a browser at http://localhost:1420. There the library is kept in localStorage, and desktop-only features (video export, file dialogs, opening an editor) are unavailable.
+## Video export
 
 Video export needs ffmpeg on your machine: `brew install ffmpeg` (macOS), `winget install ffmpeg` (Windows) or `sudo apt install ffmpeg` (Linux). PNG, SVG and PNG sequences work without it.
 

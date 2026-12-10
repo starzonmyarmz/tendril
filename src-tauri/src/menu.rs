@@ -1,0 +1,61 @@
+use tauri::menu::{Menu, MenuEvent, MenuItem, HELP_SUBMENU_ID};
+use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
+
+const ABOUT_ID: &str = "tendril-about";
+const ABOUT_LABEL: &str = "about";
+const WELCOME_ID: &str = "tendril-welcome";
+
+pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
+    let menu = Menu::default(app)?;
+    let about = MenuItem::with_id(app, ABOUT_ID, "About Tendril", true, None::<&str>)?;
+    let welcome = MenuItem::with_id(app, WELCOME_ID, "Welcome to Tendril", true, None::<&str>)?;
+
+    #[cfg(target_os = "macos")]
+    let app_menu = menu.items()?.into_iter().next();
+    #[cfg(not(target_os = "macos"))]
+    let app_menu = menu.get(HELP_SUBMENU_ID);
+
+    if let Some(submenu) = app_menu.and_then(|i| i.as_submenu().cloned()) {
+        if !submenu.items()?.is_empty() {
+            submenu.remove_at(0)?;
+        }
+        submenu.insert(&about, 0)?;
+    }
+    if let Some(help) = menu
+        .get(HELP_SUBMENU_ID)
+        .and_then(|i| i.as_submenu().cloned())
+    {
+        help.insert(&welcome, 0)?;
+    }
+    Ok(menu)
+}
+
+pub fn on_event<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
+    if event.id() == ABOUT_ID {
+        let _ = show_about(app);
+    } else if event.id() == WELCOME_ID {
+        if let Some(main) = app.get_webview_window("main") {
+            let _ = main.set_focus();
+        }
+        let _ = app.emit_to("main", "show-welcome", ());
+    }
+}
+
+fn show_about<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
+    if let Some(window) = app.get_webview_window(ABOUT_LABEL) {
+        return window.set_focus();
+    }
+    let builder = WebviewWindowBuilder::new(app, ABOUT_LABEL, WebviewUrl::App("about.html".into()))
+        .title("About Tendril")
+        .inner_size(560.0, 800.0)
+        .resizable(false)
+        .minimizable(false)
+        .maximizable(false)
+        .center();
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true);
+    builder.build()?;
+    Ok(())
+}

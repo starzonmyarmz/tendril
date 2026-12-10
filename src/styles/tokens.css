@@ -47,8 +47,11 @@
   --text-s: 12px;
   --text-m: 13px;
   --text-l: 15px;
+  --text-read: 14px;
+  --text-read-l: 17px;
 
   --title-s: 18px;
+  --title-card: 20px;
   --title-m: 30px;
   --title-l: 40px;
 

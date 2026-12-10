@@ -1,0 +1,14 @@
+# Changelog
+
+What changed for people using Tendril, newest first. Code-only work stays in the git history. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
+
+## [Unreleased]
+
+### Added
+- Tendril › About Tendril opens an About window where the tendril grows into the icon, with the version and credits for p5.js, The Coding Train, The Nature of Code and the libraries and fonts Tendril is built with.
+- The first time you open Tendril, a welcome screen grows the Tendril logo, explains what it does and offers three ways in: the first lesson, an example or a blank canvas. Help › Welcome to Tendril brings it back.
+
+### Changed
+- Text you read is larger: lesson and example cards, the lesson guide, block hints, dialog descriptions and empty-state notes. Buttons, fields and menus keep their size.
+- Lesson cards in the gallery lift with a shadow when you hover them, like the example artwork does.
+- The app icon's tendril is now a smooth shape that tapers from a thick stem to fine curls.
