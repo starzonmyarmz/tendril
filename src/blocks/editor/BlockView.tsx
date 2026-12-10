@@ -127,7 +127,7 @@ function RowView({ block, row, first, fallbackLabel }: RowViewProps) {
     const child = block.slots.get(name)?.block;
     return (
       <div className="blk-mouth" data-stmt={`${block.id}:${name}`}>
-        {child && <StackView first={child} />}
+        {child ? <StackView first={child} /> : !ctx.readOnly && <span className="blk-mouth-hint">Drop blocks here</span>}
       </div>
     );
   }

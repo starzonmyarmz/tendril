@@ -173,6 +173,13 @@
   transition: background var(--fast) var(--ease);
 }
 
+.tb-hint {
+  margin: 0;
+  padding: var(--space-2);
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+}
+
 .tb-item {
   display: flex;
   align-items: center;
@@ -526,6 +533,15 @@
       linear-gradient(var(--fill), var(--fill)) 0 0 / calc(100% - var(--radius-m)) 100% no-repeat;
     pointer-events: none;
   }
+}
+
+.blk-mouth-hint {
+  padding-inline: var(--space-1);
+  color: var(--ink-4);
+  font-size: var(--text-xs);
+  line-height: var(--space-4);
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .blk-slot {
