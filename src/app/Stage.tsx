@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { memo, useState, type CSSProperties } from "react";
 import clsx from "clsx";
 import { setState, useStore } from "../state/store";
 import { LiveFrame } from "../sketch/LiveFrame";
@@ -9,7 +9,7 @@ import { Button } from "../ui/controls";
 
 const MAT_PAD = 48;
 
-export function Stage({ compact = false }: { compact?: boolean }) {
+export const Stage = memo(function Stage({ compact = false }: { compact?: boolean }) {
   const current = useStore((s) => s.current);
   const width = useStore((s) => s.runtime.width);
   const height = useStore((s) => s.runtime.height);
@@ -57,7 +57,7 @@ export function Stage({ compact = false }: { compact?: boolean }) {
       )}
     </section>
   );
-}
+});
 
 function SketchError({ message }: { message: string }) {
   return (
