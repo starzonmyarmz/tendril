@@ -14,9 +14,9 @@ registerCommands("blocks", () => {
   const cmds: Command[] = [
     {
       id: "blocks-toggle-code",
-      title: showCode ? "Hide generated code" : "Show generated code",
+      title: showCode ? "Hide code" : "Show code",
       group: "Blocks",
-      keywords: "javascript source teaching",
+      keywords: "javascript source sketch.js edit teaching",
       run: () => {
         setBlocksUi({ showCode: !showCode });
         if (getState().view !== "blocks") actions.setView("blocks");

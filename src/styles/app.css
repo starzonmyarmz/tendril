@@ -1252,20 +1252,6 @@ body[data-resizing] {
   text-overflow: ellipsis;
 }
 
-.code-block {
-  flex: 1;
-  margin: 0;
-  overflow: auto;
-  padding: var(--space-4);
-  font-family: var(--font-mono);
-  font-size: var(--text-s);
-  line-height: 1.65;
-  tab-size: 2;
-  -webkit-user-select: text;
-  user-select: text;
-  color: var(--ink);
-}
-
 .tok-comment {
   color: var(--ink-3);
   font-style: italic;

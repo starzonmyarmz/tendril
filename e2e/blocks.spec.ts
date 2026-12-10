@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole("button", { name: "Show code" }).click();
 });
 
-const code = (page: Page) => page.getByRole("region", { name: "Generated code" });
+const code = (page: Page) => page.getByRole("region", { name: "Code" });
 const workspace = (page: Page) => page.getByRole("region", { name: "Block workspace" });
 
 test("editing a number in a block rewrites sketch.js", async ({ page }) => {
@@ -42,7 +42,7 @@ test("a block dragged from the toolbox snaps in under the block it's dropped on"
   await page.mouse.move(to.x + 10, to.y + to.height + 10, { steps: 10 });
   await page.mouse.up();
 
-  await expect(code(page)).toContainText(/noStroke\(\);\d+\s*circle\(width \/ 2, height \/ 2, 200\);/);
+  await expect(code(page)).toContainText(/noStroke\(\);\s*circle\(width \/ 2, height \/ 2, 200\);/);
 });
 
 test("deleting a block removes its code and undo brings it back", async ({ page }) => {

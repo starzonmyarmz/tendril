@@ -6,12 +6,16 @@
   min-height: 0;
 }
 
-.blocks-note {
-  padding: var(--space-2) var(--space-4);
+.blocks-paused {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
   border-block-end: 1px solid var(--hairline);
   background: var(--wash);
   font-size: var(--text-s);
-  color: var(--ink-2);
+  color: var(--danger);
 }
 
 .blocks-main {
@@ -40,6 +44,10 @@
     border-block-start: 0;
   }
 
+  .code-view-note.is-error {
+    color: var(--danger);
+  }
+
   .code-view-head {
     padding-inline-start: var(--space-2);
   }
@@ -47,10 +55,12 @@
   &:not(.is-open) .code-view-head {
     border-block-end: 0;
   }
+}
 
-  .code-block {
-    padding-inline: 0;
-  }
+.blocks-canvas.is-paused {
+  opacity: 0.5;
+  filter: grayscale(1);
+  transition: opacity var(--calm) var(--ease);
 }
 
 .blocks-code-body {
@@ -59,30 +69,82 @@
   min-height: 0;
 }
 
-.code-line {
-  display: block;
-  padding-inline: var(--space-3) var(--space-4);
-  border-inline-start: 2px solid transparent;
-  transition: background var(--fast) var(--ease);
+.code-editor {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
 
-  &.is-linked:hover {
-    background: var(--wash);
+  .cm-editor {
+    height: 100%;
+    color: var(--ink);
+    font-size: var(--text-s);
+
+    &.cm-focused {
+      outline: 0;
+    }
   }
 
-  &.is-lit {
-    background: var(--wash-strong);
+  .cm-scroller {
+    font-family: var(--font-mono);
+    line-height: 1.65;
+  }
+
+  .cm-content {
+    padding-block: var(--space-3);
+    caret-color: var(--ink);
+  }
+
+  .cm-cursor {
     border-inline-start-color: var(--ink);
   }
-}
 
-.code-line-number {
-  display: inline-block;
-  width: 2.5em;
-  margin-inline-end: var(--space-3);
-  color: var(--ink-4);
-  text-align: right;
-  -webkit-user-select: none;
-  user-select: none;
+  .cm-gutters {
+    border-inline-end: 0;
+    background: transparent;
+    color: var(--ink-4);
+  }
+
+  .cm-lineNumbers .cm-gutterElement {
+    min-width: 2.5em;
+    padding-inline: var(--space-2) var(--space-3);
+  }
+
+  .cm-selectionBackground,
+  .cm-focused .cm-selectionBackground {
+    background: var(--wash-strong);
+  }
+
+  .cm-matchingBracket {
+    background: var(--wash-strong);
+    color: inherit;
+  }
+
+  .cm-line {
+    padding-inline: var(--space-3) var(--space-4);
+    border-inline-start: 2px solid transparent;
+    transition: background var(--fast) var(--ease);
+
+    &.is-code-block {
+      border-inline-start-color: var(--hairline-strong);
+      background: var(--wash);
+    }
+
+    &.is-lit {
+      border-inline-start-color: var(--ink);
+      background: var(--wash-strong);
+    }
+  }
+
+  .code-error {
+    text-decoration: underline wavy var(--danger);
+    text-underline-offset: 3px;
+  }
+
+  .code-error-message {
+    padding: var(--space-1) var(--space-4);
+    font-family: var(--font-ui);
+    color: var(--danger);
+  }
 }
 
 /* ---------- block info card ---------- */

@@ -1,70 +1,86 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
 import clsx from "clsx";
-import { highlightJs } from "../lib/highlight";
 import type { CompileResult } from "./generator";
+import type { CodeError } from "./decompile";
 import { inTauri } from "../lib/backend";
-import { prefersReducedMotion } from "../lib/motion";
 import { Button } from "../ui/controls";
 import { revealCurrentSketch } from "../export";
 import { openInEditor, useEditors } from "../export/editors";
+import { CodeEditor, type LineMarks } from "./CodeEditor";
 
 interface CodePanelProps {
-  result: CompileResult | null;
+  /** sketch.js as written. */
+  code: string;
+  /** Block id → line ranges in `code`. Empty while the code doesn't parse. */
+  lineMap: CompileResult["lines"];
+  /** Blocks that hold code as text (grey code blocks). */
+  codeBlockIds: Set<string>;
+  error: CodeError | null;
+  revealError: boolean;
+  onErrorRevealed: () => void;
+  readOnly: boolean;
   litIds: string[];
   onPickBlock: (id: string) => void;
+  onCommit: (text: string) => void;
+  onUndo: (redo: boolean) => void;
   open: boolean;
   onToggle: () => void;
 }
 
-const EMPTY: CompileResult["lines"] = {};
+/** Runs of consecutive lines in `lines`. */
+function countRuns(lines: Set<number>) {
+  let runs = 0;
+  for (const l of lines) if (!lines.has(l - 1)) runs++;
+  return runs;
+}
+
+function summary(error: CodeError | null, codeParts: number, readOnly: boolean, open: boolean) {
+  if (error) return "Fix 1 error to update the blocks.";
+  if (codeParts === 1) return "1 part shows as a code block.";
+  if (codeParts > 1) return `${codeParts} parts show as code blocks.`;
+  if (!open) return null;
+  return readOnly ? "Read-only during a lesson. Click a line to find its block." : "Click a line to find its block.";
+}
 
 /**
- * A bar along the bottom of the blocks that opens into the read-only generated code.
- * Lines of the selected or hovered block are lit.
+ * A bar along the bottom of the blocks that opens into sketch.js, editable unless in a lesson.
+ * Lines of the selected or hovered block are lit; lines no block can show are tinted.
  */
-export function CodePanel({ result, litIds, onPickBlock, open, onToggle }: CodePanelProps) {
-  const code = result?.code ?? "";
-  const lineMap = result?.lines ?? EMPTY;
-  const lines = useMemo(() => code.replace(/\n$/, "").split("\n"), [code]);
-  const rendered = useMemo(() => lines.map((l) => highlightJs(l)), [lines]);
-  const preRef = useRef<HTMLPreElement>(null);
+export function CodePanel({ code, lineMap, codeBlockIds, error, revealError, onErrorRevealed, readOnly, litIds, onPickBlock, onCommit, onUndo, open, onToggle }: CodePanelProps) {
   const editor = useEditors()[0];
-  const showsCode = open && !!result;
 
   const innermost = useMemo(() => {
-    const best: Array<{ id: string; span: number } | null> = lines.map(() => null);
+    const best = new Map<number, { id: string; span: number }>();
     for (const [id, ranges] of Object.entries(lineMap)) {
       for (const [a, b] of ranges) {
         for (let i = a; i <= b; i++) {
-          const cur = best[i];
-          if (!cur || b - a < cur.span) best[i] = { id, span: b - a };
+          const cur = best.get(i);
+          if (!cur || b - a < cur.span) best.set(i, { id, span: b - a });
         }
       }
     }
-    return best.map((b) => b?.id ?? null);
-  }, [lines, lineMap]);
+    return new Map([...best].map(([line, { id }]) => [line, id]));
+  }, [lineMap]);
 
-  const lit = useMemo(() => {
-    const set = new Set<number>();
-    for (const id of litIds) for (const [a, b] of lineMap[id] || []) for (let i = a; i <= b; i++) set.add(i);
-    return set;
-  }, [litIds, lineMap]);
+  const codeBlockLines = useMemo(() => new Set([...innermost].filter(([, id]) => codeBlockIds.has(id)).map(([line]) => line)), [innermost, codeBlockIds]);
 
-  const firstLit = lit.size ? Math.min(...lit) : -1;
-  useEffect(() => {
-    if (firstLit < 0) return;
-    preRef.current?.querySelector(`[data-line="${firstLit}"]`)?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
-  }, [firstLit]);
+  const marks = useMemo<LineMarks>(() => {
+    const lit = new Set<number>();
+    for (const id of litIds) for (const [a, b] of lineMap[id] || []) for (let i = a; i <= b; i++) lit.add(i);
+    return { lit, linked: new Set(innermost.keys()), codeBlock: codeBlockLines };
+  }, [litIds, lineMap, innermost, codeBlockLines]);
+
+  const note = summary(error, countRuns(codeBlockLines), readOnly, open);
 
   return (
-    <div className={clsx("blocks-code", showsCode && "is-open")}>
+    <div className={clsx("blocks-code", open && "is-open")}>
       <header className="code-view-head">
         <Button variant="ghost" icon="code" aria-pressed={open} onClick={onToggle}>
           {open ? "Hide code" : "Show code"}
         </Button>
-        {showsCode && <span className="mono">sketch.js</span>}
-        {showsCode && <span className="dim code-view-note">Click a line to find its block.</span>}
-        {showsCode && inTauri && (
+        {open && <span className="mono">sketch.js</span>}
+        {note && <span className={clsx("code-view-note", error ? "is-error" : "dim")}>{note}</span>}
+        {open && inTauri && (
           <span className="code-view-actions">
             <Button variant="ghost" icon="folder" onClick={revealCurrentSketch}>
               Open folder
@@ -77,28 +93,22 @@ export function CodePanel({ result, litIds, onPickBlock, open, onToggle }: CodeP
           </span>
         )}
       </header>
-      {showsCode && (
-        <section className="blocks-code-body" aria-label="Generated code">
-          <pre ref={preRef} className="code-block">
-            <code>
-              {rendered.map((nodes, i) => (
-                <span
-                  key={i}
-                  data-line={i}
-                  className={clsx("code-line", lit.has(i) && "is-lit", innermost[i] && "is-linked")}
-                  onClick={() => {
-                    const id = innermost[i];
-                    if (id) onPickBlock(id);
-                  }}
-                >
-                  <span className="code-line-number" aria-hidden="true">
-                    {i + 1}
-                  </span>
-                  {nodes}
-                </span>
-              ))}
-            </code>
-          </pre>
+      {open && (
+        <section className="blocks-code-body" aria-label="Code">
+          <CodeEditor
+            value={code}
+            readOnly={readOnly}
+            marks={marks}
+            error={error}
+            revealError={revealError}
+            onErrorRevealed={onErrorRevealed}
+            onCommit={onCommit}
+            onUndo={onUndo}
+            onPickLine={(line) => {
+              const id = innermost.get(line);
+              if (id) onPickBlock(id);
+            }}
+          />
         </section>
       )}
     </div>
