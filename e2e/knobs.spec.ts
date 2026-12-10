@@ -68,3 +68,17 @@ test("a saved preset restores its seed and knob values", async ({ page }) => {
   await page.getByRole("menuitem", { name: /^Preset 1/ }).click();
   await expect(slider).toHaveAttribute("aria-valuenow", "50");
 });
+
+test("a hidden panel can't be reached with the keyboard", async ({ page }) => {
+  const size = page.getByLabel("Size", { exact: true }).and(page.locator(".slider"));
+  await size.focus();
+  await expect(size).toBeFocused();
+
+  await page.getByRole("button", { name: "Hide knobs" }).click();
+  await size.focus();
+  await expect(size).not.toBeFocused();
+
+  await page.getByRole("button", { name: "Show knobs" }).click();
+  await size.focus();
+  await expect(size).toBeFocused();
+});

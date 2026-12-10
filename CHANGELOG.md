@@ -13,6 +13,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - The canvas has rounded corners, dialog titles are larger, and the toolbar button for an open side panel is filled in.
 
 ### Fixed
+- Tab skips the library and knobs panels while they’re hidden.
 - Menu items and icon buttons you can’t use right now are dimmed and no longer light up when you point at them.
 - A block drag the system interrupts puts the block back where it started, instead of dropping or deleting it.
 - A block you let go of over the artwork no longer stays stuck to the pointer.

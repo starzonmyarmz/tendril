@@ -115,13 +115,13 @@ export function App() {
       <div className={clsx("app", focusMode && "is-focus", dragging && "is-dragging", `view-${view}`)} inert={welcomeOpen}>
         <TitleBar />
         <div className="app-body">
-          <aside className={clsx("sidebar", !showSidebar && "is-collapsed")} aria-hidden={!showSidebar}>
+          <aside className={clsx("sidebar", !showSidebar && "is-collapsed")} inert={!showSidebar}>
             <Sidebar />
           </aside>
           <main className="workspace">
             <Workspace browse={showBrowse} />
           </main>
-          <aside className={clsx("panel", !showPanel && "is-collapsed")} aria-hidden={!showPanel}>
+          <aside className={clsx("panel", !showPanel && "is-collapsed")} inert={!showPanel}>
             {hasSketch && <KnobPanel />}
           </aside>
         </div>
