@@ -817,12 +817,15 @@ body[data-resizing] {
   margin: 0;
   background: var(--paper-raised);
   box-shadow: var(--mat-shadow);
-  transition:
-    width var(--calm) var(--ease),
-    height var(--calm) var(--ease);
 
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
+  &.is-reshaping {
+    transition:
+      width var(--calm) var(--ease),
+      height var(--calm) var(--ease);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
 
   .art {
