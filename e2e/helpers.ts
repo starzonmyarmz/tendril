@@ -15,13 +15,13 @@ function setup() {
 
 function draw() {
   background(240);
-  circle(width / 2, height / 2, P.size * 3);
+  circle(width / 2 + rand(-10, 10), height / 2, P.size * 3);
 }
 `;
 
-export async function seedKnobsSketch(page: Page) {
+export async function seedKnobsSketch(page: Page, { random = true } = {}) {
   const files = {
-    "sketch.js": KNOBS_SKETCH,
+    "sketch.js": random ? KNOBS_SKETCH : KNOBS_SKETCH.replace("rand(-10, 10)", "0"),
     "tendril.json": JSON.stringify({ title: "Knobs", seed: 7 }),
   };
   await page.addInitScript(
@@ -34,8 +34,8 @@ export async function seedKnobsSketch(page: Page) {
   );
 }
 
-export async function openKnobsSketch(page: Page) {
-  await seedKnobsSketch(page);
+export async function openKnobsSketch(page: Page, opts: { random?: boolean } = {}) {
+  await seedKnobsSketch(page, opts);
   await page.goto("/");
   await page.getByRole("button", { name: "Knobs", exact: true }).click();
   await expect(page.getByRole("slider", { name: "Size" })).toBeVisible();

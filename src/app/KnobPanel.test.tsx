@@ -17,9 +17,11 @@ const schema: KnobSchema = {
   colors: { type: "palette", value: ["#111111", "#222222", "#333333"], label: "Colors" },
 };
 
-function show(meta: Partial<SketchMeta> = {}, s: KnobSchema = schema) {
+const RANDOM_SKETCH = "function draw() { circle(rand(0, width), 50, 20); }";
+
+function show(meta: Partial<SketchMeta> = {}, s: KnobSchema = schema, sketchJs = RANDOM_SKETCH) {
   setState({
-    current: { id: "sketch", path: "", files: {}, meta: { title: "Sketch", seed: 7, ...meta } },
+    current: { id: "sketch", path: "", files: { "sketch.js": sketchJs }, meta: { title: "Sketch", seed: 7, ...meta } },
     schema: s,
     runtime: { ...getState().runtime, ready: true, width: 800, height: 600 },
     dialog: null,
@@ -134,5 +136,18 @@ describe("KnobPanel", () => {
     expect(getState().current!.meta.size).toEqual([1080, 1080]);
     await userEvent.selectOptions(select, "As the sketch sets it · 800 × 600");
     expect(getState().current!.meta.size).toBeNull();
+  });
+
+  test("shows the seed and shuffle button when the sketch uses randomness", () => {
+    show();
+    expect(screen.getByRole("button", { name: "Seed: 7" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New seed (R)" })).toBeInTheDocument();
+  });
+
+  test("hides the seed and shuffle button but keeps presets when the sketch has no randomness", () => {
+    show({}, schema, "function draw() { circle(50, 50, 20); }");
+    expect(screen.queryByRole("button", { name: "Seed: 7" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New seed (R)" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Presets" })).toBeInTheDocument();
   });
 });

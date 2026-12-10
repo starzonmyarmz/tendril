@@ -5,6 +5,7 @@ import { actions, useStore } from "../state/store";
 import { Button, IconButton, NumberField, Segmented, Select, Slider, Toggle, useDismiss } from "../ui/controls";
 import { Icon } from "../ui/Icon";
 import { PALETTES } from "./palettes";
+import { usesRandomness } from "../lib/usesRandomness";
 import { harmonize, keepAsPreset } from "../generators/mutate";
 
 const ASPECTS: { label: string; size: [number, number] | null }[] = [
@@ -23,6 +24,7 @@ export function KnobPanel() {
   const ready = useStore((s) => s.runtime.ready);
   const width = useStore((s) => s.runtime.width);
   const height = useStore((s) => s.runtime.height);
+  const random = usesRandomness(current.files["sketch.js"]);
   const keys = Object.keys(schema);
   const values = current.meta.params || {};
   const animations = current.meta.animations || {};
@@ -30,7 +32,7 @@ export function KnobPanel() {
   return (
     <div className="panel-inner">
       <section className="panel-section">
-        <SeedRow seed={current.meta.seed} />
+        <SeedRow seed={current.meta.seed} random={random} />
       </section>
 
       <section className="panel-section panel-knobs">
@@ -84,21 +86,30 @@ export function KnobPanel() {
   );
 }
 
-function SeedRow({ seed }: { seed: number }) {
+interface SeedRowProps {
+  seed: number;
+  random: boolean;
+}
+
+function SeedRow({ seed, random }: SeedRowProps) {
   return (
     <div className="seed-row-panel">
-      <span className="seed-label">Seed</span>
-      <NumberField
-        className="seed-field"
-        label="Seed"
-        value={seed}
-        step={1}
-        min={0}
-        max={99999}
-        onChange={(v) => actions.setSeed(Math.round(v), { record: false })}
-        onCommit={() => actions.recordHistory()}
-      />
-      <IconButton icon="shuffle" label="New seed (R)" onClick={actions.shuffleSeed} />
+      {random && (
+        <>
+          <span className="seed-label">Seed</span>
+          <NumberField
+            className="seed-field"
+            label="Seed"
+            value={seed}
+            step={1}
+            min={0}
+            max={99999}
+            onChange={(v) => actions.setSeed(Math.round(v), { record: false })}
+            onCommit={() => actions.recordHistory()}
+          />
+          <IconButton icon="shuffle" label="New seed (R)" onClick={actions.shuffleSeed} />
+        </>
+      )}
       <PresetMenu />
     </div>
   );

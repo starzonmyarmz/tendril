@@ -5,11 +5,17 @@ import { actions, currentKnobs, getState, setState, useStore } from "../state/st
 import { useThumbnail } from "../sketch/useThumbnail";
 import { newSeed, type HistoryEntry, type Sketch } from "../lib/sketchFormat";
 import { IconButton, Segmented, Slider } from "../ui/controls";
+import { usesRandomness } from "../lib/usesRandomness";
 import { mutateSettings, mutateValues } from "../generators/mutate";
 
 const COUNT = 8;
 
 type Tab = "seeds" | "mutations" | "history";
+
+function shownTab(chosen: Tab, random: boolean, hasKnobs: boolean): Tab {
+  if (random || chosen !== "seeds") return chosen;
+  return hasKnobs ? "mutations" : "history";
+}
 
 interface Candidate {
   seed: number;
@@ -21,13 +27,15 @@ export function VariationStrip() {
   const schema = useStore((s) => s.schema);
   const ready = useStore((s) => s.runtime.ready);
   const compare = useStore((s) => s.compare);
-  const [tab, setTab] = useState<Tab>("seeds");
+  const [chosenTab, setTab] = useState<Tab>("seeds");
   const [batch, setBatch] = useState(0);
   const [strength, setStrength] = useState(mutateSettings.strength);
   const [mutations, setMutations] = useState<Candidate[]>([]);
   const [picked, setPicked] = useState<HistoryEntry | null>(null);
   const history = current.meta.history || [];
   const hasKnobs = Object.keys(schema).length > 0;
+  const random = usesRandomness(current.files["sketch.js"]);
+  const tab = shownTab(chosenTab, random, hasKnobs);
 
   const seeds = useMemo<Candidate[]>(
     () => Array.from({ length: COUNT }, () => ({ seed: newSeed(), params: current.meta.params })),
@@ -56,6 +64,8 @@ export function VariationStrip() {
     if (tab === "mutations") remutate();
   }
 
+  if (!random && !hasKnobs && history.length === 0) return null;
+
   return (
     <div className="variations">
       <div className="variations-head">
@@ -64,7 +74,7 @@ export function VariationStrip() {
           value={tab}
           onChange={setTab}
           options={[
-            { value: "seeds", label: "Seeds" },
+            ...(random ? [{ value: "seeds" as const, label: "Seeds" }] : []),
             { value: "mutations", label: "Mutations" },
             { value: "history", label: history.length ? `History · ${history.length}` : "History" },
           ]}
