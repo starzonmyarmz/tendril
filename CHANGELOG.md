@@ -4,6 +4,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-10
+
 ### Added
 - Each release has downloads for macOS (a universal `.dmg`), Windows (an installer) and Linux (an AppImage or a `.deb`).
 - On macOS, install Tendril with Homebrew: `brew install --cask starzonmyarmz/tap/tendril`.
