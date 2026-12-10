@@ -626,7 +626,7 @@ function asCanvasProgram(tops: BlockState[]): BlockState[] | null {
       if (t.icons || body.length !== 1 || !/^let [\w$]+(, [\w$]+)*;$/.test(lineOf(body[0]) ?? "")) return null;
     } else if (t.type !== "code_function" || t.icons) return null;
   }
-  if (!setup || setup.icons || draw?.icons) return null;
+  if (!setup) return null;
 
   const body = unchain(setup.inputs?.DO?.block);
   const size = /^createCanvas\(\.\.\.canvasSize\((\d+), (\d+)\)\);$/.exec(lineOf(body[0]) ?? "");
@@ -635,12 +635,17 @@ function asCanvasProgram(tops: BlockState[]): BlockState[] | null {
   const still = lineOf(rest[0]) === "noLoop();";
   if (still) rest = rest.slice(1);
   else if (lineOf(rest[0]) === "loopLength(6);") rest = rest.slice(1);
-  const hat = (type: string, stack: BlockState[], fields?: Record<string, unknown>): BlockState => ({ type, fields, ...(stack.length ? { inputs: { DO: { block: chain(stack) } } } : {}) });
-  out.push(hat("canvas_setup", rest, { W: Number(size[1]), H: Number(size[2]), MODE: still ? "still" : "animated" }));
+  const hat = (type: string, from: BlockState | undefined, stack: BlockState[], fields?: Record<string, unknown>): BlockState => ({
+    type,
+    fields,
+    ...(from?.icons ? { icons: from.icons } : {}),
+    ...(stack.length ? { inputs: { DO: { block: chain(stack) } } } : {}),
+  });
+  out.push(hat("canvas_setup", setup, rest, { W: Number(size[1]), H: Number(size[2]), MODE: still ? "still" : "animated" }));
 
   let drawBody = unchain(draw?.inputs?.DO?.block);
   if (!still && lineOf(drawBody[0]) === "randomSeed(seed());") drawBody = drawBody.slice(1);
-  out.push(hat("canvas_draw", drawBody));
+  out.push(hat("canvas_draw", draw, drawBody));
   return out;
 }
 

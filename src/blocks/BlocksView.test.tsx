@@ -131,15 +131,24 @@ describe("BlocksView saving", () => {
 
   test("a change that doesn't alter the code still saves blocks.json without reloading the sketch", async () => {
     open();
+    fireEvent.pointerDown(screen.getByRole("group", { name: "draw" }), { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 300, clientY: 200 });
+    fireEvent.pointerUp(window, { clientX: 300, clientY: 200 });
+    await vi.waitFor(() => expect(written()).toHaveLength(1));
+    expect(getState().current!.files["blocks.json"]).not.toBe(blocksJson);
+    expect(sketchJs()).toBe(code);
+    expect(getState().revision).toBe(0);
+  });
+
+  test("a comment on the draw block is written above draw() in the code", async () => {
+    open();
     fireEvent.contextMenu(screen.getByRole("group", { name: "draw" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Add comment" }));
     const dialog = screen.getByRole("dialog", { name: "Add comment" });
     await userEvent.type(within(dialog).getByRole("textbox"), "note");
     await userEvent.click(within(dialog).getByRole("button", { name: "OK" }));
     await vi.waitFor(() => expect(written()).toHaveLength(1));
-    expect(getState().current!.files["blocks.json"]).not.toBe(blocksJson);
-    expect(sketchJs()).toBe(code);
-    expect(getState().revision).toBe(0);
+    expect(sketchJs()).toContain("// note\nfunction draw() {");
   });
 
   test("closing the view right after an edit still saves it", async () => {

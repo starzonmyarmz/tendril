@@ -135,13 +135,12 @@ export function compileWorkspace(ws: Workspace): CompileResult {
   g.finish("");
 
   const raw: string[] = [];
-  const mark = (ids: string[], lines: string[]) => {
-    for (const id of ids) raw.push(`//@@<${id}`);
-    raw.push(...lines);
-    for (const id of ids) raw.push(`//@@>${id}`);
+  const mark = (hat: Block | undefined, lines: string[]) => {
+    if (hat) raw.push(...commentLines(hat), `//@@<${hat.id}`, ...lines, `//@@>${hat.id}`);
+    else raw.push(...lines);
   };
   if (knobsHat && knobsBody) {
-    mark([knobsHat.id], ["const P = knobs({", ...trimBody(knobsBody), "});"]);
+    mark(knobsHat, ["const P = knobs({", ...trimBody(knobsBody), "});"]);
     raw.push("");
   } else if (readsKnobs) raw.push("const P = knobs({", "});", "");
   if (globals.length) raw.push(`let ${globals.join(", ")};`, "");
@@ -150,13 +149,13 @@ export function compileWorkspace(ws: Workspace): CompileResult {
   if (!animated) setupLines.push("  noLoop();");
   else if (!setupBody.includes("loopLength(")) setupLines.push("  loopLength(6);");
   setupLines.push(...trimBody(setupBody), "}");
-  mark(setupHat ? [setupHat.id] : [], setupLines);
+  mark(setupHat, setupLines);
   raw.push("");
 
   const drawLines = ["function draw() {"];
   if (animated && usesRandom) drawLines.push("  randomSeed(seed());");
   drawLines.push(...trimBody(drawBody), "}");
-  mark(drawHat ? [drawHat.id] : [], drawLines);
+  mark(drawHat, drawLines);
 
   for (const d of definitions) raw.push("", ...d.split("\n"));
 
@@ -189,8 +188,7 @@ function compileProgram(ws: Workspace, tops: Block[]): CompileResult {
   const pieces = tops
     .filter((b) => CODE_HATS.has(b.type) || b.type === KNOB_LIST)
     .map((b) => {
-      const comment = b.getCommentText();
-      const lead = comment ? comment.split("\n").map((l) => `// ${l}`) : [];
+      const lead = commentLines(b);
       const body = g.body(b);
       if (b.type === "code_function") return { b, lead, lines: [`${String(b.getFieldValue("HEADER")).trim()} {`, ...trimBody(body), "}"] };
       if (b.type === KNOB_LIST) return { b, lead, lines: ["const P = knobs({", ...trimBody(body), "});"] };
@@ -212,6 +210,11 @@ function compileProgram(ws: Workspace, tops: Block[]): CompileResult {
 
   const { code, lines } = stripMarkers(raw.join("\n"));
   return { code: code.replace(/\n{3,}/g, "\n\n").trimEnd() + "\n", lines, knobs, animated: !/\bnoLoop\(/.test(code) };
+}
+
+function commentLines(b: Block) {
+  const comment = b.getCommentText();
+  return comment ? comment.split("\n").map((l) => `// ${l}`) : [];
 }
 
 function trimBody(body: string) {

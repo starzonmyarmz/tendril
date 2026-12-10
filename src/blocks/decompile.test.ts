@@ -240,6 +240,23 @@ describe("programs blocks wrote", () => {
     expect(typesOf(code)).not.toContain("code_block");
   });
 
+  test("comments on the knobs, at start and draw blocks are written above their code and read back", () => {
+    const json = starterWorkspace();
+    for (const b of collect(json)) {
+      if (b.type === "knob_list") b.icons = { comment: { text: "tweak me" } };
+      if (b.type === "canvas_setup") b.icons = { comment: { text: "size\nand modes" } };
+      if (b.type === "canvas_draw") b.icons = { comment: { text: "the frame" } };
+    }
+    const commented = compileWorkspaceJson(json);
+    expect(commented).toMatch(/^\/\/ tweak me\nconst P = knobs\(\{/);
+    expect(commented).toContain("// size\n// and modes\nfunction setup() {");
+    expect(commented).toContain("// the frame\nfunction draw() {");
+    expect(ofType(commented, "knob_list")[0].icons?.comment?.text).toBe("tweak me");
+    expect(ofType(commented, "canvas_setup")[0].icons?.comment?.text).toBe("size\nand modes");
+    expect(ofType(commented, "canvas_draw")[0].icons?.comment?.text).toBe("the frame");
+    expect(regenerate(commented)).toBe(commented);
+  });
+
   test("setup without the canvas lines stays a function", () => {
     const own = "function setup() {\n  createCanvas(100, 100);\n}\n\nfunction draw() {\n  circle(1, 2, 3);\n}\n";
     expect(typesOf(own)).not.toContain("canvas_setup");
