@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import clsx from "clsx";
 import type { KnobSpec, KnobValue } from "../../runtime/tendril.d.ts";
 import { actions, useStore } from "../state/store";
-import { Button, IconButton, NumberField, Segmented, Slider, Toggle, useDismiss } from "../ui/controls";
+import { Button, IconButton, NumberField, Segmented, Select, Slider, Toggle, useDismiss } from "../ui/controls";
 import { Icon } from "../ui/Icon";
 import { PALETTES } from "./palettes";
 import { harmonize, keepAsPreset } from "../generators/mutate";
@@ -68,9 +68,8 @@ export function KnobPanel() {
         <label className="panel-size-label" htmlFor="canvas-size">
           Canvas size
         </label>
-        <select
+        <Select
           id="canvas-size"
-          className="select"
           value={ASPECTS.findIndex((a) => JSON.stringify(a.size) === JSON.stringify(current.meta.size || null))}
           onChange={(e) => actions.setSize(ASPECTS[Number(e.target.value)].size)}
         >
@@ -79,7 +78,7 @@ export function KnobPanel() {
               {a.size ? a.label : `${a.label} · ${width} × ${height}`}
             </option>
           ))}
-        </select>
+        </Select>
       </section>
     </div>
   );
@@ -202,11 +201,11 @@ function KnobRow({ name, spec, value, animated }: { name: string; spec: KnobSpec
         (spec.options.length <= 4 ? (
           <Segmented label={spec.label} value={String(value)} options={spec.options.map((o) => ({ value: o, label: o }))} onChange={(v) => actions.setKnobs({ [name]: v }, { record: true })} />
         ) : (
-          <select className="select" aria-label={spec.label} value={String(value)} onChange={(e) => actions.setKnobs({ [name]: e.target.value }, { record: true })}>
+          <Select aria-label={spec.label} value={String(value)} onChange={(e) => actions.setKnobs({ [name]: e.target.value }, { record: true })}>
             {spec.options.map((o) => (
               <option key={o}>{o}</option>
             ))}
-          </select>
+          </Select>
         ))}
       {spec.type === "palette" && <PaletteEditor name={name} value={value as string[]} label={spec.label} />}
       {menu && (

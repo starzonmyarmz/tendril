@@ -3,7 +3,7 @@ import clsx from "clsx";
 import type { KnobAnimation, KnobSpec } from "../../runtime/tendril.d.ts";
 import { registerDialog } from "../app/registry";
 import { actions, getState, useStore } from "../state/store";
-import { Button, Dialog, IconButton, NumberField, Segmented, formatNumber } from "../ui/controls";
+import { Button, Dialog, IconButton, NumberField, Segmented, Select, formatNumber } from "../ui/controls";
 import "./animate.css";
 
 type Kind = KnobAnimation["kind"];
@@ -215,13 +215,13 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function EasingSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <select className="select" aria-label="Easing" value={value} onChange={(e) => onChange(e.target.value)}>
+    <Select aria-label="Easing" value={value} onChange={(e) => onChange(e.target.value)}>
       {EASINGS.map((e) => (
         <option key={e.value} value={e.value}>
           {e.label}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 

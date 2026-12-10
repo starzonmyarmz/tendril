@@ -331,8 +331,40 @@ code,
   -webkit-user-select: text;
   user-select: text;
 
+  &:hover {
+    border-color: var(--ink-3);
+  }
+
   &:focus {
     border-color: var(--ink);
+  }
+}
+
+.select {
+  appearance: none;
+  min-width: 0;
+  padding-inline-end: var(--space-5);
+  text-overflow: ellipsis;
+  cursor: default;
+}
+
+.select-wrap {
+  position: relative;
+  display: block;
+  min-width: 0;
+
+  > svg {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: var(--space-2);
+    margin-block: auto;
+    color: var(--ink-3);
+    pointer-events: none;
+  }
+
+  &:has(.select:hover) > svg,
+  &:has(.select:focus) > svg {
+    color: var(--ink);
   }
 }
 
@@ -1087,6 +1119,7 @@ body[data-resizing] {
 
 .panel-size {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
 }
 
@@ -1139,7 +1172,7 @@ body[data-resizing] {
 }
 
 .knob .segmented,
-.knob .select {
+.knob .select-wrap {
   margin-block-start: var(--space-1);
 }
 

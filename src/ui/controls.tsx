@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 import clsx from "clsx";
 import { Icon } from "./Icon";
 import { setState } from "../state/store";
@@ -28,6 +28,17 @@ export function IconButton({ icon, label, active, className, ...rest }: IconButt
     <button className={clsx("icon-btn", active && "is-active", className)} aria-label={label} title={label} {...rest}>
       <Icon name={icon} />
     </button>
+  );
+}
+
+export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className={clsx("select-wrap", className)}>
+      <select className="select" {...rest}>
+        {children}
+      </select>
+      <Icon name="chevronDown" size={14} />
+    </span>
   );
 }
 
