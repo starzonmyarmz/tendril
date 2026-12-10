@@ -17,9 +17,10 @@ export function Coach() {
   const currentId = useStore((s) => s.current?.id);
   const view = useStore((s) => s.view);
   const dialog = useStore((s) => s.dialog);
-  if (!tutorial) return null;
-  const s = tutorial.steps[step];
-  const away = currentId !== sketchId || view !== "blocks";
+  const s = tutorial?.steps[step];
+  const otherSketch = currentId !== sketchId;
+  const away = otherSketch || (view !== "blocks" && !s?.panel);
+  if (!tutorial || !s) return null;
   const last = step === tutorial.steps.length - 1;
 
   return (
@@ -36,7 +37,7 @@ export function Coach() {
           <span key={i} className={clsx(i < step && "is-done", i === step && "is-current")} />
         ))}
       </div>
-      {away ? (
+      {away && otherSketch && (
         <div className="coach-body">
           <p>This lesson happens in its own sketch.</p>
           <div className="coach-actions">
@@ -45,7 +46,18 @@ export function Coach() {
             </Button>
           </div>
         </div>
-      ) : (
+      )}
+      {away && !otherSketch && (
+        <div className="coach-body">
+          <p>This step happens in Edit, with the blocks.</p>
+          <div className="coach-actions">
+            <Button variant="primary" onClick={() => actions.setView("blocks")}>
+              Back to Edit
+            </Button>
+          </div>
+        </div>
+      )}
+      {!away && (
         <div className="coach-body">
           <h3 className="coach-title">
             {s.title}
