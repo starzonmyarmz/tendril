@@ -7,6 +7,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Changed
 - Creating, renaming and deleting sketches no longer pauses the window when your library is large.
 - Dragging a knob and moving over blocks stay smooth in sketches with a lot of blocks.
+- Selecting and editing blocks is faster in big sketches, because Tendril redraws only the blocks that changed.
 - History, examples and lessons with a lot of pictures show up sooner, because Tendril only draws the ones on screen.
 
 ### Fixed

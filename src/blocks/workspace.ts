@@ -85,14 +85,13 @@ export function setEditorState(patch: Partial<EditorState>) {
   editorListeners.forEach((l) => l());
 }
 
+function onEditorState(fn: () => void) {
+  editorListeners.add(fn);
+  return () => void editorListeners.delete(fn);
+}
+
 export function useEditorState<T>(select: (s: EditorState) => T) {
-  return useSyncExternalStore(
-    (l) => {
-      editorListeners.add(l);
-      return () => editorListeners.delete(l);
-    },
-    () => select(editor),
-  );
+  return useSyncExternalStore(onEditorState, () => select(editor));
 }
 
 /** Lets the editor component scroll the canvas for code outside it. */

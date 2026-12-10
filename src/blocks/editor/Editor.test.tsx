@@ -5,6 +5,7 @@ import { Workspace, type Block } from "../engine/model";
 import { buildWorkspaceJson, starterWorkspace } from "../programs";
 import { ensureBlocks } from "../registry";
 import { getEditorState, setEditorState } from "../workspace";
+import { testHooks } from "./BlockView";
 import { Editor } from "./Editor";
 
 vi.mock("../../lib/backend", () => ({ inTauri: false, invoke: vi.fn(), backend: {} }));
@@ -34,6 +35,61 @@ const selectedBlock = (): Block | null => ws.getBlockById(getEditorState().selec
 beforeEach(() => {
   ensureBlocks();
   setEditorState({ selectedId: null, openCategory: null, highlightedIds: [], highlightedCategory: null });
+});
+
+/** The types of the blocks redrawn while `fn` runs. */
+function redrawnBy(fn: () => void) {
+  const types: string[] = [];
+  testHooks.onDraw = (b) => types.push(b.type);
+  act(fn);
+  testHooks.onDraw = null;
+  return types;
+}
+
+describe("Editor redraws", () => {
+  const first = (type: string) => ofType(type)[0];
+
+  test("changing a field redraws only its block", () => {
+    load();
+    expect(redrawnBy(() => ws.transact(() => first("knob_color").setFieldValue("COLOR", "#ff0000")))).toEqual(["knob_color"]);
+    expect(screen.getByLabelText("color knob", { selector: "input[type=color]" })).toHaveValue("#ff0000");
+  });
+
+  test("selecting a block redraws only it and the one selected before", () => {
+    load();
+    act(() => setEditorState({ selectedId: first("color_no_stroke").id }));
+    expect(redrawnBy(() => setEditorState({ selectedId: first("shape_circle").id })).sort()).toEqual(["color_no_stroke", "shape_circle"]);
+    expect(block(CIRCLE)).toHaveClass("is-selected");
+    expect(block("no outline")).not.toHaveClass("is-selected");
+  });
+
+  test("adding a block to a stack draws only the new one", () => {
+    load();
+    const added = redrawnBy(() => ws.transact(() => ws.attachNext(first("color_no_stroke"), ws.append({ type: "color_no_fill" }))));
+    expect(new Set(added)).toEqual(new Set(["color_no_fill"]));
+    expect(block("no fill")).toBeInTheDocument();
+  });
+
+  test("plugging a block into an input redraws the block around it", () => {
+    load();
+    act(() => ws.transact(() => ws.attachInput(first("shape_circle"), "SIZE", ws.append({ type: "math_number", fields: { NUM: 77 } }))));
+    expect(within(block(CIRCLE)).getByRole("textbox", { name: "size" })).toHaveValue("77");
+  });
+
+  test("renaming a knob updates the blocks that list it", () => {
+    load();
+    act(() => ws.transact(() => ws.append({ type: "knob_get", fields: { NAME: "paper" } })));
+    act(() => ws.transact(() => first("knob_color").setFieldValue("NAME", "wall")));
+    expect(screen.getAllByRole("option", { name: "wall" })).not.toHaveLength(0);
+  });
+
+  test("renaming a variable updates the blocks that use it", () => {
+    load();
+    act(() => void ws.append({ type: "variables_get", fields: { VAR: "speed" } }));
+    act(() => ws.renameVariable("speed", "pace"));
+    expect(screen.getAllByRole("option", { name: "pace" })).not.toHaveLength(0);
+    expect(screen.queryByRole("option", { name: "speed" })).not.toBeInTheDocument();
+  });
 });
 
 describe("Editor workspace", () => {

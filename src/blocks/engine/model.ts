@@ -41,8 +41,12 @@ export function genId() {
   return id;
 }
 
+let blocksMade = 0;
+
 export class Block {
   readonly id: string;
+  /** Unlike `id`, which undo gives to a new object, this is never used twice. */
+  readonly serial = ++blocksMade;
   readonly type: string;
   readonly spec: BlockSpec;
   readonly workspace: Workspace;
@@ -239,10 +243,10 @@ export class Workspace {
   private renderListeners = new Set<() => void>();
 
   /** Calls `fn` after every change, for redrawing. Returns an unsubscribe function. */
-  onRender(fn: () => void) {
+  onRender = (fn: () => void) => {
     this.renderListeners.add(fn);
     return () => void this.renderListeners.delete(fn);
-  }
+  };
 
   /** Redraws without recording a change (layout after loading). */
   touch() {

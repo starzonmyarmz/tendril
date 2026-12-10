@@ -8,7 +8,7 @@ import { getSpec } from "../engine/spec";
 import { toolboxCategories, type ToolboxCategory } from "../registry";
 import type { ToolboxBlock } from "../defs/shared";
 import { addToKnobList, ensureKnobList, KNOB_DECLARATIONS, KNOB_LIST, knobList, knobName, knobNames, knobOutput, uniqueKnobName } from "../defs/knobs";
-import { addBlockOfType, revealBlock, setEditorState, setEditorView, useEditorState } from "../workspace";
+import { addBlockOfType, getEditorState, revealBlock, setEditorState, setEditorView, useEditorState } from "../workspace";
 import { openLink } from "../BlockInfo";
 import { BlockCtx, BlockView, StackView, blockLabel, type BlockContext } from "./BlockView";
 
@@ -106,12 +106,7 @@ interface EditorProps {
 
 /** The block editor: toolbox, flyout and a pannable, zoomable canvas of block stacks. */
 export const Editor = memo(function Editor({ ws }: EditorProps) {
-  const version = useSyncExternalStore(
-    useCallback((l: () => void) => ws.onRender(l), [ws]),
-    () => ws.version,
-  );
-  const selectedId = useEditorState((s) => s.selectedId);
-  const highlightedIds = useEditorState((s) => s.highlightedIds);
+  const version = useSyncExternalStore(ws.onRender, () => ws.version);
   const highlightedCategory = useEditorState((s) => s.highlightedCategory);
   const openCategory = useEditorState((s) => s.openCategory);
   const [toolboxOpened, setToolboxOpened] = useState(() => localStorage.getItem("tendril.toolboxOpened") === "1");
@@ -558,8 +553,6 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
 
   // ---------- commands ----------
 
-  const selected = selectedId ? ws.getBlockById(selectedId) : null;
-
   const paste = useCallback(
     (state: BlockState, near: Block | null) => {
       if (SINGLETONS.has(state.type) && ws.getAllBlocks().some((b) => b.type === state.type)) return;
@@ -602,6 +595,8 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     if (isInteractive(e.target as Element)) return;
     const mod = e.metaKey || e.ctrlKey;
     const key = e.key.toLowerCase();
+    const { selectedId } = getEditorState();
+    const selected = selectedId ? ws.getBlockById(selectedId) : null;
     if ((e.key === "Delete" || e.key === "Backspace") && selected) {
       e.preventDefault();
       deleteBlock(selected);
@@ -685,9 +680,8 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
 
   // ---------- render ----------
 
-  const litIds = useMemo(() => new Set(highlightedIds), [highlightedIds]);
-  const ctx: BlockContext = { ws, readOnly: false, selectedId, litIds, draggingId, promptName: (t, i) => askText(t, i), editComment: (b) => void editComment(b) };
-  const flyoutCtx: BlockContext = { ...ctx, readOnly: true, selectedId: null, litIds: new Set() };
+  const ctx = useMemo<BlockContext>(() => ({ ws, readOnly: false, promptName: askText, editComment }), [ws, askText, editComment]);
+  const flyoutCtx = useMemo<BlockContext>(() => ({ ...ctx, readOnly: true }), [ctx]);
   const tops = ws.getTopBlocks();
   const ordered = draggingId ? [...tops.filter((b) => b.id !== draggingId), ...tops.filter((b) => b.id === draggingId)] : tops;
 
