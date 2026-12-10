@@ -77,6 +77,12 @@
     opacity: 0;
     pointer-events: none;
   }
+
+  &.is-settling {
+    opacity: 0;
+    pointer-events: none;
+    transition: none;
+  }
 }
 
 body:has(.sidebar.is-collapsed) .coach {
