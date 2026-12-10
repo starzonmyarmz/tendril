@@ -25,7 +25,7 @@ const commands: Command[] = [
   { id: "play", title: "Play or pause", group: "Playback", keywords: "toggle", run: run.play },
 ];
 
-const summary = (id: string, title: string): SketchSummary => ({ id, path: `/library/${id}`, meta: { title }, modified: 0, thumb: null });
+const summary = (id: string, title: string): SketchSummary => ({ id, path: `/library/${id}`, meta: { title }, modified: 0 });
 
 let unregister: () => void;
 const onClose = vi.fn();

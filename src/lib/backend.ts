@@ -7,7 +7,6 @@ export interface SketchSummary {
   path: string;
   meta: Record<string, unknown>;
   modified: number;
-  thumb: string | null;
 }
 
 export interface SketchFilesResult {
@@ -53,10 +52,10 @@ const browserBackend: Record<string, (args: any) => unknown> = {
         path: `browser://${id}`,
         meta: JSON.parse(s.files["tendril.json"] || "{}"),
         modified: s.modified,
-        thumb: s.thumb,
       }))
       .sort((a, b) => b.modified - a.modified);
   },
+  read_sketch_thumb: ({ id }: { id: string }) => readLs()[id]?.thumb ?? null,
   read_sketch: ({ id }: { id: string }) => {
     const s = readLs()[id];
     if (!s) throw new Error(`No sketch ${id}`);
@@ -111,6 +110,7 @@ export async function invoke<T>(cmd: string, args?: Record<string, unknown>): Pr
 export const backend = {
   libraryDir: () => invoke<string>("library_dir"),
   listSketches: () => invoke<SketchSummary[]>("list_sketches"),
+  readSketchThumb: (id: string) => invoke<string | null>("read_sketch_thumb", { id }),
   readSketch: (id: string) => invoke<SketchFilesResult>("read_sketch", { id }),
   writeSketchFiles: (id: string, files: Record<string, string>) => invoke<void>("write_sketch_files", { id, files }),
   removeSketchFile: (id: string, name: string) => invoke<void>("remove_sketch_file", { id, name }),

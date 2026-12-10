@@ -8,6 +8,7 @@ vi.mock("../lib/backend", () => ({
   backend: {
     listSketches: vi.fn(),
     readSketch: vi.fn(),
+    readSketchThumb: vi.fn(),
     writeSketchFiles: vi.fn(),
     createSketch: vi.fn(),
     deleteSketch: vi.fn(),
@@ -253,11 +254,54 @@ describe("persistMetaNow", () => {
 
 describe("deleteSketch", () => {
   test("deleting the open sketch opens the next one in the library", async () => {
-    mocked.listSketches.mockResolvedValueOnce([{ id: "next", path: "", meta: {}, modified: 0, thumb: null }]);
+    mocked.listSketches.mockResolvedValueOnce([{ id: "next", path: "", meta: {}, modified: 0 }]);
     mocked.readSketch.mockResolvedValueOnce({ id: "next", path: "/library/next", files: {} });
     await actions.deleteSketch("sketch");
     expect(mocked.deleteSketch).toHaveBeenCalledWith("sketch");
     expect(getState().current!.id).toBe("next");
+  });
+
+  test("forgets its thumbnail, so a new sketch with the same ID doesn't show it", async () => {
+    setState({ thumbs: new Map([["sketch", "old"], ["other", "kept"]]) });
+    mocked.listSketches.mockResolvedValueOnce([]);
+    await actions.deleteSketch("sketch");
+    expect(getState().thumbs).toEqual(new Map([["other", "kept"]]));
+  });
+});
+
+describe("library", () => {
+  const summary = (id: string) => ({ id, path: "", meta: {}, modified: 0 });
+
+  test("a slow listing doesn't replace a newer one", async () => {
+    let finish!: (l: ReturnType<typeof summary>[]) => void;
+    mocked.listSketches.mockReturnValueOnce(new Promise((r) => (finish = r)));
+    mocked.listSketches.mockResolvedValueOnce([summary("new")]);
+    const slow = actions.loadLibrary();
+    await actions.loadLibrary();
+    finish([summary("old")]);
+    await slow;
+    expect(getState().library).toEqual([summary("new")]);
+  });
+
+  test("a slow listing still shows when a newer one failed", async () => {
+    let finish!: (l: ReturnType<typeof summary>[]) => void;
+    mocked.listSketches.mockReturnValueOnce(new Promise((r) => (finish = r)));
+    mocked.listSketches.mockRejectedValueOnce(new Error("disk"));
+    const slow = actions.loadLibrary();
+    await actions.loadLibrary();
+    finish([summary("slow")]);
+    await slow;
+    expect(getState().library).toEqual([summary("slow")]);
+  });
+
+  test("a thumbnail read from disk doesn't replace one just drawn", async () => {
+    setState({ thumbs: new Map() });
+    mocked.readSketchThumb.mockImplementationOnce(async () => {
+      await actions.saveThumbnail("drawn");
+      return "from disk";
+    });
+    await actions.loadThumb("sketch");
+    expect(getState().thumbs).toEqual(new Map([["sketch", "drawn"]]));
   });
 });
 

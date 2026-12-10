@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import clsx from "clsx";
 import { actions, setState, useStore } from "../state/store";
+import { useOnScreen } from "../sketch/useOnScreen";
 import { IconButton } from "../ui/controls";
 import { Icon } from "../ui/Icon";
 
@@ -26,7 +28,7 @@ export function Sidebar() {
                 className={clsx("sketch-item", !browsing && currentId === s.id && "is-active")}
                 onClick={() => actions.openSketch(s.id)}
               >
-                <span className="sketch-thumb">{s.thumb ? <img src={s.thumb} alt="" /> : null}</span>
+                <SketchThumb id={s.id} />
                 <span className="sketch-item-title">{String(s.meta.title || s.id)}</span>
               </button>
               <IconButton
@@ -40,5 +42,18 @@ export function Sidebar() {
         </ul>
       </div>
     </div>
+  );
+}
+
+function SketchThumb({ id }: { id: string }) {
+  const thumb = useStore((s) => s.thumbs.get(id));
+  const [ref, onScreen] = useOnScreen<HTMLSpanElement>();
+  useEffect(() => {
+    if (onScreen && !thumb) void actions.loadThumb(id);
+  }, [onScreen, id, thumb]);
+  return (
+    <span ref={ref} className="sketch-thumb">
+      {thumb && <img src={thumb} alt="" />}
+    </span>
   );
 }

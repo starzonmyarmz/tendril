@@ -7,20 +7,20 @@ import { actions, getState, setState } from "../state/store";
 import { Sidebar } from "./Sidebar";
 
 vi.mock("../lib/backend", () => ({
-  backend: { readSketch: vi.fn(), writeSketchFiles: vi.fn(async () => {}) },
+  backend: { readSketch: vi.fn(), readSketchThumb: vi.fn(async () => null), writeSketchFiles: vi.fn(async () => {}) },
 }));
 
-const summary = (id: string, title?: string, thumb: string | null = null): SketchSummary => ({
+const summary = (id: string, title?: string): SketchSummary => ({
   id,
   path: `/library/${id}`,
   meta: title ? { title } : {},
   modified: 0,
-  thumb,
 });
 
 function show(library: SketchSummary[], currentId?: string, browsing = false) {
   setState({
     library,
+    thumbs: new Map(),
     current: currentId ? { id: currentId, path: "", files: {}, meta: { title: currentId, seed: 1 } } : null,
     browsing,
     dialog: null,
@@ -31,6 +31,7 @@ function show(library: SketchSummary[], currentId?: string, browsing = false) {
 
 beforeEach(() => {
   vi.mocked(backend.readSketch).mockReset();
+  vi.mocked(backend.readSketchThumb).mockClear();
 });
 
 describe("Sidebar", () => {
@@ -79,10 +80,12 @@ describe("Sidebar", () => {
     create.mockRestore();
   });
 
-  test("shows each sketch's thumbnail as decoration", () => {
-    show([summary("a", "Alpha", "data:image/png;base64,AAAA")]);
+  test("reads each sketch's thumbnail and shows it as decoration", async () => {
+    vi.mocked(backend.readSketchThumb).mockResolvedValueOnce("data:image/png;base64,AAAA");
+    show([summary("a", "Alpha")]);
     const row = screen.getByRole("listitem");
+    await vi.waitFor(() => expect(row.querySelector("img")).toHaveAttribute("src", "data:image/png;base64,AAAA"));
+    expect(backend.readSketchThumb).toHaveBeenCalledExactlyOnceWith("a");
     expect(within(row).getByRole("button", { name: "Alpha" })).toBeInTheDocument();
-    expect(row.querySelector("img")).toHaveAttribute("src", "data:image/png;base64,AAAA");
   });
 });
