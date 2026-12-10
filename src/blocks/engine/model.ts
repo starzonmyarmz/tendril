@@ -320,6 +320,11 @@ export class Workspace {
   /** Sets sketch.js as written without an undo step, for code that says what the blocks already say. */
   adoptSource(source: string) {
     this.source = source;
+    this.rememberLayout();
+  }
+
+  /** Makes the current step remember stacks moved without an undo step of their own (placed after loading). */
+  rememberLayout() {
     if (!this.batch) this.lastSnapshot = this.snapshot();
   }
 

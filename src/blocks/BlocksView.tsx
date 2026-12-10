@@ -9,6 +9,7 @@ import { compileWorkspace, ensureBlocks } from "./registry";
 import { blocksFile, workspaceFor } from "./sync";
 import { codeError, decompile } from "./decompile";
 import { remapLines } from "./lines";
+import { keepPositions } from "./positions";
 import { getEditorView, revealBlock, setActiveWorkspace, setBlocksUi, setEditorState, useBlocksUi, useEditorState } from "./workspace";
 import { BlockInfo } from "./BlockInfo";
 import { Editor } from "./editor/Editor";
@@ -120,7 +121,13 @@ export function BlocksView() {
   const takeCode = useCallback(
     (text: string) => {
       if (text === ws.source) return;
-      ws.setSource(text, codeError(text) ? undefined : (decompile(text) as WorkspaceState));
+      if (codeError(text)) ws.setSource(text);
+      else {
+        const { state, unplaced } = keepPositions(decompile(text) as WorkspaceState, ws);
+        ws.setSource(text, state);
+        const tops = ws.getTopBlocks();
+        getEditorView()?.afterRebuild(unplaced.map((i) => tops[i].id));
+      }
       save();
     },
     [ws, save],

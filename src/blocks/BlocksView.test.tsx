@@ -248,6 +248,16 @@ describe("BlocksView code panel", () => {
     expect(editor().state.doc.toString()).toBe(code);
   });
 
+  test("typed code keeps the blocks where they were", async () => {
+    setBlocksUi({ showCode: true });
+    open();
+    const ws = getActiveWorkspace()!;
+    const before = ws.getTopBlocks().map((b) => [b.type, b.x, b.y]);
+    replaceCode("noStroke();", "noStroke();\n  noFill();");
+    await vi.waitFor(() => expect(screen.getByRole("group", { name: "no fill" })).toBeInTheDocument());
+    expect(ws.getTopBlocks().map((b) => [b.type, b.x, b.y])).toEqual(before);
+  });
+
   test("the code is read-only in a lesson", () => {
     setBlocksUi({ showCode: true });
     runner.current = { tutorial: { id: "t" }, sketchId: "sketch" };
