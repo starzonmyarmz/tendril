@@ -19,9 +19,15 @@ Tendril is built for curious beginners. You build artwork with drag-and-drop blo
 
 ## Install
 
+On macOS, with [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask starzonmyarmz/tap/tendril
+```
+
 Downloads for macOS (a universal `.dmg`), Windows (an installer) and Linux (an AppImage or a `.deb`) are on [Releases](https://github.com/starzonmyarmz/tendril/releases/latest), with a `SHA256SUMS` file to check them against.
 
-Tendril is self-signed, not notarized, so macOS blocks it the first time. After dragging it to Applications, run this once:
+Tendril is self-signed, not notarized: the cask clears the quarantine flag for you. If you downloaded the `.dmg`, run this once after dragging Tendril to Applications:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/Tendril.app

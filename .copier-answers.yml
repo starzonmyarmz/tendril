@@ -11,6 +11,7 @@ owner: starzonmyarmz
 public: true
 ships:
 - github-release
+- homebrew-cask
 sponsors: true
 stack: other
 voice_doc: false

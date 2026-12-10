@@ -31,6 +31,7 @@ scripts/release --dry-run   # what the next release would be
 - `runtime/tendril.js`: the runtime every sketch loads (knobs, seeds, loops).
 - `examples/`: the gallery's example sketches.
 - `src-tauri/`: the Rust backend and app icons.
+- `packaging/tendril.rb`: the Homebrew cask template. `starzonmyarmz/homebrew-tap` renders it from each new release, so edit it here, not in the tap.
 - `scripts/`: release tooling (`release`, `version.sh`, `pre-release.sh`, `changelog-notes`, `check-changelog`) `vendor.mjs`, which copies p5 and the runtime into `public/`, and `screenshot.ts`, which takes the README screenshot.
 
 ## Invariants and footguns
