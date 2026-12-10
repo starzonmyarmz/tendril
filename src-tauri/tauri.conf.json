@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Tendril",
   "version": "../package.json",
-  "identifier": "app.tendril.desktop",
+  "identifier": "com.iamdanielmarino.tendril",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
