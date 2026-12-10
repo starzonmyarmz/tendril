@@ -35,6 +35,8 @@ xattr -dr com.apple.quarantine /Applications/Tendril.app
 
 Windows builds are unsigned, so SmartScreen warns on first run: click **More info** → **Run anyway**. On Linux, make the AppImage executable (`chmod +x Tendril_*.AppImage`) and run it, or install the `.deb` with `sudo apt install ./Tendril_*.deb`.
 
+Tendril checks GitHub for a new version when it opens, at most once a day, and asks before installing it. To check now, choose **Tendril › Check for Updates…** (**Help › Check for Updates…** on Windows and Linux).
+
 ## Video export
 
 Video export needs ffmpeg on your machine: `brew install ffmpeg` (macOS), `winget install ffmpeg` (Windows) or `sudo apt install ffmpeg` (Linux). PNG, SVG and PNG sequences work without it.

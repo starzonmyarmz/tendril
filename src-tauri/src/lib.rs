@@ -10,6 +10,8 @@ pub fn run() {
         .on_menu_event(menu::on_event)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(export::VideoSessions::default())
         .manage(watch::SketchWatch::default())
         .invoke_handler(tauri::generate_handler![

@@ -4,10 +4,12 @@ use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuild
 const ABOUT_ID: &str = "tendril-about";
 const ABOUT_LABEL: &str = "about";
 const WELCOME_ID: &str = "tendril-welcome";
+const UPDATES_ID: &str = "tendril-updates";
 
 pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let menu = Menu::default(app)?;
     let about = MenuItem::with_id(app, ABOUT_ID, "About Tendril", true, None::<&str>)?;
+    let updates = MenuItem::with_id(app, UPDATES_ID, "Check for Updates…", true, None::<&str>)?;
     let welcome = MenuItem::with_id(app, WELCOME_ID, "Welcome to Tendril", true, None::<&str>)?;
 
     #[cfg(target_os = "macos")]
@@ -20,6 +22,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             submenu.remove_at(0)?;
         }
         submenu.insert(&about, 0)?;
+        submenu.insert(&updates, 1)?;
     }
     if let Some(help) = menu
         .get(HELP_SUBMENU_ID)
@@ -34,11 +37,17 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
     if event.id() == ABOUT_ID {
         let _ = show_about(app);
     } else if event.id() == WELCOME_ID {
-        if let Some(main) = app.get_webview_window("main") {
-            let _ = main.set_focus();
-        }
-        let _ = app.emit_to("main", "show-welcome", ());
+        tell_main(app, "show-welcome");
+    } else if event.id() == UPDATES_ID {
+        tell_main(app, "check-for-updates");
     }
+}
+
+fn tell_main<R: Runtime>(app: &AppHandle<R>, event: &str) {
+    if let Some(main) = app.get_webview_window("main") {
+        let _ = main.set_focus();
+    }
+    let _ = app.emit_to("main", event, ());
 }
 
 fn show_about<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {

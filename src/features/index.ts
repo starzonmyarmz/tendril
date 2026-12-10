@@ -8,3 +8,4 @@ import "./generators";
 import "../blocks/feature";
 import "../data";
 import "../tutorials";
+import "./updates";

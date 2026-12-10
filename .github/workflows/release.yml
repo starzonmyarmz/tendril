@@ -71,13 +71,16 @@ jobs:
           rm "$RUNNER_TEMP/cert.p12"
           echo "APPLE_SIGNING_IDENTITY=$(openssl x509 -in "$RUNNER_TEMP/cert.pem" -noout -fingerprint -sha1 | cut -d= -f2 | tr -d :)" >> "$GITHUB_ENV"
 
-      - run: npx tauri build ${{ matrix.args }}
-      - name: Collect the installers
+      - run: npx tauri build ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":true}}'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      - name: Collect the installers and update bundles
         run: |
           set -euo pipefail
           mkdir dist
           find src-tauri/target -path '*/release/bundle/*' \
-            \( -name '*.dmg' -o -name '*-setup.exe' -o -name '*.AppImage' -o -name '*.deb' \) \
+            \( -name '*.dmg' -o -name '*-setup.exe' -o -name '*.AppImage' -o -name '*.deb' \
+               -o -name '*.app.tar.gz' -o -name '*.sig' \) \
             -exec cp {} dist/ \;
           ls dist
       - uses: actions/upload-artifact@v7
@@ -105,6 +108,32 @@ jobs:
           pattern: build-*
           path: dist
           merge-multiple: true
+      - name: Write latest.json for the in-app updater
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          entry() {
+            jq -n --arg url "$base/$1" --rawfile sig "$1.sig" '{url: $url, signature: ($sig | rtrimstr("\n"))}'
+          }
+          deb="Tendril_${version}_amd64.deb"
+          debentry=null
+          [[ -f "$deb.sig" ]] && debentry="$(entry "$deb")"
+          jq -n \
+            --arg version "$version" \
+            --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --rawfile notes ../notes.md \
+            --argjson mac "$(entry Tendril.app.tar.gz)" \
+            --argjson windows "$(entry "Tendril_${version}_x64-setup.exe")" \
+            --argjson appimage "$(entry "Tendril_${version}_amd64.AppImage")" \
+            --argjson deb "$debentry" \
+            '{version: $version, notes: $notes, pub_date: $date, platforms: ({
+              "darwin-aarch64": $mac, "darwin-x86_64": $mac,
+              "windows-x86_64": $windows, "linux-x86_64-appimage": $appimage
+            } + if $deb then {"linux-x86_64-deb": $deb} else {} end)}' > latest.json
+          rm ./*.sig
+          cat latest.json
       - name: Write SHA256SUMS
         working-directory: dist
         run: |
