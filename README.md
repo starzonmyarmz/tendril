@@ -17,6 +17,26 @@ Tendril is built for curious beginners. You build artwork with drag-and-drop blo
 - **Your editor:** reveal a sketch folder or open it in Zed, VS Code, Cursor or Sublime Text (whichever you have). Tendril reloads when the files change.
 - **Command palette:** ⌘K / Ctrl+K searches every action, sketch, example and tutorial.
 
+## Install
+
+On macOS, with [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask starzonmyarmz/tap/tendril
+```
+
+Downloads for macOS (a universal `.dmg`), Windows (an installer) and Linux (an AppImage or a `.deb`) are on [Releases](https://github.com/starzonmyarmz/tendril/releases/latest), with a `SHA256SUMS` file to check them against.
+
+Tendril is self-signed, not notarized: the cask clears the quarantine flag for you. If you downloaded the `.dmg`, run this once after dragging Tendril to Applications:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Tendril.app
+```
+
+Windows builds are unsigned, so SmartScreen warns on first run: click **More info** → **Run anyway**. On Linux, make the AppImage executable (`chmod +x Tendril_*.AppImage`) and run it, or install the `.deb` with `sudo apt install ./Tendril_*.deb`.
+
+Tendril checks GitHub for a new version when it opens, at most once a day, and asks before installing it. To check now, choose **Tendril › Check for Updates…** (**Help › Check for Updates…** on Windows and Linux).
+
 ## Video export
 
 Video export needs ffmpeg on your machine: `brew install ffmpeg` (macOS), `winget install ffmpeg` (Windows) or `sudo apt install ffmpeg` (Linux). PNG, SVG and PNG sequences work without it.

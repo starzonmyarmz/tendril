@@ -17,6 +17,7 @@ import { usesRandomness } from "../lib/usesRandomness";
 import { CommandPalette } from "../palette/CommandPalette";
 import { hasSeenWelcome, Welcome } from "../welcome/Welcome";
 import "../features";
+import { checkForUpdates } from "../features/updates";
 
 export function App() {
   const view = useStore((s) => s.view);
@@ -46,6 +47,13 @@ export function App() {
   useEffect(() => {
     if (!inTauri) return;
     const off = listen("show-welcome", () => setState({ welcomeOpen: true, paletteOpen: false }));
+    return () => void off.then((stop) => stop());
+  }, []);
+
+  useEffect(() => {
+    if (!inTauri) return;
+    if (import.meta.env.PROD) void checkForUpdates({ quiet: true });
+    const off = listen("check-for-updates", () => void checkForUpdates({ quiet: false }));
     return () => void off.then((stop) => stop());
   }, []);
 

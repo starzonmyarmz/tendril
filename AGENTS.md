@@ -31,6 +31,7 @@ scripts/release --dry-run   # what the next release would be
 - `runtime/tendril.js`: the runtime every sketch loads (knobs, seeds, loops).
 - `examples/`: the gallery's example sketches.
 - `src-tauri/`: the Rust backend and app icons.
+- `packaging/tendril.rb`: the Homebrew cask template. `starzonmyarmz/homebrew-tap` renders it from each new release, so edit it here, not in the tap.
 - `scripts/`: release tooling (`release`, `version.sh`, `pre-release.sh`, `changelog-notes`, `check-changelog`) `vendor.mjs`, which copies p5 and the runtime into `public/`, and `screenshot.ts`, which takes the README screenshot.
 
 ## Invariants and footguns
@@ -59,4 +60,8 @@ What was learned the hard way. Add to this list whenever something breaks in a w
 
 Releases happen only when asked. Never bump, tag or publish on your own.
 
-`scripts/release` works out the bump from commits since the last tag, finalizes the changelog, commits `chore(Release): X.Y.Z`, tags `vX.Y.Z` and pushes. The tag triggers `.github/workflows/release.yml`.
+`scripts/release` works out the bump from commits since the last tag, finalizes the changelog, commits `chore(Release): X.Y.Z`, tags `vX.Y.Z` and pushes. The tag triggers `.github/workflows/release.yml`, which builds the macOS, Windows and Linux installers and attaches them to the GitHub release with a `SHA256SUMS` file.
+
+The Mac build is signed with the long-lived self-signed certificate in the `SIGNING_CERT_P12` and `SIGNING_CERT_PASSWORD` secrets, and fails without them: an ad hoc signature changes with every build, so macOS would forget Tendril's permissions, such as access to `~/Documents`, after each update.
+
+In-app updates read `latest.json` from the latest release. The release signs each update bundle with the `TAURI_SIGNING_PRIVATE_KEY` secret, and the app accepts only bundles that match the public key in `tauri.conf.json`. If that key is lost, installed copies can't update themselves anymore, and people have to download the next version by hand.
