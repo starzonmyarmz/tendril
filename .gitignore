@@ -1,3 +1,9 @@
+.DS_Store
+.env
+.claude/settings.local.json
+.claude/worktrees/
+.playwright-mcp/
+.screenshots/
 node_modules/
 dist/
 src-tauri/target/
@@ -5,8 +11,5 @@ src-tauri/gen/
 public/vendor/
 public/examples/
 public/tendril.js
-.playwright-mcp/
-.claude/
-.DS_Store
 playwright-report/
 test-results/

@@ -1,0 +1,60 @@
+# Tendril
+
+An open-source desktop app for making generative art with blocks and p5.js. It's a Tauri 2 app: a React + TypeScript front end in `src/` and a small Rust backend in `src-tauri/` for the sketch library, file watching, video export and opening editors. Every sketch is a plain p5.js folder, and the block editor compiles to readable p5.js and reads code back into blocks.
+
+Read before working:
+- `DESIGN.md` before touching anything people see.
+- `ARCHITECTURE.md` for the sketch format, the runtime API, and how blocks and code stay in step.
+
+## Commands
+
+```sh
+npm run app                 # desktop app in development mode
+npm run dev                 # front end only, in a browser at http://localhost:1420
+npm test                    # Vitest
+npm run test:e2e            # Playwright, against npm run dev
+npm run typecheck
+npm run lint:css
+cargo test --manifest-path src-tauri/Cargo.toml
+scripts/release --dry-run   # what the next release would be
+```
+
+## Layout
+
+- `src/app/`: the shell (TitleBar, Sidebar, Stage, KnobPanel, BrowseView, PlaybackBar), the dialog registry and the ⌘K command registry.
+- `src/blocks/`: the block editor, its engine (model, codegen), block definitions, and `decompile.ts`, which reads code back into blocks.
+- `src/state/store.ts`: the one global store.
+- `src/sketch/`: the live iframe, thumbnails and offscreen renders.
+- `src/tutorials/`: lessons and the Coach card that walks through them.
+- `src/features/`, `src/export/`, `src/data/`, `src/palette/`: feature modules that register dialogs and commands as side effects.
+- `runtime/tendril.js`: the runtime every sketch loads (knobs, seeds, loops).
+- `examples/`: the gallery's example sketches.
+- `src-tauri/`: the Rust backend and app icons.
+- `scripts/`: release tooling (`release`, `version.sh`, `pre-release.sh`, `changelog-notes`, `check-changelog`) and `vendor.mjs`, which copies p5 and the runtime into `public/`.
+
+## Invariants and footguns
+
+What was learned the hard way. Add to this list whenever something breaks in a way the code doesn't make obvious.
+
+- Tags are always `v` + the exact version. A tag without the `v` never triggers the release workflow.
+- The version lives in `package.json`. `tauri.conf.json` reads it from there, and `scripts/pre-release.sh` copies it into `src-tauri/Cargo.toml` at release.
+- `package-lock.json` must resolve from registry.npmjs.org, or CI can't install. A pre-commit job rewrites proxy URLs in a staged lockfile.
+- `@codemirror/view` is pinned to 6.44.0: 6.44.1 logs every key and click to the console.
+- The Playwright container image in `check.yml` must match `@playwright/test` in `package-lock.json`.
+- The sketch library lives in `~/Documents/Tendril/Sketches/`, not in the app's data folder, so it doesn't depend on the bundle ID. Front-end state such as the last open sketch and lesson progress is in the webview's localStorage, which does.
+
+## Conventions
+
+- Conventional Commits with Title-Case scopes: `feat(Engine): …`. The body explains why.
+- This repo is built from project-kit. The README keeps the kit's layout, releases are tagged `vX.Y.Z`, and the README screenshot has a drop shadow. Before adding infrastructure (CI, release scripts, tooling), check what project-kit already provides, and fix gaps in the kit rather than only here.
+- Read a file with the Read tool, not `cat`, before editing it.
+- Tests ship in the same commit as the change. Pure logic is tested; the UI or host shell stays thin.
+- A `feat`, `fix` or `perf` commit that someone using Tendril would notice adds a line under `## [Unreleased]` in `CHANGELOG.md`, in the same commit, written for them, not as a code summary.
+- "Breaking" for Tendril means sketches that no longer open or draw the same: the `tendril.json` format, the runtime API in `runtime/tendril.js`, or block programs the blocks can't read back.
+- This repo is public. Keep real names, logins, paths and work data out of code, fixtures, docs, the changelog and commits.
+
+## Releasing
+
+Releases happen only when asked. Never bump, tag or publish on your own.
+
+`scripts/release` works out the bump from commits since the last tag, finalizes the changelog, commits `chore(Release): X.Y.Z`, tags `vX.Y.Z` and pushes. The tag triggers `.github/workflows/release.yml`.
