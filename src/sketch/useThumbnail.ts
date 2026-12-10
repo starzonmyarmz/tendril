@@ -8,6 +8,13 @@ const SETTLE_MS = 200;
 
 const cache = new Map<string, string>();
 
+const CACHE_LIMIT = 200;
+
+function remember(key: string, url: string) {
+  cache.set(key, url);
+  if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value!);
+}
+
 const DRAWN_FILES = ["sketch.js", "style.css", "data.json"];
 const fileHashes = new WeakMap<Sketch["files"], string>();
 
@@ -62,7 +69,7 @@ export function useThumbnail(sketch: Sketch | null, seed: number, params: KnobVa
         abort.signal,
       )
         .then((d) => {
-          cache.set(key, d);
+          remember(key, d);
           if (!abort.signal.aborted) setUrl(d);
         })
         .catch(() => undefined);

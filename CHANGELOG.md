@@ -4,6 +4,9 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Changed
+- History, examples and lessons with a lot of pictures show up sooner, because Tendril only draws the ones on screen.
+
 ### Fixed
 - Pictures of seeds, mutations and history redraw when you change the canvas size, style, data or animations, instead of showing the old version.
 
