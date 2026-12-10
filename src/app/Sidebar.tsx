@@ -5,7 +5,7 @@ import { Icon } from "../ui/Icon";
 
 export function Sidebar() {
   const library = useStore((s) => s.library);
-  const current = useStore((s) => s.current);
+  const currentId = useStore((s) => s.current?.id);
   const browsing = useStore((s) => s.browsing);
   return (
     <div className="sidebar-inner">
@@ -23,7 +23,7 @@ export function Sidebar() {
           {library.map((s) => (
             <li key={s.id} className="sketch-row">
               <button
-                className={clsx("sketch-item", !browsing && current?.id === s.id && "is-active")}
+                className={clsx("sketch-item", !browsing && currentId === s.id && "is-active")}
                 onClick={() => actions.openSketch(s.id)}
               >
                 <span className="sketch-thumb">{s.thumb ? <img src={s.thumb} alt="" /> : null}</span>

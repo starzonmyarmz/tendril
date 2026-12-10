@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import clsx from "clsx";
 import { Button, Dialog, useDismiss } from "../../ui/controls";
@@ -104,7 +104,7 @@ interface EditorProps {
 }
 
 /** The block editor: toolbox, flyout and a pannable, zoomable canvas of block stacks. */
-export function Editor({ ws }: EditorProps) {
+export const Editor = memo(function Editor({ ws }: EditorProps) {
   const version = useSyncExternalStore(
     useCallback((l: () => void) => ws.onRender(l), [ws]),
     () => ws.version,
@@ -782,7 +782,7 @@ export function Editor({ ws }: EditorProps) {
       )}
     </div>
   );
-}
+});
 
 // ---------- menus and prompts ----------
 

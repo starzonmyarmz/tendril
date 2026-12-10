@@ -5,6 +5,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ## [Unreleased]
 
 ### Changed
+- Dragging a knob and moving over blocks stay smooth in sketches with a lot of blocks.
 - History, examples and lessons with a lot of pictures show up sooner, because Tendril only draws the ones on screen.
 
 ### Fixed

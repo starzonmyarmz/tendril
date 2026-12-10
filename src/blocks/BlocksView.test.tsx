@@ -202,6 +202,17 @@ describe("BlocksView code panel", () => {
     await vi.waitFor(() => expect(panel).toHaveTextContent("canvasSize(500"));
   });
 
+  test("pointing at a block lights its code without redrawing the blocks", () => {
+    setBlocksUi({ showCode: true });
+    open();
+    const panel = screen.getByRole("region", { name: "Code" });
+    const draws = vi.spyOn(getActiveWorkspace()!, "getTopBlocks");
+    const before = panel.innerHTML;
+    fireEvent.pointerOver(screen.getByRole("group", { name: "no outline" }));
+    expect(panel.innerHTML).not.toBe(before);
+    expect(draws).not.toHaveBeenCalled();
+  });
+
   test("clicking a line of code selects its block", () => {
     setBlocksUi({ showCode: true });
     open();
