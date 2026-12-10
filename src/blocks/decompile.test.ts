@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import examples from "../../examples/index.json";
-import { decompile } from "./decompile";
+import { codeError, decompile } from "./decompile";
 import { compileWorkspaceJson } from "./registry";
 
 const files = import.meta.glob<string>("../../examples/*/sketch.js", { query: "?raw", import: "default", eager: true });
@@ -218,14 +218,16 @@ describe("code with no matching block", () => {
 describe("code that doesn't parse", () => {
   const broken = "function draw( {\n  background(\"#fff\");\n";
 
-  test("is kept line for line in one top-of-sketch block", () => {
-    const blocks = blocksOf(broken);
-    expect(blocks.filter((b) => b.type === "code_global")).toHaveLength(1);
-    expect(blocks.filter((b) => b.type === "code_line").map((b) => b.fields?.CODE)).toEqual(["function draw( {", '  background("#fff");']);
+  test("isn't read into blocks", () => {
+    expect(() => decompile(broken)).toThrow(SyntaxError);
   });
 
-  test("survives a round trip unchanged", () => {
-    expect(regenerate(broken)).toBe(broken);
+  test("reports where the error is", () => {
+    expect(codeError(broken)).toEqual({ line: 2, column: 13, from: 29, to: 30, message: "Unexpected token" });
+  });
+
+  test("reports no error for code that parses", () => {
+    expect(codeError("circle(1, 2, 3);\n")).toBeNull();
   });
 });
 

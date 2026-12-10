@@ -22,18 +22,18 @@ describe("workspaceFor", () => {
 
   test("uses unfingerprinted blocks that still compile to sketch.js", () => {
     const files = { "sketch.js": code, "blocks.json": JSON.stringify(state) };
-    expect(workspaceFor(files, meta).source).toBe("blocks");
+    expect(workspaceFor(files, meta).source).toBe("legacy");
   });
 
   test("uses unfingerprinted blocks whose code still says params()", () => {
     expect(code).toContain("const P = knobs(");
     const files = { "sketch.js": code.replace("const P = knobs(", "const P = params("), "blocks.json": JSON.stringify(state) };
-    expect(workspaceFor(files, meta)).toEqual({ state, source: "blocks" });
+    expect(workspaceFor(files, meta)).toEqual({ state, source: "legacy" });
   });
 
   test("uses unfingerprinted blocks from sketches saved as block sketches", () => {
     const files = { "sketch.js": "// edited by hand\n", "blocks.json": JSON.stringify(state) };
-    expect(workspaceFor(files, { ...meta, kind: "blocks" }).source).toBe("blocks");
+    expect(workspaceFor(files, { ...meta, kind: "blocks" }).source).toBe("legacy");
   });
 
   test("reads blocks from the code when blocks.json is unreadable", () => {
@@ -42,10 +42,25 @@ describe("workspaceFor", () => {
   });
 });
 
-describe("decompile", () => {
-  test("keeps code it can't parse line for line", () => {
-    const broken = "function draw() {\n  circle(1, 2,\n";
-    expect(compileWorkspaceJson(decompile(broken))).toContain("circle(1, 2,");
+describe("workspaceFor code that doesn't parse", () => {
+  const broken = code.replace("noStroke();", "noStroke(;");
+
+  test("pauses on the last good blocks and says where the error is", () => {
+    const files = { "sketch.js": broken, "blocks.json": blocksFile(state, code) };
+    const read = workspaceFor(files, meta);
+    expect(read.state).toEqual(state);
+    expect(read.source).toBe("paused");
+    expect(read.error?.line).toBe(broken.split("\n").findIndex((l) => l.includes("noStroke(;")) + 1);
+  });
+
+  test("pauses with no blocks when there are no good ones", () => {
+    const read = workspaceFor({ "sketch.js": broken }, meta);
+    expect(read).toMatchObject({ source: "paused", state: { blocks: { blocks: [] } } });
+  });
+
+  test("pauses even for sketches saved as block sketches", () => {
+    const files = { "sketch.js": broken, "blocks.json": JSON.stringify(state) };
+    expect(workspaceFor(files, { ...meta, kind: "blocks" }).source).toBe("paused");
   });
 });
 

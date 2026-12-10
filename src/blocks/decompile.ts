@@ -530,23 +530,44 @@ function compileStates(states: BlockState[]): string | null {
   }
 }
 
-/** Every line of the file in one "top of the sketch" block. Used when the code can't be read any other way. */
+/** Every line of the file in one "top of the sketch" block. Used when blocks can't say what the code does. */
 function verbatim(code: string): object {
   const lines = code.replace(/\n$/, "").split("\n");
   return layout([{ type: "code_global", inputs: { DO: { block: chain(lines.map((l) => ({ type: "code_line", fields: { CODE: l } }))) } } }]);
 }
 
-/** Workspace JSON (what blocks.json holds) for a sketch.js. Compiling it gives back code that runs the same. */
+/** A syntax error in sketch.js. `line` and `column` are 1-based; `from` and `to` are offsets into the code. */
+export interface CodeError {
+  line: number;
+  column: number;
+  from: number;
+  to: number;
+  message: string;
+}
+
+/** The first syntax error in the code, or null when it parses. */
+export function codeError(code: string): CodeError | null {
+  try {
+    parse(code, { ecmaVersion: "latest", sourceType: "script" });
+    return null;
+  } catch (e) {
+    const err = e as SyntaxError & { pos?: number; raisedAt?: number; loc?: { line: number; column: number } };
+    const from = Math.min(err.pos ?? 0, code.length);
+    const to = Math.min(Math.max(err.raisedAt ?? from, from + 1), code.length);
+    const line = err.loc?.line ?? 1;
+    return { line, column: (err.loc?.column ?? 0) + 1, from, to: Math.max(to, from), message: err.message.replace(/\s*\(\d+:\d+\)$/, "") };
+  }
+}
+
+/**
+ * Workspace JSON (what blocks.json holds) for a sketch.js. Compiling it gives back code that runs the same.
+ * Throws when the code doesn't parse: check `codeError` first.
+ */
 export function decompile(code: string): object {
   ensureBlocks();
   templates ??= buildTemplates();
-  let ast: Program;
   const comments: Comment[] = [];
-  try {
-    ast = parse(code, { ecmaVersion: "latest", sourceType: "script", onComment: comments });
-  } catch {
-    return verbatim(code);
-  }
+  const ast = parse(code, { ecmaVersion: "latest", sourceType: "script", onComment: comments });
   const degrees = /angleMode\(\s*DEGREES\s*\)/.test(code);
   const centered = /rectMode\(\s*CENTER\s*\)/.test(code);
   const allowed = (type: string) => (degrees || !ANGLE_TYPES.has(type)) && (centered || !CENTER_TYPES.has(type));

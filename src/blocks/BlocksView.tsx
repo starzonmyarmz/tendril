@@ -106,7 +106,7 @@ export function BlocksView() {
       console.error(e);
     }
     setResult(res);
-    if (source === "blocks" && res && res.code !== sketchJs) save();
+    if (source === "legacy" && res && res.code !== sketchJs) save();
   }, [ws, sketchId, blocksJson, sketchJs, save]);
 
   const litIds = useMemo(() => {
