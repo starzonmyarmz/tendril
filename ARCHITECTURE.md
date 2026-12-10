@@ -9,17 +9,19 @@ A sketch is a folder in `~/Documents/Tendril/Sketches/<id>/`:
 | File | Purpose |
 | --- | --- |
 | `index.html` | Plain p5 page: loads p5 from jsDelivr, `tendril.js`, optional `data.js`, then `sketch.js`. Works in any browser. |
-| `sketch.js` | The sketch (p5 global mode). The source of truth: editing blocks rewrites it. |
+| `sketch.js` | The sketch (p5 global mode). The source of truth: edited as code or as blocks, and saved as typed even when it doesn't parse. |
 | `style.css` | Page style. |
 | `tendril.js` | Copy of the runtime (`runtime/tendril.js`). |
 | `tendril.json` | Metadata: title, seed, knob values, animations, presets, history, techniques, size. Type: `SketchMeta` in `src/lib/sketchFormat.ts`. |
-| `blocks.json` | Workspace JSON (in the format Blockly used), saved after a block edit, plus `codeHash`, the fingerprint of the sketch.js it compiled to. |
+| `blocks.json` | Workspace JSON (in the format Blockly used), plus `codeHash`, the fingerprint of the sketch.js it was saved with. Saved after every edit while the code parses, so it keeps the last good blocks. |
 | `data.json` | Loaded data, if any. Exports turn it into `data.js` (`window.TENDRIL_DATA = …`). |
 | `thumb.png` | Library thumbnail. |
 
 ## Blocks and code
 
-Every sketch can be shown as blocks (`src/blocks/`). `workspaceFor` in `sync.ts` uses `blocks.json` while its `codeHash` matches sketch.js; otherwise `decompile.ts` reads sketch.js into blocks. The reader matches statements and values against templates generated from each block's own generator, keeps anything else as text in the Code blocks (`defs/code.ts`: functions, lines, `if`/`for` headers, values), and checks its work by compiling the blocks back and comparing syntax trees. Viewing never writes; editing a block rewrites sketch.js. Workspaces that hold Code hats compile in program mode (`compileProgram` in `registry.ts`), which lays the hats out in order and adds nothing.
+Every sketch can be shown as blocks (`src/blocks/`). `workspaceFor` in `sync.ts` uses `blocks.json` while its `codeHash` matches sketch.js; otherwise `decompile.ts` reads sketch.js into blocks. The reader matches statements and values against templates generated from each block's own generator, keeps anything else as text in the Code blocks (`defs/code.ts`: functions, lines, `if`/`for` headers, values), and checks its work by compiling the blocks back and comparing syntax trees. Code laid out the way the at start and draw blocks write it is read back into those hats. Viewing never writes. Workspaces that hold Code hats compile in program mode (`compileProgram` in `registry.ts`), which lays the hats out in order and adds nothing.
+
+The code panel under the blocks (`CodePanel.tsx`, `CodeEditor.tsx`) is a CodeMirror editor for sketch.js. Whichever side is edited drives the other (`BlocksView.tsx`): once typing pauses, the code is read into blocks (keeping stack positions, `positions.ts`) and the stage re-runs; a block edit changes only the lines it changed (`rewriteLines` in `lines.ts`). Code that doesn't parse is still saved, while the last good blocks stay, dimmed and locked (`workspaceFor` returns `paused`). The workspace's undo steps hold the code with the blocks, so one history covers both panes. In a lesson the code is read-only.
 
 The editor is Tendril's own (`src/blocks/engine/` and `src/blocks/editor/`). `engine/spec.ts` turns the Blockly-style JSON definitions in `defs/` into block specs, `engine/model.ts` holds the workspace (blocks, variables, snapshot undo, editing operations) and reads and writes blocks.json, and `engine/codegen.ts` is a JavaScript generator that keeps Blockly's precedence, naming and comment rules, so generated code didn't change when Blockly was removed. `editor/` draws blocks as HTML: a toolbox, a flyout, and a canvas with pan, zoom and drag-and-drop.
 
