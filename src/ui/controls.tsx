@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode,
 import clsx from "clsx";
 import { Icon } from "./Icon";
 import { setState } from "../state/store";
+import { trackPointer } from "./trackPointer";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "default" | "primary" | "ghost";
@@ -80,7 +81,6 @@ export function Slider({ value, min, max, step, label, onChange, onCommit }: Sli
 
   function onPointerDown(e: React.PointerEvent) {
     e.preventDefault();
-    (e.target as Element).setPointerCapture?.(e.pointerId);
     setState({ dragging: true });
     const v = fromEvent(e.clientX);
     last.current = v;
@@ -92,14 +92,11 @@ export function Slider({ value, min, max, step, label, onChange, onCommit }: Sli
         onChange(nv);
       }
     };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
+    const end = () => {
       setState({ dragging: false });
       onCommit?.(last.current);
     };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    trackPointer({ move, end, capture: { element: e.currentTarget, pointerId: e.pointerId } });
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
@@ -174,18 +171,15 @@ export function NumberField({ value, step, min = -Infinity, max = Infinity, labe
         onChange(nv);
       }
     };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
+    const end = (ev: PointerEvent) => {
       setState({ dragging: false });
       if (moved) onCommit?.(lastV);
-      else {
+      else if (ev.type === "pointerup") {
         setDraft(formatNumber(value, step));
         setEditing(true);
       }
     };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    trackPointer({ move, end, capture: { element: e.currentTarget, pointerId: e.pointerId } });
   }
 
   function commit() {

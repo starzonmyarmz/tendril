@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { actions, useStore } from "../state/store";
 import { IconButton } from "../ui/controls";
+import { trackPointer } from "../ui/trackPointer";
 
 const SPEEDS = [0.25, 0.5, 1, 2];
 const SPEED_LABELS: Record<number, string> = { 0.25: "¼×", 0.5: "½×", 1: "1×", 2: "2×" };
@@ -50,13 +51,11 @@ export function PlaybackBar() {
   function onPointerDown(e: React.PointerEvent) {
     actions.pause();
     scrubAt(e.clientX);
-    const move = (ev: PointerEvent) => scrubAt(ev.clientX);
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    trackPointer({
+      move: (ev) => scrubAt(ev.clientX),
+      end: () => undefined,
+      capture: { element: e.currentTarget, pointerId: e.pointerId },
+    });
   }
 
   return (

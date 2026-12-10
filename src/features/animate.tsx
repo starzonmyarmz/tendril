@@ -4,6 +4,7 @@ import type { KnobAnimation, KnobSpec } from "../../runtime/tendril.d.ts";
 import { registerDialog } from "../app/registry";
 import { actions, getState, useStore } from "../state/store";
 import { Button, Dialog, IconButton, NumberField, Segmented, Select, formatNumber } from "../ui/controls";
+import { trackPointer } from "../ui/trackPointer";
 import "./animate.css";
 
 type Kind = KnobAnimation["kind"];
@@ -279,12 +280,7 @@ function Timeline({ anim, spec, baseValue, onChange }: TimelineProps) {
       const p = fromEvent(ev);
       setKeys(keys.map((k, i) => (i === index ? { ...k, t: p.t, value: p.value } : k)));
     };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    trackPointer({ move, end: () => undefined, capture: { element: e.currentTarget, pointerId: e.pointerId } });
   }
 
   function addKey(e: React.PointerEvent) {

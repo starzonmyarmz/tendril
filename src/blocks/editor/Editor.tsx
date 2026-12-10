@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { flushSync } from "react-dom";
 import clsx from "clsx";
 import { Button, Dialog, useDismiss } from "../../ui/controls";
+import { trackPointer } from "../../ui/trackPointer";
 import { Workspace, canConnect, type Block, type BlockState } from "../engine/model";
 import { getSpec } from "../engine/spec";
 import { toolboxCategories, type ToolboxCategory } from "../registry";
@@ -456,7 +457,7 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
       const sx = down.clientX;
       const sy = down.clientY;
       let started = false;
-      const onMove = (e: PointerEvent) => {
+      const move = (e: PointerEvent) => {
         if (!started && Math.hypot(e.clientX - sx, e.clientY - sy) < DRAG_THRESHOLD) return;
         if (!started) {
           started = true;
@@ -465,16 +466,11 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
         }
         moveDrag(e);
       };
-      const onUp = (e: PointerEvent) => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-        window.removeEventListener("pointercancel", onUp);
+      const end = (e: PointerEvent) => {
         if (started) endDrag(e);
         else click?.();
       };
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
-      window.addEventListener("pointercancel", onUp);
+      trackPointer({ move, end, capture: { element: canvasRef.current!, pointerId: down.pointerId } });
     },
     [moveDrag, endDrag],
   );
@@ -491,19 +487,14 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
       setEditorState({ selectedId: null, openCategory: null });
       const sx = e.clientX - view.current.x;
       const sy = e.clientY - view.current.y;
-      const onMove = (ev: PointerEvent) => {
+      const move = (ev: PointerEvent) => {
         view.current.x = ev.clientX - sx;
         view.current.y = ev.clientY - sy;
         applyView();
       };
-      const onUp = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-        canvasRef.current?.classList.remove("is-panning");
-      };
+      const end = () => canvasRef.current?.classList.remove("is-panning");
       canvasRef.current?.classList.add("is-panning");
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
+      trackPointer({ move, end, capture: { element: canvasRef.current!, pointerId: e.pointerId } });
       return;
     }
     e.preventDefault();

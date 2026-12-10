@@ -10,6 +10,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - History, examples and lessons with a lot of pictures show up sooner, because Tendril only draws the ones on screen.
 
 ### Fixed
+- A block you let go of over the artwork no longer stays stuck to the pointer.
+- A slider or number that’s interrupted while you drag it no longer leaves the window dimmed.
 - Pictures of seeds, mutations and history redraw when you change the canvas size, style, data or animations, instead of showing the old version.
 
 ## [0.1.0] - 2026-12-10

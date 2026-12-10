@@ -78,3 +78,18 @@ test("code typed in the code panel becomes blocks, and broken code pauses them",
   await expect(workspace(page).getByRole("group", { name: "no fill" })).toHaveCount(0);
   await expect(code(page)).not.toContainText("noFill();");
 });
+
+test("a block let go over the artwork stops following the pointer", async ({ page }) => {
+  const art = (await page.locator("iframe.art").boundingBox())!;
+  const hat = page.getByRole("group", { name: "draw" }).first();
+  const from = (await hat.boundingBox())!;
+
+  await page.mouse.move(from.x + 12, from.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(art.x + art.width / 2, art.y + art.height / 2, { steps: 10 });
+  await page.mouse.up();
+  const dropped = await hat.boundingBox();
+  await page.mouse.move(from.x + 12, from.y + 8, { steps: 5 });
+
+  expect(await hat.boundingBox()).toEqual(dropped);
+});
