@@ -77,17 +77,17 @@ jobs:
       - name: Collect the installers and update bundles
         run: |
           set -euo pipefail
-          mkdir dist
+          mkdir installers
           find src-tauri/target -path '*/release/bundle/*' \
             \( -name '*.dmg' -o -name '*-setup.exe' -o -name '*.AppImage' -o -name '*.deb' \
                -o -name '*.app.tar.gz' -o -name '*.sig' \) \
-            -exec cp {} dist/ \;
-          ls dist
+            -exec cp {} installers/ \;
+          ls installers
       - uses: actions/upload-artifact@v7
         with:
           name: build-${{ runner.os }}
           if-no-files-found: error
-          path: dist/*
+          path: installers/*
 
   release:
     needs: build
