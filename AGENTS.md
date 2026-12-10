@@ -16,6 +16,7 @@ npm run test:e2e            # Playwright, against npm run dev
 npm run typecheck
 npm run lint:css
 cargo test --manifest-path src-tauri/Cargo.toml
+node scripts/screenshot.ts  # retakes the README screenshot, docs/tendril.png
 scripts/release --dry-run   # what the next release would be
 ```
 
@@ -30,7 +31,7 @@ scripts/release --dry-run   # what the next release would be
 - `runtime/tendril.js`: the runtime every sketch loads (knobs, seeds, loops).
 - `examples/`: the gallery's example sketches.
 - `src-tauri/`: the Rust backend and app icons.
-- `scripts/`: release tooling (`release`, `version.sh`, `pre-release.sh`, `changelog-notes`, `check-changelog`) and `vendor.mjs`, which copies p5 and the runtime into `public/`.
+- `scripts/`: release tooling (`release`, `version.sh`, `pre-release.sh`, `changelog-notes`, `check-changelog`) `vendor.mjs`, which copies p5 and the runtime into `public/`, and `screenshot.ts`, which takes the README screenshot.
 
 ## Invariants and footguns
 
