@@ -52,9 +52,11 @@ There is no brand accent color. Selection and focus use `--ink`. If an accent is
 
 All three are SIL Open Font License and ship with the app. Never load them from Google Fonts.
 
-**UI sizes:** `--text-xs` 11px (metadata, captions), `--text-s` 12px (default UI and code), `--text-m` 13px (body text in dialogs and tutorials), `--text-l` 15px (section headings).
+**UI sizes:** `--text-xs` 11px (metadata, captions), `--text-s` 12px (default UI and code), `--text-m` 13px (short notes and hints), `--text-l` 15px (section headings).
 
-**Title sizes:** `--title-s` 18px (dialog, panel and tutorial headings), `--title-m` 30px (the wall label in narrow windows), `--title-l` 40px (the wall label, empty states).
+**Reading sizes:** text people read rather than scan is larger than the controls around it. `--text-read` 14px (card summaries, the lesson coach, block hints, dialog body text, About and welcome copy), `--text-read-l` 17px (ledes under a wall label, lesson step titles). Buttons, fields, labels and menus stay on the UI sizes.
+
+**Title sizes:** `--title-s` 18px (dialog and panel headings), `--title-card` 20px (lesson, example and data idea card titles), `--title-m` 30px (the wall label in narrow windows), `--title-l` 40px (the wall label, empty states).
 
 **Weights:** two only. 400 for everything, 600 for emphasis (headings, active labels). Instrument Serif and DM Mono are always 400; DM Mono has no 600, so code keywords stand out by color, not weight.
 

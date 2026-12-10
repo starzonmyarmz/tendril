@@ -1,5 +1,5 @@
 .data-dialog {
-  font-size: var(--text-m);
+  font-size: var(--text-read);
   color: var(--ink-2);
 }
 
@@ -54,7 +54,7 @@
 
 .data-sample-desc {
   grid-column: 1;
-  font-size: var(--text-s);
+  font-size: var(--text-m);
 }
 
 .data-sample-file {
@@ -158,11 +158,11 @@
 
 .data-idea-title {
   font-family: var(--font-title);
-  font-size: var(--title-s);
+  font-size: var(--title-card);
   line-height: 1.15;
   color: var(--ink);
 }
 
 .data-idea-desc {
-  font-size: var(--text-s);
+  font-size: var(--text-m);
 }

@@ -6,6 +6,7 @@
   display: grid;
   align-content: start;
   gap: var(--space-5);
+  font-size: var(--text-read);
 }
 
 .about-drag {
@@ -80,7 +81,7 @@
   padding-block-start: var(--space-4);
   border-block-start: 1px solid var(--hairline);
   color: var(--ink-3);
-  font-size: var(--text-s);
+  font-size: var(--text-m);
 
   & .link {
     color: var(--ink-3);

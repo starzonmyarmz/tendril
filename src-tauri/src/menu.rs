@@ -47,7 +47,7 @@ fn show_about<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     }
     let builder = WebviewWindowBuilder::new(app, ABOUT_LABEL, WebviewUrl::App("about.html".into()))
         .title("About Tendril")
-        .inner_size(560.0, 760.0)
+        .inner_size(560.0, 800.0)
         .resizable(false)
         .minimizable(false)
         .maximizable(false)

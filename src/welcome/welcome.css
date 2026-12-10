@@ -38,7 +38,7 @@
 
 .welcome-lede {
   max-width: 520px;
-  font-size: var(--text-l);
+  font-size: var(--text-read-l);
   color: var(--ink-2);
   text-wrap: pretty;
 }
@@ -81,10 +81,11 @@
 }
 
 .welcome-way-title {
+  font-size: var(--text-l);
   font-weight: 600;
 }
 
 .welcome-way-note {
-  font-size: var(--text-s);
+  font-size: var(--text-read);
   color: var(--ink-3);
 }
