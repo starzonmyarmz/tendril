@@ -8,7 +8,7 @@ import { Divider, useSplit } from "../ui/Divider";
 import { compileWorkspace, ensureBlocks } from "./registry";
 import { blocksFile, workspaceFor } from "./sync";
 import { codeError, decompile } from "./decompile";
-import { remapLines } from "./lines";
+import { remapLines, rewriteLines } from "./lines";
 import { keepPositions } from "./positions";
 import { getEditorView, revealBlock, setActiveWorkspace, setBlocksUi, setEditorState, useBlocksUi, useEditorState } from "./workspace";
 import { BlockInfo } from "./BlockInfo";
@@ -86,7 +86,7 @@ export function BlocksView() {
     }
     let text = ws.source;
     if (text === synced.current.source && res.code !== synced.current.compiled) {
-      text = res.code;
+      text = rewriteLines(text, synced.current.compiled, res.code);
       ws.adoptSource(text);
     }
     synced.current = { compiled: res.code, source: text };

@@ -258,6 +258,18 @@ describe("BlocksView code panel", () => {
     expect(ws.getTopBlocks().map((b) => [b.type, b.x, b.y])).toEqual(before);
   });
 
+  test("a block edit keeps the rest of the code as it was typed", async () => {
+    setBlocksUi({ showCode: true });
+    open();
+    replaceCode("noStroke();", "noStroke( ) ;");
+    await vi.waitFor(() => expect(sketchJs()).toContain("noStroke( ) ;"));
+    const width = screen.getByRole("textbox", { name: "canvas" });
+    await userEvent.clear(width);
+    await userEvent.type(width, "500{Enter}");
+    await vi.waitFor(() => expect(sketchJs()).toContain("canvasSize(500"));
+    expect(sketchJs()).toContain("noStroke( ) ;");
+  });
+
   test("the code is read-only in a lesson", () => {
     setBlocksUi({ showCode: true });
     runner.current = { tutorial: { id: "t" }, sketchId: "sketch" };
