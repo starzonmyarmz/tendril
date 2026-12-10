@@ -1,10 +1,13 @@
 mod editors;
 mod export;
 mod library;
+mod menu;
 mod watch;
 
 pub fn run() {
     tauri::Builder::default()
+        .menu(menu::build)
+        .on_menu_event(menu::on_event)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(export::VideoSessions::default())
