@@ -594,6 +594,35 @@ describe("undo", () => {
     expect(ws.canRedo()).toBe(false);
   });
 
+  test("undo restores the code together with the blocks", () => {
+    const ws = load(num("n", 1));
+    ws.adoptSource("one");
+    ws.clearUndo();
+    ws.setSource("two", { blocks: { languageVersion: 0, blocks: [num("m", 2)] } });
+    ws.setSource("two (");
+    expect(ws.getBlockById("m")).not.toBeNull();
+
+    ws.undo();
+    expect(ws.source).toBe("two");
+    ws.undo();
+    expect(ws.source).toBe("one");
+    expect(ws.getBlockById("n")).not.toBeNull();
+    ws.undo(true);
+    expect(ws.source).toBe("two");
+    expect(ws.getBlockById("m")).not.toBeNull();
+  });
+
+  test("adopting code for the current blocks adds no undo step", () => {
+    const ws = load(num("n", 1));
+    ws.clearUndo();
+    ws.transact(() => at(ws, "n").setFieldValue("NUM", 2));
+    ws.adoptSource("NUM is 2");
+    ws.undo();
+    expect(ws.canUndo()).toBe(false);
+    ws.undo(true);
+    expect(ws.source).toBe("NUM is 2");
+  });
+
   test("undo does nothing when there is nothing to undo", () => {
     const ws = load(circle("c"));
     ws.clearUndo();
