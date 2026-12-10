@@ -100,6 +100,15 @@ describe("KnobPanel", () => {
     expect(screen.getByRole("img", { name: "Animated" })).toBeInTheDocument();
   });
 
+  test.each(["Presets", "More for Size", "Choose a palette"])("pressing %s again closes its menu", async (name) => {
+    show();
+    const button = screen.getByRole("button", { name });
+    await userEvent.click(button);
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    await userEvent.click(button);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
   test("Escape closes a knob's menu", async () => {
     show();
     await userEvent.click(screen.getByRole("button", { name: "More for Size" }));
@@ -124,7 +133,7 @@ describe("KnobPanel", () => {
     await userEvent.click(screen.getByRole("slider", { name: "Size" }));
     await userEvent.keyboard("{Home}");
     await userEvent.click(screen.getByRole("button", { name: "Presets · 1" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Preset 1/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /^Preset 1/ }));
     expect(params()).toMatchObject({ size: 42 });
   });
 

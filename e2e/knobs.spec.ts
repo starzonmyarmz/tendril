@@ -82,3 +82,13 @@ test("a hidden panel can't be reached with the keyboard", async ({ page }) => {
   await size.focus();
   await expect(size).toBeFocused();
 });
+
+test("closing a menu opened with the mouse goes back to its button", async ({ page }) => {
+  for (const name of ["Presets", "More for Size"]) {
+    const button = page.getByRole("button", { name });
+    await button.click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(button).toBeFocused();
+  }
+});

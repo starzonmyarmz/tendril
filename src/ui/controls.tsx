@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject, type SelectHTMLAttributes } from "react";
 import clsx from "clsx";
 import { Icon } from "./Icon";
 import { setState } from "../state/store";
 import { trackPointer } from "./trackPointer";
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends ComponentProps<"button"> {
   variant?: "default" | "primary" | "ghost";
   icon?: string;
 }
@@ -18,7 +18,7 @@ export function Button({ variant = "default", icon, className, children, ...rest
   );
 }
 
-interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface IconButtonProps extends ComponentProps<"button"> {
   icon: string;
   label: string;
   active?: boolean;
@@ -253,11 +253,12 @@ export function Segmented<T extends string>({
   );
 }
 
-/** Close on outside click / Escape. */
-export function useDismiss(open: boolean, onClose: () => void, ref: React.RefObject<HTMLElement | null>) {
+/** Close on outside click / Escape. A press on `button`, which toggles it, isn't outside. */
+export function useDismiss(open: boolean, onClose: () => void, ref: RefObject<HTMLElement | null>, button?: RefObject<HTMLElement | null>) {
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
+      if (button?.current?.contains(e.target as Node)) return;
       if (ref.current && !ref.current.contains(e.target as Node)) onClose();
     };
     const onKey = (e: KeyboardEvent) => {
@@ -269,7 +270,7 @@ export function useDismiss(open: boolean, onClose: () => void, ref: React.RefObj
       window.removeEventListener("pointerdown", onDown, true);
       window.removeEventListener("keydown", onKey);
     };
-  }, [open, onClose, ref]);
+  }, [open, onClose, ref, button]);
 }
 
 export function Dialog({ title, onClose, children, width = 520 }: { title: string; onClose: () => void; children: ReactNode; width?: number }) {

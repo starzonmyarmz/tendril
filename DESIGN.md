@@ -114,6 +114,7 @@ Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 - **NumberField:** mono value, edit by click or by dragging horizontally.
 - **Toggle** and **Segmented:** ink marks the on or selected state; no color.
 - **Dialog:** `--paper-raised`, `--radius-l`, `--mat-shadow`, over `--scrim`; title in `--title-s`.
+- **Menu** and **MenuItem:** `--paper-raised`, `--radius-m`, `--mat-shadow`. Opens with its first item focused; the arrow keys move and Escape closes. Disabled items are `--ink-4` with no hover.
 - **Divider:** draggable hairline between panels; remembers its position.
 
 ## Canvas
