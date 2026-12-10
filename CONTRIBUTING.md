@@ -13,6 +13,7 @@ npm test                    # unit tests (Vitest)
 npm run test:e2e            # end-to-end tests (Playwright, against npm run dev)
 npm run typecheck
 npm run lint:css
+node scripts/screenshot.ts  # retakes the README screenshot, docs/tendril.png
 scripts/release --dry-run   # what the next release would be
 ```
 

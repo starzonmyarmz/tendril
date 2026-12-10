@@ -2,6 +2,8 @@
 
 An open-source desktop app for making generative art with blocks and p5.js
 
+![Tendril's block editor beside the artwork it draws](docs/tendril.png)
+
 Tendril is built for curious beginners. You build artwork with drag-and-drop blocks, and every sketch is ordinary p5.js code underneath, so nothing is locked inside the app.
 
 - **Blocks and code:** every sketch can be viewed as blocks or as p5.js code. The block editor compiles to readable p5.js, and hand-written sketches open as blocks too (code with no matching block shows as a code block). Hovering a block highlights its lines.
