@@ -4,6 +4,9 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Changed
+- Fields and menus in blocks take up less room.
+
 ## [0.2.0] - 2026-12-11
 
 ### Added

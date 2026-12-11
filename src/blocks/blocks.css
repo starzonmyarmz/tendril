@@ -668,7 +668,7 @@
   input {
     grid-area: 1 / 1;
     height: var(--field-h);
-    padding-inline: var(--space-3);
+    padding-inline: var(--space-2);
     font: inherit;
   }
 
@@ -711,7 +711,7 @@
   align-items: center;
   gap: var(--space-1);
   height: var(--field-h);
-  padding-inline: var(--space-3) var(--space-2);
+  padding-inline: var(--space-2) var(--space-1);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-m);
   background: var(--paper-raised);
