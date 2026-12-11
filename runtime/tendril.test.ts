@@ -341,12 +341,12 @@ describe("knobs that depend on the canvas", () => {
 describe("knobs that depend on other knobs", () => {
   const started = (schema: (p: () => Any) => Any, init: Record<string, unknown> = {}) => {
     const t = load({ init, p5: true });
-    const p5 = { pixelDensity: vi.fn(), noLoop: vi.fn(), loop: vi.fn(), randomSeed: vi.fn(), noiseSeed: vi.fn(), width: 0, height: 0 };
+    const p5 = { noLoop: vi.fn(), loop: vi.fn(), randomSeed: vi.fn(), noiseSeed: vi.fn(), width: 0, height: 0 };
     let p: Any;
     p = t.win.knobs(schema(() => p));
-    t.hooks.beforeSetup.call(p5);
+    t.hooks.presetup.call(p5);
     t.win.setup();
-    t.hooks.afterSetup.call(p5);
+    t.hooks.postsetup.call(p5);
     const setKnobs = (values: Any) => t.send({ type: "setKnobs", values });
     return { ...t, p, setKnobs, schema: () => t.sent("schema").at(-1).schema };
   };
@@ -420,9 +420,9 @@ describe("knobs that depend on other knobs", () => {
     }
     const t = load({ hosted: false, p5: true, extra: { lil: { GUI } } });
     const p = t.win.knobs(jitter(() => p));
-    const p5 = { pixelDensity: vi.fn(), noLoop: vi.fn(), loop: vi.fn(), randomSeed: vi.fn(), noiseSeed: vi.fn() };
-    t.hooks.beforeSetup.call(p5);
-    t.hooks.afterSetup.call(p5);
+    const p5 = { noLoop: vi.fn(), loop: vi.fn(), randomSeed: vi.fn(), noiseSeed: vi.fn() };
+    t.hooks.presetup.call(p5);
+    t.hooks.postsetup.call(p5);
     t.timeouts.forEach((fn) => fn());
     t.send({ type: "setKnobs", values: { jitter: 150, offset: 90 } });
     expect(controls.jitter.max).toHaveBeenLastCalledWith(90);
