@@ -119,7 +119,7 @@ Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 
 ## Canvas
 
-The artwork sits centered with generous margins on `--paper`, like a matted print, with `--mat-shadow` and `--radius-l`. Changing the aspect ratio animates the frame at `--calm`.
+The artwork sits centered with generous margins on `--paper`, like a matted print, with `--mat-shadow` and `--radius-l`. Changing the aspect ratio animates the frame at `--calm`. Right-clicking it, or the margin around it, opens a menu that can show the frame rate in the margin beside the art, never over it. Since it’s asked for, it stays in focus mode.
 
 ## Blocks
 

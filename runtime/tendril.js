@@ -512,6 +512,15 @@
     }
   });
 
+  // Events in an iframe never reach the app, so it's told where to open its menu.
+  if (hosted && mode === "live") {
+    window.addEventListener("contextmenu", function (ev) {
+      if (ev.defaultPrevented) return;
+      ev.preventDefault();
+      post("contextmenu", { x: ev.clientX, y: ev.clientY });
+    });
+  }
+
   // ---------- standalone panel (outside Tendril) ----------
 
   var guiScheduled = false;
