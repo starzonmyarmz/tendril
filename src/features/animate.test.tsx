@@ -5,6 +5,7 @@ import type { KnobAnimation, KnobSchema } from "../../runtime/tendril.d.ts";
 import { dialogs } from "../app/registry";
 import type { SketchMeta } from "../lib/sketchFormat";
 import { getState, registerLiveSender, setState } from "../state/store";
+import { formatNumber } from "../ui/controls";
 import { valueAt } from "./animate";
 
 vi.mock("../lib/backend", () => ({ backend: { writeSketchFiles: vi.fn(async () => {}) } }));
@@ -155,6 +156,13 @@ describe("AnimateDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Match the loop (8s)" }));
     expect(animation()).toMatchObject({ period: 8 });
     expect(screen.queryByRole("button", { name: /Match the loop/ })).not.toBeInTheDocument();
+  });
+
+  test("offers a loop length with decimals on a whole-number knob", async () => {
+    show("count", {}, { loopSeconds: 2.25 });
+    await setNumber("Period in seconds", formatNumber(2.25, 0.1), "4");
+    await userEvent.click(screen.getByRole("button", { name: "Match the loop (2.25s)" }));
+    expect(animation("count")).toMatchObject({ period: 2.25 });
   });
 
   test("switching to ease keeps the range and offers an easing curve and coming back", async () => {

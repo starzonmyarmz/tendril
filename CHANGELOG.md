@@ -10,12 +10,14 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Hold Option (Alt on Windows and Linux) while you drag a block to drag a copy of it. Add Shift to copy the blocks below it too.
 - The code panel suggests names as you type: your knobs after `P.`, your own variables, and p5.js and Tendril functions. Press Tab or Return to use one.
 - Knobs can depend on the canvas size. In blocks, drop `width` or `height` from Canvas, or a sum that uses them, on a knob’s numbers. In code, write a function, such as `x: { min: 0, max: () => width, value: () => width / 2 }`. The knob follows when you change the canvas size, unless you’ve moved it. Writing `width` without `() =>` now says how to fix it.
+- A knob’s numbers can use other knobs, so one slider can stop where another one is set. In blocks, drop a knob, or a sum that uses one, on another knob’s numbers. In code, write `jitter: { min: 0, max: () => P.offset, value: 0 }`.
 
 ### Changed
 
 - Each sketch keeps the p5.js version it was made with, so a newer p5.js in Tendril won’t change how it draws. New sketches start on the newest.
 - **Breaking:** Tendril now uses p5.js 2 (2.4.0) instead of 1.11, and sketches made before this move to it. Most draw the same, but code that uses a p5.js function that’s gone needs its new name: `curveVertex()` is now `splineVertex()`, and `curve()` is `spline()`. Curves now reach their first and last points. The sketch’s own `index.html` moves to p5.js 2 the next time you edit the sketch.
 - If a sketch has a function with one of p5.js’s names, such as `shape`, Tendril says to rename it.
+- A knob block from 0 to 1 always takes decimals, so you can multiply by it to use part of something. Starting it at 0 or 1 used to leave only 0 and 1 to pick from.
 - The About window credits the resources Tendril’s lessons and blocks draw on, and no longer lists fonts and libraries.
 - Fields and menus in blocks take up less room.
 - Stacked blocks have square left corners where they touch, so a stack reads as one piece.
@@ -30,6 +32,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - SVG exports match the canvas more closely.
 - Dragging a block no longer leaves its outline behind where it started.
 - Selected code is readable in dark mode.
+- Animating a whole-number knob no longer rounds the loop length it offers to match, such as 2.5 seconds to 3.
 
 ## [0.2.0] - 2026-12-11
 

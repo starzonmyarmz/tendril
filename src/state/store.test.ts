@@ -86,6 +86,15 @@ describe("setSchema", () => {
     expect(live).toHaveBeenCalledExactlyOnceWith({ type: "setKnobs", values: { x: 20 } });
   });
 
+  test("a knob the sketch already moved isn't sent back to it", () => {
+    const tied = (n: number): KnobSchema => ({ x: { ...range(n), computed: true } });
+    actions.setSchema(tied(10), { x: 10 });
+    live.mockClear();
+    actions.setSchema(tied(20), { x: 20 });
+    expect(meta().params).toEqual({ x: 20 });
+    expect(live).not.toHaveBeenCalled();
+  });
+
   test("doesn't treat a sketch's first run after opening as a change", async () => {
     actions.setSchema(schema, { size: 10, paper: "#ffffff" });
     await open({ params: { size: 40, paper: "#123456" } }, "other");

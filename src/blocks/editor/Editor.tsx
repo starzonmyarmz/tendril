@@ -8,7 +8,7 @@ import { Workspace, canConnect, type Block, type BlockState } from "../engine/mo
 import { getSpec } from "../engine/spec";
 import { toolboxCategories, type ToolboxCategory } from "../registry";
 import type { ToolboxBlock } from "../defs/shared";
-import { addToKnobList, ensureKnobList, KNOB_DECLARATIONS, KNOB_LIST, fitsInKnob, knobList, knobName, knobNames, knobOutput, numberKnob, uniqueKnobName } from "../defs/knobs";
+import { addToKnobList, ensureKnobList, KNOB_DECLARATIONS, KNOB_LIST, fitsInKnob, knobList, knobName, knobNames, knobOutput, numberKnob, uniqueKnobName, wouldLoop } from "../defs/knobs";
 import { addBlockOfType, getEditorState, revealBlock, setEditorState, setEditorView, useEditorState } from "../workspace";
 import { openLink } from "../BlockInfo";
 import { LEARN, type LearnSource } from "../learn";
@@ -360,7 +360,11 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
           const parent = ws.getBlockById(id);
           const part = parent?.getInput(name);
           if (!parent || part?.kind !== "value" || !canConnect(block, { kind: "value", check: part.check })) continue;
-          if (parent.getRootBlock().type === KNOB_LIST && !fitsInKnob(block.getDescendants().map((b) => b.type))) continue;
+          if (parent.getRootBlock().type === KNOB_LIST) {
+            const inside = block.getDescendants();
+            if (!fitsInKnob(inside.map((b) => b.type))) continue;
+            if (inside.some((b) => b.type === "knob_get" && wouldLoop(ws, parent, String(b.getFieldValue("NAME"))))) continue;
+          }
           if (knob && part.check && !knob.some((t) => part.check!.includes(t))) continue;
           slots.push({ kind: "value", block: parent, name, box: boxOf(el), el });
         }

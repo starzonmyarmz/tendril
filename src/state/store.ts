@@ -362,7 +362,9 @@ export const actions = {
     for (const k of Object.keys(params)) if (!(k in schema)) delete params[k];
     const hasChanges = Object.keys(changed).length > 0;
     updateMeta((m) => ({ ...m, params }), hasChanges);
-    if (hasChanges) sendLive({ type: "setKnobs", values: changed });
+    // The runtime has already moved the knobs it works out itself, and telling it again could undo a newer change.
+    const unsent = Object.fromEntries(Object.entries(changed).filter(([k, v]) => !schema[k].computed || !sameValue(values[k], v)));
+    if (Object.keys(unsent).length) sendLive({ type: "setKnobs", values: unsent });
   },
 
   setKnob(key: string, value: KnobValue) {

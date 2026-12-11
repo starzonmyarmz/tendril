@@ -6,7 +6,7 @@ import { placesIn, stepNumber, type FieldSpec } from "../engine/fields";
 import type { Block, Workspace } from "../engine/model";
 import { rowsOf, type Part } from "../engine/spec";
 import { setEditorState, useEditorState } from "../workspace";
-import { knobNames, knobOutput } from "../defs/knobs";
+import { knobNames, knobOutput, wouldLoop } from "../defs/knobs";
 
 /** Shared by every block, so a new value redraws them all. */
 export interface BlockContext {
@@ -416,10 +416,10 @@ function FieldSelect({ value, options, disabled, label, symbol, extra, onChange 
   );
 }
 
-/** A knob's name and the knobs of the same kind that could take its place. */
-function knobChoices(ws: Workspace, name: string) {
+/** A knob's name and the knobs of the same kind that could take its place in `block`. */
+function knobChoices(ws: Workspace, block: Block, name: string) {
   const kind = knobOutput(ws, name)?.[0];
-  const sameKind = knobNames(ws).filter((n) => !kind || knobOutput(ws, n)?.[0] === kind);
+  const sameKind = knobNames(ws).filter((n) => !kind || knobOutput(ws, n)?.[0] === kind).filter((n) => !wouldLoop(ws, block, n));
   return [...new Set([...sameKind, name])];
 }
 
@@ -433,11 +433,11 @@ interface KnobFieldProps {
 
 function KnobField({ block, name, value, disabled, label }: KnobFieldProps) {
   const { ws } = useBlockCtx();
-  useRedrawOn(ws, () => knobChoices(ws, value).join());
+  useRedrawOn(ws, () => knobChoices(ws, block, value).join());
   return (
     <FieldSelect
       value={value}
-      options={knobChoices(ws, value).map((n) => [n, n])}
+      options={knobChoices(ws, block, value).map((n) => [n, n])}
       disabled={disabled}
       label={label}
       onChange={(v) => commit(ws, block, name, v)}

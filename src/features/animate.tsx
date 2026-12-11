@@ -116,7 +116,6 @@ function AnimateDialog({ onClose, props }: { onClose: () => void; props: Record<
     );
   }
 
-  const fmt = (v: number) => formatNumber(v, numeric.step);
   const snapValue = (v: number) => {
     const c = clamp(v, numeric.min, numeric.max);
     return numeric.type === "int" ? Math.round(c) : c;
@@ -166,7 +165,7 @@ function AnimateDialog({ onClose, props }: { onClose: () => void; props: Record<
           </Field>
           {loopSeconds > 0 && Math.abs((anim.period || 0) - loopSeconds) > 1e-6 && (
             <button className="link dim" onClick={() => update({ period: loopSeconds })}>
-              Match the loop ({fmt(loopSeconds)}s)
+              Match the loop ({Number(formatNumber(loopSeconds, 0.01))}s)
             </button>
           )}
           {anim.kind === "ease" && (
