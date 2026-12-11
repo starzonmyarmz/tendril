@@ -261,6 +261,12 @@ export const actions = {
     }
   },
 
+  /** Puts the open sketch away and shows the gallery. */
+  async closeSketch() {
+    await persistMetaNow();
+    setState({ current: null, schema: {}, runtime: { ...initialRuntime }, compare: null, browsing: true, focusMode: false, dialog: null, paletteOpen: false });
+  },
+
   async createSketch(title: string, files: Record<string, string>, open = true) {
     const withRuntime: Record<string, string> = { ...files, "tendril.js": await runtimeJs() };
     if (!withRuntime["index.html"]) withRuntime["index.html"] = indexHtml(title, { data: !!files["data.json"] });

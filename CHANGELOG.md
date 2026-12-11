@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Added
+
+- If something goes wrong while Tendril shows a sketch, it says so, and you can try again or close the sketch. Before, the window went blank.
+
 ### Fixed
 
 - A sketch whose canvas width or height isn’t a number, such as `canvasSize(1080, P)`, no longer blanks the whole window, or keeps Tendril from opening the next time.
