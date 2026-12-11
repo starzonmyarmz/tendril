@@ -5,11 +5,13 @@ const ABOUT_ID: &str = "tendril-about";
 const ABOUT_LABEL: &str = "about";
 const WELCOME_ID: &str = "tendril-welcome";
 const UPDATES_ID: &str = "tendril-updates";
+const SETTINGS_ID: &str = "tendril-settings";
 
 pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let menu = Menu::default(app)?;
     let about = MenuItem::with_id(app, ABOUT_ID, "About Tendril", true, None::<&str>)?;
     let updates = MenuItem::with_id(app, UPDATES_ID, "Check for Updates…", true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, SETTINGS_ID, "Settings…", true, Some("CmdOrCtrl+,"))?;
     let welcome = MenuItem::with_id(app, WELCOME_ID, "Welcome to Tendril", true, None::<&str>)?;
 
     #[cfg(target_os = "macos")]
@@ -23,6 +25,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         }
         submenu.insert(&about, 0)?;
         submenu.insert(&updates, 1)?;
+        submenu.insert(&settings, 2)?;
     }
     if let Some(help) = menu
         .get(HELP_SUBMENU_ID)
@@ -40,6 +43,8 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
         tell_main(app, "show-welcome");
     } else if event.id() == UPDATES_ID {
         tell_main(app, "check-for-updates");
+    } else if event.id() == SETTINGS_ID {
+        tell_main(app, "show-settings");
     }
 }
 

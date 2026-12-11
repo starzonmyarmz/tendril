@@ -215,9 +215,9 @@ export function NumberField({ value, step, min = -Infinity, max = Infinity, labe
   );
 }
 
-export function Toggle({ checked, label, onChange }: { checked: boolean; label: string; onChange: (v: boolean) => void }) {
+export function Toggle({ checked, label, autoFocus, onChange }: { checked: boolean; label: string; autoFocus?: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} aria-label={label} className={clsx("toggle", checked && "is-on")} onClick={() => onChange(!checked)}>
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} autoFocus={autoFocus} className={clsx("toggle", checked && "is-on")} onClick={() => onChange(!checked)}>
       <span className="toggle-dot" />
     </button>
   );

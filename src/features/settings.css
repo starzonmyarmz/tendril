@@ -1,0 +1,16 @@
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font-size: var(--text-read);
+
+  .toggle {
+    flex: none;
+  }
+}
+
+.setting-hint {
+  color: var(--ink-2);
+  font-size: var(--text-m);
+}

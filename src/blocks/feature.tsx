@@ -10,7 +10,7 @@ function addBlock(type: string) {
 
 registerCommands("blocks", () => {
   if (!getState().current) return [];
-  const showCode = getBlocksUi().showCode;
+  const { showCode, showInfo } = getBlocksUi();
   const cmds: Command[] = [
     {
       id: "blocks-toggle-code",
@@ -20,6 +20,16 @@ registerCommands("blocks", () => {
       run: () => {
         setBlocksUi({ showCode: !showCode });
         if (getState().view !== "blocks") actions.setView("blocks");
+      },
+    },
+    {
+      id: "blocks-toggle-info",
+      title: showInfo ? "Hide block info" : "Show block info",
+      group: "Blocks",
+      keywords: "help hint tips card reference",
+      run: () => {
+        setBlocksUi({ showInfo: !showInfo });
+        if (!showInfo && getState().view !== "blocks") actions.setView("blocks");
       },
     },
   ];

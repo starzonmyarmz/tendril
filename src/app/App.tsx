@@ -17,6 +17,7 @@ import { usesRandomness } from "../lib/usesRandomness";
 import { CommandPalette } from "../palette/CommandPalette";
 import { hasSeenWelcome, Welcome } from "../welcome/Welcome";
 import "../features";
+import { openSettings } from "../features/settings";
 import { checkForUpdates } from "../features/updates";
 
 export function App() {
@@ -58,6 +59,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (!inTauri) return;
+    const off = listen("show-settings", openSettings);
+    return () => void off.then((stop) => stop());
+  }, []);
+
+  useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement;
       const typing =
@@ -79,6 +86,12 @@ export function App() {
       if (mod && e.key.toLowerCase() === "e") {
         e.preventDefault();
         actions.openDialog("export");
+        return;
+      }
+      if (mod && e.key === ",") {
+        e.preventDefault();
+        setState({ paletteOpen: false });
+        openSettings();
         return;
       }
       if (mod && e.key === "\\") {
