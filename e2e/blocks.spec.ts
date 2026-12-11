@@ -127,6 +127,22 @@ test("code typed in the code panel becomes blocks, and broken code pauses them",
   await expect(code(page)).not.toContainText("noFill();");
 });
 
+test("the code panel suggests the sketch's knob names", async ({ page }) => {
+  const editor = code(page).getByRole("textbox", { name: "sketch.js" });
+  await editor.getByText("noStroke();").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type("\nstrokeWeight(P.");
+  const suggestions = page.getByRole("listbox", { name: "Completions" });
+  await expect(suggestions.getByRole("option").first()).toBeVisible();
+  const knob = (await suggestions.getByRole("option").first().textContent())!;
+  await expect(page.getByText("Fix 1 error to update the blocks.")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await page.keyboard.type(");");
+
+  await expect(suggestions).toHaveCount(0);
+  await expect(code(page)).toContainText(`strokeWeight(P.${knob});`);
+});
+
 test("a block let go over the artwork stops following the pointer", async ({ page }) => {
   const art = (await page.locator("iframe.art").boundingBox())!;
   const hat = page.getByRole("group", { name: "draw" }).first();

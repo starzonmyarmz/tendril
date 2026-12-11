@@ -135,6 +135,44 @@
     }
   }
 
+  .cm-tooltip.cm-tooltip-autocomplete {
+    z-index: var(--layer-popover);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-m);
+    background: var(--paper-raised);
+    box-shadow: var(--mat-shadow);
+
+    > ul {
+      min-width: 0;
+      padding: var(--space-1);
+      font-family: var(--font-mono);
+
+      > li {
+        padding: var(--space-1) var(--space-2);
+        border-radius: var(--radius-s);
+        line-height: 1.4;
+        color: var(--ink-2);
+
+        &[aria-selected] {
+          background: var(--wash-strong);
+          color: var(--ink-2);
+        }
+      }
+    }
+  }
+
+  .cm-completionMatchedText {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .cm-completionDetail {
+    margin-inline-start: var(--space-2);
+    font-family: var(--font-ui);
+    font-style: normal;
+    color: var(--ink-3);
+  }
+
   .code-error {
     text-decoration: underline wavy var(--danger);
     text-underline-offset: 3px;

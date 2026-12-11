@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { acceptCompletion, autocompletion } from "@codemirror/autocomplete";
 import { defaultKeymap, indentWithTab } from "@codemirror/commands";
-import { javascript } from "@codemirror/lang-javascript";
+import { javascript, javascriptLanguage } from "@codemirror/lang-javascript";
 import { bracketMatching, HighlightStyle, indentOnInput, syntaxHighlighting } from "@codemirror/language";
 import { Annotation, Compartment, EditorState, Prec, StateEffect, StateField, type Range } from "@codemirror/state";
 import { Decoration, drawSelection, EditorView, keymap, lineNumbers, WidgetType, type DecorationSet } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
+import { sketchCompletions } from "./completions";
 import type { CodeError } from "./decompile";
 
 /** Per-line marks, by 0-based line: lit (the selected block's lines), linked (made by a block) and code-block lines. */
@@ -138,6 +140,8 @@ export function CodeEditor({ value, readOnly, marks, error, revealError, onError
           indentOnInput(),
           bracketMatching(),
           javascript(),
+          javascriptLanguage.data.of({ autocomplete: sketchCompletions }),
+          autocompletion({ icons: false }),
           syntaxHighlighting(highlight),
           marksField,
           readOnlyConf.current.of(EditorState.readOnly.of(readOnly)),
@@ -147,7 +151,7 @@ export function CodeEditor({ value, readOnly, marks, error, revealError, onError
               { key: "Mod-y", run: undoKey(true) },
             ]),
           ),
-          keymap.of([...defaultKeymap, indentWithTab]),
+          keymap.of([{ key: "Tab", run: acceptCompletion }, ...defaultKeymap, indentWithTab]),
           EditorView.contentAttributes.of({ "aria-label": "sketch.js" }),
           EditorView.domEventHandlers({ blur: () => void flush.current() }),
           EditorView.updateListener.of((u) => {
