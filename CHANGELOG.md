@@ -8,6 +8,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 - Blocks inside another block have tighter corners that follow the curve around them, and stacked blocks have a little more space between them.
 
+### Fixed
+
+- In the block examples, the knobs no longer sit against the setup block.
+
 ## [1.0.0] - 2026-12-11
 
 ### Added
