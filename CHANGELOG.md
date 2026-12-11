@@ -5,13 +5,18 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ## [Unreleased]
 
 ### Added
+
+- The About window says how Tendril uses AI: it’s built with AI, including its examples and lessons, but has no AI features.
 - Hold Option (Alt on Windows and Linux) while you drag a block to drag a copy of it. Add Shift to copy the blocks below it too.
 
 ### Changed
+
+- The About window credits the resources Tendril’s lessons and blocks draw on, and no longer lists fonts and libraries.
 - Fields and menus in blocks take up less room.
 - Stacked blocks have square left corners where they touch, so a stack reads as one piece.
 
 ### Fixed
+
 - Dragging a block no longer leaves its outline behind where it started.
 
 ## [0.2.0] - 2026-12-11

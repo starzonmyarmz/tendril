@@ -24,11 +24,6 @@ function Link({ href, children }: LinkProps) {
 
 const SOURCES = [
   {
-    name: "p5.js",
-    url: "https://p5js.org",
-    about: "The creative coding library every sketch runs on, made by the Processing Foundation and its community.",
-  },
-  {
     name: "The Coding Train",
     url: "https://thecodingtrain.com",
     about: "Daniel Shiffman’s videos, linked from the lessons and block hints.",
@@ -41,18 +36,8 @@ const SOURCES = [
   {
     name: "p5.js reference",
     url: "https://p5js.org/reference/",
-    about: "Where every block’s Learn link points for the function it writes.",
+    about: "The Processing Foundation’s guide to every p5.js function.",
   },
-];
-
-const TOOLS = [
-  { name: "Tauri", url: "https://tauri.app" },
-  { name: "React", url: "https://react.dev" },
-  { name: "CodeMirror", url: "https://codemirror.net" },
-  { name: "Acorn", url: "https://github.com/acornjs/acorn" },
-  { name: "lil-gui", url: "https://lil-gui.georgealways.com" },
-  { name: "p5.js-svg", url: "https://github.com/zenozeng/p5.js-svg" },
-  { name: "FFmpeg", url: "https://ffmpeg.org" },
 ];
 
 export function About() {
@@ -68,7 +53,7 @@ export function About() {
 
       <section className="about-section" aria-labelledby="about-sources">
         <h2 id="about-sources" className="eyebrow">
-          Built on and learning from
+          Learning resources
         </h2>
         <ul className="about-sources">
           {SOURCES.map((s) => (
@@ -80,26 +65,13 @@ export function About() {
         </ul>
       </section>
 
-      <section className="about-section" aria-labelledby="about-tools">
-        <h2 id="about-tools" className="eyebrow">
-          Made with
-        </h2>
-        <p className="about-tools">
-          {TOOLS.map((t) => (
-            <Link key={t.name} href={t.url}>
-              {t.name}
-            </Link>
-          ))}
-        </p>
-        <p className="about-note">Video export uses your own copy of FFmpeg.</p>
-      </section>
-
-      <section className="about-section" aria-labelledby="about-fonts">
-        <h2 id="about-fonts" className="eyebrow">
-          Fonts
+      <section className="about-section" aria-labelledby="about-ai">
+        <h2 id="about-ai" className="eyebrow">
+          Tendril and AI
         </h2>
         <p className="about-note">
-          Instrument Sans and Instrument Serif by Instrument, and DM Mono by Colophon Foundry, under the SIL Open Font License.
+          Tendril is built with AI, including its examples and lessons. It has no AI features, so what you make is yours.{" "}
+          <Link href="https://github.com/starzonmyarmz/tendril#tendril-and-ai">Why Tendril has no AI features</Link>
         </p>
       </section>
 

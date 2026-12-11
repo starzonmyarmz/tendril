@@ -45,6 +45,14 @@ Video export needs ffmpeg on your machine: `brew install ffmpeg` (macOS), `winge
 
 Sketches live in `~/Documents/Tendril/Sketches/`. Each one is a plain web sketch folder (`index.html`, `sketch.js`, `style.css`, `tendril.js`) plus `tendril.json` for Tendril’s metadata, and it opens in any browser. See [ARCHITECTURE.md](ARCHITECTURE.md) for the format, the runtime API and how the app is put together.
 
+## Tendril and AI
+
+Tendril is built with a lot of help from AI, including its example sketches and lessons. But it has no AI features, and it won’t make a sketch for you.
+
+That might sound like a contradiction, but Tendril is for learning, teaching, exploring and making things. The wrong turns, the happy accidents and the moment it clicks are the whole point, and a prompt would skip them. AI has a place in learning and creativity, just not as a feature in here.
+
+Building the app is a different job. AI helps make the tool, and the examples and lessons that get you started. What you make from there is up to you.
+
 ## License
 
-MIT. The bundled fonts (Instrument Sans, Instrument Serif, DM Mono) are under the SIL Open Font License.
+MIT. The bundled fonts (Instrument Sans, Instrument Serif, DM Mono) are under the SIL Open Font License. Licenses for the bundled packages and fonts are in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt), which ships with the app.
