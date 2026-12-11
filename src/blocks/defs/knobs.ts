@@ -95,7 +95,8 @@ export const knobsModule: BlockModule = {
       }
       if (min > max) [min, max] = [max, min];
       value = Math.min(max, Math.max(min, value));
-      const whole = [min, max, value].every(Number.isInteger);
+      const fraction = min === 0 && max === 1;
+      const whole = !fraction && [min, max, value].every(Number.isInteger);
       return g.knob(b, `{ ${whole ? 'type: "int", ' : ""}min: ${fmt(min)}, max: ${fmt(max)}, value: ${fmt(value)} }`);
     },
     knob_color: (b, g) => g.knob(b, JSON.stringify(b.getFieldValue("COLOR"))),

@@ -111,6 +111,10 @@ describe("number knobs", () => {
     expect(wouldLoop(ws, ws.append(block("shape_circle")), "a")).toBe(false);
   });
 
+  test.each([0, 0.5, 1])("from 0 to 1 takes decimals, even when it starts at %s", (value) => {
+    expect(compileWorkspaceJson(list(numberKnob("a", { MIN: 0, MAX: 1, VALUE: value })))).toContain(`a: { min: 0, max: 1, value: ${value} },`);
+  });
+
   test("when two knobs share a name, the first one is the one that counts for loops", () => {
     const reads = (name: string, other: string) => plug(numberKnob(name), "MAX", block("knob_get", { NAME: other }));
     const loops = (...knobs: BlockState[]) => {

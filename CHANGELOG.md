@@ -14,6 +14,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ### Changed
 
+- A knob block from 0 to 1 always takes decimals, so you can multiply by it to use part of something. Starting it at 0 or 1 used to leave only 0 and 1 to pick from.
 - The About window credits the resources Tendril’s lessons and blocks draw on, and no longer lists fonts and libraries.
 - Fields and menus in blocks take up less room.
 - Stacked blocks have square left corners where they touch, so a stack reads as one piece.

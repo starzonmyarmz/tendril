@@ -134,6 +134,12 @@ describe("structure", () => {
     expect(regenerate(code)).toBe(code);
   });
 
+  test("a 0 to 1 knob is a block when it takes decimals, and stays code when it's a whole number", () => {
+    const code = 'const P = knobs({\n  amount: { min: 0, max: 1, value: 1 },\n  flag: { type: "int", min: 0, max: 1, value: 1 },\n});\n\nfunction draw() {\n  circle(P.amount, 0, 1);\n}\n';
+    expect(ofType(code, "knob_number").map((b) => b.fields?.NAME)).toEqual(["amount"]);
+    expect(regenerate(code)).toBe(code);
+  });
+
   test("a knob that uses something its block can't hold stays a line of code", () => {
     const code = "const P = knobs({\n  x: { min: 0, max: () => random(5), value: 1 },\n  y: { min: 0, max: () => { return width; }, value: 1 },\n});\n";
     expect(typesOf(code)).not.toContain("knob_number");
