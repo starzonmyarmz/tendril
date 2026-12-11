@@ -517,15 +517,17 @@
     }
   }
 
+  &.is-lit {
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--ink) 30%, transparent);
+  }
+
   &.is-selected,
   &:focus-visible {
     z-index: 1;
-    outline: 2px solid var(--ink);
+    /* The ring is a shadow because WebKit leaves outlines behind when a dragged stack moves. The outline only shows in forced colors, which drop shadows. */
+    outline: 2px solid transparent;
     outline-offset: 1px;
-  }
-
-  &.is-lit {
-    box-shadow: 0 0 0 4px color-mix(in oklab, var(--ink) 30%, transparent);
+    box-shadow: 0 0 0 1px var(--paper), 0 0 0 3px var(--ink);
   }
 }
 
