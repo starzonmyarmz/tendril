@@ -11,6 +11,8 @@ import type { ToolboxBlock } from "../defs/shared";
 import { addToKnobList, ensureKnobList, KNOB_DECLARATIONS, KNOB_LIST, knobList, knobName, knobNames, knobOutput, uniqueKnobName } from "../defs/knobs";
 import { addBlockOfType, getEditorState, revealBlock, setEditorState, setEditorView, useEditorState } from "../workspace";
 import { openLink } from "../BlockInfo";
+import { LEARN, type LearnSource } from "../learn";
+import { isMac, modKey } from "../../app/commands";
 import { BlockCtx, BlockView, StackView, blockLabel, type BlockContext } from "./BlockView";
 import { nearestGap, nearestSlot, type Box, type Gap } from "./dropTargets";
 
@@ -862,12 +864,18 @@ interface ContextMenuProps {
   onCleanUp: () => void;
 }
 
+const LINK_LABELS: Record<LearnSource, string> = {
+  "p5.js reference": "Open the p5.js reference",
+  "The Coding Train": "Watch on The Coding Train",
+  "The Nature of Code": "Read in The Nature of Code",
+};
+
 function ContextMenu({ menu, ws, onClose, onDuplicate, onDelete, onComment, onCleanUp }: ContextMenuProps) {
   const b = menu.block;
-  const items: Array<{ label: string; run: () => void; disabled?: boolean }> = [];
+  const items: Array<{ label: string; run: () => void; disabled?: boolean; shortcut?: string }> = [];
   if (b) {
     const count = countInside(b);
-    items.push({ label: "Duplicate", run: () => onDuplicate(b), disabled: SINGLETONS.has(b.type) });
+    items.push({ label: "Duplicate", run: () => onDuplicate(b), disabled: SINGLETONS.has(b.type), shortcut: `${modKey}D` });
     items.push({ label: b.comment ? "Edit comment" : "Add comment", run: () => onComment(b) });
     if (b.comment)
       items.push({
@@ -878,18 +886,18 @@ function ContextMenu({ menu, ws, onClose, onDuplicate, onDelete, onComment, onCl
             ws.changed();
           }),
       });
-    items.push({ label: count > 1 ? `Delete ${count} blocks` : "Delete block", run: () => onDelete(b) });
-    const help = b.spec.helpUrl;
-    if (help) items.push({ label: "Help", run: () => openLink(help) });
+    items.push({ label: count > 1 ? `Delete ${count} blocks` : "Delete block", run: () => onDelete(b), shortcut: isMac ? "⌫" : "Delete" });
+    const link = LEARN[b.type]?.links[0];
+    if (link) items.push({ label: LINK_LABELS[link.source], run: () => openLink(link.url) });
   } else {
-    items.push({ label: "Undo", run: () => ws.undo(), disabled: !ws.canUndo() });
-    items.push({ label: "Redo", run: () => ws.undo(true), disabled: !ws.canRedo() });
+    items.push({ label: "Undo", run: () => ws.undo(), disabled: !ws.canUndo(), shortcut: `${modKey}Z` });
+    items.push({ label: "Redo", run: () => ws.undo(true), disabled: !ws.canRedo(), shortcut: isMac ? "⇧⌘Z" : "Ctrl+Y" });
     items.push({ label: "Clean up blocks", run: onCleanUp, disabled: ws.getTopBlocks().length < 2 });
   }
   return (
     <Menu label={b ? "Block" : "Workspace"} at={menu} onClose={onClose}>
       {items.map((it) => (
-        <MenuItem key={it.label} disabled={it.disabled} onSelect={it.run}>
+        <MenuItem key={it.label} disabled={it.disabled} shortcut={it.shortcut} onSelect={it.run}>
           {it.label}
         </MenuItem>
       ))}

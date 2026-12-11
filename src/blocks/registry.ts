@@ -46,7 +46,6 @@ export function ensureBlocks() {
     const spec = getSpec(type);
     if (!spec) continue;
     spec.tooltip ??= learn.hint;
-    spec.helpUrl ??= learn.links[0]?.url;
   }
   generator = new TendrilGenerator();
   for (const m of MODULES) Object.assign(generator.forBlock, m.generators);

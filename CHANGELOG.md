@@ -16,6 +16,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Stacked blocks have square left corners where they touch, so a stack reads as one piece.
 - Dropdowns open a list styled like the rest of Tendril instead of the system menu, and the ones in blocks look like the ones in the panels.
 - Right-click menus are only as wide as what they say.
+- A block’s right-click menu shows the keyboard shortcuts for Duplicate and Delete, and the canvas menu shows them for Undo and Redo. In place of Help, the block menu says where its link goes, such as Open the p5.js reference or Watch on The Coding Train.
 
 ### Fixed
 
