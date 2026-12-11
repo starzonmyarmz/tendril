@@ -1,7 +1,9 @@
-import { createContext, useContext, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import clsx from "clsx";
 import { Icon } from "./Icon";
 import { useDismiss } from "./controls";
+
+const EDGE_GAP = 8;
 
 const CloseContext = createContext<() => void>(() => {});
 
@@ -10,15 +12,26 @@ interface MenuProps {
   onClose: () => void;
   /** The button that toggles the menu, if one does. */
   button?: RefObject<HTMLElement | null>;
+  /** Where the pointer was, for a right-click menu. */
+  at?: { x: number; y: number };
   className?: string;
-  style?: CSSProperties;
   children: ReactNode;
 }
 
 /** A popover of actions. Takes focus when it opens and gives it back when it closes. */
-export function Menu({ label, onClose, button, className, style, children }: MenuProps) {
+export function Menu({ label, onClose, button, at, className, children }: MenuProps) {
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(true, onClose, ref, button);
+
+  // Runs before the menu takes focus, which would scroll to wherever it was.
+  const x = at?.x;
+  const y = at?.y;
+  useLayoutEffect(() => {
+    if (x == null || y == null) return;
+    const menu = ref.current!;
+    menu.style.left = `${Math.max(0, Math.min(x, window.innerWidth - menu.offsetWidth - EDGE_GAP))}px`;
+    menu.style.top = `${Math.max(0, Math.min(y, window.innerHeight - menu.offsetHeight - EDGE_GAP))}px`;
+  }, [x, y]);
 
   useLayoutEffect(() => {
     const menu = ref.current!;
@@ -50,7 +63,7 @@ export function Menu({ label, onClose, button, className, style, children }: Men
 
   return (
     <CloseContext value={onClose}>
-      <div ref={ref} className={clsx("menu", className)} role="menu" aria-label={label} tabIndex={-1} style={style} onKeyDown={onKeyDown}>
+      <div ref={ref} className={clsx("menu", at && "is-at-pointer", className)} role="menu" aria-label={label} tabIndex={-1} onKeyDown={onKeyDown}>
         {children}
       </div>
     </CloseContext>

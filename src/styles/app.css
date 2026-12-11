@@ -386,6 +386,11 @@ code,
   box-shadow: var(--mat-shadow);
   animation: rise var(--calm) var(--ease);
   outline: 0;
+
+  &.is-at-pointer {
+    position: fixed;
+    z-index: var(--layer-context);
+  }
 }
 
 .menu-item {

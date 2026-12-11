@@ -822,7 +822,7 @@ function ContextMenu({ menu, ws, onClose, onDuplicate, onDelete, onComment, onCl
     items.push({ label: "Clean up blocks", run: onCleanUp, disabled: ws.getTopBlocks().length < 2 });
   }
   return (
-    <Menu label={b ? "Block" : "Workspace"} className="ctx-menu" style={{ left: menu.x, top: menu.y }} onClose={onClose}>
+    <Menu label={b ? "Block" : "Workspace"} at={menu} onClose={onClose}>
       {items.map((it) => (
         <MenuItem key={it.label} disabled={it.disabled} onSelect={it.run}>
           {it.label}

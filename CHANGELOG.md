@@ -15,6 +15,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Fixed
 - Clicking a menu’s button while its menu is open closes it.
 - Menus work from the keyboard: they open with the first item focused, the arrow keys, Home and End move through them, and Escape goes back to where you were.
+- Right-clicking a block near the edge of the window no longer opens a menu that’s cut off.
 - Tab skips the library and knobs panels while they’re hidden.
 - Menu items and icon buttons you can’t use right now are dimmed and no longer light up when you point at them.
 - A block drag the system interrupts puts the block back where it started, instead of dropping or deleting it.
