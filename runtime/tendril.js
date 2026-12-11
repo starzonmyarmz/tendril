@@ -35,7 +35,7 @@
     playing: !(init && init.paused),
     fixedTime: mode !== "live",
     lastTick: 0,
-    fps: 0,
+    frames: 0,
     size: init && init.size ? init.size : null,
     data: init && init.data !== undefined ? init.data : undefined,
     gui: null,
@@ -368,6 +368,7 @@
     var firstDrawPosted = false;
     proto.registerMethod("post", function () {
       var now = performance.now();
+      state.frames++;
       if (!firstDrawPosted) {
         firstDrawPosted = true;
         post("firstFrame", {});
@@ -375,10 +376,12 @@
         if (mode === "svg") sendSvg();
       }
       if (now - state.lastTick > 100) {
+        var fps = state.lastTick ? (state.frames * 1000) / (now - state.lastTick) : this.frameRate();
         state.lastTick = now;
+        state.frames = 0;
         post("tick", {
           time: state.time,
-          fps: this.frameRate(),
+          fps: fps,
           frameCount: this.frameCount,
           playing: state.playing && this.isLooping(),
         });
@@ -464,6 +467,8 @@
       case "play":
         state.playing = true;
         state.fixedTime = false;
+        state.lastTick = 0;
+        state.frames = 0;
         window.loop();
         break;
       case "pause":
@@ -506,6 +511,15 @@
         break;
     }
   });
+
+  // Events in an iframe never reach the app, so it's told where to open its menu.
+  if (hosted && mode === "live") {
+    window.addEventListener("contextmenu", function (ev) {
+      if (ev.defaultPrevented) return;
+      ev.preventDefault();
+      post("contextmenu", { x: ev.clientX, y: ev.clientY });
+    });
+  }
 
   // ---------- standalone panel (outside Tendril) ----------
 

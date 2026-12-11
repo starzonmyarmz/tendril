@@ -54,6 +54,7 @@ export interface AppState {
   sidebarOpen: Record<View, boolean>;
   panelOpen: Record<View, boolean>;
   focusMode: boolean;
+  showFrameRate: boolean;
   dragging: boolean;
   speed: number;
   paused: boolean;
@@ -90,6 +91,7 @@ let state: AppState = {
   sidebarOpen: { canvas: true, blocks: false },
   panelOpen: { canvas: true, blocks: false },
   focusMode: false,
+  showFrameRate: false,
   dragging: false,
   speed: 1,
   paused: false,
@@ -479,6 +481,11 @@ export const actions = {
   },
   toggleFocus() {
     setState((s) => ({ focusMode: !s.focusMode }));
+  },
+  toggleFrameRate() {
+    const showFrameRate = !state.showFrameRate;
+    localStorage.setItem("tendril.showFrameRate", showFrameRate ? "1" : "0");
+    setState({ showFrameRate });
   },
 
   async saveThumbnail(dataUrl: string) {

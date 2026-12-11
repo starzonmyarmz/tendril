@@ -114,12 +114,12 @@ Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 - **NumberField:** mono value, edit by click or by dragging horizontally.
 - **Toggle** and **Segmented:** ink marks the on or selected state; no color.
 - **Dialog:** `--paper-raised`, `--radius-l`, `--mat-shadow`, over `--scrim`; title in `--title-s`.
-- **Menu** and **MenuItem:** `--paper-raised`, `--radius-m`, `--mat-shadow`. Opens with its first item focused; the arrow keys move and Escape closes. Disabled items are `--ink-4` with no hover.
+- **Menu** and **MenuItem:** `--paper-raised`, `--radius-m`, `--mat-shadow`. Opens with its first item focused; the arrow keys move and Escape closes. A right-click menu opens at the pointer and stays inside the window. Disabled items are `--ink-4` with no hover.
 - **Divider:** draggable hairline between panels; remembers its position.
 
 ## Canvas
 
-The artwork sits centered with generous margins on `--paper`, like a matted print, with `--mat-shadow` and `--radius-l`. Changing the aspect ratio animates the frame at `--calm`.
+The artwork sits centered with generous margins on `--paper`, like a matted print, with `--mat-shadow` and `--radius-l`. Changing the aspect ratio animates the frame at `--calm`. Right-clicking it, or the margin around it, opens a menu that can show the frame rate in the margin beside the art, never over it. Since it’s asked for, it stays in focus mode.
 
 ## Blocks
 

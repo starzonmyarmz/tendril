@@ -34,6 +34,7 @@ export function App() {
   const welcomeOpen = useStore((s) => s.welcomeOpen);
 
   useEffect(() => {
+    setState({ showFrameRate: localStorage.getItem("tendril.showFrameRate") === "1" });
     if (!hasSeenWelcome()) setState({ welcomeOpen: true });
     actions.loadLibrary().then((lib) => {
       const last = localStorage.getItem("tendril.lastSketch");
@@ -178,6 +179,13 @@ function coreCommands() {
       { id: "rename", title: "Rename sketch", group: "Sketch", run: () => actions.openDialog("rename") },
     );
     cmds.push(
+      {
+        id: "frame-rate",
+        title: s.showFrameRate ? "Hide frame rate" : "Show frame rate",
+        group: "View",
+        keywords: "fps speed performance",
+        run: actions.toggleFrameRate,
+      },
       { id: "view-canvas", title: "Play", group: "View", keywords: "canvas tweak", run: () => actions.setView("canvas") },
       { id: "view-blocks", title: "Edit blocks", group: "View", keywords: "blocks build", run: () => actions.setView("blocks") },
       {

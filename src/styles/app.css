@@ -386,6 +386,11 @@ code,
   box-shadow: var(--mat-shadow);
   animation: rise var(--calm) var(--ease);
   outline: 0;
+
+  &.is-at-pointer {
+    position: fixed;
+    z-index: var(--layer-context);
+  }
 }
 
 .menu-item {
@@ -852,6 +857,20 @@ body[data-resizing] {
     border: 0;
     background: transparent;
   }
+
+  /* A press inside the iframe wouldn't reach the app to close the menu. */
+  &.has-menu .art {
+    pointer-events: none;
+  }
+}
+
+.frame-rate {
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-2);
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  pointer-events: none;
 }
 
 .sketch-error {

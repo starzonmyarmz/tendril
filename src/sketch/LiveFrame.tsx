@@ -14,11 +14,19 @@ export function parseData(raw: string | undefined): unknown {
   }
 }
 
+interface LiveFrameProps {
+  className?: string;
+  /** A right-click on the sketch, in window coordinates. */
+  onContextMenu?: (at: { x: number; y: number }) => void;
+}
+
 /** The live, interactive sketch iframe on the stage. */
-export function LiveFrame({ className }: { className?: string }) {
+export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
   const revision = useStore((s) => s.revision);
   const current = useStore((s) => s.current);
   const ref = useRef<HTMLIFrameElement>(null);
+  const contextMenu = useRef(onContextMenu);
+  contextMenu.current = onContextMenu;
   const thumbTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const frameId = useMemo(() => uid("live"), [revision, current?.id]);
@@ -85,6 +93,11 @@ export function LiveFrame({ className }: { className?: string }) {
             runtime: { ...s.runtime, time: m.time ?? 0, fps: m.fps ?? 0, playing: !!m.playing },
           }));
           break;
+        case "contextmenu": {
+          const box = ref.current?.getBoundingClientRect();
+          if (box) contextMenu.current?.({ x: Math.round(box.left + (m.x ?? 0)), y: Math.round(box.top + (m.y ?? 0)) });
+          break;
+        }
         case "error":
           setState((s) => ({ runtime: { ...s.runtime, error: m.message || "Something went wrong" } }));
           break;
