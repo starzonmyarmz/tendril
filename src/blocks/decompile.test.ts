@@ -50,6 +50,22 @@ describe("hand-written code that blocks generate exactly", () => {
     expect(ofType("function draw() {\n  circle(10, 20, 30);\n}\n", "math_number").map((b) => b.fields?.NUM)).toEqual([10, 20, 30]);
   });
 
+  test("a number or a sum used as a color becomes number blocks", () => {
+    const code = "function draw() {\n  background(240);\n  stroke(frameCount * 2);\n}\n";
+    expect(typesOf(code)).toEqual(expect.arrayContaining(["math_number", "math_arithmetic"]));
+    expect(typesOf(code)).not.toContain("code_value");
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("a number can be mixed with a color or made see-through", () => {
+    const stroke = (color: object) => ({
+      blocks: { languageVersion: 0, blocks: [{ type: "canvas_draw", x: 0, y: 0, inputs: { DO: { block: { type: "color_stroke", inputs: { COLOR: { block: color } } } } } }] },
+    });
+    const gray = { block: { type: "math_number", fields: { NUM: 120 } } };
+    expect(compileWorkspaceJson(stroke({ type: "color_lerp", inputs: { A: gray } }))).toContain("stroke(lerpColor(color(120), ");
+    expect(compileWorkspaceJson(stroke({ type: "color_alpha", inputs: { COLOR: gray } }))).toContain("stroke(withAlpha(120, ");
+  });
+
   test("hex strings become swatch fields", () => {
     expect(ofType('function draw() {\n  fill("#ff0000");\n}\n', "color_value").map((b) => b.fields?.COLOR)).toEqual(["#ff0000"]);
   });
