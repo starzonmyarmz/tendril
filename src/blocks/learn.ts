@@ -46,8 +46,8 @@ const L = {
  */
 export const LEARN: Record<string, LearnEntry> = {
   canvas_setup: {
-    label: "At start",
-    hint: "Runs once before drawing: sets the canvas size and whether it’s a still image or an animation.",
+    label: "Setup",
+    hint: "Runs once at the start, before drawing: sets the canvas size and whether it’s a still image or an animation.",
     links: [ref("setup"), ref("createCanvas"), ref("noLoop")],
   },
   canvas_draw: {

@@ -606,7 +606,7 @@ const lineOf = (b: BlockState | undefined) => (b?.type === "code_line" && !b.ico
 const functionName = (b: BlockState) => (b.type === "code_function" ? /^function\s+([\w$]+)\s*\(\s*\)$/.exec(String(b.fields?.HEADER ?? "").trim())?.[1] : undefined);
 
 /**
- * The same program as "at start" and "draw" blocks, for code laid out the way those blocks write it:
+ * The same program as "setup" and "draw" blocks, for code laid out the way those blocks write it:
  * knobs, then `let` for variables, then setup() starting with the canvas size and modes, then draw().
  * Null when it isn't. Helpers that blocks add after draw() are left for the blocks to write again.
  */

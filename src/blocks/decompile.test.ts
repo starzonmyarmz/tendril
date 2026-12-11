@@ -229,7 +229,7 @@ describe("code with no matching block", () => {
 describe("programs blocks wrote", () => {
   const code = compileWorkspaceJson(starterWorkspace());
 
-  test("come back as at start and draw blocks", () => {
+  test("come back as setup and draw blocks", () => {
     expect(typesOf(code)).toEqual(expect.arrayContaining(["canvas_setup", "canvas_draw"]));
     expect(typesOf(code)).not.toContain("code_function");
     expect(regenerate(code)).toBe(code);
@@ -240,7 +240,7 @@ describe("programs blocks wrote", () => {
     expect(typesOf(code)).not.toContain("code_block");
   });
 
-  test("comments on the knobs, at start and draw blocks are written above their code and read back", () => {
+  test("comments on the knobs, setup and draw blocks are written above their code and read back", () => {
     const json = starterWorkspace();
     for (const b of collect(json)) {
       if (b.type === "knob_list") b.icons = { comment: { text: "tweak me" } };

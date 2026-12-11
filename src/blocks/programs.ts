@@ -70,14 +70,14 @@ export interface ProgramSpec {
   width?: number;
   height?: number;
   mode?: "still" | "animated";
-  /** Statements for the "at start" block. */
+  /** Statements for the "setup" block. */
   setup?: BlockState[];
   /** Statements for the "draw" block. */
   draw: BlockState[];
 }
 
 /**
- * Builds complete workspace JSON (what blocks.json holds) from an "at start" and a "draw" stack. Knob blocks
+ * Builds complete workspace JSON (what blocks.json holds) from a "setup" and a "draw" stack. Knob blocks
  * can sit where their values are used: they're declared in a knobs block above, in the order they're used.
  */
 export function buildWorkspaceJson(spec: ProgramSpec) {

@@ -102,7 +102,7 @@ describe("Editor redraws", () => {
 describe("Editor workspace", () => {
   test("draws every block of the program", () => {
     load();
-    expect(block("at start canvas × as")).toBeInTheDocument();
+    expect(block("setup canvas × as")).toBeInTheDocument();
     expect(block("draw")).toBeInTheDocument();
     expect(block("no outline")).toBeInTheDocument();
     expect(block("random between and")).toBeInTheDocument();
@@ -355,14 +355,14 @@ describe("Editor toolbox", () => {
   test("flyout blocks are read-only", async () => {
     load();
     await userEvent.click(screen.getByRole("button", { name: "Canvas" }));
-    const item = screen.getByRole("button", { name: "at start canvas × as" });
+    const item = screen.getByRole("button", { name: "setup canvas × as" });
     expect(within(item).getByRole("textbox", { name: "canvas" })).toBeDisabled();
   });
 
   test("a hat the program already has is marked as unavailable", async () => {
     load();
     await userEvent.click(screen.getByRole("button", { name: "Canvas" }));
-    expect(screen.getByRole("button", { name: "at start canvas × as" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "setup canvas × as" })).toHaveAttribute("aria-disabled", "true");
   });
 
   test("a flyout block can be added with Enter", async () => {
@@ -387,7 +387,7 @@ describe("Editor toolbox", () => {
   test("an unavailable flyout block can be reached but not added", async () => {
     load();
     await userEvent.click(screen.getByRole("button", { name: "Canvas" }));
-    const item = screen.getByRole("button", { name: "at start canvas × as" });
+    const item = screen.getByRole("button", { name: "setup canvas × as" });
     act(() => item.focus());
     expect(item).toHaveFocus();
     await userEvent.keyboard("{Enter}");
