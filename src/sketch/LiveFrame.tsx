@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { frameSource } from "../lib/sketchFormat";
 import { buildSrcdoc } from "./srcdoc";
 import { FrameController, onFrameMessage, uid } from "./bridge";
 import { actions, getState, registerLiveSender, setState, useStore } from "../state/store";
@@ -35,8 +36,7 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
     if (!current) return "";
     const s = getState();
     return buildSrcdoc({
-      sketchJs: current.files["sketch.js"] || "",
-      styleCss: current.files["style.css"],
+      ...frameSource(current),
       init: {
         frameId,
         mode: "live",

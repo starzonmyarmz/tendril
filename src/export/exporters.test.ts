@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import type { Sketch } from "../lib/sketchFormat";
+import { P5_VERSIONS, type Sketch } from "../lib/sketchFormat";
 
 const flags = vi.hoisted(() => ({ mac: false, params: {} as Record<string, unknown> }));
 
@@ -99,7 +99,7 @@ describe("singleHtml", () => {
     meta: { title: "Demo", seed: 42, ...over.meta },
   });
 
-  const assets: Record<string, string> = { "vendor/p5.min.js": "/* p5 */", "vendor/lil-gui.umd.min.js": "/* gui */" };
+  const assets: Record<string, string> = { [`vendor/p5-${P5_VERSIONS[0]}.min.js`]: "/* p5 */", "vendor/lil-gui.umd.min.js": "/* gui */" };
 
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -201,7 +201,7 @@ describe("singleHtml", () => {
   });
 
   test("fails with a readable message when a vendor file is missing", async () => {
-    stubFetch({ "vendor/p5.min.js": "/* p5 */" });
+    stubFetch({ [`vendor/p5-${P5_VERSIONS[0]}.min.js`]: "/* p5 */" });
     await expect(singleHtml(sketch())).rejects.toThrow("Couldn’t load vendor/lil-gui.umd.min.js.");
   });
 });

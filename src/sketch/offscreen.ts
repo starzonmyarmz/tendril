@@ -4,6 +4,7 @@ import { FrameController, onFrameMessage, uid, type SketchMessage } from "./brid
 export interface OffscreenSource {
   sketchJs: string;
   styleCss?: string;
+  p5?: string;
 }
 
 type OffscreenInit = Omit<FrameInit, "frameId" | "mode">;
@@ -22,7 +23,7 @@ function mountHidden(src: OffscreenSource, init: FrameInit, width = 400, height 
     visibility: "hidden",
     pointerEvents: "none",
   });
-  iframe.srcdoc = buildSrcdoc({ sketchJs: src.sketchJs, styleCss: src.styleCss, init });
+  iframe.srcdoc = buildSrcdoc({ ...src, init });
   document.body.appendChild(iframe);
   return iframe;
 }

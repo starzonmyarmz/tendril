@@ -13,7 +13,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ### Changed
 
-- **Breaking:** sketches now run on p5.js 2 (2.4.0) instead of 1.11. Most draw the same, but code that uses a p5.js function that’s gone needs its new name: `curveVertex()` is now `splineVertex()`, and `curve()` is `spline()`. Curves now reach their first and last points. The sketch’s own `index.html` moves to p5.js 2 the next time you edit the sketch.
+- Each sketch keeps the p5.js version it was made with, so a newer p5.js in Tendril won’t change how it draws. New sketches start on the newest.
+- **Breaking:** Tendril now uses p5.js 2 (2.4.0) instead of 1.11, and sketches made before this move to it. Most draw the same, but code that uses a p5.js function that’s gone needs its new name: `curveVertex()` is now `splineVertex()`, and `curve()` is `spline()`. Curves now reach their first and last points. The sketch’s own `index.html` moves to p5.js 2 the next time you edit the sketch.
 - If a sketch has a function with one of p5.js’s names, such as `shape`, Tendril says to rename it.
 - The About window credits the resources Tendril’s lessons and blocks draw on, and no longer lists fonts and libraries.
 - Fields and menus in blocks take up less room.

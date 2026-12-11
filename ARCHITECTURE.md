@@ -8,7 +8,7 @@ A sketch is a folder in `~/Documents/Tendril/Sketches/<id>/`:
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Plain p5 page: loads p5 from jsDelivr (the version the app runs), `tendril.js`, optional `data.js`, then `sketch.js`. Works in any browser. |
+| `index.html` | Plain p5 page: loads p5 from jsDelivr (the version the sketch is pinned to), `tendril.js`, optional `data.js`, then `sketch.js`. Works in any browser. |
 | `sketch.js` | The sketch (p5 global mode). The source of truth: edited as code or as blocks, and saved as typed even when it doesn’t parse. |
 | `style.css` | Page style. |
 | `tendril.js` | Copy of the runtime (`runtime/tendril.js`). |
@@ -19,7 +19,15 @@ A sketch is a folder in `~/Documents/Tendril/Sketches/<id>/`:
 
 ## p5.js
 
-Every sketch runs on one version of p5.js, the one in `package.json`: in the app, in exports, and in the sketch’s own `index.html`. Sketches don’t pin their own. `package.json` names an exact version, because a new p5 can change how every sketch draws, so upgrading is a deliberate change: update `P5_CDN` in `src/lib/sketchFormat.ts` with it (a test fails if they differ). The first time a sketch is edited after an upgrade, its `tendril.js` and the p5 in its `index.html` are updated together, since the runtime only works with the p5 it was written for.
+Each sketch is pinned to a p5.js version, because a new p5 can change how a sketch draws. The pin is the version its `index.html` loads, so a browser and the app agree and there’s nothing else to keep in step. `p5Version` in `src/lib/sketchFormat.ts` reads it. The canvas, thumbnails and exports all run it, duplicates keep it, and new sketches start on the newest.
+
+Tendril comes with every version in `P5_VERSIONS`, so pinned sketches work offline. A sketch on any other version, such as p5 1, moves to the newest, and its `index.html` is updated the next time it’s edited.
+
+To add a p5 version:
+
+1. Keep the current one under an alias: `npm install --save-exact p5-2.4.0@npm:p5@2.4.0`.
+2. Install the new one as `p5`, with `--save-exact`, and put it first in `P5_VERSIONS`. A test fails if the list and `package.json` differ.
+3. Check that `runtime/tendril.js` works with every version in the list, since all sketches share one runtime.
 
 ## Blocks and code
 

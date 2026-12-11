@@ -1,4 +1,5 @@
 import type { KnobAnimation, KnobValues } from "../../runtime/tendril.d.ts";
+import { P5_VERSIONS } from "../lib/sketchFormat";
 
 export type FrameMode = "live" | "thumbnail" | "svg" | "export";
 
@@ -31,8 +32,8 @@ function scriptText(code: string) {
   return code.replace(/<\/script/gi, "<\\/script");
 }
 
-export function buildSrcdoc(opts: { sketchJs: string; styleCss?: string; init: FrameInit }) {
-  const { sketchJs, styleCss, init } = opts;
+export function buildSrcdoc(opts: { sketchJs: string; styleCss?: string; p5?: string; init: FrameInit }) {
+  const { sketchJs, styleCss, p5 = P5_VERSIONS[0], init } = opts;
   return `<!doctype html>
 <html>
 <head>
@@ -41,7 +42,7 @@ export function buildSrcdoc(opts: { sketchJs: string; styleCss?: string; init: F
 <style>${(styleCss || "").replace(/<\/style/gi, "")}</style>
 <style>${FRAME_STYLE}</style>
 <script>window.__TENDRIL_INIT__ = ${jsonForScript(init)};</script>
-<script src="${base}vendor/p5.min.js"></script>
+<script src="${base}vendor/p5-${p5}.min.js"></script>
 <script src="${base}tendril.js"></script>
 </head>
 <body>
