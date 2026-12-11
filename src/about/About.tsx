@@ -65,6 +65,16 @@ export function About() {
         </ul>
       </section>
 
+      <section className="about-section" aria-labelledby="about-ai">
+        <h2 id="about-ai" className="eyebrow">
+          Tendril and AI
+        </h2>
+        <p className="about-note">
+          Tendril is built with AI, including its examples and lessons. It has no AI features, so what you make is yours.{" "}
+          <Link href="https://github.com/starzonmyarmz/tendril#tendril-and-ai">Why Tendril has no AI features</Link>
+        </p>
+      </section>
+
       <footer className="about-foot">
         <span>© 2026 Daniel Marino</span>
         <Link href="https://github.com/starzonmyarmz/tendril/blob/main/LICENSE">MIT License</Link>

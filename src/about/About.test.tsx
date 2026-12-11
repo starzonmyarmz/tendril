@@ -21,4 +21,14 @@ describe("About", () => {
       expect(within(sources).getByRole("link", { name })).toHaveAttribute("href", url);
     }
   });
+
+  test("says how Tendril uses AI, and links to why", () => {
+    render(<About />);
+    const ai = screen.getByRole("region", { name: "Tendril and AI" });
+    expect(ai).toHaveTextContent("Tendril is built with AI, including its examples and lessons. It has no AI features, so what you make is yours.");
+    expect(within(ai).getByRole("link", { name: "Why Tendril has no AI features" })).toHaveAttribute(
+      "href",
+      "https://github.com/starzonmyarmz/tendril#tendril-and-ai",
+    );
+  });
 });
