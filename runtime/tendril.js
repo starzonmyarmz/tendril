@@ -3,7 +3,8 @@
  *
  * Load after p5.js and before sketch.js. It adds a few globals:
  *   knobs(schema)         typed knobs; returns a live object of values
- *                         a value that depends on the canvas is a function: max: () => width
+ *                         a value that depends on the canvas or another knob is a function:
+ *                         max: () => width, max: () => P.size
  *   seed()                the current seed
  *   rand(a, b) randInt(a, b) pick(list) chance(p)   seeded randomness
  *   canvasSize(w, h)      default size, which Tendril can override
@@ -41,6 +42,7 @@
     size: init && init.size ? init.size : null,
     data: init && init.data !== undefined ? init.data : undefined,
     gui: null,
+    controls: {},
     errored: false,
     still: false,
     inSetup: false,
@@ -90,7 +92,7 @@
     } else {
       p = { type: "choice", options: [String(spec)], value: String(spec) };
     }
-    if (p.type === "range" || p.type === "int") {
+    if (isNumeric(p)) {
       if (p.min == null) p.min = 0;
       if (p.max == null) p.max = p.value != null ? Math.max(1, Math.abs(p.value) * 2) : 1;
       if (p.value == null) p.value = (p.min + p.max) / 2;
@@ -122,6 +124,10 @@
     return Object.keys(spec).some(function (k) { return typeof spec[k] === "function"; });
   }
 
+  function isNumeric(p) {
+    return p.type === "range" || p.type === "int";
+  }
+
   function compute(key, spec) {
     var plain = spec;
     if (typeof spec === "function") plain = spec();
@@ -134,7 +140,7 @@
     var p = normalize(key, plain);
     p.computed = true;
     if (p.type === "int") ["min", "max", "value"].forEach(function (k) { p[k] = Math.round(p[k]); });
-    if (p.type === "range" || p.type === "int") p.value = Math.max(p.min, Math.min(p.max, p.value));
+    if (isNumeric(p)) p.value = Math.max(p.min, Math.min(p.max, p.value));
     return p;
   }
 
@@ -165,24 +171,78 @@
   function announceKnobs() {
     applyAnimations();
     post("schema", { schema: state.schema, values: state.baseValues });
-    if (!hosted) scheduleGui();
+    if (hosted) return;
+    if (state.gui) updateGui();
+    else scheduleGui();
   }
 
-  /** Works out the knobs that depend on the canvas, each time it's made or resized. */
+  /** A computed knob stays in range even when its range moved past the value someone set or animated it to. */
+  function inRange(p, v) {
+    return p && p.computed && isNumeric(p) ? Math.max(p.min, Math.min(p.max, v)) : v;
+  }
+
+  /** A knob's own value, before animation. */
+  function settledValue(key) {
+    return inRange(state.schema[key], state.baseValues[key]);
+  }
+
+  function cycleMessage(keys) {
+    if (keys.length === 1) return "The knob " + keys[0] + " depends on itself. Give it a number instead.";
+    return "The knobs " + keys.join(" and ") + " depend on each other. Give one of them a number instead.";
+  }
+
+  /** Works out the knobs that depend on the canvas or other knobs, each time setup runs. */
   function computeKnobs(announce) {
     state.canvasReady = true;
     var keys = computedKeys();
     if (!keys.length) return;
     var initial = (init && init.params) || {};
     var before = JSON.stringify(state.schema);
-    keys.forEach(function (key) {
+    var pending = [];
+    var resolved = {};
+    var cycle = null;
+
+    function set(key, value) {
+      Object.defineProperty(live, key, { value: value, writable: true, enumerable: true, configurable: true });
+    }
+
+    function resolve(key) {
+      if (has(resolved, key)) return;
+      var start = pending.indexOf(key);
+      if (start >= 0) {
+        cycle = cycle || pending.slice(start);
+        return;
+      }
+      pending.push(key);
       var prev = state.schema[key];
       var p = compute(key, state.declared[key]);
       var untouched = prev ? JSON.stringify(state.baseValues[key]) === JSON.stringify(prev.value) : !has(initial, key);
       if (untouched) state.baseValues[key] = p.value;
       else if (!prev) state.baseValues[key] = initial[key];
       state.schema[key] = p;
+      pending.pop();
+      resolved[key] = true;
+      set(key, settledValue(key));
+    }
+
+    // Knobs can be written in any order, so reading one that isn't worked out yet works it out first.
+    Object.keys(state.schema).forEach(function (key) { live[key] = state.baseValues[key]; });
+    keys.forEach(function (key) {
+      Object.defineProperty(live, key, {
+        get: function () {
+          resolve(key);
+          return has(resolved, key) ? live[key] : 0;
+        },
+        enumerable: true,
+        configurable: true,
+      });
     });
+    try {
+      keys.forEach(resolve);
+    } finally {
+      keys.forEach(function (key) { if (!has(resolved, key)) set(key, state.baseValues[key]); });
+    }
+    if (cycle) reportError(new Error(cycleMessage(cycle)));
     var ordered = {};
     Object.keys(state.declared).forEach(function (key) { ordered[key] = state.schema[key]; });
     state.schema = ordered;
@@ -243,11 +303,11 @@
       var anim = state.animations[key];
       var base = state.baseValues[key];
       var p = state.schema[key];
-      if (anim && (p.type === "range" || p.type === "int")) {
-        var v = animatedValue(anim, base, state.time);
+      if (anim && isNumeric(p)) {
+        var v = inRange(p, animatedValue(anim, base, state.time));
         live[key] = p.type === "int" ? Math.round(v) : v;
       } else {
-        live[key] = base;
+        live[key] = settledValue(key);
       }
     });
   }
@@ -349,6 +409,7 @@
       state.still = false;
       state.inSetup = true;
       try {
+        if (state.canvasReady) computeKnobs();
         if (typeof window.setup === "function") window.setup();
       } finally {
         state.inSetup = false;
@@ -375,23 +436,25 @@
     if (!hosted) console.error(e);
   }
 
-  /** The canvas size knobs({ … }) reads directly, before there's a canvas, if that's what the error is about. */
-  function sizeReadTooEarly(message) {
+  /** What to write instead when knobs({ … }) reads the canvas size or one of its own knobs directly, if that's what the error is about. */
+  function readTooEarly(message) {
     // WebKit calls every error in the sketch "Script error.", so the code has to say what went wrong.
-    if (Object.keys(state.declared).length || !/^Script error|\b(width|height)\b/.test(message || "")) return null;
+    if (Object.keys(state.declared).length || !/^Script error|\b(width|height)\b|before initialization|uninitialized variable/.test(message || "")) return null;
     for (var i = 0; i < document.scripts.length; i++) {
       var script = document.scripts[i];
-      var call = script.src ? null : /\b(?:knobs|params)\(\{[\s\S]*?\}\)/.exec(script.textContent);
-      var read = call && /\b(width|height)\b(?!\s*:)/.exec(call[0].replace(/=>[^,}]*/g, ""));
-      if (read) return read[1];
+      var call = script.src ? null : /\b(?:(?:const|let|var)\s+(\w+)\s*=\s*)?(?:knobs|params)\((\{[\s\S]*?\})\)/.exec(script.textContent);
+      if (!call) continue;
+      var values = call[2].replace(/=>[^,}]*/g, "");
+      var size = /(?:^|[^.\w])(width|height)\b(?!\s*:)/.exec(values);
+      if (size) return size[1] + " isn’t known until setup() makes the canvas. In knobs(), write () => " + size[1] + " instead.";
+      var knob = call[1] && new RegExp("\\b" + call[1] + "\\.\\w+").exec(values);
+      if (knob) return knob[0] + " isn’t known until knobs() is done. In knobs(), write () => " + knob[0] + " instead.";
     }
     return null;
   }
 
   window.addEventListener("error", function (ev) {
-    var size = sizeReadTooEarly(ev.message);
-    var message = size ? size + " isn’t known until setup() makes the canvas. In knobs(), write () => " + size + " instead." : ev.message;
-    reportError({ message: message, lineNumber: ev.lineno });
+    reportError({ message: readTooEarly(ev.message) || ev.message, lineNumber: ev.lineno });
   });
 
   if (window.p5 && window.p5.prototype && window.p5.prototype.registerMethod) {
@@ -633,6 +696,17 @@
     document.head.appendChild(s);
   }
 
+  /** Moves the panel's sliders for knobs whose range depends on another knob. */
+  function updateGui() {
+    computedKeys().forEach(function (key) {
+      var p = state.schema[key];
+      var ctl = state.controls[key];
+      if (!ctl) return;
+      if (isNumeric(p)) ctl.min(p.min).max(p.max).step(p.step);
+      ctl.updateDisplay();
+    });
+  }
+
   function buildGui() {
     loadGui(function () {
       if (!window.lil) return;
@@ -649,13 +723,19 @@
         restart(true);
       });
       gui.add(model, "newSeed").name("New seed");
+      var shown = {};
       Object.keys(state.schema).forEach(function (key) {
         var p = state.schema[key];
         var ctl;
-        if (p.type === "range" || p.type === "int") ctl = gui.add(state.baseValues, key, p.min, p.max, p.step);
-        else if (p.type === "bool") ctl = gui.add(state.baseValues, key);
-        else if (p.type === "color") ctl = gui.addColor(state.baseValues, key);
-        else if (p.type === "choice") ctl = gui.add(state.baseValues, key, p.options);
+        Object.defineProperty(shown, key, {
+          get: function () { return settledValue(key); },
+          set: function (v) { state.baseValues[key] = v; },
+          enumerable: true,
+        });
+        if (isNumeric(p)) ctl = gui.add(shown, key, p.min, p.max, p.step);
+        else if (p.type === "bool") ctl = gui.add(shown, key);
+        else if (p.type === "color") ctl = gui.addColor(shown, key);
+        else if (p.type === "choice") ctl = gui.add(shown, key, p.options);
         else if (p.type === "palette") {
           var folder = gui.addFolder(p.label);
           state.baseValues[key].forEach(function (_, i) {
@@ -663,6 +743,7 @@
           });
           return;
         }
+        state.controls[key] = ctl;
         if (ctl) ctl.name(p.label).onChange(function () { restart(false); });
       });
     });

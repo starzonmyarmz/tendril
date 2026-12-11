@@ -44,6 +44,12 @@ describe("KnobPanel", () => {
     expect(screen.getByRole("radio", { name: "dots" })).toHaveAttribute("aria-checked", "true");
   });
 
+  test("a knob whose range moved past its saved value shows the end of the range", () => {
+    show({ params: { size: 300 } }, { size: { type: "range", min: 0, max: 200, step: 1, value: 0, label: "Size", computed: true } });
+    expect(screen.getByRole("slider", { name: "Size" })).toHaveAttribute("aria-valuenow", "200");
+    expect(params()).toEqual({ size: 300 });
+  });
+
   test("explains how to add knobs when the sketch has none", () => {
     show({}, {});
     expect(screen.getByText(/This sketch has no knobs yet/)).toBeInTheDocument();

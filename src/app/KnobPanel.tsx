@@ -61,7 +61,7 @@ export function KnobPanel() {
             key={key}
             name={key}
             spec={schema[key]}
-            value={values[key] ?? schema[key].value}
+            value={shownValue(schema[key], values[key])}
             animated={!!animations[key]}
           />
         ))}
@@ -85,6 +85,12 @@ export function KnobPanel() {
       </section>
     </div>
   );
+}
+
+/** A knob's value. One whose range follows the canvas or another knob stays in that range, the way the sketch draws it. */
+function shownValue(spec: KnobSpec, value: KnobValue = spec.value): KnobValue {
+  if (!spec.computed || (spec.type !== "range" && spec.type !== "int")) return value;
+  return Math.min(spec.max, Math.max(spec.min, Number(value)));
 }
 
 interface SeedRowProps {

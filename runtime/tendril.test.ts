@@ -315,6 +315,12 @@ describe("knobs that depend on the canvas", () => {
       expect(messageFor("const P = knobs({\n  y: { min: 0, max: () => height, value: 1 },\n  x: { min: 0, max: width / 2, value: 1 },\n});", message)).toBe(hint);
     });
 
+    test("says how to write another knob", () => {
+      const source = "const P = knobs({\n  size: 10,\n  gap: { min: 0, max: P.size, value: 1 },\n});";
+      const hint = "P.size isn’t known until knobs() is done. In knobs(), write () => P.size instead.";
+      for (const message of ["Uncaught ReferenceError: Cannot access 'P' before initialization", "Script error."]) expect(messageFor(source, message)).toBe(hint);
+    });
+
     test("other errors are passed on as they are", () => {
       expect(messageFor("const P = knobs({ width: 10, x: { min: 0, max: () => width, value: 1 } });\nnope();", "Script error.")).toBe("Script error.");
       expect(messageFor("const P = knobs({ x: width });", "oops")).toBe("oops");
@@ -327,6 +333,101 @@ describe("knobs that depend on the canvas", () => {
     test("leaves width undefined, so a sketch can check for it or have its own", () => {
       expect("width" in load().win).toBe(false);
     });
+  });
+});
+
+describe("knobs that depend on other knobs", () => {
+  const started = (schema: (p: () => Any) => Any, init: Record<string, unknown> = {}) => {
+    const t = load({ init, p5: true });
+    const p5 = { pixelDensity: vi.fn(), noLoop: vi.fn(), loop: vi.fn(), randomSeed: vi.fn(), noiseSeed: vi.fn(), width: 0, height: 0 };
+    let p: Any;
+    p = t.win.knobs(schema(() => p));
+    t.hooks.beforeSetup.call(p5);
+    t.win.setup();
+    t.hooks.afterSetup.call(p5);
+    const setKnobs = (values: Any) => t.send({ type: "setKnobs", values });
+    return { ...t, p, setKnobs, schema: () => t.sent("schema").at(-1).schema };
+  };
+  const jitter = (p: () => Any) => ({ jitter: { min: 0, max: () => p().offset, value: 0 }, offset: { type: "int", min: 0, max: 300, value: 200 } });
+
+  test("follow the other knob, even one written after them", () => {
+    const t = started(jitter);
+    expect(t.schema().jitter.max).toBe(200);
+    expect(Object.keys(t.schema())).toEqual(["jitter", "offset"]);
+    t.setKnobs({ offset: 120 });
+    expect(t.schema().jitter.max).toBe(120);
+  });
+
+  test("work through a chain of knobs written in any order", () => {
+    const t = started((p) => ({ a: { min: 0, max: () => p().b, value: () => p().b / 2 }, b: { min: 0, max: 100, value: () => p().c * 2 }, c: 20 }));
+    expect(t.p).toEqual({ a: 20, b: 40, c: 20 });
+    t.setKnobs({ c: 30 });
+    expect(t.p).toEqual({ a: 30, b: 60, c: 30 });
+  });
+
+  test("draw inside a smaller range, and get the value someone set back when it grows", () => {
+    const t = started(jitter);
+    t.setKnobs({ jitter: 150 });
+    t.setKnobs({ offset: 100 });
+    expect(t.p.jitter).toBe(100);
+    t.setKnobs({ offset: 200 });
+    expect(t.p.jitter).toBe(150);
+  });
+
+  test("use a saved value of the other knob", () => {
+    expect(started(jitter, { params: { offset: 50, jitter: 10 } }).schema().jitter.max).toBe(50);
+  });
+
+  test("ignore the other knob's animation, so the range holds still", () => {
+    const t = started(jitter, { animations: { offset: { kind: "oscillate", from: 0, to: 10 } } });
+    expect(t.p.offset).toBe(0);
+    expect(t.schema().jitter.max).toBe(200);
+  });
+
+  test("stay in range while they're animated", () => {
+    const t = started(jitter, { time: 1, animations: { jitter: { kind: "oscillate", from: 0, to: 200, period: 2 } } });
+    expect(t.p.jitter).toBe(200);
+    t.setKnobs({ offset: 50 });
+    expect(t.p.jitter).toBe(50);
+  });
+
+  test("that depend on each other say so, and leave plain values behind", () => {
+    const t = started((p) => ({ a: { min: 0, max: () => p().b, value: 1 }, b: { min: 0, max: () => p().a, value: 1 } }));
+    expect(t.sent("error")[0].message).toBe("The knobs a and b depend on each other. Give one of them a number instead.");
+    expect(t.p).toEqual({ a: 0, b: 0 });
+    const self = started((p) => ({ a: { min: 0, max: () => p().a, value: 1 } }));
+    expect(self.sent("error")[0].message).toBe("The knob a depends on itself. Give it a number instead.");
+  });
+
+  test("the panel outside Tendril moves their sliders", () => {
+    const controls: Record<string, Any> = {};
+    const shown: Record<string, () => Any> = {};
+    const controller = (key: string) => {
+      const c: Any = {};
+      for (const m of ["name", "onChange", "onFinishChange", "min", "max", "step", "updateDisplay"]) c[m] = vi.fn(() => c);
+      return (controls[key] = c);
+    };
+    class GUI {
+      add(object: Any, key: string) {
+        shown[key] = () => object[key];
+        return controller(key);
+      }
+      controllersRecursive() {
+        return [];
+      }
+    }
+    const t = load({ hosted: false, p5: true, extra: { lil: { GUI } } });
+    const p = t.win.knobs(jitter(() => p));
+    const p5 = { pixelDensity: vi.fn(), noLoop: vi.fn(), loop: vi.fn(), randomSeed: vi.fn(), noiseSeed: vi.fn() };
+    t.hooks.beforeSetup.call(p5);
+    t.hooks.afterSetup.call(p5);
+    t.timeouts.forEach((fn) => fn());
+    t.send({ type: "setKnobs", values: { jitter: 150, offset: 90 } });
+    expect(controls.jitter.max).toHaveBeenLastCalledWith(90);
+    expect(controls.jitter.updateDisplay).toHaveBeenCalled();
+    expect(shown.jitter()).toBe(90);
+    t.send({ type: "setKnobs", values: { offset: 200 } });
+    expect(shown.jitter()).toBe(150);
   });
 });
 
