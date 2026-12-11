@@ -118,6 +118,7 @@ Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 - **Menu** and **MenuItem:** `--paper-raised`, `--radius-m`, `--mat-shadow`. Opens with its first item focused; the arrow keys move and Escape closes. A right-click menu opens at the pointer, stays inside the window and is only as wide as its items. An item’s keyboard shortcut sits on its right in `--ink-3`. Disabled items are `--ink-4` with no hover.
 - **Select:** looks like a text field with a chevron, and opens a list styled like a Menu, with the chosen item in 600. Selects in blocks are the same control at block field height, as wide as the chosen item.
 - **Code suggestions:** the list under the cursor in the code panel looks like a Menu, set in mono. The part of a name already typed is `--ink`, the rest `--ink-2`.
+- **Sketch suggestions:** ways to simplify a sketch or make it faster. The code panel’s bar shows only how many there are; clicking the count lists them above the code. Never mark them in the code or open the list unasked.
 - **Divider:** draggable hairline between panels; remembers its position.
 
 ## Canvas

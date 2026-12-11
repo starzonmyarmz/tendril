@@ -197,6 +197,49 @@ describe("CodePanel", () => {
     expect(onToggle).toHaveBeenCalledOnce();
   });
 
+  describe("suggestions", () => {
+    const wordy = "let x = 0;\n\nfunction draw() {\n  x = x + 2;\n  circle(x, 2, 3);\n}\n";
+    const short = wordy.replace("x = x + 2", "x += 2");
+    const openList = () => userEvent.click(screen.getByRole("button", { name: "1 suggestion" }));
+
+    test("are counted in the bar and listed when asked", async () => {
+      show({ code: wordy, lineMap: {} });
+      expect(screen.queryByRole("list", { name: "Suggestions" })).not.toBeInTheDocument();
+      await openList();
+      expect(screen.getByRole("list", { name: "Suggestions" })).toHaveTextContent("This can be shorter: x += 2");
+    });
+
+    test("hand over the rewritten code", async () => {
+      const { onCommit } = show({ code: wordy, lineMap: {} });
+      await openList();
+      await userEvent.click(screen.getByRole("button", { name: "Shorten" }));
+      expect(onCommit).toHaveBeenCalledExactlyOnceWith(short);
+    });
+
+    test("never overwrite something typed since", async () => {
+      const { onCommit } = show({ code: wordy, lineMap: {} });
+      await openList();
+      type("// new");
+      fireEvent.click(screen.getByRole("button", { name: "Shorten" }));
+      expect(onCommit).not.toHaveBeenCalledWith(short);
+    });
+
+    test("select the code they're about", async () => {
+      show({ code: wordy, lineMap: {} });
+      await openList();
+      await userEvent.click(screen.getByRole("button", { name: "Line 4" }));
+      const { from, to } = editor().state.selection.main;
+      expect(editor().state.sliceDoc(from, to)).toBe("x = x + 2");
+    });
+
+    test("stay out of lessons, and out of code that has an error or nothing to suggest", () => {
+      show({ code: wordy, lineMap: {}, readOnly: true });
+      show({ code: wordy, lineMap: {}, error: { line: 1, column: 1, from: 0, to: 1, message: "Unexpected token" } });
+      show();
+      expect(screen.queryByRole("button", { name: /suggestion/ })).not.toBeInTheDocument();
+    });
+  });
+
   test("offers no editor button when none is installed", () => {
     env.tauri = true;
     show();

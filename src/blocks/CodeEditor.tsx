@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } from "react";
 import { acceptCompletion, autocompletion } from "@codemirror/autocomplete";
 import { defaultKeymap, indentWithTab } from "@codemirror/commands";
 import { javascript, javascriptLanguage } from "@codemirror/lang-javascript";
@@ -16,7 +16,15 @@ export interface LineMarks {
   codeBlock: Set<number>;
 }
 
+export interface CodeEditorHandle {
+  /** Selects the code from `from` to `to`, as far as its line goes, and scrolls to it. */
+  show: (from: number, to: number) => void;
+  /** Hands over `next` in place of `code`, unless something else has been typed since. */
+  swap: (code: string, next: string) => boolean;
+}
+
 interface CodeEditorProps {
+  ref?: Ref<CodeEditorHandle>;
   value: string;
   readOnly: boolean;
   marks: LineMarks;
@@ -106,7 +114,7 @@ function replaceDoc(view: EditorView, text: string) {
 }
 
 /** sketch.js in an editor. Text typed here is handed to `onCommit` once typing pauses. */
-export function CodeEditor({ value, readOnly, marks, error, revealError, onErrorRevealed, onCommit, onPickLine, onUndo }: CodeEditorProps) {
+export function CodeEditor({ ref, value, readOnly, marks, error, revealError, onErrorRevealed, onCommit, onPickLine, onUndo }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const dirty = useRef(false);
@@ -175,6 +183,28 @@ export function CodeEditor({ value, readOnly, marks, error, revealError, onError
       viewRef.current = null;
     };
   }, []);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      show(from, to) {
+        const view = viewRef.current;
+        if (!view) return;
+        const anchor = Math.min(from, view.state.doc.length);
+        const head = Math.max(anchor, Math.min(to, view.state.doc.lineAt(anchor).to));
+        view.dispatch({ selection: { anchor, head }, effects: EditorView.scrollIntoView(anchor, { y: "center" }) });
+        view.focus();
+      },
+      swap(code, next) {
+        const view = viewRef.current;
+        if (!view || !view.state.doc.eq(view.state.toText(code))) return false;
+        flush.current();
+        callbacks.current.onCommit(next);
+        return true;
+      },
+    }),
+    [],
+  );
 
   useEffect(() => {
     viewRef.current?.dispatch({ effects: readOnlyConf.current.reconfigure(EditorState.readOnly.of(readOnly)) });
