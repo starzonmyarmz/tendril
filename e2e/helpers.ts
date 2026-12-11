@@ -19,9 +19,11 @@ function draw() {
 }
 `;
 
-export async function seedKnobsSketch(page: Page, { random = true } = {}) {
+export const seedKnobsSketch = (page: Page, { random = true } = {}) => seedSketch(page, random ? KNOBS_SKETCH : KNOBS_SKETCH.replace("rand(-10, 10)", "0"));
+
+export async function seedSketch(page: Page, sketchJs: string) {
   const files = {
-    "sketch.js": random ? KNOBS_SKETCH : KNOBS_SKETCH.replace("rand(-10, 10)", "0"),
+    "sketch.js": sketchJs,
     "tendril.json": JSON.stringify({ title: "Knobs", seed: 7 }),
   };
   await page.addInitScript(
