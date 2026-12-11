@@ -136,6 +136,17 @@ describe("Menu", () => {
     expect(left).toBe("30px");
   });
 
+  test("shows an item's shortcut without adding it to the item's name", () => {
+    render(
+      <Menu label="Example" onClose={() => {}}>
+        <MenuItem shortcut="⌘D" onSelect={() => {}}>
+          Duplicate
+        </MenuItem>
+      </Menu>,
+    );
+    expect(item("Duplicate")).toHaveTextContent("Duplicate⌘D");
+  });
+
   test("the keyboard still works after the focused item goes away", async () => {
     await open();
     await userEvent.click(item("Remove"));

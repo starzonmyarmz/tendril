@@ -73,11 +73,13 @@ export function Menu({ label, onClose, button, at, className, children }: MenuPr
 interface MenuItemProps {
   icon?: string;
   disabled?: boolean;
+  /** Shown on the right, e.g. "⌘D". Kept out of the item's accessible name. */
+  shortcut?: string;
   onSelect: () => void;
   children: ReactNode;
 }
 
-export function MenuItem({ icon, disabled, onSelect, children }: MenuItemProps) {
+export function MenuItem({ icon, disabled, shortcut, onSelect, children }: MenuItemProps) {
   const close = useContext(CloseContext);
   return (
     <button
@@ -92,6 +94,11 @@ export function MenuItem({ icon, disabled, onSelect, children }: MenuItemProps) 
     >
       {icon && <Icon name={icon} size={15} />}
       {children}
+      {shortcut && (
+        <span className="menu-shortcut" aria-hidden="true">
+          {shortcut}
+        </span>
+      )}
     </button>
   );
 }
