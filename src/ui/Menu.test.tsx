@@ -107,6 +107,35 @@ describe("Menu", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
+  test("opens at the pointer, pulled in from the window's edges", () => {
+    const menu = (x: number, y: number) => (
+      <Menu label="Example" at={{ x, y }} onClose={() => {}}>
+        <MenuItem onSelect={() => {}}>One</MenuItem>
+      </Menu>
+    );
+    const { rerender } = render(menu(30, 40));
+    expect(screen.getByRole("menu")).toHaveStyle({ left: "30px", top: "40px" });
+    Object.defineProperties(screen.getByRole("menu"), { offsetWidth: { value: 200 }, offsetHeight: { value: 40 } });
+    rerender(menu(window.innerWidth - 10, window.innerHeight - 10));
+    expect(screen.getByRole("menu")).toHaveStyle({
+      left: `${window.innerWidth - 208}px`,
+      top: `${window.innerHeight - 48}px`,
+    });
+  });
+
+  test("is already at the pointer when it takes focus", () => {
+    let left = "";
+    const onFocus = () => (left = screen.getByRole("menu").style.left);
+    document.addEventListener("focusin", onFocus, { once: true });
+    render(
+      <Menu label="Example" at={{ x: 30, y: 40 }} onClose={() => {}}>
+        <MenuItem onSelect={() => {}}>One</MenuItem>
+      </Menu>,
+    );
+    expect(item("One")).toHaveFocus();
+    expect(left).toBe("30px");
+  });
+
   test("the keyboard still works after the focused item goes away", async () => {
     await open();
     await userEvent.click(item("Remove"));

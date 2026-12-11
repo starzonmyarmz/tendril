@@ -1,11 +1,12 @@
 import { memo, useState, type CSSProperties } from "react";
 import clsx from "clsx";
-import { setState, useStore } from "../state/store";
+import { actions, setState, useStore } from "../state/store";
 import { LiveFrame } from "../sketch/LiveFrame";
 import { PlaybackBar } from "./PlaybackBar";
 import { VariationStrip } from "./VariationStrip";
 import { CompareView } from "./CompareView";
 import { Button } from "../ui/controls";
+import { Menu, MenuItem } from "../ui/Menu";
 
 const MAT_PAD = 48;
 
@@ -18,6 +19,8 @@ export const Stage = memo(function Stage({ compact = false }: { compact?: boolea
   const error = useStore((s) => s.runtime.error);
   const compare = useStore((s) => s.compare);
   const focusMode = useStore((s) => s.focusMode);
+  const showFrameRate = useStore((s) => s.showFrameRate);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const size = current?.meta.size;
   const w = width || size?.[0] || 1080;
   const h = height || size?.[1] || 1080;
@@ -33,22 +36,35 @@ export const Stage = memo(function Stage({ compact = false }: { compact?: boolea
 
   return (
     <section className={clsx("stage", compact && "is-compact")} aria-label="Canvas">
-      <div className="wall">
+      <div
+        className="wall"
+        onContextMenu={(e) => {
+          if (error || compare) return;
+          e.preventDefault();
+          setMenu({ x: e.clientX, y: e.clientY });
+        }}
+      >
         {compare ? (
           <CompareView />
         ) : (
           <figure
-            className={clsx("mat", reshape.animate && "is-reshaping")}
+            className={clsx("mat", reshape.animate && "is-reshaping", menu && "has-menu")}
             style={matStyle}
             onTransitionEnd={(e) => {
               if (e.target === e.currentTarget) setReshape((s) => ({ ...s, animate: false }));
             }}
           >
-            <LiveFrame className="art" />
+            <LiveFrame className="art" onContextMenu={setMenu} />
             {error && <SketchError message={error} />}
           </figure>
         )}
+        {showFrameRate && !compare && <FrameRate />}
       </div>
+      {menu && !compare && (
+        <Menu label="Canvas" at={menu} onClose={() => setMenu(null)}>
+          <MenuItem onSelect={actions.toggleFrameRate}>{showFrameRate ? "Hide frame rate" : "Show frame rate"}</MenuItem>
+        </Menu>
+      )}
       {!focusMode && (
         <>
           {animates && <PlaybackBar />}
@@ -58,6 +74,11 @@ export const Stage = memo(function Stage({ compact = false }: { compact?: boolea
     </section>
   );
 });
+
+function FrameRate() {
+  const fps = useStore((s) => (s.runtime.playing && !s.paused ? Math.round(s.runtime.fps) : null));
+  return <span className="mono frame-rate">{fps == null ? "— fps" : `${fps} fps`}</span>;
+}
 
 function SketchError({ message }: { message: string }) {
   return (

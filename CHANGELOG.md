@@ -5,8 +5,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ## [Unreleased]
 
 ### Added
+
 - The up and down arrow keys move the selected block, including in and out of the blocks around it.
 - The up and down arrow keys change a number in a block. Hold Shift to change it ten times faster.
+- Right-click the canvas, or the space around it, to show or hide the sketch’s frame rate. It’s in the command palette too.
 
 ### Changed
 - Creating, renaming and deleting sketches no longer pauses the window when your library is large.
@@ -24,6 +26,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Scrolling or zooming while you drag a block no longer drops it in the wrong place.
 - Clicking a menu’s button while its menu is open closes it.
 - Menus work from the keyboard: they open with the first item focused, the arrow keys, Home and End move through them, and Escape goes back to where you were.
+- Right-clicking a block near the edge of the window no longer opens a menu that’s cut off.
 - Tab skips the library and knobs panels while they’re hidden.
 - Menu items and icon buttons you can’t use right now are dimmed and no longer light up when you point at them.
 - A block drag the system interrupts puts the block back where it started, instead of dropping or deleting it.

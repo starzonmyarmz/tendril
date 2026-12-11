@@ -3,7 +3,7 @@ import type { KnobSchema, KnobValues } from "../../runtime/tendril.d.ts";
 export interface SketchMessage {
   source: "tendril-sketch";
   frameId: string;
-  type: "ready" | "schema" | "loop" | "tick" | "error" | "firstFrame" | "thumbnail" | "svg" | "frame";
+  type: "ready" | "schema" | "loop" | "tick" | "error" | "contextmenu" | "firstFrame" | "thumbnail" | "svg" | "frame";
   schema?: KnobSchema;
   values?: KnobValues;
   loopSeconds?: number;
@@ -13,6 +13,8 @@ export interface SketchMessage {
   height?: number;
   time?: number;
   fps?: number;
+  x?: number;
+  y?: number;
   frameCount?: number;
   playing?: boolean;
   message?: string;

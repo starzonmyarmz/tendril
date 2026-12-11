@@ -34,7 +34,7 @@ Sketches should be a pure function of seed + knobs + `time()` so that any frame 
 Inside the app the runtime reads `window.__TENDRIL_INIT__` (`FrameInit` in `src/sketch/srcdoc.ts`) and talks over `postMessage`:
 
 - host → sketch (`{source: "tendril-host", type, …}`): `setKnobs`, `setSeed`, `setAnimations`, `play`, `pause`, `step`, `setTime`, `setSpeed`, `restart`, `capture {scale, time, requestId}`, `renderFrame {time, requestId}`, `getSvg`.
-- sketch → host (`{source: "tendril-sketch", frameId, type, …}`): `ready`, `schema`, `loop`, `tick`, `error`, `firstFrame`, `thumbnail`, `svg`, `frame`.
+- sketch → host (`{source: "tendril-sketch", frameId, type, …}`): `ready`, `schema`, `loop`, `tick`, `error`, `contextmenu {x, y}`, `firstFrame`, `thumbnail`, `svg`, `frame`.
 
 Outside the app (in a browser) it shows a lil-gui panel instead.
 

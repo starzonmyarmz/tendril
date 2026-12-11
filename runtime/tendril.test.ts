@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import runtimeSource from "./tendril.js?raw";
 
 type Any = any;
@@ -1038,5 +1038,51 @@ describe("p5 hooks", () => {
     t.clock.now += 100;
     t.hooks.post.call(self);
     expect(t.sent("tick")).toHaveLength(2);
+  });
+
+  test("a tick's frame rate averages the frames since the last one", () => {
+    const t = load({ p5: true });
+    const { self } = frame();
+    t.hooks.post.call(self);
+    for (const ms of [10, 30, 10, 30, 10, 30]) {
+      t.clock.now += ms;
+      t.hooks.post.call(self);
+    }
+    expect(t.sent("tick")[1].fps).toBe(50);
+  });
+
+  test("time spent paused doesn't count toward the frame rate", () => {
+    const t = load({ p5: true });
+    const { self } = frame();
+    t.hooks.post.call(self);
+    t.send({ type: "pause" });
+    t.clock.now += 10000;
+    t.send({ type: "play" });
+    t.hooks.post.call(self);
+    expect(t.sent("tick")[1].fps).toBe(60);
+  });
+});
+
+describe("right-clicking", () => {
+  const rightClick = (t: ReturnType<typeof load>, defaultPrevented = false) => {
+    const ev = { clientX: 12, clientY: 34, defaultPrevented, preventDefault: vi.fn() };
+    t.listeners.contextmenu?.forEach((fn) => fn(ev));
+    return ev;
+  };
+
+  test("tells the app where, in place of the browser's menu", () => {
+    const t = load();
+    expect(rightClick(t).preventDefault).toHaveBeenCalled();
+    expect(t.sent("contextmenu")).toEqual([expect.objectContaining({ x: 12, y: 34 })]);
+  });
+
+  test("leaves a sketch that uses right-clicks itself alone", () => {
+    const t = load();
+    rightClick(t, true);
+    expect(t.sent("contextmenu")).toHaveLength(0);
+  });
+
+  test("keeps the browser's menu outside the app", () => {
+    expect(rightClick(load({ hosted: false })).preventDefault).not.toHaveBeenCalled();
   });
 });
