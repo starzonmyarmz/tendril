@@ -557,10 +557,20 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     const offX = (e.clientX - box.left) / s;
     const offY = (e.clientY - box.top) / s;
     const withRest = e.shiftKey;
+    const copying = e.altKey && !SINGLETONS.has(block.type);
     track(e, (ev) => {
       ws.begin();
-      const nested = !!block.parent;
       const p = toWorld(box.left, box.top);
+      if (copying) {
+        const copy = ws.append({ ...ws.copyState(block, withRest), ...p });
+        for (let b: Block | null = copy; b; b = b.next) {
+          if (KNOB_DECLARATIONS.has(b.type)) b.setFieldValue("NAME", uniqueKnobName(ws, String(b.getFieldValue("NAME"))));
+        }
+        setEditorState({ selectedId: copy.id });
+        startDrag(copy, offX, offY, ev);
+        return;
+      }
+      const nested = !!block.parent;
       if (withRest) ws.detach(block);
       else ws.extract(block);
       if (nested) {

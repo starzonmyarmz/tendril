@@ -584,6 +584,68 @@ describe("Editor dragging", () => {
     expect(ofType("color_no_stroke")[0].next?.type).toBe("repeat_grid");
   });
 
+  test("dragging with Option drags a copy, as one undoable step", () => {
+    load();
+    const original = ofType("color_no_stroke")[0];
+    const before = ws.save();
+    dragTo(block("no outline"), [10, 10], [300, 200], { altKey: true });
+    expect(drawStack()).toEqual(["canvas_background", "color_no_stroke", "repeat_grid"]);
+    expect(ofType("color_no_stroke")).toHaveLength(2);
+    expect(selectedBlock()).toMatchObject({ type: "color_no_stroke", parent: null, next: null });
+    expect(selectedBlock()).not.toBe(original);
+    act(() => ws.undo());
+    expect(ws.save()).toEqual(before);
+  });
+
+  test("dragging with Option and Shift copies the blocks after it too", () => {
+    load();
+    dragTo(block("no outline"), [10, 10], [300, 200], { altKey: true, shiftKey: true });
+    expect(drawStack()).toEqual(["canvas_background", "color_no_stroke", "repeat_grid"]);
+    expect(selectedBlock()?.next?.type).toBe("repeat_grid");
+    expect(ofType("shape_circle")).toHaveLength(2);
+  });
+
+  test("dragging a value with Option leaves the original in its input", () => {
+    load();
+    const random = ofType("random_between")[0];
+    const { parent } = random;
+    dragTo(block("random between and"), [10, 10], [300, 200], { altKey: true });
+    expect(random.parent).toBe(parent);
+    expect(ofType("random_between")).toHaveLength(2);
+  });
+
+  test("dragging knobs with Option gives the copies names of their own", () => {
+    const list = { type: "knob_list", x: 0, y: 0, inputs: { DO: { block: { type: "knob_number", fields: { NAME: "size" }, next: { block: { type: "knob_color", fields: { NAME: "ink" } } } } } } };
+    load({ blocks: { languageVersion: 0, blocks: [list] } });
+    dragTo(block("knob from to"), [10, 10], [300, 200], { altKey: true, shiftKey: true });
+    const names = (type: string) => ofType(type).map((b) => b.getFieldValue("NAME"));
+    expect(names("knob_number").sort()).toEqual(["size", "size2"]);
+    expect(names("knob_color").sort()).toEqual(["ink", "ink2"]);
+  });
+
+  test("dragging a hat with Option moves it, since there can only be one", () => {
+    load();
+    const { x } = ofType("canvas_draw")[0];
+    dragTo(block("draw"), [10, 10], [300, 200], { altKey: true });
+    expect(ofType("canvas_draw")).toHaveLength(1);
+    expect(ofType("canvas_draw")[0].x).not.toBe(x);
+  });
+
+  test("dragging a copy to the toolbox keeps the original", () => {
+    load();
+    const before = ws.save();
+    dragTo(block("no outline"), [10, 10], [-20, 10], { altKey: true });
+    expect(ws.save()).toEqual(before);
+  });
+
+  test("canceling a drag with Option adds nothing", () => {
+    load();
+    const before = ws.save();
+    cancelDragTo(block("no outline"), [10, 10], [300, 200], { altKey: true });
+    expect(ws.save()).toEqual(before);
+    expect(getEditorState().selectedId).toBeNull();
+  });
+
   test("dragging the first block off a loose stack leaves the rest in its place", () => {
     load({ blocks: { languageVersion: 0, blocks: [{ type: "color_no_stroke", x: 40, y: 60, next: { block: { type: "color_no_fill" } } }] } });
     dragTo(block("no outline"), [10, 10], [300, 300]);
@@ -614,8 +676,8 @@ describe("Editor dragging", () => {
     expect(getEditorState().selectedId).toBeNull();
   });
 
-  function cancelDragTo(target: HTMLElement, from: [number, number], to: [number, number]) {
-    fireEvent.pointerDown(target, { button: 0, clientX: from[0], clientY: from[1] });
+  function cancelDragTo(target: HTMLElement, from: [number, number], to: [number, number], init: object = {}) {
+    fireEvent.pointerDown(target, { button: 0, clientX: from[0], clientY: from[1], ...init });
     fireEvent.pointerMove(window, { clientX: to[0], clientY: to[1] });
     fireEvent.pointerCancel(window);
   }
