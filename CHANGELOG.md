@@ -4,6 +4,9 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Added
+- The code panel suggests names as you type: your knobs after `P.`, your own variables, and p5.js and Tendril functions. Press Tab or Return to use one.
+
 ## [0.2.0] - 2026-12-11
 
 ### Added
