@@ -4,6 +4,9 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Changed
+- The About window credits the resources Tendril’s lessons and blocks draw on, and no longer lists fonts and libraries.
+
 ## [0.2.0] - 2026-12-11
 
 ### Added
