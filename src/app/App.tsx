@@ -87,7 +87,7 @@ export function App() {
         return;
       }
       if (typing || mod || e.altKey) return;
-      const playing = getState().view === "canvas" && !getState().browsing;
+      const playing = getState().view === "canvas" && !getState().browsing && !getState().dialog;
       if (e.key === " " && playing) {
         e.preventDefault();
         actions.togglePlay();
