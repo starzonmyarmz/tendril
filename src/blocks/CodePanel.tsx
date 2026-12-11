@@ -36,8 +36,8 @@ function countRuns(lines: Set<number>) {
 
 function summary(error: CodeError | null, codeParts: number, readOnly: boolean, open: boolean) {
   if (error) return "Fix 1 error to update the blocks.";
-  if (codeParts === 1) return "1 part shows as a code block.";
-  if (codeParts > 1) return `${codeParts} parts show as code blocks.`;
+  if (codeParts === 1) return "1 part has no matching block, so you edit it as text. It still runs.";
+  if (codeParts > 1) return `${codeParts} parts have no matching block, so you edit them as text. They still run.`;
   if (!open) return null;
   return readOnly ? "Read-only during a lesson. Click a line to find its block." : "Click a line to find its block.";
 }

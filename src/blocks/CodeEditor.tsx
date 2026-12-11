@@ -60,7 +60,7 @@ function decorate(state: EditorState, marks: LineMarks, error: CodeError | null)
     const classes = [marks.lit.has(i) && "is-lit", marks.linked.has(i) && "is-linked", marks.codeBlock.has(i) && "is-code-block"].filter(Boolean);
     if (!classes.length) continue;
     const attributes: Record<string, string> = { class: classes.join(" ") };
-    if (marks.codeBlock.has(i)) attributes.title = "Shows as a code block";
+    if (marks.codeBlock.has(i)) attributes.title = "No block matches this, so you edit it as text. It still runs.";
     out.push(Decoration.line({ attributes }).range(doc.line(i + 1).from));
   }
   if (error && error.line <= doc.lines) {
