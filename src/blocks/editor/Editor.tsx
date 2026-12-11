@@ -12,6 +12,7 @@ import { addToKnobList, ensureKnobList, KNOB_DECLARATIONS, KNOB_LIST, knobList, 
 import { addBlockOfType, getEditorState, revealBlock, setEditorState, setEditorView, useEditorState } from "../workspace";
 import { openLink } from "../BlockInfo";
 import { BlockCtx, BlockView, StackView, blockLabel, type BlockContext } from "./BlockView";
+import { nearestGap, nearestSlot, type Box, type Gap } from "./dropTargets";
 
 const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 2;
@@ -26,11 +27,23 @@ const SINGLETONS = new Set(["canvas_setup", "canvas_draw", KNOB_LIST]);
 
 type ToolboxItem = ToolboxCategory["items"][number];
 
-type Target =
-  | { kind: "next"; block: Block; x: number; y: number }
-  | { kind: "stmt"; block: Block; name: string; x: number; y: number }
-  | { kind: "above"; block: Block; x: number; y: number }
-  | { kind: "value"; block: Block; name: string; x: number; y: number; el: HTMLElement };
+type GapTarget = Gap & ({ kind: "next" | "above"; block: Block } | { kind: "stmt"; block: Block; name: string });
+
+interface SlotTarget {
+  kind: "value";
+  block: Block;
+  name: string;
+  box: Box;
+  el: HTMLElement;
+}
+
+type Target = GapTarget | SlotTarget;
+
+/** In workspace units, so panning and zooming mid-drag don't throw them off. */
+interface Targets {
+  gaps: GapTarget[];
+  slots: SlotTarget[];
+}
 
 interface Drag {
   block: Block;
@@ -38,8 +51,11 @@ interface Drag {
   /** Pointer position within the block, in workspace units. */
   offX: number;
   offY: number;
-  targets: Target[];
+  clientX: number;
+  clientY: number;
+  targets: Targets;
   target: Target | null;
+  width: number;
   height: number;
   overTrash: boolean;
 }
@@ -315,9 +331,22 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
   // ---------- dragging ----------
 
   const collectTargets = useCallback(
-    (block: Block, dragged: HTMLElement): Target[] => {
+    (block: Block, dragged: HTMLElement): Targets => {
       const world = worldRef.current!;
-      const out: Target[] = [];
+      const gaps: GapTarget[] = [];
+      const slots: SlotTarget[] = [];
+      const boxOf = (el: Element): Box => {
+        const r = el.getBoundingClientRect();
+        const { x: left, y: top } = toWorld(r.left, r.top);
+        const { x: right, y: bottom } = toWorld(r.right, r.bottom);
+        return { left, top, right, bottom };
+      };
+      const stacks = new Map<Element, Box>();
+      const stackBox = (el: Element) => {
+        const stack = el.closest("[data-stack]")!;
+        if (!stacks.has(stack)) stacks.set(stack, boxOf(stack));
+        return stacks.get(stack)!;
+      };
       const outside = (el: Element) => !dragged.contains(el);
       const statement = !!block.spec.previous && !block.outputConnection;
       const tail = lastInStack(block);
@@ -330,31 +359,30 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
           const part = parent?.getInput(name);
           if (!parent || part?.kind !== "value" || !canConnect(block, { kind: "value", check: part.check })) continue;
           if (knob && part.check && !knob.some((t) => part.check!.includes(t))) continue;
-          const r = el.getBoundingClientRect();
-          out.push({ kind: "value", block: parent, name, x: r.left, y: r.top, el });
+          slots.push({ kind: "value", block: parent, name, box: boxOf(el), el });
         }
-        return out;
       }
-      if (!statement) return out;
+      if (!statement) return { gaps, slots };
       for (const el of world.querySelectorAll<HTMLElement>("[data-drag]")) {
         if (!outside(el)) continue;
         const b = ws.getBlockById(el.dataset.drag!);
         if (!b || b.outputConnection) continue;
-        const r = el.getBoundingClientRect();
-        if (b.spec.next && fitsWith(block, b)) out.push({ kind: "next", block: b, x: r.left, y: r.bottom });
-        if (!b.parent && b.spec.previous && tail.spec.next) out.push({ kind: "above", block: b, x: r.left, y: r.top });
+        const { left, top, bottom } = boxOf(el);
+        const stack = stackBox(el);
+        if (b.spec.next && fitsWith(block, b)) gaps.push({ kind: "next", block: b, x: left, y: bottom, stack });
+        if (!b.parent && b.spec.previous && tail.spec.next) gaps.push({ kind: "above", block: b, x: left, y: top, stack, above: true });
       }
       for (const el of world.querySelectorAll<HTMLElement>("[data-stmt]")) {
         if (!outside(el)) continue;
         const [id, name] = splitInputKey(el.dataset.stmt!);
         const parent = ws.getBlockById(id);
         if (!parent || !fitsWith(block, parent)) continue;
-        const r = el.getBoundingClientRect();
-        out.push({ kind: "stmt", block: parent, name, x: r.left, y: r.top });
+        const { left, top } = boxOf(el);
+        gaps.push({ kind: "stmt", block: parent, name, x: left, y: top, stack: stackBox(el) });
       }
-      return out;
+      return { gaps, slots };
     },
-    [ws],
+    [ws, toWorld],
   );
 
   const showTarget = useCallback((d: Drag, t: Target | null) => {
@@ -367,15 +395,17 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
       if (t?.kind === "value") t.el.classList.add("is-drop");
       return;
     }
-    const c = canvasRef.current!.getBoundingClientRect();
+    const v = view.current;
     line.hidden = false;
-    line.style.translate = `${Math.round(t.x - c.left)}px ${Math.round(t.y - c.top)}px`;
+    line.style.translate = `${Math.round(t.x * v.s + v.x)}px ${Math.round(t.y * v.s + v.y)}px`;
   }, []);
 
   const moveDrag = useCallback(
-    (e: PointerEvent) => {
+    (e: { clientX: number; clientY: number }) => {
       const d = drag.current;
       if (!d) return;
+      d.clientX = e.clientX;
+      d.clientY = e.clientY;
       const p = toWorld(e.clientX, e.clientY);
       const x = p.x - d.offX;
       const y = p.y - d.offY;
@@ -386,23 +416,23 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
         d.overTrash = trash;
         setOverTrash(trash);
       }
-      const r = d.el.getBoundingClientRect();
-      let best: Target | null = null;
-      let bestDist = SNAP_RADIUS;
-      if (!trash) {
-        for (const t of d.targets) {
-          const py = t.kind === "above" ? r.top + d.height * view.current.s : r.top;
-          const dist = Math.hypot(t.x - r.left, t.y - py);
-          if (dist < bestDist) {
-            best = t;
-            bestDist = dist;
-          }
-        }
-      }
-      if (best !== d.target) showTarget(d, best);
+      const dragged = { left: x, top: y, right: x + d.width, bottom: y + d.height };
+      const reach = SNAP_RADIUS / view.current.s;
+      showTarget(d, trash ? null : (nearestSlot(d.targets.slots, dragged, p, reach) ?? nearestGap(d.targets.gaps, dragged, p, reach)));
     },
     [toWorld, showTarget],
   );
+
+  useEffect(() => {
+    const canvas = canvasRef.current!;
+    const follow = () => drag.current && moveDrag(drag.current);
+    canvas.addEventListener("wheel", follow, { passive: true });
+    canvas.addEventListener("gesturechange", follow);
+    return () => {
+      canvas.removeEventListener("wheel", follow);
+      canvas.removeEventListener("gesturechange", follow);
+    };
+  }, [moveDrag]);
 
   const cancelDrag = useCallback(() => {
     const d = drag.current;
@@ -455,7 +485,19 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
         setDraggingId(null);
         return;
       }
-      drag.current = { block, el, offX, offY, targets: collectTargets(block, el), target: null, height: el.offsetHeight, overTrash: false };
+      drag.current = {
+        block,
+        el,
+        offX,
+        offY,
+        clientX: e.clientX,
+        clientY: e.clientY,
+        targets: collectTargets(block, el),
+        target: null,
+        width: el.offsetWidth,
+        height: el.offsetHeight,
+        overTrash: false,
+      };
       moveDrag(e);
     },
     [ws, stackEl, collectTargets, moveDrag],

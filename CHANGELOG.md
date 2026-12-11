@@ -18,6 +18,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - The canvas has rounded corners, dialog titles are larger, and the toolbar button for an open side panel is filled in.
 
 ### Fixed
+- Dropping a block is more forgiving: anywhere over a stack works, not just near its left edge, and a value goes in the input under the pointer.
+- Scrolling or zooming while you drag a block no longer drops it in the wrong place.
 - Clicking a menu’s button while its menu is open closes it.
 - Menus work from the keyboard: they open with the first item focused, the arrow keys, Home and End move through them, and Escape goes back to where you were.
 - Tab skips the library and knobs panels while they’re hidden.
