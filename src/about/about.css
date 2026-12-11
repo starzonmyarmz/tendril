@@ -67,12 +67,6 @@
   color: var(--ink-2);
 }
 
-.about-tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-}
-
 .about-foot {
   display: flex;
   justify-content: center;

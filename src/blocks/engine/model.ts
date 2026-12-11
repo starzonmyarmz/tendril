@@ -830,10 +830,10 @@ export class Workspace {
     this.changed();
   }
 
-  /** A copy of a block (and what's inside it, but not the blocks after it), as saved state with fresh ids. */
-  copyState(b: Block): BlockState {
+  /** A copy of a block and what's inside it, plus the blocks after it if `withRest`, as saved state with fresh ids. */
+  copyState(b: Block, withRest = false): BlockState {
     const s = this.toState(b);
-    delete s.next;
+    if (!withRest) delete s.next;
     const strip = (st: BlockState) => {
       delete st.id;
       for (const i of Object.values(st.inputs ?? {})) {

@@ -10,11 +10,10 @@ describe("About", () => {
     expect(screen.getByText(`Version ${version}`)).toBeInTheDocument();
   });
 
-  test("credits the sources lessons and blocks draw on, with links", () => {
+  test("credits the resources lessons and blocks draw on, with links", () => {
     render(<About />);
-    const sources = screen.getByRole("region", { name: "Built on and learning from" });
+    const sources = screen.getByRole("region", { name: "Learning resources" });
     for (const [name, url] of [
-      ["p5.js", "https://p5js.org"],
       ["The Coding Train", "https://thecodingtrain.com"],
       ["The Nature of Code", "https://natureofcode.com"],
       ["p5.js reference", "https://p5js.org/reference/"],
@@ -23,12 +22,13 @@ describe("About", () => {
     }
   });
 
-  test("credits the libraries and fonts", () => {
+  test("says how Tendril uses AI, and links to why", () => {
     render(<About />);
-    const tools = screen.getByRole("region", { name: "Made with" });
-    for (const name of ["Tauri", "React", "CodeMirror", "Acorn", "lil-gui", "p5.js-svg", "FFmpeg"]) {
-      expect(within(tools).getByRole("link", { name })).toBeInTheDocument();
-    }
-    expect(screen.getByRole("region", { name: "Fonts" })).toHaveTextContent("SIL Open Font License");
+    const ai = screen.getByRole("region", { name: "Tendril and AI" });
+    expect(ai).toHaveTextContent("Tendril is built with AI, including its examples and lessons. It has no AI features, so what you make is yours.");
+    expect(within(ai).getByRole("link", { name: "Why Tendril has no AI features" })).toHaveAttribute(
+      "href",
+      "https://github.com/starzonmyarmz/tendril#tendril-and-ai",
+    );
   });
 });
