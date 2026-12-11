@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seedSketch, storedMeta } from "./helpers";
+import { newBlankSketch, seedSketch, storedMeta } from "./helpers";
 
 const sketch = (knob: string) => `const P = knobs({
   x: ${knob},
@@ -42,4 +42,24 @@ test("width on its own in a knob says how to write it", async ({ page }) => {
   await seedSketch(page, sketch("{ min: 0, max: width, value: 10 }"));
   await page.goto("/");
   await expect(page.getByRole("alert")).toContainText("In knobs(), write () => width instead.");
+});
+
+test("width dragged onto a knob's number ties the knob to the canvas", async ({ page }) => {
+  await newBlankSketch(page);
+  await page.getByRole("button", { name: "Show code" }).click();
+  const workspace = page.getByRole("region", { name: "Block workspace" });
+  const toolbox = page.getByRole("navigation", { name: "Blocks" });
+  await toolbox.getByRole("button", { name: "Canvas" }).click();
+  const width = workspace.getByRole("button").filter({ has: page.getByRole("combobox") }).last();
+  const max = workspace.getByRole("group", { name: "knob from to" }).first().getByRole("textbox").last();
+  const from = (await width.boundingBox())!;
+  await page.mouse.move(from.x + 4, from.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, from.y + 40, { steps: 5 });
+  const to = (await max.boundingBox())!;
+  await page.mouse.move(to.x + 6, to.y + 6, { steps: 10 });
+  await page.mouse.up();
+
+  await expect(page.getByRole("region", { name: "Code" })).toContainText("count: { min: 2, max: () => width, value: 9 }");
+  await expect(workspace.getByRole("group", { name: "knob from to" }).first().getByRole("combobox")).toHaveValue("width");
 });

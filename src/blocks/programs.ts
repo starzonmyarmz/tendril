@@ -1,4 +1,5 @@
 import { MODULES, upgradeState } from "./registry";
+import { numberKnob } from "./defs/knobs";
 import type { BlockState, InputState } from "./defs/shared";
 
 /** A value for an input: a number or "#hex" become editable shadows; a block is plugged in; an array is a stack of statements. */
@@ -60,7 +61,7 @@ export function block(type: string, fields: Record<string, unknown> = {}, inputs
 export const v = (name: string) => block("variables_get", { VAR: name });
 
 /** Shorthand for a number knob, used where its value goes. buildWorkspaceJson moves it into the knobs block. */
-export const knob = (name: string, value: number, min: number, max: number) => block("knob_number", { NAME: name, VALUE: value, MIN: min, MAX: max });
+export const knob = (name: string, value: number, min: number, max: number) => numberKnob(name, { VALUE: value, MIN: min, MAX: max });
 
 /** Shorthand for `a op b`, op one of ADD, MINUS, MULTIPLY, DIVIDE, POWER. */
 export const math = (op: "ADD" | "MINUS" | "MULTIPLY" | "DIVIDE" | "POWER", a: InputValue, b: InputValue) =>

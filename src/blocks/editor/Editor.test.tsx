@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { Workspace, type Block } from "../engine/model";
+import { numberKnob } from "../defs/knobs";
 import { buildWorkspaceJson, starterWorkspace } from "../programs";
 import { ensureBlocks } from "../registry";
 import { getEditorState, setEditorState } from "../workspace";
@@ -473,6 +474,19 @@ describe("Editor knobs", () => {
     load({ blocks: { languageVersion: 0, blocks: [list, draw] } });
     const picker = screen.getAllByRole("combobox").find((c) => (c as HTMLSelectElement).value === "warm")!;
     expect(within(picker).getAllByRole("option").map((o) => o.textContent)).toEqual(["warm", "cool"]);
+  });
+
+  test.each([
+    ["width can be dropped on a knob's number", "Canvas", () => screen.getByDisplayValue("width").closest<HTMLElement>("[role=button]")!, ["canvas_value"]],
+    ["a random number can't, since a knob is worked out before the sketch draws", "Randomness", () => screen.getByRole("button", { name: /^random between/ }), []],
+  ])("%s", async (_name, category, item, dropped) => {
+    load({ blocks: { languageVersion: 0, blocks: [{ type: "knob_list", x: 0, y: 0, inputs: { DO: { block: numberKnob("x") } } }] } });
+    await userEvent.click(screen.getByRole("button", { name: category }));
+    fireEvent.pointerDown(item(), { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 1, clientY: 1 });
+    fireEvent.pointerUp(window, { clientX: 1, clientY: 1 });
+    const numbers = ["VALUE", "MIN", "MAX"].map((n) => ofType("knob_number")[0].getInputTargetBlock(n)!);
+    expect(numbers.filter((b) => !b.shadow).map((b) => b.type)).toEqual(dropped);
   });
 
   test("a knob's block only snaps into slots that take its kind of value", async () => {

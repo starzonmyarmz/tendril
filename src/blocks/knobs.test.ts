@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { block, chain } from "./programs";
 import { compileWorkspaceJson, ensureBlocks, upgradeState } from "./registry";
 import { Workspace, type BlockState } from "./engine/model";
-import { knobNames } from "./defs/knobs";
+import { knobNames, numberKnob } from "./defs/knobs";
 
 ensureBlocks();
 
@@ -74,6 +74,29 @@ describe("older blocks.json", () => {
   test("upgrading is a no-op on blocks that are up to date", () => {
     const once = upgradeState(legacy());
     expect(upgradeState(once)).toBe(once);
+  });
+});
+
+describe("number knobs", () => {
+  const list = (...knobs: BlockState[]) => state({ type: "knob_list", x: 0, y: 0, inputs: { DO: { block: chain(knobs) } } });
+  const plug = (knob: BlockState, name: string, b: BlockState): BlockState => ({ ...knob, inputs: { ...knob.inputs, [name]: { ...knob.inputs![name], block: b } } });
+
+  test("numbers saved as fields become inputs, and compile to the same code", () => {
+    const old = list(block("knob_number", { NAME: "size", VALUE: 12.5, MIN: 2, MAX: 30 }));
+    const knob = upgradeState(old).blocks!.blocks![0].inputs!.DO.block!;
+    expect(knob.fields).toEqual({ NAME: "size" });
+    expect(knob.inputs?.VALUE.shadow).toEqual({ type: "math_number", fields: { NUM: 12.5 } });
+    expect(compileWorkspaceJson(old)).toContain("size: { min: 2, max: 30, value: 12.5 },");
+  });
+
+  test("canvas values and sums of them are written as functions", () => {
+    const half = block("math_arithmetic", { OP: "MINUS" }, { A: block("canvas_value", { WHICH: "width" }), B: 40 });
+    const x = plug(plug(numberKnob("x", { MIN: 0 }), "MAX", half), "VALUE", block("canvas_value", { WHICH: "cx" }));
+    expect(compileWorkspaceJson(list(x))).toContain("x: { min: 0, max: () => width - 40, value: () => width / 2 },");
+  });
+
+  test("a value outside the range is moved into it", () => {
+    expect(compileWorkspaceJson(list(numberKnob("a", { VALUE: 500 })))).toContain('a: { type: "int", min: 10, max: 200, value: 200 },');
   });
 });
 
