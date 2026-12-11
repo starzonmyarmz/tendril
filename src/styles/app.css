@@ -353,6 +353,56 @@ code,
   padding-inline-end: var(--space-5);
   text-overflow: ellipsis;
   cursor: default;
+
+  @supports (appearance: base-select) {
+    appearance: base-select;
+  }
+
+  &::picker-icon {
+    display: none;
+  }
+
+  &::picker(select) {
+    appearance: base-select;
+    margin-block: var(--space-1);
+    padding: var(--space-1);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-m);
+    background: var(--paper-raised);
+    box-shadow: var(--mat-shadow);
+    color: var(--ink);
+  }
+
+  option {
+    min-height: var(--control-h);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-s);
+    font-size: var(--text-s);
+
+    &::checkmark {
+      display: none;
+    }
+
+    &:checked {
+      font-weight: 600;
+    }
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      background: var(--wash-strong);
+      outline: 0;
+    }
+
+    &:disabled {
+      color: var(--ink-4);
+    }
+  }
+
+  hr {
+    margin-block: var(--space-1);
+    border: 0;
+    border-block-start: 1px solid var(--hairline);
+  }
 }
 
 .select-wrap {
@@ -390,7 +440,15 @@ code,
   &.is-at-pointer {
     position: fixed;
     z-index: var(--layer-context);
+    min-width: 0;
+    width: max-content;
   }
+}
+
+.menu-shortcut {
+  margin-inline-start: auto;
+  padding-inline-start: var(--space-4);
+  color: var(--ink-3);
 }
 
 .menu-item {
@@ -412,6 +470,10 @@ code,
 
   &:disabled {
     color: var(--ink-4);
+
+    .menu-shortcut {
+      color: inherit;
+    }
   }
 }
 

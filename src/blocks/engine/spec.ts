@@ -20,7 +20,6 @@ export interface BlockSpec {
   previous: boolean;
   next: boolean;
   tooltip?: string;
-  helpUrl?: string;
   /** For blocks whose inputs depend on saved state (like if / else if / else). */
   rowsFor?: (extra: Record<string, unknown>) => Part[][];
   defaultExtra?: () => Record<string, unknown>;
@@ -103,7 +102,6 @@ export function parseDef(def: BlockDef): BlockSpec {
     previous: "previousStatement" in def,
     next: "nextStatement" in def,
     tooltip: typeof def.tooltip === "string" ? def.tooltip : undefined,
-    helpUrl: typeof def.helpUrl === "string" ? def.helpUrl : undefined,
   };
 }
 

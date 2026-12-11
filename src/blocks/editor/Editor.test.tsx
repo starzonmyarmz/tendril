@@ -534,6 +534,16 @@ describe("Editor context menu", () => {
     expect(ofType("color_no_stroke")[0].comment).toBeNull();
   });
 
+  test("a block's menu names where its link goes and opens it", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    load();
+    fireEvent.contextMenu(block(CIRCLE));
+    expect(screen.queryByRole("menuitem", { name: "Help" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Open the p5.js reference" }));
+    expect(open).toHaveBeenCalledWith("https://p5js.org/reference/p5/circle/", "_blank", "noopener");
+    open.mockRestore();
+  });
+
   test("the canvas menu offers undo only after a change", async () => {
     load();
     const canvas = workspace();

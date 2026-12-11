@@ -112,10 +112,9 @@ describe("parseDef", () => {
     expect(parseDef({ type: "t", message0: "x" }).category).toBe("math");
   });
 
-  test("keeps string tooltips and help URLs only", () => {
-    const spec = parseDef({ type: "t", message0: "x", tooltip: "tip", helpUrl: 5 });
-    expect(spec.tooltip).toBe("tip");
-    expect(spec.helpUrl).toBeUndefined();
+  test("keeps string tooltips only", () => {
+    expect(parseDef({ type: "t", message0: "x", tooltip: "tip" }).tooltip).toBe("tip");
+    expect(parseDef({ type: "t", message0: "x", tooltip: 5 }).tooltip).toBeUndefined();
   });
 });
 
