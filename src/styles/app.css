@@ -1469,6 +1469,8 @@ body[data-resizing] {
 }
 
 .toast {
+  display: flex;
+  gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-m);
   background: var(--ink);
@@ -1481,4 +1483,10 @@ body[data-resizing] {
     background: var(--danger);
     color: var(--paper);
   }
+}
+
+.toast-action {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
