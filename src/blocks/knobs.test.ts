@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { block, chain } from "./programs";
 import { compileWorkspaceJson, ensureBlocks, upgradeState } from "./registry";
 import { Workspace, type BlockState } from "./engine/model";
-import { knobNames, numberKnob } from "./defs/knobs";
+import { knobNames, numberKnob, wouldLoop } from "./defs/knobs";
 
 ensureBlocks();
 
@@ -93,6 +93,33 @@ describe("number knobs", () => {
     const half = block("math_arithmetic", { OP: "MINUS" }, { A: block("canvas_value", { WHICH: "width" }), B: 40 });
     const x = plug(plug(numberKnob("x", { MIN: 0 }), "MAX", half), "VALUE", block("canvas_value", { WHICH: "cx" }));
     expect(compileWorkspaceJson(list(x))).toContain("x: { min: 0, max: () => width - 40, value: () => width / 2 },");
+  });
+
+  test("another knob is written as a function", () => {
+    const jitter = plug(numberKnob("jitter", { MIN: 0, VALUE: 0 }), "MAX", block("knob_get", { NAME: "offset" }));
+    expect(compileWorkspaceJson(list(jitter, numberKnob("offset")))).toContain("jitter: { min: 0, max: () => P.offset, value: 0 },");
+  });
+
+  test("a knob can't read itself, or one that reads it back", () => {
+    const reads = (name: string, other: string) => plug(numberKnob(name), "MAX", block("knob_get", { NAME: other }));
+    const ws = new Workspace();
+    ws.load(list(reads("a", "b"), reads("b", "c"), numberKnob("c"), numberKnob("d")));
+    const knob = (name: string) => ws.getAllBlocks().find((b) => b.type === "knob_number" && b.getFieldValue("NAME") === name)!;
+    expect(["a", "b", "c", "d"].filter((n) => wouldLoop(ws, knob("c"), n))).toEqual(["a", "b", "c"]);
+    expect(["a", "b", "c", "d"].filter((n) => wouldLoop(ws, knob("a"), n))).toEqual(["a"]);
+    expect(wouldLoop(ws, knob("a").getInputTargetBlock("MAX")!, "a")).toBe(true);
+    expect(wouldLoop(ws, ws.append(block("shape_circle")), "a")).toBe(false);
+  });
+
+  test("when two knobs share a name, the first one is the one that counts for loops", () => {
+    const reads = (name: string, other: string) => plug(numberKnob(name), "MAX", block("knob_get", { NAME: other }));
+    const loops = (...knobs: BlockState[]) => {
+      const ws = new Workspace();
+      ws.load(list(...knobs, numberKnob("b")));
+      return wouldLoop(ws, ws.getAllBlocks().find((b) => b.getFieldValue("NAME") === "b" && b.type === "knob_number")!, "a");
+    };
+    expect(loops(reads("a", "b"), numberKnob("a"))).toBe(true);
+    expect(loops(numberKnob("a"), reads("a", "b"))).toBe(false);
   });
 
   test("a value outside the range is moved into it", () => {

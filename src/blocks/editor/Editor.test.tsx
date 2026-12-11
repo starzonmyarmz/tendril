@@ -489,6 +489,22 @@ describe("Editor knobs", () => {
     expect(numbers.filter((b) => !b.shadow).map((b) => b.type)).toEqual(dropped);
   });
 
+  test.each([
+    ["onto another knob's number", "offset", ["jitter"]],
+    ["but not onto its own", "jitter", ["offset"]],
+  ])("a knob can be dropped %s", async (_name, dragged, into) => {
+    const list = { type: "knob_list", x: 0, y: 0, inputs: { DO: { block: { ...numberKnob("jitter"), next: { block: numberKnob("offset") } } } } };
+    load({ blocks: { languageVersion: 0, blocks: [list] } });
+    await userEvent.click(screen.getByRole("button", { name: "Knobs" }));
+    const item = flyout().getAllByRole("button").find((b) => (within(b).queryByRole("combobox") as HTMLSelectElement | null)?.value === dragged)!;
+    fireEvent.pointerDown(item, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 1, clientY: 1 });
+    fireEvent.pointerUp(window, { clientX: 1, clientY: 1 });
+    expect(ofType("knob_get").map((b) => b.getSurroundParent()?.getFieldValue("NAME"))).toEqual(into);
+    const [picker] = screen.getAllByRole("group", { name: "knob from to" }).flatMap((g) => within(g).queryAllByRole("combobox"));
+    expect(within(picker).getAllByRole("option").map((o) => o.textContent)).toEqual([dragged]);
+  });
+
   test("a knob's block only snaps into slots that take its kind of value", async () => {
     const list = { type: "knob_list", x: 0, y: 0, inputs: { DO: { block: { type: "knob_color", fields: { NAME: "ink" } } } } };
     const draw = {

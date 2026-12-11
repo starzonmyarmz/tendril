@@ -127,6 +127,13 @@ describe("structure", () => {
     expect(regenerate(code)).toBe(code);
   });
 
+  test("knobs that depend on other knobs become knob blocks with those knobs in them", () => {
+    const code = "const P = knobs({\n  jitter: { min: 0, max: () => P.offset, value: () => P.offset / 2 },\n  offset: { type: \"int\", min: 0, max: 300, value: 200 },\n});\n\nfunction draw() {\n  circle(rand(P.jitter, P.offset), 0, 1);\n}\n";
+    expect(ofType(code, "knob_number").map((b) => b.fields?.NAME)).toEqual(["jitter", "offset"]);
+    expect(ofType(code, "knob_get").map((b) => b.fields?.NAME)).toEqual(["offset", "offset", "jitter", "offset"]);
+    expect(regenerate(code)).toBe(code);
+  });
+
   test("a knob that uses something its block can't hold stays a line of code", () => {
     const code = "const P = knobs({\n  x: { min: 0, max: () => random(5), value: 1 },\n  y: { min: 0, max: () => { return width; }, value: 1 },\n});\n";
     expect(typesOf(code)).not.toContain("knob_number");

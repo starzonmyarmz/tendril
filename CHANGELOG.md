@@ -10,7 +10,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Hold Option (Alt on Windows and Linux) while you drag a block to drag a copy of it. Add Shift to copy the blocks below it too.
 - The code panel suggests names as you type: your knobs after `P.`, your own variables, and p5.js and Tendril functions. Press Tab or Return to use one.
 - Knobs can depend on the canvas size. In blocks, drop `width` or `height` from Canvas, or a sum that uses them, on a knob’s numbers. In code, write a function, such as `x: { min: 0, max: () => width, value: () => width / 2 }`. The knob follows when you change the canvas size, unless you’ve moved it. Writing `width` without `() =>` now says how to fix it.
-- A knob’s numbers can use other knobs, so one slider can stop where another one is set. In code, write `jitter: { min: 0, max: () => P.offset, value: 0 }`.
+- A knob’s numbers can use other knobs, so one slider can stop where another one is set. In blocks, drop a knob, or a sum that uses one, on another knob’s numbers. In code, write `jitter: { min: 0, max: () => P.offset, value: 0 }`.
 
 ### Changed
 

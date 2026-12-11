@@ -28,7 +28,7 @@ type KnobNumber = keyof typeof KNOB_NUMBERS;
 const NUMBER_INPUTS = Object.keys(KNOB_NUMBERS) as KnobNumber[];
 
 /** Blocks that can say a knob's numbers: knobs are worked out once there's a canvas, before anything is drawn. */
-const KNOB_VALUES = new Set(["math_number", "canvas_value", "math_arithmetic", "math_modulo", "math_round", "math_trig", "code_value"]);
+const KNOB_VALUES = new Set(["math_number", "canvas_value", "knob_get", "math_arithmetic", "math_modulo", "math_round", "math_trig", "code_value"]);
 export const fitsInKnob = (types: string[]) => types.every((t) => KNOB_VALUES.has(t));
 
 /** A number knob as saved state. Numbers left out are the ones a new knob starts with. */
@@ -37,7 +37,7 @@ export function numberKnob(name: string, numbers: Partial<Record<KnobNumber, num
   return entry("knob_number", { VALUE: num(all.VALUE), MIN: num(all.MIN), MAX: num(all.MAX) }, { NAME: name });
 }
 
-/** A knob number as code: the number itself, or a function when it depends on the canvas. */
+/** A knob number as code: the number itself, or a function when it depends on the canvas or another knob. */
 function knobNumber(b: Block, g: TendrilGenerator, name: KnobNumber): number | string {
   const target = b.getInputTargetBlock(name);
   if (!target) return KNOB_NUMBERS[name];
@@ -126,6 +126,34 @@ export function knobNames(ws: Workspace): string[] {
     if (name && !names.includes(name)) names.push(name);
   }
   return names;
+}
+
+const knobsReadIn = (b: Block) => b.getDescendants().flatMap((d) => (d.type === "knob_get" ? [String(d.getFieldValue("NAME"))] : []));
+
+/** True when reading the knob `name` at `at`, inside the knobs block, would make a knob depend on itself. */
+export function wouldLoop(ws: Workspace, at: Block, name: string): boolean {
+  let knob: Block | null = at;
+  while (knob && !KNOB_DECLARATIONS.has(knob.type)) knob = knob.getParent();
+  if (!knob) return false;
+  const own = String(knob.getFieldValue("NAME"));
+  const reads = new Map<string, string[]>();
+  for (let b = knobList(ws)?.getInputTargetBlock("DO") ?? null; b; b = b.next) {
+    const declared = String(b.getFieldValue("NAME"));
+    if (!KNOB_DECLARATIONS.has(b.type) || reads.has(declared)) continue;
+    reads.set(declared, b.inputParts().flatMap((p) => {
+      const value = b!.getInputTargetBlock(p.name);
+      return value ? knobsReadIn(value) : [];
+    }));
+  }
+  const seen = new Set<string>();
+  const queue = [name];
+  for (let next = queue.pop(); next != null; next = queue.pop()) {
+    if (next === own) return true;
+    if (seen.has(next)) continue;
+    seen.add(next);
+    queue.push(...(reads.get(next) ?? []));
+  }
+  return false;
 }
 
 const KNOB_TYPES: Record<string, string> = { knob_number: "Number", knob_color: "Colour", knob_palette: "Palette" };
