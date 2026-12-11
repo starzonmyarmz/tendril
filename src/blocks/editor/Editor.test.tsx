@@ -516,8 +516,8 @@ describe("Editor context menu", () => {
 });
 
 describe("Editor dragging", () => {
-  function dragTo(target: HTMLElement, from: [number, number], to: [number, number]) {
-    fireEvent.pointerDown(target, { button: 0, clientX: from[0], clientY: from[1] });
+  function dragTo(target: HTMLElement, from: [number, number], to: [number, number], init: object = {}) {
+    fireEvent.pointerDown(target, { button: 0, clientX: from[0], clientY: from[1], ...init });
     fireEvent.pointerMove(window, { clientX: to[0], clientY: to[1] });
     fireEvent.pointerUp(window, { clientX: to[0], clientY: to[1] });
   }
@@ -533,6 +533,35 @@ describe("Editor dragging", () => {
     ws.undo();
     const restored = ofType("canvas_draw")[0];
     expect({ x: restored.x, y: restored.y }).toEqual(before);
+  });
+
+  test("dragging a block leaves the blocks after it where they were", () => {
+    load();
+    dragTo(block("no outline"), [10, 10], [300, 200]);
+    expect(drawStack()).toEqual(["canvas_background", "repeat_grid"]);
+    expect(ofType("color_no_stroke")[0]).toMatchObject({ parent: null, next: null });
+    act(() => ws.undo());
+    expect(drawStack()).toEqual(["canvas_background", "color_no_stroke", "repeat_grid"]);
+  });
+
+  test("dragging with Shift takes the blocks after it too", () => {
+    load();
+    dragTo(block("no outline"), [10, 10], [300, 200], { shiftKey: true });
+    expect(drawStack()).toEqual(["canvas_background"]);
+    expect(ofType("color_no_stroke")[0].next?.type).toBe("repeat_grid");
+  });
+
+  test("dragging the first block off a loose stack leaves the rest in its place", () => {
+    load({ blocks: { languageVersion: 0, blocks: [{ type: "color_no_stroke", x: 40, y: 60, next: { block: { type: "color_no_fill" } } }] } });
+    dragTo(block("no outline"), [10, 10], [300, 300]);
+    expect(ofType("color_no_fill")[0]).toMatchObject({ parent: null, x: 40, y: 60 });
+    expect(ws.getTopBlocks()).toHaveLength(2);
+  });
+
+  test("dragging a block to the toolbox keeps the blocks after it", () => {
+    load();
+    dragTo(block("no outline"), [10, 10], [-20, 10]);
+    expect(drawStack()).toEqual(["canvas_background", "repeat_grid"]);
   });
 
   test("a press that barely moves selects without dragging", async () => {

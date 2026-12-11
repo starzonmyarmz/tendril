@@ -556,11 +556,14 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     const s = view.current.s;
     const offX = (e.clientX - box.left) / s;
     const offY = (e.clientY - box.top) / s;
+    const withRest = e.shiftKey;
     track(e, (ev) => {
       ws.begin();
-      if (block.parent) {
-        const p = toWorld(box.left, box.top);
-        ws.detach(block);
+      const nested = !!block.parent;
+      const p = toWorld(box.left, box.top);
+      if (withRest) ws.detach(block);
+      else ws.extract(block);
+      if (nested) {
         block.x = p.x;
         block.y = p.y;
       }

@@ -64,6 +64,24 @@ test("a block dropped over the far end of another snaps in under it, even after 
   await expect(code(page)).toContainText(/noStroke\(\);\s*circle\(width \/ 2, height \/ 2, 200\);/);
 });
 
+test("dragging a block out of a stack leaves the blocks below it", async ({ page }) => {
+  const noOutline = workspace(page).getByRole("group", { name: "no outline" });
+  const grid = workspace(page).getByRole("group", { name: "grid of columns and rows each cell at size number" });
+  await page.mouse.move(400, 300);
+  await page.mouse.wheel(0, 400);
+  await expect.poll(async () => (await grid.boundingBox())!.y).toBeLessThan(250);
+  const from = (await noOutline.boundingBox())!;
+  const gridAt = (await grid.boundingBox())!;
+
+  await page.mouse.move(from.x + 10, from.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(gridAt.x + 60, gridAt.y + gridAt.height - 24, { steps: 10 });
+  await page.mouse.up();
+
+  await expect(code(page)).toContainText(/background\([^;]*\);\s*for[\s\S]*noStroke\(\);\s*\}/);
+  expect((await grid.boundingBox())!.y).toBeLessThan(gridAt.y);
+});
+
 test("deleting a block removes its code and undo brings it back", async ({ page }) => {
   await expect(code(page)).toContainText("noStroke();");
 
