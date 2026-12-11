@@ -55,4 +55,4 @@ Building the app is a different job. AI helps make the tool, and the examples an
 
 ## License
 
-MIT. The bundled fonts (Instrument Sans, Instrument Serif, DM Mono) are under the SIL Open Font License.
+MIT. The bundled fonts (Instrument Sans, Instrument Serif, DM Mono) are under the SIL Open Font License. Licenses for the bundled packages and fonts are in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt), which ships with the app.
