@@ -1039,4 +1039,26 @@ describe("p5 hooks", () => {
     t.hooks.post.call(self);
     expect(t.sent("tick")).toHaveLength(2);
   });
+
+  test("a tick's frame rate averages the frames since the last one", () => {
+    const t = load({ p5: true });
+    const { self } = frame();
+    t.hooks.post.call(self);
+    for (const ms of [10, 30, 10, 30, 10, 30]) {
+      t.clock.now += ms;
+      t.hooks.post.call(self);
+    }
+    expect(t.sent("tick")[1].fps).toBe(50);
+  });
+
+  test("time spent paused doesn't count toward the frame rate", () => {
+    const t = load({ p5: true });
+    const { self } = frame();
+    t.hooks.post.call(self);
+    t.send({ type: "pause" });
+    t.clock.now += 10000;
+    t.send({ type: "play" });
+    t.hooks.post.call(self);
+    expect(t.sent("tick")[1].fps).toBe(60);
+  });
 });
