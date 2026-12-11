@@ -40,6 +40,7 @@
   --cat-random: oklch(var(--cat-l) var(--cat-c) 305);
   --cat-math: oklch(var(--cat-l) var(--cat-c) 345);
 
+  --radius-xs: 3px;
   --radius-s: 4px;
   --radius-m: 6px;
   --radius-l: 10px;

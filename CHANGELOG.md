@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Changed
+
+- Blocks inside another block have tighter corners that follow the curve around them, and stacked blocks have a little more space between them.
+
 ## [1.0.0] - 2026-12-11
 
 ### Added

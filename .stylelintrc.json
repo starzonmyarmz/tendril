@@ -14,7 +14,7 @@
       "/^transition/": ["ms", "s"]
     },
     "declaration-property-value-allowed-list": {
-      "border-radius": ["/^((var\\(--radius-[sml]\\)|0|50%|999px)\\s*)+$/"],
+      "border-radius": ["/^((var\\(--radius-(xs|[sml])\\)|0|50%|999px)\\s*)+$/"],
       "z-index": ["/^var\\(--layer-/", "/^-?\\d$/"],
       "font-weight": ["400", "600"],
       "font-family": ["/^var\\(--font-/", "inherit"]
