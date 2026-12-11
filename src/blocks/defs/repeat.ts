@@ -69,7 +69,7 @@ export const repeatModule: BlockModule = {
     },
     {
       type: "repeat_tree",
-      message0: "branching tree: trunk %1 levels %2 spread %3 ° shrink %4",
+      message0: "branching tree: trunk %1 levels %2 spread %3 degrees shrink %4",
       args0: [numberInput("TRUNK"), numberInput("LEVELS"), numberInput("SPREAD"), numberInput("SHRINK")],
       message1: "each branch is %1 long at level %2",
       args1: [variable("LEN", "len"), variable("LEVEL", "level")],

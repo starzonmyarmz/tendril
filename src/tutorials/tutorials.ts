@@ -115,14 +115,14 @@ const firstPiece: Tutorial = {
     },
     {
       title: "Turn a little each time",
-      body: "Open Move and turn and drag “turn by 45°” into the repeat, under the circle. Turns add up, so each copy is drawn a little further round.",
+      body: "Open Move and turn and drag “turn by 45 degrees” into the repeat, under the circle. Turns add up, so each copy is drawn a little further round.",
       highlight: { category: "transform", block: "transform_rotate" },
       learn: learn("transform_rotate"),
       check: ({ ws }) => isInside(ws, "transform_rotate", "repeat_times"),
     },
     {
       title: "Go all the way round",
-      body: "Click the numbers to change them: repeat 24 times and turn by 15°. 24 × 15 is 360, one full circle, so the copies close the ring evenly.",
+      body: "Click the numbers to change them: repeat 24 times and turn by 15 degrees. 24 × 15 is 360, one full circle, so the copies close the ring evenly.",
       check: ({ ws }) => goesAllTheWayRound(ws),
     },
     {
@@ -267,7 +267,7 @@ const makeItLoop: Tutorial = {
     },
     {
       title: "Make it seamless",
-      body: "Loop progress goes from 0 to 1 once per loop, so the ring only turns 1°. From Numbers, put a “×” block on the angle with loop progress on one side and 360 on the other. Now the ring makes exactly one full turn per loop and ends where it began.",
+      body: "Loop progress goes from 0 to 1 once per loop, so the ring only turns 1 degree. From Numbers, put a “×” block on the angle with loop progress on one side and 360 on the other. Now the ring makes exactly one full turn per loop and ends where it began.",
       highlight: { category: "math" },
       learn: { label: "Polar noise loops", url: "https://thecodingtrain.com/challenges/136-polar-noise-loops", source: "The Coding Train" },
       check: ({ ws }) => seamlessSpin(ws),
