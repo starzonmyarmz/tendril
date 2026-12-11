@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Added
+
+- Number knobs, and anything else that makes a number, can be dropped on a block’s color, such as “outline with”, “fill with” and “background”. The number makes a gray, from 0 (black) to 255 (white).
+
 ## [1.0.0] - 2026-12-11
 
 ### Added

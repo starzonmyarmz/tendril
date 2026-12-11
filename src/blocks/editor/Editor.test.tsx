@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { Workspace, type Block } from "../engine/model";
 import { numberKnob } from "../defs/knobs";
+import { hex } from "../defs/shared";
 import { buildWorkspaceJson, starterWorkspace } from "../programs";
 import { ensureBlocks } from "../registry";
 import { getEditorState, setEditorState } from "../workspace";
@@ -487,6 +488,34 @@ describe("Editor knobs", () => {
     fireEvent.pointerUp(window, { clientX: 1, clientY: 1 });
     const numbers = ["VALUE", "MIN", "MAX"].map((n) => ofType("knob_number")[0].getInputTargetBlock(n)!);
     expect(numbers.filter((b) => !b.shadow).map((b) => b.type)).toEqual(dropped);
+  });
+
+  test.each([
+    ["a number knob", numberKnob("shade"), "shade", ["knob_get"]],
+    ["a color knob", { type: "knob_color", fields: { NAME: "ink" } }, "ink", ["knob_get"]],
+    ["a palette knob, which is many colors,", { type: "knob_palette", fields: { NAME: "warm" } }, "warm", []],
+  ])("%s dropped on an outline's color", async (_name, knob, name, dropped) => {
+    const list = { type: "knob_list", x: 0, y: 0, inputs: { DO: { block: knob } } };
+    const draw = { type: "canvas_draw", x: 0, y: 200, inputs: { DO: { block: { type: "color_stroke", inputs: { COLOR: hex("#1a1917") } } } } };
+    load({ blocks: { languageVersion: 0, blocks: [list, draw] } });
+    await userEvent.click(screen.getByRole("button", { name: "Knobs" }));
+    const item = flyout().getAllByRole("button").find((b) => (within(b).queryByRole("combobox") as HTMLSelectElement | null)?.value === name)!;
+    fireEvent.pointerDown(item, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 1, clientY: 1 });
+    fireEvent.pointerUp(window, { clientX: 1, clientY: 1 });
+    const color = ofType("color_stroke")[0].getInputTargetBlock("COLOR")!;
+    expect(color.shadow ? [] : [color.type]).toEqual(dropped);
+  });
+
+  test("a variable can be dropped on an outline's color", async () => {
+    const draw = { type: "canvas_draw", x: 0, y: 0, inputs: { DO: { block: { type: "color_stroke", inputs: { COLOR: hex("#1a1917") } } } } };
+    load({ blocks: { languageVersion: 0, blocks: [draw] }, variables: [{ name: "tone", id: "tone" }] });
+    await userEvent.click(screen.getByRole("button", { name: "Variables" }));
+    const item = screen.getAllByDisplayValue("tone").at(-1)!.closest<HTMLElement>("[role=button]")!;
+    fireEvent.pointerDown(item, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 1, clientY: 1 });
+    fireEvent.pointerUp(window, { clientX: 1, clientY: 1 });
+    expect(ofType("color_stroke")[0].getInputTargetBlock("COLOR")?.type).toBe("variables_get");
   });
 
   test.each([

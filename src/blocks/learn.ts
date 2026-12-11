@@ -57,7 +57,7 @@ export const LEARN: Record<string, LearnEntry> = {
   },
   canvas_background: {
     label: "Background",
-    hint: "Paints the whole canvas one color. Put it first so it covers the last frame.",
+    hint: "Paints the whole canvas one color. Put it first so it covers the last frame. A number makes a gray, from 0 (black) to 255 (white).",
     links: [ref("background"), L.color],
   },
   canvas_loop_length: {
@@ -128,8 +128,8 @@ export const LEARN: Record<string, LearnEntry> = {
   random_chance: { label: "Chance", hint: "True some percent of the time, like a weighted coin flip.", links: [ref("random"), L.nocRandom] },
 
   color_value: { label: "Color", hint: "A color. Click the swatch to choose another.", links: [ref("color"), L.color] },
-  color_fill: { label: "Fill", hint: "Fills the shapes that come after it with a color.", links: [ref("fill"), L.color] },
-  color_stroke: { label: "Outline", hint: "Outlines the shapes that come after it, and colors lines.", links: [ref("stroke"), L.color] },
+  color_fill: { label: "Fill", hint: "Fills the shapes that come after it with a color. A number makes a gray, from 0 (black) to 255 (white).", links: [ref("fill"), L.color] },
+  color_stroke: { label: "Outline", hint: "Outlines the shapes that come after it, and colors lines. A number makes a gray, from 0 (black) to 255 (white).", links: [ref("stroke"), L.color] },
   color_no_fill: { label: "No fill", hint: "Shapes after this are see-through inside.", links: [ref("noFill")] },
   color_no_stroke: { label: "No outline", hint: "Shapes after this have no outline.", links: [ref("noStroke")] },
   color_stroke_weight: { label: "Outline thickness", hint: "How thick outlines, lines and points are, in pixels.", links: [ref("strokeWeight")] },
