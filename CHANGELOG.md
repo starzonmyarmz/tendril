@@ -6,6 +6,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ### Changed
 - Fields and menus in blocks take up less room.
+- Stacked blocks have square left corners where they touch, so a stack reads as one piece.
 
 ## [0.2.0] - 2026-12-11
 

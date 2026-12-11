@@ -411,12 +411,16 @@
   --fill: color-mix(in oklab, var(--tint) 13%, var(--paper-raised));
   --edge: color-mix(in oklab, var(--tint) 55%, var(--paper-raised));
   --field-h: 26px;
+  --corner-above: var(--radius-l);
+  --corner-below: var(--radius-l);
   display: flex;
   flex-direction: column;
   width: max-content;
   padding-block: var(--space-1);
   border: 1px solid var(--edge);
   border-radius: var(--radius-l);
+  border-start-start-radius: var(--corner-above);
+  border-end-start-radius: var(--corner-below);
   background: var(--fill);
   color: var(--ink);
   font: 500 var(--text-s) / 1.2 var(--font-ui);
@@ -427,6 +431,14 @@
   @media (prefers-color-scheme: dark) {
     --fill: color-mix(in oklab, var(--tint) 20%, var(--paper-raised));
     --edge: color-mix(in oklab, var(--tint) 60%, var(--paper-raised));
+  }
+
+  & + & {
+    --corner-above: 0px;
+  }
+
+  &:has(+ &) {
+    --corner-below: 0px;
   }
 
   &.is-hat {
@@ -448,14 +460,14 @@
     > :first-child {
       padding-block-start: var(--space-2);
       border-block-start: 1px solid var(--edge);
-      border-start-start-radius: var(--radius-l);
+      border-start-start-radius: var(--corner-above);
       border-start-end-radius: var(--radius-l);
     }
 
     > .blk-row:last-child {
       padding-block-end: var(--space-2);
       border-block-end: 1px solid var(--edge);
-      border-end-start-radius: var(--radius-l);
+      border-end-start-radius: var(--corner-below);
       border-end-end-radius: var(--radius-l);
     }
 
@@ -464,7 +476,7 @@
       block-size: calc(var(--space-3) + 1px);
       border: 1px solid var(--edge);
       border-block-start: 0;
-      border-end-start-radius: var(--radius-l);
+      border-end-start-radius: var(--corner-below);
       border-end-end-radius: var(--radius-l);
       background: var(--fill);
     }
