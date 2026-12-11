@@ -34,6 +34,53 @@ beforeEach(() => {
   editComment.mockReset();
 });
 
+describe("BlockView number field", () => {
+  const field = () => screen.getByRole("textbox");
+  const showNumber = (n: number) => show(block("math_number", { NUM: n }));
+
+  test("the up and down arrows change the number by 1, or 10 with Shift", async () => {
+    const top = showNumber(24);
+    await userEvent.type(field(), "{ArrowUp}{ArrowUp}{ArrowDown}");
+    expect(top.getFieldValue("NUM")).toBe(25);
+    await userEvent.type(field(), "{Shift>}{ArrowDown}{ArrowDown}{/Shift}");
+    expect(top.getFieldValue("NUM")).toBe(5);
+    expect(field()).toHaveValue("5");
+  });
+
+  test("a decimal steps by its last place, even across a whole number", async () => {
+    const top = showNumber(0.9);
+    await userEvent.type(field(), "{ArrowUp}");
+    expect(top.getFieldValue("NUM")).toBe(1);
+    await userEvent.type(field(), "{ArrowUp}", { skipClick: true });
+    expect(top.getFieldValue("NUM")).toBe(1.1);
+  });
+
+  test("typing a whole number over a decimal steps by 1 again", async () => {
+    const top = showNumber(0.5);
+    await userEvent.type(field(), "{ArrowUp}");
+    await userEvent.clear(field());
+    await userEvent.type(field(), "3{ArrowUp}");
+    expect(top.getFieldValue("NUM")).toBe(4);
+  });
+
+  test("arrows step from what's typed, and leave text that isn't a number alone", async () => {
+    const top = showNumber(3);
+    await userEvent.clear(field());
+    await userEvent.type(field(), "50{ArrowUp}");
+    expect(top.getFieldValue("NUM")).toBe(51);
+    await userEvent.type(field(), "abc{ArrowUp}");
+    expect(top.getFieldValue("NUM")).toBe(51);
+  });
+
+  test("holding an arrow is one undo step", async () => {
+    showNumber(3);
+    ws.clearUndo();
+    await userEvent.type(field(), "{ArrowUp}{ArrowUp}{ArrowUp}");
+    act(() => ws.undo());
+    expect(field()).toHaveValue("3");
+  });
+});
+
 describe("BlockView if block", () => {
   test("+ else if and + else grow the block, and the minus button shrinks it again", async () => {
     show(block("controls_if"));

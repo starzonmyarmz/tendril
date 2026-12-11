@@ -145,6 +145,14 @@ describe("Editor workspace", () => {
     expect(ofType("canvas_setup")[0].getFieldValue("W")).toBe(1080);
   });
 
+  test("the arrow keys keep a number within its limits", async () => {
+    load();
+    const width = screen.getByRole("textbox", { name: "canvas" });
+    await userEvent.clear(width);
+    await userEvent.type(width, "20{Shift>}{ArrowDown}{/Shift}");
+    expect(ofType("canvas_setup")[0].getFieldValue("W")).toBe(16);
+  });
+
   test("a text field updates as you type and falls back to a valid knob name", async () => {
     load();
     const name = screen.getByRole("textbox", { name: "color knob" });

@@ -4,6 +4,9 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Added
+- The up and down arrow keys change a number in a block. Hold Shift to change it ten times faster.
+
 ### Changed
 - Creating, renaming and deleting sketches no longer pauses the window when your library is large.
 - Dragging a knob and moving over blocks stay smooth in sketches with a lot of blocks.
