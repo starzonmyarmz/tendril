@@ -115,6 +115,7 @@ Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 - **Toggle** and **Segmented:** ink marks the on or selected state; no color.
 - **Dialog:** `--paper-raised`, `--radius-l`, `--mat-shadow`, over `--scrim`; title in `--title-s`.
 - **Menu** and **MenuItem:** `--paper-raised`, `--radius-m`, `--mat-shadow`. Opens with its first item focused; the arrow keys move and Escape closes. A right-click menu opens at the pointer and stays inside the window. Disabled items are `--ink-4` with no hover.
+- **Code suggestions:** the list under the cursor in the code panel looks like a Menu, set in mono. The part of a name already typed is `--ink`, the rest `--ink-2`.
 - **Divider:** draggable hairline between panels; remembers its position.
 
 ## Canvas
