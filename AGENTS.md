@@ -44,6 +44,7 @@ What was learned the hard way. Add to this list whenever something breaks in a w
 - `THIRD_PARTY_NOTICES.txt` is generated. After adding, removing or updating a dependency, run `node scripts/notices.mjs`. A test fails if a bundled package is missing from it.
 - Sketches are pinned to the p5 in their `index.html`. Never drop a version from `P5_VERSIONS` once it’s been released, or sketches on it change. `ARCHITECTURE.md` has the steps for adding one. The runtime’s SVG export uses p5 internals (`_svgCaptureAdapters`, `_svgCaptureState`), so check SVG export with text on each version.
 - p5 2 can’t start when a sketch has a `function` or `var` with one of p5’s names (`const` and `let` are fine), and its min.js needs a UTF-8 page. Don’t generate top-level functions with p5 names.
+- What a sketch posts to the app is whatever its code passed to p5, whatever types `SketchMessage` claims: `canvasSize(1080, P)` reports an object as its height. Check values in `LiveFrame` before they reach the store. That object blanked the whole app: it made `Stage`'s ratio `NaN`, which never equals the last ratio, so `Stage` rendered forever.
 - `@codemirror/view` is pinned to 6.44.0: 6.44.1 logs every key and click to the console.
 - A tag's GitHub Actions cache can't be read by the next tag, only `main`'s can. So `warm-release-cache.yml` builds the release caches on `main` and `release.yml` only reads them: their `shared-key`s, matrix and toolchain setup must match.
 - The Playwright container image in `check.yml` must match `@playwright/test` in `package-lock.json`.
