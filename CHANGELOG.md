@@ -5,6 +5,9 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ## [Unreleased]
 
 ### Added
+
+- The up and down arrow keys move the selected block, including in and out of the blocks around it.
+- The up and down arrow keys change a number in a block. Hold Shift to change it ten times faster.
 - Right-click the canvas, or the space around it, to show or hide the sketch’s frame rate. It’s in the command palette too.
 
 ### Changed
@@ -13,9 +16,14 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Selecting and editing blocks is faster in big sketches, because Tendril redraws only the blocks that changed.
 - Editing code updates only the blocks it changes, so the selected block stays selected.
 - History, examples and lessons with a lot of pictures show up sooner, because Tendril only draws the ones on screen.
+- Dragging a block moves only that block. Hold Shift to bring the blocks below it along.
+- Lessons wait for you to click Next when you finish a step, and Back stays on the step you went back to.
+- Blocks that take an angle say “degrees” instead of showing a ° sign.
 - The canvas has rounded corners, dialog titles are larger, and the toolbar button for an open side panel is filled in.
 
 ### Fixed
+- Dropping a block is more forgiving: anywhere over a stack works, not just near its left edge, and a value goes in the input under the pointer.
+- Scrolling or zooming while you drag a block no longer drops it in the wrong place.
 - Clicking a menu’s button while its menu is open closes it.
 - Menus work from the keyboard: they open with the first item focused, the arrow keys, Home and End move through them, and Escape goes back to where you were.
 - Right-clicking a block near the edge of the window no longer opens a menu that’s cut off.

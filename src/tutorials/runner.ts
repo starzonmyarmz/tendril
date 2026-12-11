@@ -20,7 +20,6 @@ export interface RunnerState {
 }
 
 const PROGRESS_KEY = "tendril.tutorials";
-const ADVANCE_DELAY = 1100;
 
 let runner: RunnerState = { tutorial: null, step: 0, sketchId: null, satisfied: false };
 const listeners = new Set<() => void>();
@@ -74,7 +73,6 @@ export function useProgress() {
 
 let startSeed = 0;
 let baseline = new Map<string, KnobValue>();
-let advanceTimer: ReturnType<typeof setTimeout> | null = null;
 
 function knobChanged() {
   const params: SketchMeta["params"] = getState().current?.meta.params || {};
@@ -87,8 +85,6 @@ function knobChanged() {
 }
 
 function enterStep(step: number) {
-  if (advanceTimer) clearTimeout(advanceTimer);
-  advanceTimer = null;
   const cur = getState().current;
   startSeed = cur?.meta.seed ?? 0;
   baseline = new Map(Object.entries(cur?.meta.params || {}));
@@ -122,9 +118,8 @@ function hasType(ws: Workspace, type: string) {
 }
 
 function evaluate() {
-  const t = runner.tutorial;
-  const step = t?.steps[runner.step];
-  if (!t || !step?.check || runner.satisfied || !onLessonSketch()) return;
+  const step = runner.tutorial?.steps[runner.step];
+  if (!step?.check || runner.satisfied || !onLessonSketch()) return;
   const ws = getState().view === "blocks" ? getActiveWorkspace() : null;
   let ok = false;
   try {
@@ -135,10 +130,6 @@ function evaluate() {
   if (!ok) return;
   set({ satisfied: true });
   applyHighlight();
-  const at = runner.step;
-  advanceTimer = setTimeout(() => {
-    if (runner.tutorial === t && runner.step === at) next();
-  }, ADVANCE_DELAY);
 }
 
 let pending: ReturnType<typeof setTimeout> | null = null;
@@ -189,7 +180,6 @@ export function back() {
 }
 
 export function exitTutorial() {
-  if (advanceTimer) clearTimeout(advanceTimer);
   set({ tutorial: null, step: 0, sketchId: null, satisfied: false });
   highlightToolboxCategory(null);
   highlightBlocks([]);

@@ -1,7 +1,7 @@
-import { createContext, memo, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import { createContext, memo, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import clsx from "clsx";
 import { Icon } from "../../ui/Icon";
-import type { FieldSpec } from "../engine/fields";
+import { placesIn, stepNumber, type FieldSpec } from "../engine/fields";
 import type { Block, Workspace } from "../engine/model";
 import { rowsOf, type Part } from "../engine/spec";
 import { setEditorState, useEditorState } from "../workspace";
@@ -339,8 +339,17 @@ interface NumberInputProps {
 function NumberInput({ block, name, value, disabled, label }: NumberInputProps) {
   const { ws } = useBlockCtx();
   const [draft, setDraft] = useState<string | null>(null);
+  const places = useRef(0);
   const shown = draft ?? String(value);
+  const step = (steps: number) => {
+    const from = shown.trim() ? Number(shown) : value;
+    if (!Number.isFinite(from)) return;
+    places.current = Math.max(places.current, placesIn(shown));
+    commit(ws, block, name, stepNumber(from, steps, places.current));
+    setDraft(null);
+  };
   const done = () => {
+    places.current = 0;
     if (draft !== null && draft !== String(value)) commit(ws, block, name, draft);
     setDraft(null);
   };
@@ -353,9 +362,16 @@ function NumberInput({ block, name, value, disabled, label }: NumberInputProps) 
         inputMode="decimal"
         spellCheck={false}
         disabled={disabled}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => {
+          places.current = 0;
+          setDraft(e.target.value);
+        }}
         onBlur={done}
         onKeyDown={(e) => {
+          if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+            e.preventDefault();
+            step((e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 10 : 1));
+          }
           if (e.key === "Enter") e.currentTarget.blur();
           if (e.key === "Escape") {
             setDraft(null);

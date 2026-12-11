@@ -45,6 +45,54 @@ test("a block dragged from the toolbox snaps in under the block it's dropped on"
   await expect(code(page)).toContainText(/noStroke\(\);\s*circle\(width \/ 2, height \/ 2, 200\);/);
 });
 
+test("a block dropped over the far end of another snaps in under it, even after scrolling mid-drag", async ({ page }) => {
+  await page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Shapes" }).click();
+  const source = workspace(page).getByRole("button", { name: "circle at x y size" });
+  const target = workspace(page).getByRole("group", { name: "no outline" });
+  const from = (await source.boundingBox())!;
+
+  await page.mouse.move(from.x + 10, from.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, from.y + 40, { steps: 5 });
+  const before = (await target.boundingBox())!;
+  await page.mouse.wheel(0, 40);
+  await expect.poll(async () => (await target.boundingBox())!.y).toBeLessThan(before.y - 30);
+  const to = (await target.boundingBox())!;
+  await page.mouse.move(to.x + to.width, to.y + to.height + 4, { steps: 10 });
+  await page.mouse.up();
+
+  await expect(code(page)).toContainText(/noStroke\(\);\s*circle\(width \/ 2, height \/ 2, 200\);/);
+});
+
+test("dragging a block out of a stack leaves the blocks below it", async ({ page }) => {
+  const noOutline = workspace(page).getByRole("group", { name: "no outline" });
+  const grid = workspace(page).getByRole("group", { name: "grid of columns and rows each cell at size number" });
+  await page.mouse.move(400, 300);
+  await page.mouse.wheel(0, 400);
+  await expect.poll(async () => (await grid.boundingBox())!.y).toBeLessThan(250);
+  const from = (await noOutline.boundingBox())!;
+  const gridAt = (await grid.boundingBox())!;
+
+  await page.mouse.move(from.x + 10, from.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(gridAt.x + 60, gridAt.y + gridAt.height - 24, { steps: 10 });
+  await page.mouse.up();
+
+  await expect(code(page)).toContainText(/background\([^;]*\);\s*for[\s\S]*noStroke\(\);\s*\}/);
+  expect((await grid.boundingBox())!.y).toBeLessThan(gridAt.y);
+});
+
+test("the arrow keys move a block through its stack and into the one below", async ({ page }) => {
+  const noOutline = workspace(page).getByRole("group", { name: "no outline" });
+  await noOutline.focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(code(page)).toContainText(/noStroke\(\);\s*background/);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(code(page)).toContainText(/noStroke\(\);\s*fill\(/);
+  await expect(noOutline).toBeFocused();
+});
+
 test("deleting a block removes its code and undo brings it back", async ({ page }) => {
   await expect(code(page)).toContainText("noStroke();");
 
