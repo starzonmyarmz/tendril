@@ -33,7 +33,6 @@ function scriptText(code: string) {
 
 export function buildSrcdoc(opts: { sketchJs: string; styleCss?: string; init: FrameInit }) {
   const { sketchJs, styleCss, init } = opts;
-  const svg = init.mode === "svg" ? `<script src="${base}vendor/p5.svg.js"></script>` : "";
   return `<!doctype html>
 <html>
 <head>
@@ -43,7 +42,6 @@ export function buildSrcdoc(opts: { sketchJs: string; styleCss?: string; init: F
 <style>${FRAME_STYLE}</style>
 <script>window.__TENDRIL_INIT__ = ${jsonForScript(init)};</script>
 <script src="${base}vendor/p5.min.js"></script>
-${svg}
 <script src="${base}tendril.js"></script>
 </head>
 <body>

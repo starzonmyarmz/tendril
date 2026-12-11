@@ -3,6 +3,7 @@ import { javascript } from "@codemirror/lang-javascript";
 import { EditorState } from "@codemirror/state";
 import { describe, expect, test } from "vitest";
 import p5 from "../../node_modules/p5/lib/p5.js?raw";
+import p5Types from "../../node_modules/p5/types/global.d.ts?raw";
 import runtime from "../../runtime/tendril.js?raw";
 import { P5_CONSTANTS, P5_FUNCTIONS, P5_VARIABLES, sketchCompletions, TENDRIL_FUNCTIONS } from "./completions";
 
@@ -76,7 +77,7 @@ describe("other names", () => {
 });
 
 test("every p5.js name suggested is in the p5.js Tendril runs", () => {
-  const missing = [...P5_FUNCTIONS, ...P5_VARIABLES, ...P5_CONSTANTS].filter((name) => !new RegExp(`(prototype\\.|_setProperty\\(['"]|(var|const) )${name}\\b|prototype, ['"]${name}['"]`).test(p5));
+  const missing = [...P5_FUNCTIONS, ...P5_VARIABLES, ...P5_CONSTANTS].filter((name) => !new RegExp(`^ *${name}[(:]`, "m").test(p5Types) && !p5.includes(`fn.${name} = `));
   expect(missing).toEqual([]);
 });
 

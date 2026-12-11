@@ -8,6 +8,7 @@ import {
   newSketchFiles,
   parseMeta,
   serializeMeta,
+  withCurrentP5,
   type HistoryEntry,
   type Preset,
   type Sketch,
@@ -193,11 +194,12 @@ export async function runtimeJs(): Promise<string> {
   return runtimeSource as string;
 }
 
-async function refreshRuntime(id: string) {
+/** Brings a sketch's copy of the runtime up to date, with the p5.js it needs. */
+async function refreshRuntime(id: string, html: string | undefined) {
   if (runtimeRefreshed.has(id)) return;
   runtimeRefreshed.add(id);
   try {
-    await backend.writeSketchFiles(id, { "tendril.js": await runtimeJs() });
+    await backend.writeSketchFiles(id, { "tendril.js": await runtimeJs(), ...(html && { "index.html": withCurrentP5(html) }) });
   } catch {
     runtimeRefreshed.delete(id);
   }
@@ -333,7 +335,7 @@ export const actions = {
     if (opts.persist !== false) {
       try {
         await backend.writeSketchFiles(cur.id, files);
-        if (files["sketch.js"] != null) void refreshRuntime(cur.id);
+        if (files["sketch.js"] != null || files["index.html"] != null) void refreshRuntime(cur.id, merged["index.html"]);
       } catch (e) {
         toast(`Couldn’t save: ${errorMessage(e)}`, "error");
       }

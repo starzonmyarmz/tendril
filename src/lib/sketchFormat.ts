@@ -39,8 +39,8 @@ export interface Sketch {
   meta: SketchMeta;
 }
 
-export const P5_CDN = "https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js";
-export const P5_SVG_CDN = "https://cdn.jsdelivr.net/npm/p5.js-svg@1.6.0/dist/p5.svg.js";
+/** The p5.js every sketch runs on, in the app and in its own index.html. */
+export const P5_CDN = "https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js";
 
 export const DEFAULT_STYLE = `html,
 body {
@@ -81,6 +81,11 @@ export function indexHtml(title: string, opts: { data?: boolean } = {}) {
   </body>
 </html>
 `;
+}
+
+/** An index.html that loads the p5.js Tendril runs, whichever version it named before. */
+export function withCurrentP5(html: string) {
+  return html.replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/p5@[^/"]+\/lib\/p5(\.min)?\.js/, P5_CDN);
 }
 
 export function escapeHtml(s: string) {

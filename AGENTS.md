@@ -42,6 +42,8 @@ What was learned the hard way. Add to this list whenever something breaks in a w
 - The version lives in `package.json`. `tauri.conf.json` reads it from there, and `scripts/pre-release.sh` copies it into `src-tauri/Cargo.toml` at release.
 - `package-lock.json` must resolve from registry.npmjs.org, or CI can't install. A pre-commit job rewrites proxy URLs in a staged lockfile.
 - `THIRD_PARTY_NOTICES.txt` is generated. After adding, removing or updating a dependency, run `node scripts/notices.mjs`. A test fails if a bundled package is missing from it.
+- `p5` is pinned to an exact version, and `P5_CDN` must name the same one. The runtime’s SVG export uses p5 internals (`_svgCaptureAdapters`, `_svgCaptureState`), so check SVG export with text after upgrading.
+- p5 2 can’t start when a sketch has a `function` or `var` with one of p5’s names (`const` and `let` are fine), and its min.js needs a UTF-8 page. Don’t generate top-level functions with p5 names.
 - `@codemirror/view` is pinned to 6.44.0: 6.44.1 logs every key and click to the console.
 - A tag's GitHub Actions cache can't be read by the next tag, only `main`'s can. So `warm-release-cache.yml` builds the release caches on `main` and `release.yml` only reads them: their `shared-key`s, matrix and toolchain setup must match.
 - The Playwright container image in `check.yml` must match `@playwright/test` in `package-lock.json`.

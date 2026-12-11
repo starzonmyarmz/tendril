@@ -13,6 +13,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ### Changed
 
+- **Breaking:** sketches now run on p5.js 2 (2.4.0) instead of 1.11. Most draw the same, but code that uses a p5.js function that’s gone needs its new name: `curveVertex()` is now `splineVertex()`, and `curve()` is `spline()`. Curves now reach their first and last points. The sketch’s own `index.html` moves to p5.js 2 the next time you edit the sketch.
+- If a sketch has a function with one of p5.js’s names, such as `shape`, Tendril says to rename it.
 - The About window credits the resources Tendril’s lessons and blocks draw on, and no longer lists fonts and libraries.
 - Fields and menus in blocks take up less room.
 - Stacked blocks have square left corners where they touch, so a stack reads as one piece.
@@ -24,6 +26,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ### Fixed
 
+- SVG exports match the canvas more closely.
 - Dragging a block no longer leaves its outline behind where it started.
 
 ## [0.2.0] - 2026-12-11

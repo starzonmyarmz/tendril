@@ -60,11 +60,13 @@ function load(opts: LoadOptions = {}) {
       looping = false;
     },
     redraw: () => calls.redraw++,
+    pixelDensity: () => 1,
     setup: () => calls.setup++,
     ...opts.extra,
   };
   win.parent = hosted ? { postMessage: (m: Any) => posted.push(m) } : win;
-  if (opts.p5) win.p5 = { prototype: { registerMethod: (name: string, fn: () => void) => (hooks[name] = fn) } };
+  const fn: Any = { _svgCaptureAdapters: () => ({}) };
+  if (opts.p5) win.p5 = { registerAddon: (addon: Any) => addon(win.p5, fn, hooks) };
 
   const canvas = opts.canvas ?? null;
   const document = { querySelector: (sel: string) => (sel === "canvas" ? canvas : null), scripts: [{ src: "p5.min.js", textContent: "" }, { src: "", textContent: opts.source ?? "" }] };
@@ -74,7 +76,7 @@ function load(opts: LoadOptions = {}) {
 
   const send = (m: Record<string, unknown>) => listeners.message.forEach((fn) => fn({ data: { source: "tendril-host", ...m } }));
   const sent = (type: string) => posted.filter((m) => m.type === type);
-  return { clock, win, posted, sent, send, listeners, hooks, calls, timeouts, isLooping: () => looping, setLooping: (v: boolean) => (looping = v) };
+  return { fn, clock, win, posted, sent, send, listeners, hooks, calls, timeouts, isLooping: () => looping, setLooping: (v: boolean) => (looping = v) };
 }
 
 describe("exports", () => {
@@ -225,14 +227,14 @@ describe("knobs that depend on the canvas", () => {
   const run = (schema: (win: Any) => Any, { size = [400, 300], setup, ...opts }: LoadOptions & { size?: number[]; setup?: (win: Any) => void } = {}) => {
     const t = load({ p5: true, ...opts });
     const canvas = { size };
-    t.win.createCanvas = (w: number, h: number) => Object.assign(t.win, { width: w, height: h });
+    t.win.createCanvas = (w: number, h: number) => void Object.assign(t.win, { width: w, height: h });
     t.win.setup = setup ? () => setup(t.win) : () => t.win.createCanvas(...canvas.size);
     const p = t.win.knobs(schema(t.win));
-    const p5 = { pixelDensity: vi.fn(), noLoop: vi.fn(), loop: vi.fn(), randomSeed: vi.fn(), noiseSeed: vi.fn(), width: 0, height: 0 };
+    const p5 = { noLoop: vi.fn(), loop: vi.fn(), randomSeed: vi.fn(), noiseSeed: vi.fn(), width: 0, height: 0 };
     const start = () => {
-      t.hooks.beforeSetup.call(p5);
+      t.hooks.presetup.call(p5);
       t.win.setup();
-      t.hooks.afterSetup.call(p5);
+      t.hooks.postsetup.call(p5);
     };
     return { ...t, p, canvas, start };
   };
@@ -526,10 +528,51 @@ describe("messages", () => {
     expect(paused.isLooping()).toBe(false);
   });
 
-  test("getSvg reports when the sketch drew no SVG", () => {
-    const t = load({ init: { requestId: 4 } });
-    t.send({ type: "getSvg" });
-    expect(t.sent("svg")).toEqual([expect.objectContaining({ error: expect.stringContaining("SVG"), requestId: 4 })]);
+  describe("wait for p5, which draws a moment after redraw() is called", () => {
+    const setup = () => {
+      const canvas = { width: 1, height: 1, toDataURL: () => "" };
+      const t = load({ canvas });
+      let drawn = 0;
+      canvas.toDataURL = () => `drawn ${drawn}`;
+      t.win.redraw = async () => {
+        await Promise.resolve();
+        drawn++;
+      };
+      return t;
+    };
+
+    test("before sending a frame", async () => {
+      const t = setup();
+      t.send({ type: "renderFrame", time: 1, requestId: 1 });
+      expect(t.sent("frame")).toEqual([]);
+      await vi.waitFor(() => expect(t.sent("frame")).toEqual([expect.objectContaining({ dataUrl: "drawn 1" })]));
+    });
+
+    test("before sending a capture and starting the loop again", async () => {
+      const t = setup();
+      t.send({ type: "capture", scale: 2, requestId: 1 });
+      expect(t.isLooping()).toBe(false);
+      await vi.waitFor(() => expect(t.isLooping()).toBe(true));
+      expect(t.sent("frame")).toEqual([expect.objectContaining({ dataUrl: "drawn 1" })]);
+    });
+
+    test("and say when drawing a frame fails", async () => {
+      const t = setup();
+      t.win.redraw = () => Promise.reject(new Error("boom"));
+      t.send({ type: "renderFrame", time: 1, requestId: 3 });
+      await vi.waitFor(() => expect(t.sent("frame")).toEqual([expect.objectContaining({ requestId: 3, error: "boom" })]));
+    });
+  });
+
+  test("restarting a sketch with an async setup draws once setup is done", async () => {
+    const t = load();
+    t.setLooping(false);
+    let loaded!: () => void;
+    t.win.setup = () => new Promise<void>((r) => (loaded = r));
+    t.send({ type: "restart" });
+    expect(t.calls.redraw).toBe(0);
+    loaded();
+    await vi.waitFor(() => expect(t.calls.redraw).toBe(1));
   });
 });
 
@@ -1002,9 +1045,8 @@ describe("knob animation", () => {
 
 describe("p5 hooks", () => {
   const frame = (over: Record<string, unknown> = {}) => {
-    const calls = { noLoop: 0, loop: 0, density: [] as number[] };
+    const calls = { noLoop: 0, loop: 0 };
     const self = {
-      pixelDensity: (d: number) => calls.density.push(d),
       noLoop: () => calls.noLoop++,
       loop: () => calls.loop++,
       randomSeed: (s: number) => s,
@@ -1021,43 +1063,191 @@ describe("p5 hooks", () => {
   };
 
   test("registers its hooks only when p5 is present", () => {
-    expect(Object.keys(load({ p5: true }).hooks).sort()).toEqual(["afterSetup", "beforeSetup", "post", "pre"]);
+    expect(Object.keys(load({ p5: true }).hooks).sort()).toEqual(["postdraw", "postsetup", "predraw", "presetup"]);
     expect(Object.keys(load().hooks)).toEqual([]);
   });
 
-  test("beforeSetup seeds random and noise and sets pixel density", () => {
-    const t = load({ p5: true, init: { seed: 11, density: 2 } });
-    const { self, calls } = frame({ randomSeed: (s: number) => t.calls.randomSeed.push(s), noiseSeed: (s: number) => t.calls.noiseSeed.push(s) });
-    t.hooks.beforeSetup.call(self);
+  test("presetup seeds random and noise", () => {
+    const t = load({ p5: true, init: { seed: 11 } });
+    const { self } = frame({ randomSeed: (s: number) => t.calls.randomSeed.push(s), noiseSeed: (s: number) => t.calls.noiseSeed.push(s) });
+    t.hooks.presetup.call(self);
     expect(t.calls.randomSeed).toEqual([11]);
     expect(t.calls.noiseSeed).toEqual([11]);
-    expect(calls.density).toEqual([2]);
   });
 
-  test("beforeSetup defaults to a pixel density of 1", () => {
+  describe("pixel density", () => {
+    /** p5 gives every new canvas the display's density, 3 here. */
+    const withCanvas = (init: Record<string, unknown> = {}) => {
+      let density = 3;
+      const t = load({
+        p5: true,
+        init,
+        extra: { createCanvas: () => void (density = 3), pixelDensity: (d?: number) => (d === undefined ? density : void (density = d)) },
+      });
+      t.hooks.presetup.call(frame().self);
+      return { ...t, density: () => density };
+    };
+
+    test("is what the host asks for, or 1, for every canvas the sketch makes", () => {
+      for (const [init, expected] of [[{}, 1], [{ density: 2 }, 2]] as const) {
+        const t = withCanvas(init);
+        t.win.createCanvas();
+        t.win.createCanvas();
+        expect(t.density()).toBe(expected);
+      }
+    });
+
+    test("is what the sketch asks for, before or after it makes the canvas", () => {
+      const t = withCanvas();
+      t.win.pixelDensity(2);
+      t.win.createCanvas();
+      expect(t.density()).toBe(2);
+    });
+
+    test("applies to p5's own canvas when the sketch doesn't make one", () => {
+      const t = withCanvas();
+      t.hooks.postsetup.call(frame().self);
+      expect(t.density()).toBe(1);
+    });
+  });
+
+  test("errors in setup and draw are reported once, and p5 still sees them", async () => {
     const t = load({ p5: true });
-    const { self, calls } = frame();
-    t.hooks.beforeSetup.call(self);
-    expect(calls.density).toEqual([1]);
+    t.win.setup = async () => {
+      throw new Error("no setup");
+    };
+    t.win.draw = () => {
+      throw new Error("no draw");
+    };
+    const { self } = frame();
+    t.hooks.presetup.call(self);
+    await expect(t.win.setup()).rejects.toThrow("no setup");
+    expect(() => t.win.draw()).toThrow("no draw");
+    expect(t.sent("error").map((m) => m.message)).toEqual(["no setup", "no draw"]);
+    t.send({ type: "restart" });
+    await vi.waitFor(() => expect(t.sent("error")).toHaveLength(3));
+  });
+
+  test("errors that follow from a sketch that didn't load aren't reported", () => {
+    const t = load({ p5: true });
+    t.win.draw = () => {
+      throw new Error("Cannot access 'P' before initialization");
+    };
+    t.listeners.error[0]({ message: "oops", lineno: 1 });
+    t.hooks.presetup.call(frame().self);
+    expect(() => t.win.draw()).toThrow();
+    expect(t.sent("error").map((m) => m.message)).toEqual(["oops"]);
+  });
+
+  test("says when the sketch has a function with one of p5's names", () => {
+    const t = load({ p5: true });
+    t.win.p5.prototype = { circle: () => undefined, shape: () => undefined };
+    t.win.circle = () => undefined;
+    t.listeners.p5Ready[0]({});
+    expect(t.sent("error")).toEqual([]);
+    Object.defineProperty(t.win, "shape", { value: () => undefined, configurable: false });
+    t.listeners.p5Ready[0]({});
+    expect(t.sent("error")).toEqual([expect.objectContaining({ message: "p5.js already uses the name shape. Give yours another name." })]);
+  });
+
+  test("a sketch whose setup fails isn't reported as ready", () => {
+    const t = load({ p5: true });
+    t.win.setup = () => {
+      throw new Error("no");
+    };
+    const { self } = frame();
+    t.hooks.presetup.call(self);
+    expect(() => t.win.setup()).toThrow("no");
+    t.hooks.postsetup.call(self);
+    expect(t.sent("ready")).toEqual([]);
+  });
+
+  test("the SVG holds what's drawn from the last canvas on, including in setup", () => {
+    const shapes: Any[] = [];
+    const t = load({
+      p5: true,
+      init: { mode: "svg", requestId: 4 },
+      extra: {
+        createCanvas: () => undefined,
+        createShape: () => {
+          const shape = { begin: vi.fn(), end: vi.fn() };
+          shapes.push(shape);
+          return shape;
+        },
+        getSVG: (shape: Any) => `<svg>${shapes.indexOf(shape)}</svg>`,
+      },
+    });
+    const { self } = frame();
+    t.hooks.presetup.call(self);
+    t.win.createCanvas();
+    t.win.createCanvas();
+    t.hooks.postsetup.call(self);
+    t.hooks.predraw.call(self);
+    t.hooks.postdraw.call(self);
+    expect(shapes).toHaveLength(2);
+    for (const shape of shapes) expect(shape.end).toHaveBeenCalledTimes(1);
+    expect(t.sent("svg")).toEqual([expect.objectContaining({ svg: "<svg>1</svg>", requestId: 4 })]);
+  });
+
+  test("says what went wrong when the SVG can't be made", () => {
+    const t = load({
+      p5: true,
+      init: { mode: "svg", requestId: 4 },
+      extra: {
+        createShape: () => ({ begin: () => undefined, end: () => undefined }),
+        getSVG: () => {
+          throw new Error("no svg");
+        },
+      },
+    });
+    const { self } = frame();
+    t.hooks.predraw.call(self);
+    t.hooks.postdraw.call(self);
+    expect(t.sent("svg")).toEqual([expect.objectContaining({ error: "no svg", requestId: 4 })]);
+  });
+
+  test("text is added to the SVG", () => {
+    const t = load({ p5: true, init: { mode: "svg" } });
+    const drawn = vi.fn();
+    const ctx: Any = { fillText: drawn, strokeText: vi.fn(), fillStyle: "#000000", font: "40px serif", textAlign: "center", textBaseline: "top" };
+    const nodes: Any[] = [];
+    const recorder = { active: true, addNode: (n: Any) => nodes.push(n), p5: { _svgCaptureState: () => "state" } };
+    const restore = t.fn._svgCaptureAdapters().text.intercept({ drawingContext: ctx }, recorder);
+    ctx.fillText("Hi", 10, 20);
+    restore();
+    expect(ctx.fillText).toBe(drawn);
+    expect(drawn).toHaveBeenCalledWith("Hi", 10, 20);
+
+    const attrs: Record<string, unknown> = {};
+    const el = { setAttribute: (k: string, v: unknown) => (attrs[k] = v), textContent: "" };
+    const visitor = {
+      _createElement: (_: string, a: object) => (Object.assign(attrs, a), el),
+      _applyStyle: () => Object.assign(attrs, { fill: "#ffffff", stroke: "#111111" }),
+      _appendShapeElement: vi.fn(),
+    };
+    nodes[0].toSVGElement(visitor);
+    expect(visitor._appendShapeElement).toHaveBeenCalledWith(el);
+    expect(el.textContent).toBe("Hi");
+    expect(attrs).toEqual({ x: 10, y: 20, style: "font: 40px serif; white-space: pre", "text-anchor": "middle", "dominant-baseline": "text-before-edge", fill: "#000000", stroke: "none" });
   });
 
   test("a live sketch keeps looping and a paused or fixed-time one stops", () => {
     for (const [init, stops] of [[{}, false], [{ paused: true }, true], [{ mode: "export" }, true], [{ mode: "svg" }, true]] as const) {
       const t = load({ p5: true, init });
       const { self, calls } = frame();
-      t.hooks.beforeSetup.call(self);
-      t.hooks.afterSetup.call(self);
+      t.hooks.presetup.call(self);
+      t.hooks.postsetup.call(self);
       expect(calls.noLoop > 0).toBe(stops);
     }
   });
 
-  test("afterSetup tells the host the canvas size, seed and schema", () => {
+  test("postsetup tells the host the canvas size, seed and schema", () => {
     const t = load({ p5: true, init: { seed: 8 } });
     t.win.knobs({ n: 3 });
     t.win.loopLength(5);
     const { self } = frame();
-    t.hooks.beforeSetup.call(self);
-    t.hooks.afterSetup.call(self);
+    t.hooks.presetup.call(self);
+    t.hooks.postsetup.call(self);
     expect(t.sent("ready")).toEqual([
       expect.objectContaining({ width: 640, height: 480, seed: 8, loopSeconds: 5, still: false, values: { n: 3 }, schema: { n: expect.any(Object) } }),
     ]);
@@ -1066,17 +1256,17 @@ describe("p5 hooks", () => {
   test("a sketch that calls noLoop in setup is reported as still", () => {
     const t = load({ p5: true });
     const { self } = frame();
-    t.hooks.beforeSetup.call(self);
+    t.hooks.presetup.call(self);
     t.win.noLoop();
-    t.hooks.afterSetup.call(self);
+    t.hooks.postsetup.call(self);
     expect(t.sent("ready")[0].still).toBe(true);
   });
 
   test("noLoop called after setup does not mark the sketch as still", () => {
     const t = load({ p5: true });
     const { self } = frame();
-    t.hooks.beforeSetup.call(self);
-    t.hooks.afterSetup.call(self);
+    t.hooks.presetup.call(self);
+    t.hooks.postsetup.call(self);
     t.win.noLoop();
     expect(t.sent("ready")[0].still).toBe(false);
   });
@@ -1085,80 +1275,80 @@ describe("p5 hooks", () => {
     const t = load({ p5: true, init: { seed: 4, animations: { a: { kind: "oscillate", from: 0, to: 1, period: 2 } } } });
     t.win.knobs({ a: 0.5 });
     const { self, calls } = frame({ randomSeed: (s: number) => t.calls.randomSeed.push(s), noiseSeed: () => undefined });
-    t.hooks.beforeSetup.call(self);
+    t.hooks.presetup.call(self);
     t.win.noLoop();
-    t.hooks.afterSetup.call(self);
+    t.hooks.postsetup.call(self);
     expect(calls.loop).toBe(1);
     t.calls.randomSeed.length = 0;
-    t.hooks.pre.call(self);
+    t.hooks.predraw.call(self);
     expect(t.calls.randomSeed).toEqual([4]);
   });
 
   test("a still sketch without animations stays stopped", () => {
     const t = load({ p5: true });
     const { self, calls } = frame();
-    t.hooks.beforeSetup.call(self);
+    t.hooks.presetup.call(self);
     t.win.noLoop();
-    t.hooks.afterSetup.call(self);
+    t.hooks.postsetup.call(self);
     expect(calls.loop).toBe(0);
   });
 
-  test("pre advances time by the frame's delta, scaled by speed", () => {
+  test("predraw advances time by the frame's delta, scaled by speed", () => {
     const t = load({ p5: true });
     const { self } = frame({ deltaTime: 500, frameCount: 2 });
-    t.hooks.pre.call(self);
+    t.hooks.predraw.call(self);
     expect(t.win.time()).toBeCloseTo(0.1);
     t.send({ type: "setSpeed", speed: 2 });
-    t.hooks.pre.call({ ...self, deltaTime: 50, frameCount: 2 });
+    t.hooks.predraw.call({ ...self, deltaTime: 50, frameCount: 2 });
     expect(t.win.time()).toBeCloseTo(0.2);
   });
 
-  test("pre does not advance time on the first frame, when paused or when the loop is stopped", () => {
+  test("predraw does not advance time on the first frame, when paused or when the loop is stopped", () => {
     const t = load({ p5: true });
-    t.hooks.pre.call(frame({ frameCount: 1, deltaTime: 50 }).self);
+    t.hooks.predraw.call(frame({ frameCount: 1, deltaTime: 50 }).self);
     expect(t.win.time()).toBeCloseTo(0);
-    t.hooks.pre.call(frame({ frameCount: 2, deltaTime: 50, isLooping: () => false }).self);
+    t.hooks.predraw.call(frame({ frameCount: 2, deltaTime: 50, isLooping: () => false }).self);
     expect(t.win.time()).toBe(0);
     t.send({ type: "pause" });
-    t.hooks.pre.call(frame({ frameCount: 2, deltaTime: 50 }).self);
+    t.hooks.predraw.call(frame({ frameCount: 2, deltaTime: 50 }).self);
     expect(t.win.time()).toBe(0);
   });
 
-  test("pre does not advance time in a fixed-time mode", () => {
+  test("predraw does not advance time in a fixed-time mode", () => {
     const t = load({ p5: true, init: { mode: "export" } });
-    t.hooks.pre.call(frame({ frameCount: 5 }).self);
+    t.hooks.predraw.call(frame({ frameCount: 5 }).self);
     expect(t.win.time()).toBe(0);
   });
 
-  test("pre applies animations at the current time", () => {
+  test("predraw applies animations at the current time", () => {
     const t = load({ p5: true, init: { animations: { a: { kind: "oscillate", from: 0, to: 10, period: 2 } } } });
     const p = t.win.knobs({ a: 5 });
-    t.hooks.pre.call(frame({ frameCount: 2, deltaTime: 100 }).self);
+    t.hooks.predraw.call(frame({ frameCount: 2, deltaTime: 100 }).self);
     expect(p.a).toBeGreaterThan(0);
   });
 
-  test("post announces the first frame once and throttles ticks", () => {
+  test("postdraw announces the first frame once and throttles ticks", () => {
     const t = load({ p5: true });
     const { self } = frame();
-    t.hooks.post.call(self);
-    t.hooks.post.call(self);
+    t.hooks.postdraw.call(self);
+    t.hooks.postdraw.call(self);
     expect(t.sent("firstFrame")).toHaveLength(1);
     expect(t.sent("tick")).toEqual([expect.objectContaining({ time: 0, fps: 60, frameCount: 1, playing: true })]);
     t.clock.now += 50;
-    t.hooks.post.call(self);
+    t.hooks.postdraw.call(self);
     expect(t.sent("tick")).toHaveLength(1);
     t.clock.now += 100;
-    t.hooks.post.call(self);
+    t.hooks.postdraw.call(self);
     expect(t.sent("tick")).toHaveLength(2);
   });
 
   test("a tick's frame rate averages the frames since the last one", () => {
     const t = load({ p5: true });
     const { self } = frame();
-    t.hooks.post.call(self);
+    t.hooks.postdraw.call(self);
     for (const ms of [10, 30, 10, 30, 10, 30]) {
       t.clock.now += ms;
-      t.hooks.post.call(self);
+      t.hooks.postdraw.call(self);
     }
     expect(t.sent("tick")[1].fps).toBe(50);
   });
@@ -1166,11 +1356,11 @@ describe("p5 hooks", () => {
   test("time spent paused doesn't count toward the frame rate", () => {
     const t = load({ p5: true });
     const { self } = frame();
-    t.hooks.post.call(self);
+    t.hooks.postdraw.call(self);
     t.send({ type: "pause" });
     t.clock.now += 10000;
     t.send({ type: "play" });
-    t.hooks.post.call(self);
+    t.hooks.postdraw.call(self);
     expect(t.sent("tick")[1].fps).toBe(60);
   });
 });

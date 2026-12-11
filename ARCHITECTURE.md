@@ -8,7 +8,7 @@ A sketch is a folder in `~/Documents/Tendril/Sketches/<id>/`:
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Plain p5 page: loads p5 from jsDelivr, `tendril.js`, optional `data.js`, then `sketch.js`. Works in any browser. |
+| `index.html` | Plain p5 page: loads p5 from jsDelivr (the version the app runs), `tendril.js`, optional `data.js`, then `sketch.js`. Works in any browser. |
 | `sketch.js` | The sketch (p5 global mode). The source of truth: edited as code or as blocks, and saved as typed even when it doesn’t parse. |
 | `style.css` | Page style. |
 | `tendril.js` | Copy of the runtime (`runtime/tendril.js`). |
@@ -16,6 +16,10 @@ A sketch is a folder in `~/Documents/Tendril/Sketches/<id>/`:
 | `blocks.json` | Workspace JSON (in the format Blockly used), plus `codeHash`, the fingerprint of the sketch.js it was saved with. Saved after every edit while the code parses, so it keeps the last good blocks. |
 | `data.json` | Loaded data, if any. Exports turn it into `data.js` (`window.TENDRIL_DATA = …`). |
 | `thumb.png` | Library thumbnail. |
+
+## p5.js
+
+Every sketch runs on one version of p5.js, the one in `package.json`: in the app, in exports, and in the sketch’s own `index.html`. Sketches don’t pin their own. `package.json` names an exact version, because a new p5 can change how every sketch draws, so upgrading is a deliberate change: update `P5_CDN` in `src/lib/sketchFormat.ts` with it (a test fails if they differ). The first time a sketch is edited after an upgrade, its `tendril.js` and the p5 in its `index.html` are updated together, since the runtime only works with the p5 it was written for.
 
 ## Blocks and code
 
@@ -33,8 +37,10 @@ Sketches should be a pure function of seed + knobs + `time()` so that any frame 
 
 Inside the app the runtime reads `window.__TENDRIL_INIT__` (`FrameInit` in `src/sketch/srcdoc.ts`) and talks over `postMessage`:
 
-- host → sketch (`{source: "tendril-host", type, …}`): `setKnobs`, `setSeed`, `setAnimations`, `play`, `pause`, `step`, `setTime`, `setSpeed`, `restart`, `capture {scale, time, requestId}`, `renderFrame {time, requestId}`, `getSvg`.
+- host → sketch (`{source: "tendril-host", type, …}`): `setKnobs`, `setSeed`, `setAnimations`, `play`, `pause`, `step`, `setTime`, `setSpeed`, `restart`, `capture {scale, time, requestId}`, `renderFrame {time, requestId}`.
 - sketch → host (`{source: "tendril-sketch", frameId, type, …}`): `ready`, `schema`, `loop`, `tick`, `error`, `contextmenu {x, y}`, `firstFrame`, `thumbnail`, `svg`, `frame`.
+
+It hooks into p5 2 as an add-on (`registerAddon`). p5’s `redraw()` is async, so anything that reads the canvas waits for it. SVG export uses p5’s own recorder, which is experimental and leaves out text, so the runtime adds text.
 
 Outside the app (in a browser) it shows a lil-gui panel instead.
 

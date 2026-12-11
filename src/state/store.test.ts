@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { KnobAnimation, KnobSchema, KnobSpec } from "../../runtime/tendril.d.ts";
 import { backend } from "../lib/backend";
-import { serializeMeta, type SketchMeta } from "../lib/sketchFormat";
+import { P5_CDN, serializeMeta, type SketchMeta } from "../lib/sketchFormat";
 import { actions, currentKnobs, getState, isSidebarOpen, persistMetaNow, registerLiveSender, setState } from "./store";
 
 vi.mock("../lib/backend", () => ({
@@ -22,11 +22,11 @@ const live = vi.fn();
 const range = (value: number): KnobSpec => ({ type: "range", min: 0, max: 100, step: 1, value, label: "" });
 const color = (value: string): KnobSpec => ({ type: "color", value, label: "" });
 
-async function open(meta: Partial<SketchMeta> = {}, id = "sketch") {
+async function open(meta: Partial<SketchMeta> = {}, id = "sketch", files: Record<string, string> = {}) {
   mocked.readSketch.mockResolvedValueOnce({
     id,
     path: `/library/${id}`,
-    files: { "sketch.js": "", "tendril.json": serializeMeta({ title: "Sketch", seed: 1, ...meta }) },
+    files: { "sketch.js": "", ...files, "tendril.json": serializeMeta({ title: "Sketch", seed: 1, ...meta }) },
   });
   await actions.openSketch(id);
 }
@@ -232,6 +232,21 @@ describe("updateFiles", () => {
       ["older", { "sketch.js": "draw(1)" }],
       ["older", { "tendril.js": "runtime" }],
     ]);
+  });
+
+  test("a refreshed runtime comes with the p5.js it needs", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ text: async () => "runtime" })));
+    const page = (src: string) => `<script src="${src}"></script><p>mine</p>`;
+    await open({}, "p5-1", { "index.html": page("https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js") });
+    await actions.updateFiles({ "sketch.js": "draw()" });
+    await vi.waitFor(() => expect(mocked.writeSketchFiles).toHaveBeenLastCalledWith("p5-1", { "tendril.js": expect.any(String), "index.html": page(P5_CDN) }));
+  });
+
+  test("a new index.html comes with the runtime it needs", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ text: async () => "runtime" })));
+    await open({}, "with-data");
+    await actions.updateFiles({ "index.html": "page" });
+    await vi.waitFor(() => expect(mocked.writeSketchFiles).toHaveBeenLastCalledWith("with-data", { "tendril.js": expect.any(String), "index.html": "page" }));
   });
 
   test("can skip the reload and the save", async () => {

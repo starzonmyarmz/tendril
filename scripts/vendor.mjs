@@ -8,7 +8,6 @@ mkdirSync(out, { recursive: true });
 
 const files = [
   ["node_modules/p5/lib/p5.min.js", "p5.min.js"],
-  ["node_modules/p5.js-svg/dist/p5.svg.js", "p5.svg.js"],
   ["node_modules/lil-gui/dist/lil-gui.umd.min.js", "lil-gui.umd.min.js"],
 ];
 for (const [from, to] of files) copyFileSync(join(root, from), join(out, to));

@@ -1,7 +1,7 @@
 /*!
  * tendril.js — the Tendril sketch runtime (MIT License)
  *
- * Load after p5.js and before sketch.js. It adds a few globals:
+ * Load after p5.js 2 and before sketch.js. It adds a few globals:
  *   knobs(schema)         typed knobs; returns a live object of values
  *                         a value that depends on the canvas is a function: max: () => width
  *   seed()                the current seed
@@ -41,7 +41,10 @@
     size: init && init.size ? init.size : null,
     data: init && init.data !== undefined ? init.data : undefined,
     gui: null,
-    errored: false,
+    lastError: null,
+    setupFailed: false,
+    density: (init && init.density) || 1,
+    recording: null,
     still: false,
     inSetup: false,
     canvasReady: false,
@@ -338,38 +341,53 @@
     return state.still && state.playing && !state.fixedTime && hasAnimations();
   }
 
+  // p5's redraw() is a promise, and so is an async setup(). Runs next once it's done.
+  function after(result, next) {
+    return result && typeof result.then === "function" ? result.then(next) : next(result);
+  }
+
+  function attempt(fn, fail) {
+    try {
+      var out = fn();
+      return out && typeof out.then === "function" ? out.then(null, fail) : out;
+    } catch (e) {
+      return fail(e);
+    }
+  }
+
+  function redraw() {
+    return attempt(function () { return window.redraw(); }, reportError);
+  }
+
   function restart(resetTime) {
     if (resetTime) state.time = 0;
     applyAnimations();
     reseed();
-    try {
+    return attempt(function () {
       var wasLooping = window.isLooping();
-      window._setProperty && window._setProperty("frameCount", 0);
-      if (window._renderer && window._renderer.resetMatrix) window.resetMatrix();
+      var sketch = window.p5 && window.p5.instance;
+      if (sketch) sketch.frameCount = 0;
+      if (sketch && sketch._renderer) window.resetMatrix();
       state.still = false;
       state.inSetup = true;
-      try {
-        if (typeof window.setup === "function") window.setup();
-      } finally {
+      return after(typeof window.setup === "function" ? window.setup() : null, function () {
         state.inSetup = false;
-      }
-      if ((wasLooping && state.playing && !state.fixedTime) || shouldAnimateStill()) window.loop();
-      if (!window.isLooping() || !state.playing) window.redraw();
-    } catch (e) {
+        if ((wasLooping && state.playing && !state.fixedTime) || shouldAnimateStill()) window.loop();
+        if (!window.isLooping() || !state.playing) return window.redraw();
+      });
+    }, function (e) {
+      state.inSetup = false;
       reportError(e);
-    }
+    });
   }
 
   function canvasEl() {
     return document.querySelector("canvas");
   }
 
-  function svgEl() {
-    return document.querySelector("svg");
-  }
-
   function reportError(e) {
-    state.errored = true;
+    if (e && e === state.lastError) return;
+    state.lastError = e;
     var message = (e && e.message) || String(e);
     post("error", { message: message, line: e && e.lineNumber });
     if (!hosted) console.error(e);
@@ -394,48 +412,91 @@
     reportError({ message: message, lineNumber: ev.lineno });
   });
 
-  if (window.p5 && window.p5.prototype && window.p5.prototype.registerMethod) {
-    var proto = window.p5.prototype;
+  // p5 can't start when the sketch has a function or var with one of its names, and only says so in the console.
+  window.addEventListener("p5Ready", function () {
+    var taken = Object.getOwnPropertyNames(window.p5.prototype).find(function (name) {
+      var own = name[0] !== "_" && Object.getOwnPropertyDescriptor(window, name);
+      return own && !own.configurable;
+    });
+    if (taken) reportError({ message: "p5.js already uses the name " + taken + ". Give yours another name." });
+  });
 
-    proto.registerMethod("beforeSetup", function () {
-      this.pixelDensity((init && init.density) || 1);
+  /** Replaces one of p5's globals. They're read-only, so it can't be assigned. */
+  function replaceGlobal(name, make) {
+    var original = window[name];
+    if (typeof original !== "function") return;
+    Object.defineProperty(window, name, { configurable: true, enumerable: true, writable: true, value: make(original) });
+  }
+
+  // p5 runs setup and draw inside promises, so their errors never reach window's error event.
+  function reportErrorsFrom(name) {
+    var original = window[name];
+    if (typeof original !== "function") return;
+    window[name] = function () {
+      var self = this;
+      return attempt(function () { return original.call(self); }, function (e) {
+        if (name === "setup") state.setupFailed = true;
+        reportError(e);
+        throw e;
+      });
+    };
+  }
+
+  function patchGlobals() {
+    replaceGlobal("noLoop", function (noLoop) {
+      return function () {
+        if (state.inSetup) state.still = true;
+        return noLoop.apply(this, arguments);
+      };
+    });
+    // p5 goes back to the display's density with every new canvas.
+    replaceGlobal("pixelDensity", function (pixelDensity) {
+      return function (density) {
+        if (typeof density === "number") state.density = density;
+        return pixelDensity.apply(this, arguments);
+      };
+    });
+    replaceGlobal("createCanvas", function (createCanvas) {
+      return function () {
+        var out = createCanvas.apply(this, arguments);
+        if (window.pixelDensity() !== state.density) window.pixelDensity(state.density);
+        if (mode === "svg") startRecording();
+        computeKnobs();
+        return out;
+      };
+    });
+    replaceGlobal("resizeCanvas", function (resizeCanvas) {
+      return function () {
+        var out = resizeCanvas.apply(this, arguments);
+        computeKnobs();
+        return out;
+      };
+    });
+    // After an error in the sketch's own lines, setup and draw only fail because of it.
+    if (state.lastError) return;
+    reportErrorsFrom("setup");
+    reportErrorsFrom("draw");
+  }
+
+  if (window.p5 && window.p5.registerAddon) window.p5.registerAddon(function (p5, fn, lifecycles) {
+    if (mode === "svg") recordText(fn);
+
+    lifecycles.presetup = function () {
       if (state.fixedTime || !state.playing) this.noLoop();
       this.randomSeed(state.seed);
       this.noiseSeed(state.seed);
-      if (!window.__tendrilNoLoopPatched && typeof window.noLoop === "function") {
-        window.__tendrilNoLoopPatched = true;
-        var noLoop = window.noLoop;
-        window.noLoop = function () {
-          if (state.inSetup) state.still = true;
-          return noLoop.apply(this, arguments);
-        };
-      }
+      patchGlobals();
       state.still = false;
       state.inSetup = true;
-      if (mode === "svg" && window.SVG && !window.__tendrilSvgPatched) {
-        window.__tendrilSvgPatched = true;
-        var create = window.createCanvas;
-        window.createCanvas = function (w, h) {
-          return create(w, h, window.SVG);
-        };
-      }
-      if (!window.__tendrilCanvasPatched) {
-        window.__tendrilCanvasPatched = true;
-        ["createCanvas", "resizeCanvas"].forEach(function (name) {
-          var original = window[name];
-          if (typeof original !== "function") return;
-          window[name] = function () {
-            var out = original.apply(this, arguments);
-            computeKnobs();
-            return out;
-          };
-        });
-      }
-    });
+    };
 
-    proto.registerMethod("afterSetup", function () {
+    lifecycles.postsetup = function () {
       state.inSetup = false;
-      if (!state.canvasReady) computeKnobs();
+      if (state.setupFailed) return;
+      if (!state.canvasReady) {
+        window.pixelDensity(state.density);
+        computeKnobs();
+      }
       if (state.fixedTime || !state.playing) this.noLoop();
       else if (shouldAnimateStill()) this.loop();
       var c = canvasEl();
@@ -449,19 +510,20 @@
         seed: state.seed,
       });
       if (c) c.setAttribute("aria-label", "Sketch canvas");
-    });
+    };
 
-    proto.registerMethod("pre", function () {
+    lifecycles.predraw = function () {
+      if (mode === "svg" && !state.recording) startRecording();
       if (!state.fixedTime && state.playing && this.isLooping()) {
         var dt = Math.min(this.deltaTime || 16.7, 100) / 1000;
         if (this.frameCount > 1) state.time += dt * state.speed;
       }
       if (state.still) reseed();
       applyAnimations();
-    });
+    };
 
     var firstDrawPosted = false;
-    proto.registerMethod("post", function () {
+    lifecycles.postdraw = function () {
       var now = performance.now();
       state.frames++;
       if (!firstDrawPosted) {
@@ -481,8 +543,8 @@
           playing: state.playing && this.isLooping(),
         });
       }
-    });
-  }
+    };
+  });
 
   function sendThumbnail() {
     var c = canvasEl();
@@ -496,44 +558,102 @@
     post("thumbnail", { dataUrl: off.toDataURL("image/png"), requestId: init.requestId });
   }
 
-  function sendSvg() {
-    var s = svgEl();
-    if (!s) {
-      post("svg", { error: "This sketch didn’t draw an SVG.", requestId: init.requestId });
-      return;
-    }
-    var markup = new XMLSerializer().serializeToString(s);
-    post("svg", { svg: markup, requestId: init.requestId });
+  // ---------- SVG ----------
+
+  // Starts again with each canvas, since p5 records one canvas at a time.
+  function startRecording() {
+    if (state.recording) state.recording.end();
+    state.recording = window.createShape();
+    state.recording.begin({ draw: true });
   }
 
+  var BASELINES = { top: "text-before-edge", middle: "central", bottom: "text-after-edge" };
+  var ANCHORS = { center: "middle", right: "end", end: "end" };
+
+  /** p5 leaves text out of the shapes it records, so this adds it. */
+  function recordText(fn) {
+    var adapters = fn._svgCaptureAdapters;
+    fn._svgCaptureAdapters = function () {
+      return Object.assign({}, adapters.call(this), { text: { intercept: interceptText } });
+    };
+  }
+
+  function interceptText(renderer, recorder) {
+    var ctx = renderer.drawingContext;
+    if (!ctx || !ctx.fillText) return null;
+    var restores = ["fillText", "strokeText"].map(function (name) {
+      var original = ctx[name];
+      ctx[name] = function (text, x, y) {
+        if (recorder.active) recorder.addNode(textNode(recorder, ctx, name === "fillText", text, x, y));
+        return original.apply(ctx, arguments);
+      };
+      return function () { ctx[name] = original; };
+    });
+    return function () { restores.forEach(function (restore) { restore(); }); };
+  }
+
+  function textNode(recorder, ctx, filled, text, x, y) {
+    var fill = ctx.fillStyle;
+    var drawn = recorder.p5._svgCaptureState(recorder);
+    var attrs = { x: x, y: y, style: "font: " + ctx.font + "; white-space: pre" };
+    if (ANCHORS[ctx.textAlign]) attrs["text-anchor"] = ANCHORS[ctx.textAlign];
+    if (BASELINES[ctx.textBaseline]) attrs["dominant-baseline"] = BASELINES[ctx.textBaseline];
+    return {
+      type: "text",
+      toSVGElement: function (visitor) {
+        visitor.currentState = drawn;
+        var el = visitor._createElement("text", attrs);
+        visitor._applyStyle(el);
+        // Text is black until the sketch picks a fill, while p5's own fill starts out white.
+        if (filled && /^#/.test(fill)) el.setAttribute("fill", fill);
+        el.setAttribute(filled ? "stroke" : "fill", "none");
+        el.textContent = text;
+        visitor._appendShapeElement(el);
+      },
+    };
+  }
+
+  function sendSvg() {
+    attempt(function () {
+      state.recording.end();
+      post("svg", { svg: window.getSVG(state.recording), requestId: init.requestId });
+    }, function (e) {
+      post("svg", { error: (e && e.message) || String(e), requestId: init.requestId });
+    });
+  }
+
+  // ---------- frames ----------
+
   function captureFrame(scale, requestId, t) {
-    try {
+    return attempt(function () {
       var prevDensity = window.pixelDensity();
       var wasLooping = window.isLooping();
       var prevTime = state.time;
+      var rescaled = scale && scale !== prevDensity;
       window.noLoop();
       if (t != null) state.time = t;
-      if (scale && scale !== prevDensity) {
-        window.pixelDensity(scale);
-        restart(false);
-      } else {
-        applyAnimations();
-        window.redraw();
-      }
-      var c = canvasEl();
-      var dataUrl = c.toDataURL("image/png");
-      post("frame", { dataUrl: dataUrl, requestId: requestId, width: c.width, height: c.height });
-      if (scale && scale !== prevDensity) {
-        window.pixelDensity(prevDensity);
-        state.time = prevTime;
-        restart(false);
-      } else if (t != null) {
-        state.time = prevTime;
-      }
-      if (wasLooping && state.playing && !state.fixedTime) window.loop();
-    } catch (e) {
+      if (rescaled) window.pixelDensity(scale);
+      else applyAnimations();
+      return after(rescaled ? restart(false) : window.redraw(), function () {
+        postFrame(requestId);
+        if (rescaled) window.pixelDensity(prevDensity);
+        if (rescaled || t != null) state.time = prevTime;
+        return after(rescaled ? restart(false) : null, function () {
+          if (wasLooping && state.playing && !state.fixedTime) window.loop();
+        });
+      });
+    }, failFrame(requestId));
+  }
+
+  function postFrame(requestId) {
+    var c = canvasEl();
+    post("frame", { dataUrl: c.toDataURL("image/png"), requestId: requestId, width: c.width, height: c.height });
+  }
+
+  function failFrame(requestId) {
+    return function (e) {
       post("frame", { error: (e && e.message) || String(e), requestId: requestId });
-    }
+    };
   }
 
   // ---------- messages from Tendril ----------
@@ -557,7 +677,7 @@
         applyAnimations();
         if (shouldAnimateStill()) window.loop();
         else if (state.still && window.isLooping() && !hasAnimations()) window.noLoop();
-        if (!window.isLooping()) window.redraw();
+        if (!window.isLooping()) redraw();
         break;
       case "play":
         state.playing = true;
@@ -574,13 +694,13 @@
         state.time += (m.dt || 1 / 60) * (m.direction || 1);
         if (state.time < 0) state.time = 0;
         applyAnimations();
-        window.redraw();
+        redraw();
         break;
       case "setTime":
         state.time = Math.max(0, m.time);
         applyAnimations();
         if (m.replay) restart(false);
-        else window.redraw();
+        else redraw();
         break;
       case "setSpeed":
         state.speed = m.speed;
@@ -597,12 +717,9 @@
         window.noLoop();
         state.time = m.time;
         applyAnimations();
-        window.redraw();
-        var c = canvasEl();
-        post("frame", { dataUrl: c.toDataURL("image/png"), requestId: m.requestId, width: c.width, height: c.height });
-        break;
-      case "getSvg":
-        sendSvg();
+        attempt(function () {
+          return after(window.redraw(), function () { postFrame(m.requestId); });
+        }, failFrame(m.requestId));
         break;
     }
   });
