@@ -26,6 +26,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Fixed
 
 - Dragging a block no longer leaves its outline behind where it started.
+- Animating a whole-number knob no longer rounds the loop length it offers to match, such as 2.5 seconds to 3.
 
 ## [0.2.0] - 2026-12-11
 
