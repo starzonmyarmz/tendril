@@ -19,7 +19,7 @@ export const transformModule: BlockModule = {
   name: "Move and turn",
   blocks: [
     { type: "transform_move", message0: "move by x %1 y %2", args0: [numberInput("X"), numberInput("Y")], inputsInline: true, ...statement, style },
-    { type: "transform_rotate", message0: "turn by %1 °", args0: [numberInput("ANGLE")], inputsInline: true, ...statement, style },
+    { type: "transform_rotate", message0: "turn by %1 degrees", args0: [numberInput("ANGLE")], inputsInline: true, ...statement, style },
     { type: "transform_scale", message0: "scale by %1", args0: [numberInput("S")], inputsInline: true, ...statement, style },
     {
       type: "transform_mirror",

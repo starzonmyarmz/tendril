@@ -66,6 +66,18 @@ function decimalPlaces(precision: number) {
   return s.includes(".") ? s.split(".")[1].length : 0;
 }
 
+const MAX_PLACES = 10;
+
+/** How many decimal places a typed number has. */
+export function placesIn(text: string) {
+  return Math.min(/\.(\d+)\s*$/.exec(text)?.[1].length ?? 0, MAX_PLACES);
+}
+
+/** Moves a number by `steps` of its last decimal place: 0.3 steps by 0.1, 24 by 1. */
+export function stepNumber(value: number, steps: number, places: number) {
+  return Number((value + steps * 10 ** -places).toFixed(places));
+}
+
 /** Normalizes a value for a field the way the editor stores it, or null when the field rejects it. */
 export function validateField(spec: FieldSpec, raw: unknown): unknown {
   switch (spec.kind) {

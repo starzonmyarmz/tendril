@@ -22,7 +22,7 @@ vi.mock("../lib/backend", () => ({
 ensureBlocks();
 
 const SETTLE = 60;
-const ADVANCE = 1100;
+const LATER = 5000;
 
 function updateSketch(patch: (s: NonNullable<ReturnType<typeof getState>["current"]>) => object) {
   setState((s) => ({ current: { ...s.current!, ...patch(s.current!) } }));
@@ -193,7 +193,7 @@ describe("the runner", () => {
     expect(readProgress()["runner-demo"]).toMatchObject({ done: false });
   });
 
-  test("a passing check marks the step satisfied, then moves on by itself", async () => {
+  test("a passing check marks the step satisfied and waits for next", async () => {
     const { result } = await begin();
     act(() => next());
     expect(result.current.satisfied).toBe(false);
@@ -202,9 +202,9 @@ describe("the runner", () => {
     act(() => setSeed(getState().current!.meta.seed + 1));
     tick(SETTLE);
     expect(result.current).toMatchObject({ step: 1, satisfied: true });
-    tick(ADVANCE - 1);
-    expect(result.current.step).toBe(1);
-    tick(1);
+    tick(LATER);
+    expect(result.current).toMatchObject({ step: 1, satisfied: true });
+    act(() => next());
     expect(result.current).toMatchObject({ step: 2, satisfied: false });
   });
 
@@ -212,7 +212,7 @@ describe("the runner", () => {
     const { result } = await begin();
     act(() => next());
     act(() => setSeed(getState().current!.meta.seed + 1));
-    tick(SETTLE + ADVANCE * 2);
+    tick(LATER);
     expect(result.current).toMatchObject({ step: 1, satisfied: false });
   });
 
@@ -224,7 +224,7 @@ describe("the runner", () => {
     });
     checks.throws = true;
     act(() => setSeed(getState().current!.meta.seed + 1));
-    tick(SETTLE + ADVANCE * 2);
+    tick(LATER);
     expect(result.current).toMatchObject({ step: 2, satisfied: false });
   });
 
@@ -233,19 +233,18 @@ describe("the runner", () => {
     act(() => next());
     checks.passes = true;
     act(() => setState((s) => ({ current: { ...s.current!, id: "other" } })));
-    tick(SETTLE + ADVANCE * 2);
+    tick(LATER);
     expect(result.current).toMatchObject({ step: 1, satisfied: false });
   });
 
-  test("leaving the step before the timer fires cancels the auto-advance", async () => {
+  test("going back to a step that's already done stays there", async () => {
     const { result } = await begin();
     act(() => next());
     checks.passes = true;
-    act(() => setSeed(getState().current!.meta.seed + 1));
-    tick(SETTLE);
+    act(() => next());
     act(() => back());
-    tick(ADVANCE * 2);
-    expect(result.current.step).toBe(0);
+    tick(LATER);
+    expect(result.current).toMatchObject({ step: 1, satisfied: true });
   });
 
   test("checks get no workspace outside the block view", async () => {
@@ -506,7 +505,7 @@ describe("every tutorial can be completed", () => {
 
     for (const [i, step] of tutorial.steps.entries()) {
       expect(result.current, `step ${i + 1} "${step.title}" is current`).toMatchObject({ step: i, satisfied: false });
-      tick(ADVANCE);
+      tick(LATER);
       expect(result.current.step, `step ${i + 1} "${step.title}" must not pass before the learner acts`).toBe(i);
 
       if (!step.check) {
@@ -516,7 +515,7 @@ describe("every tutorial can be completed", () => {
       solutions[i].solve!(ws);
       tick(SETTLE);
       expect(result.current.satisfied, `step ${i + 1} "${step.title}" is satisfied by its solution`).toBe(true);
-      tick(ADVANCE);
+      act(() => next());
     }
 
     expect(result.current.tutorial).toBeNull();

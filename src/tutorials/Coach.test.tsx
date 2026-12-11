@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { LEARN } from "../blocks";
@@ -168,14 +168,14 @@ describe("Coach", () => {
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
   });
 
-  test("a finished step moves on by itself after a moment", async () => {
+  test("a finished step stays until Next is clicked", async () => {
     await begin("your-data");
     vi.useFakeTimers();
     try {
       setState((s) => ({ current: { ...s.current!, files: { ...s.current!.files, "data.json": '[{"a":1}]' } } }));
-      act(() => vi.advanceTimersByTime(1000));
-      expect(screen.queryByRole("heading", { name: data.steps[1].title })).not.toBeInTheDocument();
-      act(() => vi.advanceTimersByTime(1000));
+      act(() => vi.advanceTimersByTime(5000));
+      expect(screen.getByText(`1 / ${data.steps.length}`)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
       expect(screen.getByRole("heading", { name: data.steps[1].title })).toBeInTheDocument();
     } finally {
       vi.useRealTimers();

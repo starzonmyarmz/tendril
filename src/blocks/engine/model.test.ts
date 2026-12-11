@@ -349,6 +349,83 @@ describe("statement inputs and next connections", () => {
     expect(second.parentInput).toBe("DO");
   });
 
+  describe("moveStep", () => {
+    const nest = () =>
+      load(
+        withId(
+          "hat",
+          block("canvas_draw", {}, {
+            DO: [circle("a"), withId("loop", block("transform_saved", {}, { DO: [circle("b")] })), circle("c")],
+          }),
+        ),
+      );
+    const outline = (b: Block | null): unknown[] => {
+      const out: unknown[] = [];
+      for (let c = b; c; c = c.next) out.push(c.type === "transform_saved" ? [c.id, outline(c.getInputTargetBlock("DO"))] : c.id);
+      return out;
+    };
+    const drawn = (ws: Workspace) => outline(at(ws, "hat").getInputTargetBlock("DO"));
+    const steps = (ws: Workspace, id: string, direction: "up" | "down") => {
+      const seen: unknown[] = [];
+      while (seen.length < 10 && ws.moveStep(at(ws, id), direction)) seen.push(drawn(ws));
+      return seen;
+    };
+
+    test("down goes through every place to the end, in and out of blocks", () => {
+      expect(steps(nest(), "a", "down")).toEqual([
+        [["loop", ["a", "b"]], "c"],
+        [["loop", ["b", "a"]], "c"],
+        [["loop", ["b"]], "a", "c"],
+        [["loop", ["b"]], "c", "a"],
+      ]);
+    });
+
+    test("up goes through every place to the start, in and out of blocks", () => {
+      expect(steps(nest(), "c", "up")).toEqual([
+        ["a", ["loop", ["b", "c"]]],
+        ["a", ["loop", ["c", "b"]]],
+        ["a", "c", ["loop", ["b"]]],
+        ["c", "a", ["loop", ["b"]]],
+      ]);
+    });
+
+    test("a block takes what's inside it along, but not what follows", () => {
+      const ws = nest();
+      ws.moveStep(at(ws, "loop"), "down");
+      expect(drawn(ws)).toEqual(["a", "c", ["loop", ["b"]]]);
+    });
+
+    test("an empty block can be moved into", () => {
+      const ws = nest();
+      ws.deleteBlock(at(ws, "b"));
+      ws.moveStep(at(ws, "c"), "up");
+      expect(drawn(ws)).toEqual(["a", ["loop", ["c"]]]);
+    });
+
+    test("goes between the branches of an if block", () => {
+      const ws = load(withId("if", block("controls_if")));
+      ws.setExtra(at(ws, "if"), { elseIfCount: 0, hasElse: true });
+      ws.attachInput(at(ws, "if"), "DO0", ws.append(circle("a")));
+      ws.moveStep(at(ws, "a"), "down");
+      expect(at(ws, "if").getInputTargetBlock("ELSE")).toBe(at(ws, "a"));
+      ws.moveStep(at(ws, "a"), "up");
+      expect(at(ws, "if").getInputTargetBlock("DO0")).toBe(at(ws, "a"));
+    });
+
+    test("a loose stack stays in its place when its first block changes", () => {
+      const ws = load({ ...circle("a"), x: 30, y: 50, next: { block: circle("b") } });
+      ws.moveStep(at(ws, "b"), "up");
+      expect(ws.getTopBlocks().map((b) => [stackIds(b), b.x, b.y])).toEqual([[["b", "a"], 30, 50]]);
+      ws.moveStep(at(ws, "b"), "down");
+      expect(ws.getTopBlocks().map((b) => [stackIds(b), b.x, b.y])).toEqual([[["a", "b"], 30, 50]]);
+    });
+
+    test("hats and values don't move", () => {
+      const ws = load(withId("hat", block("canvas_draw", {}, { DO: [circle("a")] })), num("n", 1));
+      for (const id of ["hat", "n"]) for (const d of ["up", "down"] as const) expect(ws.moveStep(at(ws, id), d)).toBe(false);
+    });
+  });
+
   test("getSurroundParent skips blocks the block merely follows", () => {
     const ws = load(block("canvas_draw", {}, { DO: [block("shape_circle"), block("shape_square")] }));
     const hat = ws.getTopBlocks()[0];
