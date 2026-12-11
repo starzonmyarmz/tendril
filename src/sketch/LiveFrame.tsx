@@ -15,6 +15,12 @@ export function parseData(raw: string | undefined): unknown {
   }
 }
 
+/** A canvas width or height as the sketch reports it, which is whatever its code passed to p5. 0 if it isn't a number. */
+function canvasSide(reported: unknown) {
+  const side = Number(reported);
+  return Number.isFinite(side) ? side : 0;
+}
+
 interface LiveFrameProps {
   className?: string;
   /** A right-click on the sketch, in window coordinates. */
@@ -67,8 +73,8 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
             runtime: {
               ...s.runtime,
               ready: true,
-              width: m.width || 0,
-              height: m.height || 0,
+              width: canvasSide(m.width),
+              height: canvasSide(m.height),
               loopSeconds: m.loopSeconds || s.runtime.loopSeconds,
               still: !!m.still,
             },
