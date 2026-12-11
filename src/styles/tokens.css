@@ -16,6 +16,7 @@
   --hairline-strong: oklch(21.4% 0.004 85 / 0.22);
   --wash: oklch(21.4% 0.004 85 / 0.05);
   --wash-strong: oklch(21.4% 0.004 85 / 0.09);
+  --selection: oklch(21.4% 0.004 85 / 0.12);
   --mat-shadow: 0 1px 2px oklch(21.4% 0.004 85 / 0.06), 0 12px 40px -12px oklch(21.4% 0.004 85 / 0.18);
   --drag-shadow: 0 8px 16px oklch(0% 0 0 / 0.16);
   --overlay: oklch(96.2% 0.006 85 / 0.82);
@@ -94,6 +95,7 @@
     --hairline-strong: oklch(94% 0.005 85 / 0.2);
     --wash: oklch(94% 0.005 85 / 0.05);
     --wash-strong: oklch(94% 0.005 85 / 0.09);
+    --selection: oklch(94% 0.005 85 / 0.12);
     --mat-shadow: 0 1px 2px oklch(0% 0 0 / 0.3), 0 16px 48px -16px oklch(0% 0 0 / 0.6);
     --overlay: oklch(20% 0.002 85 / 0.82);
     --danger: oklch(70% 0.122 31);
