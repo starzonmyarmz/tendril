@@ -79,8 +79,13 @@
     color: var(--ink);
     font-size: var(--text-s);
 
+    /* As specific as CodeMirror's own focused rules, or its light theme's colors win. */
     &.cm-focused {
       outline: 0;
+
+      > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
+        background: var(--selection);
+      }
     }
   }
 
@@ -109,12 +114,11 @@
     padding-inline: var(--space-2) var(--space-3);
   }
 
-  .cm-selectionBackground,
-  .cm-focused .cm-selectionBackground {
-    background: var(--wash-strong);
+  .cm-selectionBackground {
+    background: var(--selection);
   }
 
-  .cm-matchingBracket {
+  .cm-editor .cm-content .cm-matchingBracket {
     background: var(--wash-strong);
     color: inherit;
   }

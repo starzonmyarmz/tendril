@@ -157,3 +157,16 @@ test("a block let go over the artwork stops following the pointer", async ({ pag
 
   expect(await hat.boundingBox()).toEqual(dropped);
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`selected code uses Tendril's selection color in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    const editor = code(page).getByRole("textbox", { name: "sketch.js" });
+    await editor.click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await expect(editor).toBeFocused();
+
+    const selection = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--selection"));
+    await expect(code(page).locator(".cm-selectionBackground").first()).toHaveCSS("background-color", selection.replace(/([\d.]+)%/, (_, l) => String(+l / 100)));
+  });
+}

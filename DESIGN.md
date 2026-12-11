@@ -34,6 +34,7 @@ Write every UI color as `oklch()`, so lightness and chroma can be compared and t
 | `--hairline-strong` | Borders on hover, and inputs. |
 | `--wash` | Hover fill. |
 | `--wash-strong` | Pressed or selected fill. |
+| `--selection` | Selected text in the code panel. Stronger than `--wash-strong`, so it shows on a lit line too. |
 | `--overlay` | Translucent paper over the canvas (focus mode, loading). |
 | `--scrim` | Backdrop behind dialogs and the command palette. |
 | `--danger` | Destructive actions and errors. Text on it uses `--paper`. |
