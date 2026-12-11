@@ -221,6 +221,49 @@ const MERGE_WINDOW = 1200;
 const LOOSE_OFFSET = 240;
 const TOP_SORT_OFFSET = Math.sin((3 * Math.PI) / 180);
 
+type Spot = { kind: "after" | "before"; block: Block } | { kind: "in"; block: Block; name: string };
+
+const statementInputs = (b: Block) => b.inputParts().flatMap((p) => (p.kind === "statement" ? [p.name] : []));
+
+function spotBefore(b: Block): Spot | null {
+  const { parent, parentInput } = b;
+  if (parent) return parentInput === null ? { kind: "after", block: parent } : { kind: "in", block: parent, name: parentInput };
+  return b.spec.previous ? { kind: "before", block: b } : null;
+}
+
+function spotAtEnd(b: Block, input: string): Spot | null {
+  let last = b.slots.get(input)?.block;
+  if (!last) return { kind: "in", block: b, name: input };
+  while (last.next) last = last.next;
+  return last.spec.next ? { kind: "after", block: last } : null;
+}
+
+/** Where a statement goes when it moves up one place, into the end of a block above it or out of the one around it. */
+function spotUp(b: Block): Spot | null {
+  const { parent, parentInput } = b;
+  if (!parent) return null;
+  const inputs = statementInputs(parent);
+  const input = parentInput === null ? inputs.at(-1) : inputs[inputs.indexOf(parentInput) - 1];
+  return input === undefined ? spotBefore(parent) : spotAtEnd(parent, input);
+}
+
+/** Where a statement goes when it moves down one place, into the start of a block below it or out of the one around it. */
+function spotDown(b: Block): Spot | null {
+  if (b.next) {
+    const [input] = statementInputs(b.next);
+    if (input !== undefined) return { kind: "in", block: b.next, name: input };
+    return b.next.spec.next ? { kind: "after", block: b.next } : null;
+  }
+  let first = b;
+  while (first.parent && first.parentInput === null) first = first.parent;
+  const { parent, parentInput } = first;
+  if (!parent || parentInput === null) return null;
+  const inputs = statementInputs(parent);
+  const input = inputs[inputs.indexOf(parentInput) + 1];
+  if (input !== undefined) return { kind: "in", block: parent, name: input };
+  return parent.spec.next ? { kind: "after", block: parent } : null;
+}
+
 /** The program being edited: top-level stacks of blocks plus the variables they use. */
 export class Workspace {
   topBlocks: Block[] = [];
@@ -670,6 +713,24 @@ export class Workspace {
       }
     }
     this.changed();
+  }
+
+  /** Moves a statement one place up or down, going in and out of the blocks it passes, as one undo step. False when there's nowhere to go. */
+  moveStep(b: Block, direction: "up" | "down"): boolean {
+    if (!b.spec.previous || !b.spec.next) return false;
+    const spot = direction === "up" ? spotUp(b) : spotDown(b);
+    if (!spot) return false;
+    this.transact(() => {
+      this.extract(b);
+      if (spot.kind === "in") this.attachInput(spot.block, spot.name, b);
+      else if (spot.kind === "after") this.attachNext(spot.block, b);
+      else {
+        b.x = spot.block.x;
+        b.y = spot.block.y;
+        this.attachNext(b, spot.block);
+      }
+    });
+    return true;
   }
 
   private unlinkTop(b: Block) {

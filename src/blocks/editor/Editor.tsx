@@ -625,6 +625,12 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     [],
   );
 
+  const moveBlock = (b: Block, direction: "up" | "down") => {
+    if (!flushSync(() => ws.moveStep(b, direction))) return;
+    rootRef.current?.querySelector<HTMLElement>(`[data-drag="${CSS.escape(b.id)}"]`)?.focus({ preventScroll: true });
+    revealBlock(b.id);
+  };
+
   const editComment = useCallback(
     async (b: Block) => {
       const text = await askText(b.comment ? "Edit comment" : "Add comment", b.comment ?? "", true);
@@ -665,6 +671,10 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     } else if (mod && key === "d" && selected && !selected.shadow) {
       e.preventDefault();
       paste(ws.copyState(selected), selected);
+    } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && selected?.spec.previous && !mod && !e.altKey && !e.shiftKey) {
+      if ((e.target as Element).closest(".flyout")) return;
+      e.preventDefault();
+      moveBlock(selected, e.key === "ArrowUp" ? "up" : "down");
     } else if (e.key === "Escape") {
       setEditorState({ selectedId: null, openCategory: null });
     }

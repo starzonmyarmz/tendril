@@ -269,6 +269,39 @@ describe("Editor keyboard", () => {
     expect(selectedBlock()?.type).toBe("canvas_draw");
   });
 
+  test("the up and down arrows move the selected block, one undo step each, and keep it focused", async () => {
+    load();
+    await selectBlock("no outline");
+    await userEvent.keyboard("{ArrowUp}");
+    expect(drawStack()).toEqual(["color_no_stroke", "canvas_background", "repeat_grid"]);
+    expect(block("no outline")).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    expect(drawStack()).toEqual(["canvas_background", "repeat_grid"]);
+    expect(ofType("repeat_grid")[0].getInputTargetBlock("DO")?.type).toBe("color_no_stroke");
+    expect(block("no outline")).toHaveFocus();
+    expect(selectedBlock()?.type).toBe("color_no_stroke");
+    act(() => ws.undo());
+    expect(drawStack()).toEqual(["canvas_background", "color_no_stroke", "repeat_grid"]);
+  });
+
+  test("the arrows leave the program alone when the selected block can't move", async () => {
+    load();
+    const before = ws.save();
+    await selectBlock("draw");
+    await userEvent.keyboard("{ArrowUp}{ArrowDown}");
+    expect(ws.save()).toEqual(before);
+    expect(ws.canUndo()).toBe(false);
+  });
+
+  test("the arrows don't move the selected block from the flyout", async () => {
+    load();
+    await selectBlock("no outline");
+    await userEvent.click(screen.getByRole("button", { name: "Shapes" }));
+    act(() => screen.getByRole("button", { name: CIRCLE }).focus());
+    await userEvent.keyboard("{ArrowUp}");
+    expect(drawStack()).toEqual(["canvas_background", "color_no_stroke", "repeat_grid"]);
+  });
+
   test("Escape clears the selection and closes the flyout", async () => {
     load();
     await userEvent.click(screen.getByRole("button", { name: "Shapes" }));

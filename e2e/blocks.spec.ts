@@ -82,6 +82,17 @@ test("dragging a block out of a stack leaves the blocks below it", async ({ page
   expect((await grid.boundingBox())!.y).toBeLessThan(gridAt.y);
 });
 
+test("the arrow keys move a block through its stack and into the one below", async ({ page }) => {
+  const noOutline = workspace(page).getByRole("group", { name: "no outline" });
+  await noOutline.focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(code(page)).toContainText(/noStroke\(\);\s*background/);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(code(page)).toContainText(/noStroke\(\);\s*fill\(/);
+  await expect(noOutline).toBeFocused();
+});
+
 test("deleting a block removes its code and undo brings it back", async ({ page }) => {
   await expect(code(page)).toContainText("noStroke();");
 

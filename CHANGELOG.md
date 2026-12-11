@@ -5,6 +5,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ## [Unreleased]
 
 ### Added
+- The up and down arrow keys move the selected block, including in and out of the blocks around it.
 - The up and down arrow keys change a number in a block. Hold Shift to change it ten times faster.
 
 ### Changed
