@@ -120,6 +120,19 @@ describe("structure", () => {
     expect(regenerate(code)).toBe(code);
   });
 
+  test("knobs that depend on the canvas become knob blocks with canvas blocks in them", () => {
+    const code = "const P = knobs({\n  x: { min: 0, max: () => width, value: () => width / 2 },\n  y: { min: 0, max: () => height - 40, value: 10 },\n});\n\nfunction draw() {\n  circle(P.x, P.y, 1);\n}\n";
+    expect(ofType(code, "knob_number").map((b) => b.fields?.NAME)).toEqual(["x", "y"]);
+    expect(ofType(code, "canvas_value").map((b) => b.fields?.WHICH)).toEqual(["width", "cx", "height"]);
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("a knob that uses something its block can't hold stays a line of code", () => {
+    const code = "const P = knobs({\n  x: { min: 0, max: () => random(5), value: 1 },\n  y: { min: 0, max: () => { return width; }, value: 1 },\n});\n";
+    expect(typesOf(code)).not.toContain("knob_number");
+    expect(regenerate(code)).toBe(code);
+  });
+
   test("P.name in a block's input becomes the knob's block", () => {
     const code = "const P = knobs({\n  size: 10,\n});\n\nfunction draw() {\n  circle(P.size, 0, 1);\n}\n";
     expect(ofType(code, "knob_get").map((b) => b.fields?.NAME)).toEqual(["size"]);
@@ -229,7 +242,7 @@ describe("code with no matching block", () => {
 describe("programs blocks wrote", () => {
   const code = compileWorkspaceJson(starterWorkspace());
 
-  test("come back as at start and draw blocks", () => {
+  test("come back as setup and draw blocks", () => {
     expect(typesOf(code)).toEqual(expect.arrayContaining(["canvas_setup", "canvas_draw"]));
     expect(typesOf(code)).not.toContain("code_function");
     expect(regenerate(code)).toBe(code);
@@ -240,7 +253,7 @@ describe("programs blocks wrote", () => {
     expect(typesOf(code)).not.toContain("code_block");
   });
 
-  test("comments on the knobs, at start and draw blocks are written above their code and read back", () => {
+  test("comments on the knobs, setup and draw blocks are written above their code and read back", () => {
     const json = starterWorkspace();
     for (const b of collect(json)) {
       if (b.type === "knob_list") b.icons = { comment: { text: "tweak me" } };

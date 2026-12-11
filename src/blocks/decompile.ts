@@ -1,11 +1,11 @@
 import { parse, parseExpressionAt, type Comment, type Node, type Program } from "acorn";
 import { compileWorkspaceJson, ensureBlocks, generateBlock, MODULES } from "./registry";
 import { chain } from "./programs";
-import type { BlockState } from "./defs/shared";
+import { num, type BlockState, type InputState } from "./defs/shared";
 import { validateField } from "./engine/fields";
 import { fieldSpecs, getSpec, inputParts } from "./engine/spec";
 import { Workspace, type Block } from "./engine/model";
-import { KNOB_LIST, knobName } from "./defs/knobs";
+import { fitsInKnob, KNOB_LIST, knobName } from "./defs/knobs";
 
 /*
  * Reads sketch.js into blocks. Statements and values whose code a Tendril block generates exactly become
@@ -474,7 +474,7 @@ class Reader {
     for (const p of props) {
       const lead = this.takeComments(p.start);
       for (const c of lead) entries.push({ type: "code_line", fields: { CODE: `// ${c}` } });
-      const knob = knobBlock(p, this.text(p));
+      const knob = knobBlock(p, this.text(p), (n) => this.value(n, ["Number"]));
       if (knob) {
         entries.push(knob);
         continue;
@@ -511,8 +511,19 @@ function literal(n: AnyNode | undefined): unknown {
   return undefined;
 }
 
+/** The input for a knob's number: the number, or the blocks for what a function like `() => width / 2` gives. */
+function knobNumber(n: AnyNode, read: (n: AnyNode) => BlockState): InputState | null {
+  const number = literal(n);
+  if (typeof number === "number") return num(number);
+  if (n.type !== "ArrowFunctionExpression" || n.async || (n.params as AnyNode[]).length || (n.body as AnyNode).type === "BlockStatement") return null;
+  const block = read(n.body as AnyNode);
+  return fitsInKnob(blockTypesIn(block)) ? { block } : null;
+}
+
+const blockTypesIn = (b: BlockState): string[] => [b.type, ...Object.values(b.inputs ?? {}).flatMap((i) => [i.shadow, i.block].flatMap((c) => (c ? blockTypesIn(c) : [])))];
+
 /** A knob block for one `name: …` entry of knobs({ … }) that it writes exactly the same, else null. */
-function knobBlock(p: AnyNode, text: string): BlockState | null {
+function knobBlock(p: AnyNode, text: string, read: (n: AnyNode) => BlockState): BlockState | null {
   const key = p.key as AnyNode;
   if (p.type !== "Property" || p.computed || p.shorthand || p.kind !== "init" || key.type !== "Identifier") return null;
   const name = key.name as string;
@@ -520,12 +531,15 @@ function knobBlock(p: AnyNode, text: string): BlockState | null {
   const v = p.value as AnyNode;
   let state: BlockState | null = null;
   if (v.type === "ObjectExpression") {
-    const fields: Record<string, unknown> = {};
+    const inputs: Record<string, InputState> = {};
     for (const q of v.properties as AnyNode[]) {
       const k = (q.key as AnyNode | undefined)?.name;
-      if (k === "min" || k === "max" || k === "value") fields[k.toUpperCase()] = literal(q.value as AnyNode);
+      if (k !== "min" && k !== "max" && k !== "value") continue;
+      const number = knobNumber(q.value as AnyNode, read);
+      if (!number) return null;
+      inputs[k.toUpperCase()] = number;
     }
-    if ([fields.MIN, fields.MAX, fields.VALUE].every((x) => typeof x === "number")) state = { type: "knob_number", fields: { NAME: name, ...fields } };
+    if (Object.keys(inputs).length === 3) state = { type: "knob_number", fields: { NAME: name }, inputs };
   } else if (typeof literal(v) === "string") state = { type: "knob_color", fields: { NAME: name, COLOR: literal(v) } };
   else if (v.type === "ArrayExpression") {
     const colors = (v.elements as AnyNode[]).map((e) => literal(e));
@@ -606,7 +620,7 @@ const lineOf = (b: BlockState | undefined) => (b?.type === "code_line" && !b.ico
 const functionName = (b: BlockState) => (b.type === "code_function" ? /^function\s+([\w$]+)\s*\(\s*\)$/.exec(String(b.fields?.HEADER ?? "").trim())?.[1] : undefined);
 
 /**
- * The same program as "at start" and "draw" blocks, for code laid out the way those blocks write it:
+ * The same program as "setup" and "draw" blocks, for code laid out the way those blocks write it:
  * knobs, then `let` for variables, then setup() starting with the canvas size and modes, then draw().
  * Null when it isn't. Helpers that blocks add after draw() are left for the blocks to write again.
  */

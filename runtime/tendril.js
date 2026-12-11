@@ -3,6 +3,7 @@
  *
  * Load after p5.js and before sketch.js. It adds a few globals:
  *   knobs(schema)         typed knobs; returns a live object of values
+ *                         a value that depends on the canvas is a function: max: () => width
  *   seed()                the current seed
  *   rand(a, b) randInt(a, b) pick(list) chance(p)   seeded randomness
  *   canvasSize(w, h)      default size, which Tendril can override
@@ -25,6 +26,7 @@
 
   var state = {
     seed: init && init.seed != null ? init.seed : Math.floor(Math.random() * 100000),
+    declared: {},
     schema: {},
     values: {},
     baseValues: {},
@@ -42,6 +44,7 @@
     errored: false,
     still: false,
     inSetup: false,
+    canvasReady: false,
   };
 
   var live = {};
@@ -108,19 +111,83 @@
     return nice * pow;
   }
 
+  function has(obj, key) {
+    return Object.prototype.hasOwnProperty.call(obj, key);
+  }
+
+  /** True when a knob is written with functions, like `max: () => width`. */
+  function isComputed(spec) {
+    if (typeof spec === "function") return true;
+    if (!spec || typeof spec !== "object" || Array.isArray(spec)) return false;
+    return Object.keys(spec).some(function (k) { return typeof spec[k] === "function"; });
+  }
+
+  function compute(key, spec) {
+    var plain = spec;
+    if (typeof spec === "function") plain = spec();
+    else {
+      plain = {};
+      Object.keys(spec).forEach(function (k) {
+        plain[k] = typeof spec[k] === "function" ? spec[k]() : spec[k];
+      });
+    }
+    var p = normalize(key, plain);
+    p.computed = true;
+    if (p.type === "int") ["min", "max", "value"].forEach(function (k) { p[k] = Math.round(p[k]); });
+    if (p.type === "range" || p.type === "int") p.value = Math.max(p.min, Math.min(p.max, p.value));
+    return p;
+  }
+
+  function computedKeys() {
+    return Object.keys(state.declared).filter(function (key) { return isComputed(state.declared[key]); });
+  }
+
   function knobs(schema) {
     var initial = (init && init.params) || {};
     Object.keys(schema || {}).forEach(function (key) {
+      state.declared[key] = schema[key];
+      if (isComputed(schema[key])) {
+        delete state.schema[key];
+        if (has(initial, key)) live[key] = initial[key];
+        return;
+      }
       var p = normalize(key, schema[key]);
       state.schema[key] = p;
-      var v = Object.prototype.hasOwnProperty.call(initial, key) ? initial[key] : p.value;
+      var v = has(initial, key) ? initial[key] : p.value;
       state.baseValues[key] = v;
       live[key] = v;
     });
+    if (!computedKeys().length) announceKnobs();
+    else if (state.canvasReady) computeKnobs(true);
+    return live;
+  }
+
+  function announceKnobs() {
     applyAnimations();
     post("schema", { schema: state.schema, values: state.baseValues });
     if (!hosted) scheduleGui();
-    return live;
+  }
+
+  /** Works out the knobs that depend on the canvas, each time it's made or resized. */
+  function computeKnobs(announce) {
+    state.canvasReady = true;
+    var keys = computedKeys();
+    if (!keys.length) return;
+    var initial = (init && init.params) || {};
+    var before = JSON.stringify(state.schema);
+    keys.forEach(function (key) {
+      var prev = state.schema[key];
+      var p = compute(key, state.declared[key]);
+      var untouched = prev ? JSON.stringify(state.baseValues[key]) === JSON.stringify(prev.value) : !has(initial, key);
+      if (untouched) state.baseValues[key] = p.value;
+      else if (!prev) state.baseValues[key] = initial[key];
+      state.schema[key] = p;
+    });
+    var ordered = {};
+    Object.keys(state.declared).forEach(function (key) { ordered[key] = state.schema[key]; });
+    state.schema = ordered;
+    if (announce || JSON.stringify(state.schema) !== before) announceKnobs();
+    else applyAnimations();
   }
 
   // ---------- knob animation ----------
@@ -308,8 +375,23 @@
     if (!hosted) console.error(e);
   }
 
+  /** The canvas size knobs({ … }) reads directly, before there's a canvas, if that's what the error is about. */
+  function sizeReadTooEarly(message) {
+    // WebKit calls every error in the sketch "Script error.", so the code has to say what went wrong.
+    if (Object.keys(state.declared).length || !/^Script error|\b(width|height)\b/.test(message || "")) return null;
+    for (var i = 0; i < document.scripts.length; i++) {
+      var script = document.scripts[i];
+      var call = script.src ? null : /\b(?:knobs|params)\(\{[\s\S]*?\}\)/.exec(script.textContent);
+      var read = call && /\b(width|height)\b(?!\s*:)/.exec(call[0].replace(/=>[^,}]*/g, ""));
+      if (read) return read[1];
+    }
+    return null;
+  }
+
   window.addEventListener("error", function (ev) {
-    reportError({ message: ev.message, lineNumber: ev.lineno });
+    var size = sizeReadTooEarly(ev.message);
+    var message = size ? size + " isn’t known until setup() makes the canvas. In knobs(), write () => " + size + " instead." : ev.message;
+    reportError({ message: message, lineNumber: ev.lineno });
   });
 
   if (window.p5 && window.p5.prototype && window.p5.prototype.registerMethod) {
@@ -337,10 +419,23 @@
           return create(w, h, window.SVG);
         };
       }
+      if (!window.__tendrilCanvasPatched) {
+        window.__tendrilCanvasPatched = true;
+        ["createCanvas", "resizeCanvas"].forEach(function (name) {
+          var original = window[name];
+          if (typeof original !== "function") return;
+          window[name] = function () {
+            var out = original.apply(this, arguments);
+            computeKnobs();
+            return out;
+          };
+        });
+      }
     });
 
     proto.registerMethod("afterSetup", function () {
       state.inSetup = false;
+      if (!state.canvasReady) computeKnobs();
       if (state.fixedTime || !state.playing) this.noLoop();
       else if (shouldAnimateStill()) this.loop();
       var c = canvasEl();

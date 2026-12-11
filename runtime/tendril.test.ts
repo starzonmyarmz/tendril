@@ -7,6 +7,8 @@ interface LoadOptions {
   init?: Record<string, unknown> | null;
   hosted?: boolean;
   p5?: boolean;
+  /** The sketch's own code, in the page's inline script. */
+  source?: string;
   canvas?: { width: number; height: number; toDataURL: () => string } | null;
   extra?: Record<string, unknown>;
 }
@@ -65,7 +67,7 @@ function load(opts: LoadOptions = {}) {
   if (opts.p5) win.p5 = { prototype: { registerMethod: (name: string, fn: () => void) => (hooks[name] = fn) } };
 
   const canvas = opts.canvas ?? null;
-  const document = { querySelector: (sel: string) => (sel === "canvas" ? canvas : null) };
+  const document = { querySelector: (sel: string) => (sel === "canvas" ? canvas : null), scripts: [{ src: "p5.min.js", textContent: "" }, { src: "", textContent: opts.source ?? "" }] };
   const clock = { now: 1000 };
   const performance = { now: () => clock.now };
   new Function("window", "document", "setTimeout", "console", "performance", runtimeSource)(win, document, (fn: () => void) => timeouts.push(fn), console, performance);
@@ -215,6 +217,116 @@ describe("knobs", () => {
     const t = load();
     t.win.knobs({ a: 1 });
     expect(t.timeouts).toHaveLength(0);
+  });
+});
+
+describe("knobs that depend on the canvas", () => {
+  /** A sketch whose setup makes a canvas `size` wide, run the way p5 runs it. */
+  const run = (schema: (win: Any) => Any, { size = [400, 300], setup, ...opts }: LoadOptions & { size?: number[]; setup?: (win: Any) => void } = {}) => {
+    const t = load({ p5: true, ...opts });
+    const canvas = { size };
+    t.win.createCanvas = (w: number, h: number) => Object.assign(t.win, { width: w, height: h });
+    t.win.setup = setup ? () => setup(t.win) : () => t.win.createCanvas(...canvas.size);
+    const p = t.win.knobs(schema(t.win));
+    const p5 = { pixelDensity: vi.fn(), noLoop: vi.fn(), loop: vi.fn(), randomSeed: vi.fn(), noiseSeed: vi.fn(), width: 0, height: 0 };
+    const start = () => {
+      t.hooks.beforeSetup.call(p5);
+      t.win.setup();
+      t.hooks.afterSetup.call(p5);
+    };
+    return { ...t, p, canvas, start };
+  };
+
+  test("are worked out when setup makes the canvas, in the order they're written", () => {
+    const t = run((win) => ({ x: { min: 0, max: () => win.width, value: () => win.width / 2 }, size: 10 }));
+    expect(t.sent("schema")).toEqual([]);
+    t.start();
+    expect(t.p).toEqual({ x: 200, size: 10 });
+    expect(Object.keys(t.sent("schema")[0].schema)).toEqual(["x", "size"]);
+    expect(t.sent("schema")[0].schema.x).toMatchObject({ type: "range", min: 0, max: 400, value: 200, computed: true });
+  });
+
+  test("are ready for the lines of setup after createCanvas", () => {
+    let seen: unknown;
+    const t = run((win) => ({ x: () => win.width }), {
+      setup: (win) => {
+        win.createCanvas(400, 300);
+        seen = win.tendril.knobs({}).x;
+      },
+    });
+    t.start();
+    expect(seen).toBe(400);
+  });
+
+  test("a function on its own is shorthand like the value it gives", () => {
+    const t = run((win) => ({ x: () => win.width }));
+    t.start();
+    expect(t.sent("schema")[0].schema.x).toMatchObject({ type: "range", min: 0, max: 800, value: 400 });
+  });
+
+  test("round whole-number knobs and keep the value in range", () => {
+    const t = run((win) => ({ a: { type: "int", min: 0, max: () => win.width, value: () => win.width / 2 }, b: { min: 0, max: () => win.width, value: 2000 } }), { size: [401, 300] });
+    t.start();
+    expect(t.p).toEqual({ a: 201, b: 401 });
+  });
+
+  test("keep a saved value", () => {
+    const t = run((win) => ({ x: { min: 0, max: () => win.width, value: () => win.width / 2 } }), { init: { params: { x: 30 } } });
+    t.start();
+    expect(t.p).toEqual({ x: 30 });
+    expect(t.sent("schema")[0].schema.x.value).toBe(200);
+  });
+
+  test("follow a new canvas size unless the knob was moved", () => {
+    const t = run((win) => ({ x: () => win.width, y: () => win.height }));
+    t.start();
+    t.send({ type: "setKnobs", values: { y: 5 } });
+    expect(t.sent("schema")).toHaveLength(1);
+    t.canvas.size = [600, 600];
+    t.send({ type: "restart" });
+    expect(t.p).toEqual({ x: 600, y: 5 });
+    expect(t.sent("schema")).toHaveLength(2);
+  });
+
+  test("are worked out even when setup never makes a canvas", () => {
+    const t = run(() => ({ x: () => 7 }), { setup: () => undefined });
+    t.start();
+    expect(t.p).toEqual({ x: 7 });
+    expect(t.sent("ready")[0].schema.x.value).toBe(7);
+  });
+
+  test("a plain knob added once there's a canvas is reported too", () => {
+    const t = run((win) => ({ x: () => win.width }));
+    t.start();
+    t.win.knobs({ extra: 5 });
+    expect(t.sent("schema")).toHaveLength(2);
+    expect(Object.keys(t.sent("schema").at(-1).schema)).toEqual(["x", "extra"]);
+  });
+
+  describe("width without a function", () => {
+    const hint = "width isn’t known until setup() makes the canvas. In knobs(), write () => width instead.";
+    const messageFor = (source: string, message: string) => {
+      const t = load({ source });
+      t.listeners.error[0]({ message, lineno: 1 });
+      return t.sent("error")[0].message;
+    };
+
+    test.each(["Uncaught ReferenceError: width is not defined", "ReferenceError: Can't find variable: width", "Script error."])("says how to write it when the browser says %s", (message) => {
+      expect(messageFor("const P = knobs({\n  y: { min: 0, max: () => height, value: 1 },\n  x: { min: 0, max: width / 2, value: 1 },\n});", message)).toBe(hint);
+    });
+
+    test("other errors are passed on as they are", () => {
+      expect(messageFor("const P = knobs({ width: 10, x: { min: 0, max: () => width, value: 1 } });\nnope();", "Script error.")).toBe("Script error.");
+      expect(messageFor("const P = knobs({ x: width });", "oops")).toBe("oops");
+      const t = load({ source: "const P = knobs({ x: width });" });
+      t.win.knobs({ x: 1 });
+      t.listeners.error[0]({ message: "Script error.", lineno: 1 });
+      expect(t.sent("error")[0].message).toBe("Script error.");
+    });
+
+    test("leaves width undefined, so a sketch can check for it or have its own", () => {
+      expect("width" in load().win).toBe(false);
+    });
   });
 });
 

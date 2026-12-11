@@ -108,13 +108,13 @@ describe("CodePanel", () => {
   test("tints lines that show as code blocks and counts them", () => {
     show();
     expect(lineEl("wobble();")).toHaveClass("is-code-block");
-    expect(lineEl("wobble();")).toHaveAttribute("title", "Shows as a code block");
-    expect(screen.getByText("1 part shows as a code block.")).toBeInTheDocument();
+    expect(lineEl("wobble();")).toHaveAttribute("title", "No block matches this, so you edit it as text. It still runs.");
+    expect(screen.getByText("1 part has no matching block, so you edit it as text. It still runs.")).toBeInTheDocument();
   });
 
   test("counts code blocks on separate lines as separate parts", () => {
     show({ codeBlockIds: new Set(["wobble", "knob"]) });
-    expect(screen.getByText("2 parts show as code blocks.")).toBeInTheDocument();
+    expect(screen.getByText("2 parts have no matching block, so you edit them as text. They still run.")).toBeInTheDocument();
   });
 
   test("the bar names an error and the editor shows where it is", () => {

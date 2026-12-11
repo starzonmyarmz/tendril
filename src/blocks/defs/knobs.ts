@@ -1,7 +1,7 @@
-import { fmt, Order } from "../generator";
+import { fmt, Order, type TendrilGenerator } from "../generator";
 import { styleFor } from "../theme";
 import type { Block, BlockState, Workspace, WorkspaceState } from "../engine/model";
-import { doInput, paletteCode, paletteSwatches, statement, type BlockModule } from "./shared";
+import { doInput, entry, num, numberInput, paletteCode, paletteSwatches, statement, type BlockModule } from "./shared";
 
 const style = styleFor("knobs");
 
@@ -22,6 +22,29 @@ export const KNOB_LIST = "knob_list";
 /** Blocks that declare a knob. They only go inside the knobs block. */
 export const KNOB_DECLARATIONS = new Set(["knob_number", "knob_color", "knob_palette"]);
 
+/** A number knob's inputs, and the numbers a new one starts with. */
+const KNOB_NUMBERS = { VALUE: 80, MIN: 10, MAX: 200 };
+type KnobNumber = keyof typeof KNOB_NUMBERS;
+const NUMBER_INPUTS = Object.keys(KNOB_NUMBERS) as KnobNumber[];
+
+/** Blocks that can say a knob's numbers: knobs are worked out once there's a canvas, before anything is drawn. */
+const KNOB_VALUES = new Set(["math_number", "canvas_value", "math_arithmetic", "math_modulo", "math_round", "math_trig", "code_value"]);
+export const fitsInKnob = (types: string[]) => types.every((t) => KNOB_VALUES.has(t));
+
+/** A number knob as saved state. Numbers left out are the ones a new knob starts with. */
+export function numberKnob(name: string, numbers: Partial<Record<KnobNumber, number>> = {}) {
+  const all = { ...KNOB_NUMBERS, ...numbers };
+  return entry("knob_number", { VALUE: num(all.VALUE), MIN: num(all.MIN), MAX: num(all.MAX) }, { NAME: name });
+}
+
+/** A knob number as code: the number itself, or a function when it depends on the canvas. */
+function knobNumber(b: Block, g: TendrilGenerator, name: KnobNumber): number | string {
+  const target = b.getInputTargetBlock(name);
+  if (!target) return KNOB_NUMBERS[name];
+  if (target.type === "math_number") return Number(target.getFieldValue("NUM"));
+  return `() => ${g.value(b, name, Order.ASSIGNMENT)}`;
+}
+
 const nameField = (text: string) => ({ type: "field_input", name: "NAME", text, spellcheck: false, validate: (v: string) => knobName(v) ?? null });
 
 export const knobsModule: BlockModule = {
@@ -34,9 +57,9 @@ export const knobsModule: BlockModule = {
       message0: "knob %1 %2 from %3 to %4",
       args0: [
         nameField("size"),
-        { type: "field_number", name: "VALUE", value: 80 },
-        { type: "field_number", name: "MIN", value: 10 },
-        { type: "field_number", name: "MAX", value: 200 },
+        numberInput("VALUE"),
+        numberInput("MIN"),
+        numberInput("MAX"),
       ],
       ...statement,
       style,
@@ -63,10 +86,15 @@ export const knobsModule: BlockModule = {
   generators: {
     [KNOB_LIST]: () => "",
     knob_number: (b, g) => {
-      let min = Number(b.getFieldValue("MIN"));
-      let max = Number(b.getFieldValue("MAX"));
+      let min = knobNumber(b, g, "MIN");
+      let max = knobNumber(b, g, "MAX");
+      let value = knobNumber(b, g, "VALUE");
+      if (typeof min === "string" || typeof max === "string" || typeof value === "string") {
+        const [from, to, at] = [min, max, value].map((v) => (typeof v === "number" ? fmt(v) : v));
+        return g.knob(b, `{ min: ${from}, max: ${to}, value: ${at} }`);
+      }
       if (min > max) [min, max] = [max, min];
-      const value = Math.min(max, Math.max(min, Number(b.getFieldValue("VALUE"))));
+      value = Math.min(max, Math.max(min, value));
       const whole = [min, max, value].every(Number.isInteger);
       return g.knob(b, `{ ${whole ? 'type: "int", ' : ""}min: ${fmt(min)}, max: ${fmt(max)}, value: ${fmt(value)} }`);
     },
@@ -79,8 +107,8 @@ export const knobsModule: BlockModule = {
     },
   },
   toolbox: [
-    { kind: "block", type: "knob_number", fields: { NAME: "size" } },
-    { kind: "block", type: "knob_number", fields: { NAME: "count", VALUE: 12, MIN: 1, MAX: 60 } },
+    numberKnob("size"),
+    numberKnob("count", { VALUE: 12, MIN: 1, MAX: 60 }),
     { kind: "block", type: "knob_color", fields: { NAME: "ink" } },
     { kind: "block", type: "knob_palette", fields: { NAME: "palette" } },
   ],
@@ -145,16 +173,34 @@ export function addToKnobList(ws: Workspace, knob: Block) {
 
 // ---------- reading older blocks.json ----------
 
+/** Number knobs used to hold their numbers as fields; now they're inputs. Returns `s` itself when there's nothing to change. */
+function withNumberInputs(s: BlockState): BlockState {
+  let out = s;
+  for (const [name, input] of Object.entries(s.inputs ?? {})) {
+    const shadow = input.shadow && withNumberInputs(input.shadow);
+    const block = input.block && withNumberInputs(input.block);
+    if (shadow === input.shadow && block === input.block) continue;
+    out = { ...out, inputs: { ...out.inputs, [name]: { ...(shadow ? { shadow } : {}), ...(block ? { block } : {}) } } };
+  }
+  if (s.type === "knob_number" && NUMBER_INPUTS.some((n) => n in (s.fields ?? {}))) {
+    const { VALUE, MIN, MAX, ...fields } = { ...KNOB_NUMBERS, ...s.fields } as Record<string, unknown>;
+    out = { ...out, fields, inputs: { VALUE: num(Number(VALUE)), MIN: num(Number(MIN)), MAX: num(Number(MAX)), ...out.inputs } };
+  }
+  const next = s.next && withNumberInputs(s.next.block);
+  return next === s.next?.block ? out : { ...out, next: { block: next! } };
+}
+
 /**
  * Brings saved blocks up to date. Knob blocks used to sit right where their value was used; now the
  * knobs block declares them and a knob's name block stands in for it. The old `code_params` hat is the
- * knobs block. Returns `json` itself when there's nothing to change. `order` lists knob names in the order
+ * knobs block. A number knob's numbers used to be fields. Returns `json` itself when there's nothing to change. `order` lists knob names in the order
  * the code reads them, which was the order the old code declared them in.
  */
 export function upgradeKnobs(json: WorkspaceState, order: string[] = []): WorkspaceState {
-  const tops = json.blocks?.blocks;
-  if (!tops?.length) return json;
-  let changed = false;
+  const saved = json.blocks?.blocks;
+  if (!saved?.length) return json;
+  const tops = saved.map(withNumberInputs);
+  let changed = tops.some((t, i) => t !== saved[i]);
   const renamed = tops.map((t) => {
     if (t.type !== "code_params") return t;
     changed = true;
@@ -171,7 +217,7 @@ export function upgradeKnobs(json: WorkspaceState, order: string[] = []): Worksp
           if (!KNOB_DECLARATIONS.has(child.type)) return visit(child);
           changed = true;
           const knob = String(child.fields?.NAME ?? "");
-          if (!declared.has(knob)) declared.set(knob, { type: child.type, ...(child.id ? { id: child.id } : {}), ...(child.fields ? { fields: child.fields } : {}) });
+          if (!declared.has(knob)) declared.set(knob, { type: child.type, ...(child.id ? { id: child.id } : {}), ...(child.fields ? { fields: child.fields } : {}), ...(child.inputs ? { inputs: child.inputs } : {}) });
           return { type: "knob_get", fields: { NAME: knob } };
         };
         next[name] = { ...(input.shadow ? { shadow: lift(input.shadow) } : {}), ...(input.block ? { block: lift(input.block) } : {}) };

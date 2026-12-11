@@ -76,6 +76,16 @@ describe("setSchema", () => {
     expect(savedMeta().params).toEqual({ size: 40, paper: "#000000" });
   });
 
+  test("a new canvas size moves the knobs that depend on it, except ones someone set", () => {
+    const sized = (n: number): KnobSchema => ({ x: { ...range(n), computed: true }, y: { ...range(n), computed: true } });
+    actions.setSchema(sized(10), { x: 10, y: 10 });
+    actions.setKnob("y", 3);
+    live.mockClear();
+    actions.setSchema(sized(20), { x: 10, y: 3 });
+    expect(meta().params).toEqual({ x: 20, y: 3 });
+    expect(live).toHaveBeenCalledExactlyOnceWith({ type: "setKnobs", values: { x: 20 } });
+  });
+
   test("doesn't treat a sketch's first run after opening as a change", async () => {
     actions.setSchema(schema, { size: 10, paper: "#ffffff" });
     await open({ params: { size: 40, paper: "#123456" } }, "other");

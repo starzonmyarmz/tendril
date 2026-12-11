@@ -350,7 +350,9 @@ export const actions = {
     const params = { ...values, ...(cur.meta.params || {}) };
     const changed: KnobValues = {};
     for (const [k, spec] of Object.entries(schema)) {
-      if (prev[k] && !sameValue(prev[k].value, spec.value)) params[k] = changed[k] = spec.value;
+      if (!prev[k] || sameValue(prev[k].value, spec.value)) continue;
+      if (spec.computed && !sameValue(params[k], prev[k].value)) continue;
+      params[k] = changed[k] = spec.value;
     }
     for (const k of Object.keys(params)) if (!(k in schema)) delete params[k];
     const hasChanges = Object.keys(changed).length > 0;

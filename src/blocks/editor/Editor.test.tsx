@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { Workspace, type Block } from "../engine/model";
+import { numberKnob } from "../defs/knobs";
 import { buildWorkspaceJson, starterWorkspace } from "../programs";
 import { ensureBlocks } from "../registry";
 import { getEditorState, setEditorState } from "../workspace";
@@ -102,7 +103,7 @@ describe("Editor redraws", () => {
 describe("Editor workspace", () => {
   test("draws every block of the program", () => {
     load();
-    expect(block("at start canvas × as")).toBeInTheDocument();
+    expect(block("setup canvas × as")).toBeInTheDocument();
     expect(block("draw")).toBeInTheDocument();
     expect(block("no outline")).toBeInTheDocument();
     expect(block("random between and")).toBeInTheDocument();
@@ -355,14 +356,14 @@ describe("Editor toolbox", () => {
   test("flyout blocks are read-only", async () => {
     load();
     await userEvent.click(screen.getByRole("button", { name: "Canvas" }));
-    const item = screen.getByRole("button", { name: "at start canvas × as" });
+    const item = screen.getByRole("button", { name: "setup canvas × as" });
     expect(within(item).getByRole("textbox", { name: "canvas" })).toBeDisabled();
   });
 
   test("a hat the program already has is marked as unavailable", async () => {
     load();
     await userEvent.click(screen.getByRole("button", { name: "Canvas" }));
-    expect(screen.getByRole("button", { name: "at start canvas × as" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "setup canvas × as" })).toHaveAttribute("aria-disabled", "true");
   });
 
   test("a flyout block can be added with Enter", async () => {
@@ -387,7 +388,7 @@ describe("Editor toolbox", () => {
   test("an unavailable flyout block can be reached but not added", async () => {
     load();
     await userEvent.click(screen.getByRole("button", { name: "Canvas" }));
-    const item = screen.getByRole("button", { name: "at start canvas × as" });
+    const item = screen.getByRole("button", { name: "setup canvas × as" });
     act(() => item.focus());
     expect(item).toHaveFocus();
     await userEvent.keyboard("{Enter}");
@@ -473,6 +474,19 @@ describe("Editor knobs", () => {
     load({ blocks: { languageVersion: 0, blocks: [list, draw] } });
     const picker = screen.getAllByRole("combobox").find((c) => (c as HTMLSelectElement).value === "warm")!;
     expect(within(picker).getAllByRole("option").map((o) => o.textContent)).toEqual(["warm", "cool"]);
+  });
+
+  test.each([
+    ["width can be dropped on a knob's number", "Canvas", () => screen.getByDisplayValue("width").closest<HTMLElement>("[role=button]")!, ["canvas_value"]],
+    ["a random number can't, since a knob is worked out before the sketch draws", "Randomness", () => screen.getByRole("button", { name: /^random between/ }), []],
+  ])("%s", async (_name, category, item, dropped) => {
+    load({ blocks: { languageVersion: 0, blocks: [{ type: "knob_list", x: 0, y: 0, inputs: { DO: { block: numberKnob("x") } } }] } });
+    await userEvent.click(screen.getByRole("button", { name: category }));
+    fireEvent.pointerDown(item(), { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 1, clientY: 1 });
+    fireEvent.pointerUp(window, { clientX: 1, clientY: 1 });
+    const numbers = ["VALUE", "MIN", "MAX"].map((n) => ofType("knob_number")[0].getInputTargetBlock(n)!);
+    expect(numbers.filter((b) => !b.shadow).map((b) => b.type)).toEqual(dropped);
   });
 
   test("a knob's block only snaps into slots that take its kind of value", async () => {

@@ -10,7 +10,7 @@ export const canvasModule: BlockModule = {
   blocks: [
     {
       type: "canvas_setup",
-      message0: "at start",
+      message0: "setup",
       message1: "canvas %1 × %2 as %3",
       args1: [
         { type: "field_number", name: "W", value: 1080, min: 16, max: 8000, precision: 1 },

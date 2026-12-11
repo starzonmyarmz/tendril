@@ -9,6 +9,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - The About window says how Tendril uses AI: it’s built with AI, including its examples and lessons, but has no AI features.
 - Hold Option (Alt on Windows and Linux) while you drag a block to drag a copy of it. Add Shift to copy the blocks below it too.
 - The code panel suggests names as you type: your knobs after `P.`, your own variables, and p5.js and Tendril functions. Press Tab or Return to use one.
+- Knobs can depend on the canvas size. In blocks, drop `width` or `height` from Canvas, or a sum that uses them, on a knob’s numbers. In code, write a function, such as `x: { min: 0, max: () => width, value: () => width / 2 }`. The knob follows when you change the canvas size, unless you’ve moved it. Writing `width` without `() =>` now says how to fix it.
 
 ### Changed
 
@@ -17,6 +18,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Stacked blocks have square left corners where they touch, so a stack reads as one piece.
 - Dropdowns open a list styled like the rest of Tendril instead of the system menu, and the ones in blocks look like the ones in the panels.
 - Right-click menus are only as wide as what they say.
+- The “at start” block is now called “setup”, the name it has in p5.js code.
+- When part of a sketch has no matching block, the code panel says what that means: you edit that part as text, and it still runs.
 - A block’s right-click menu shows the keyboard shortcuts for Duplicate and Delete, and the canvas menu shows them for Undo and Redo. In place of Help, the block menu says where its link goes, such as Open the p5.js reference or Watch on The Coding Train.
 
 ### Fixed

@@ -46,8 +46,8 @@ const L = {
  */
 export const LEARN: Record<string, LearnEntry> = {
   canvas_setup: {
-    label: "At start",
-    hint: "Runs once before drawing: sets the canvas size and whether it’s a still image or an animation.",
+    label: "Setup",
+    hint: "Runs once at the start, before drawing: sets the canvas size and whether it’s a still image or an animation.",
     links: [ref("setup"), ref("createCanvas"), ref("noLoop")],
   },
   canvas_draw: {
@@ -180,7 +180,7 @@ export const LEARN: Record<string, LearnEntry> = {
   knob_list: { label: "Knobs", hint: "The knobs this sketch shows in the knobs panel. Put knob blocks in here.", links: [ref("createSlider")] },
   knob_number: {
     label: "Number knob",
-    hint: "A number you can tweak in the knobs panel. Whole numbers make a whole-number knob. Goes in the knobs block.",
+    hint: "A number you can tweak in the knobs panel. Whole numbers make a whole-number knob. Drop width or height from Canvas on a number to follow the canvas size. Goes in the knobs block.",
     links: [ref("createSlider"), L.variables],
   },
   knob_color: { label: "Color knob", hint: "A color you can change in the knobs panel. Goes in the knobs block.", links: [L.color] },

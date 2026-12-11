@@ -1,9 +1,11 @@
-export type KnobSpec =
+/** A knob as the app gets it. `computed`: worked out from the canvas, because the sketch gives it functions. */
+export type KnobSpec = { computed?: boolean } & (
   | { type: "range" | "int"; min: number; max: number; step: number; value: number; label: string; help?: string }
   | { type: "bool"; value: boolean; label: string; help?: string }
   | { type: "color"; value: string; label: string; help?: string }
   | { type: "palette"; value: string[]; label: string; help?: string }
-  | { type: "choice"; options: string[]; value: string; label: string; help?: string };
+  | { type: "choice"; options: string[]; value: string; label: string; help?: string }
+);
 
 export type KnobSchema = Record<string, KnobSpec>;
 export type KnobValue = number | boolean | string | string[];

@@ -24,7 +24,7 @@ export function isInside(ws: Workspace | null, childType: string, parentType: st
   return blocksOf(ws, childType).some((b) => within(b, parentType));
 }
 
-/** The number in an input when it holds a plain number or a knob, else null. */
+/** The number in an input when it holds a plain number or a knob that starts at one, else null. */
 export function numberIn(b: Block, input: string): number | null {
   const target = b.getInputTargetBlock(input);
   if (!target) return null;
@@ -32,7 +32,7 @@ export function numberIn(b: Block, input: string): number | null {
   if (target.type !== "knob_get") return null;
   const name = target.getFieldValue("NAME");
   const knob = blocksOf(target.workspace, "knob_number").find((k) => k.getFieldValue("NAME") === name);
-  return knob ? Number(knob.getFieldValue("VALUE")) : null;
+  return knob ? numberIn(knob, "VALUE") : null;
 }
 
 /** True when some block inside input `input` of `b` (or the input's block itself) is of `type`. */

@@ -1,4 +1,5 @@
 import { MODULES, upgradeState } from "./registry";
+import { numberKnob } from "./defs/knobs";
 import type { BlockState, InputState } from "./defs/shared";
 
 /** A value for an input: a number or "#hex" become editable shadows; a block is plugged in; an array is a stack of statements. */
@@ -60,7 +61,7 @@ export function block(type: string, fields: Record<string, unknown> = {}, inputs
 export const v = (name: string) => block("variables_get", { VAR: name });
 
 /** Shorthand for a number knob, used where its value goes. buildWorkspaceJson moves it into the knobs block. */
-export const knob = (name: string, value: number, min: number, max: number) => block("knob_number", { NAME: name, VALUE: value, MIN: min, MAX: max });
+export const knob = (name: string, value: number, min: number, max: number) => numberKnob(name, { VALUE: value, MIN: min, MAX: max });
 
 /** Shorthand for `a op b`, op one of ADD, MINUS, MULTIPLY, DIVIDE, POWER. */
 export const math = (op: "ADD" | "MINUS" | "MULTIPLY" | "DIVIDE" | "POWER", a: InputValue, b: InputValue) =>
@@ -70,14 +71,14 @@ export interface ProgramSpec {
   width?: number;
   height?: number;
   mode?: "still" | "animated";
-  /** Statements for the "at start" block. */
+  /** Statements for the "setup" block. */
   setup?: BlockState[];
   /** Statements for the "draw" block. */
   draw: BlockState[];
 }
 
 /**
- * Builds complete workspace JSON (what blocks.json holds) from an "at start" and a "draw" stack. Knob blocks
+ * Builds complete workspace JSON (what blocks.json holds) from a "setup" and a "draw" stack. Knob blocks
  * can sit where their values are used: they're declared in a knobs block above, in the order they're used.
  */
 export function buildWorkspaceJson(spec: ProgramSpec) {

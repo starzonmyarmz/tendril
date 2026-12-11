@@ -247,13 +247,13 @@ const makeItLoop: Tutorial = {
     },
     {
       title: "Make it an animation",
-      body: "In the “at start” block, click “a still image” and choose “an animation”. The canvas starts counting time.",
+      body: "In the “setup” block, click “a still image” and choose “an animation”. The canvas starts counting time.",
       highlight: { block: "canvas_setup" },
       check: ({ ws }) => blocksOf(ws, "canvas_setup").some((b) => b.getFieldValue("MODE") === "animated"),
     },
     {
       title: "Set the loop length",
-      body: "Open Canvas and drag “loop every 6 seconds” into the “at start” block. One loop now lasts 6 seconds.",
+      body: "Open Canvas and drag “loop every 6 seconds” into the “setup” block. One loop now lasts 6 seconds.",
       highlight: { category: "canvas", block: "canvas_loop_length" },
       learn: learn("canvas_loop_length"),
       check: ({ ws }) => loopSeconds(ws) != null,
