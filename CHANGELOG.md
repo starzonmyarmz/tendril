@@ -4,6 +4,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
 ### Added
 - Hide these on the block info card turns it off. Turn it back on in Settings, which is in the Tendril menu (Help on Windows and Linux) or ⌘, (Ctrl+,).
 
