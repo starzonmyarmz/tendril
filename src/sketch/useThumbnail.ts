@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { KnobValues } from "../../runtime/tendril.d.ts";
 import { renderThumbnail } from "./offscreen";
 import { parseData } from "./LiveFrame";
-import type { Sketch } from "../lib/sketchFormat";
+import { frameSource, type Sketch } from "../lib/sketchFormat";
 
 const SETTLE_MS = 200;
 
@@ -15,7 +15,7 @@ function remember(key: string, url: string) {
   if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value!);
 }
 
-const DRAWN_FILES = ["sketch.js", "style.css", "data.json"];
+const DRAWN_FILES = ["index.html", "sketch.js", "style.css", "data.json"];
 const fileHashes = new WeakMap<Sketch["files"], string>();
 
 function hashFiles(files: Sketch["files"]) {
@@ -56,7 +56,7 @@ export function useThumbnail(sketch: Sketch | null, seed: number, params: KnobVa
     const abort = new AbortController();
     const draw = () =>
       renderThumbnail(
-        { sketchJs: sketch.files["sketch.js"] || "", styleCss: sketch.files["style.css"] },
+        frameSource(sketch),
         {
           seed,
           params: params || {},

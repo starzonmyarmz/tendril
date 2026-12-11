@@ -91,7 +91,7 @@ export const LEARN: Record<string, LearnEntry> = {
   shape_curve_vertex: {
     label: "Curve point",
     hint: "A point the shape curves smoothly through. Use it inside a custom shape block.",
-    links: [{ label: "curveVertex()", url: "https://v1.p5js.org/reference/p5/curveVertex/", source: "p5.js reference" }, ref("beginShape")],
+    links: [ref("splineVertex"), ref("beginShape")],
   },
 
   repeat_times: { label: "Repeat", hint: "Runs the blocks inside again and again. i counts 0, 1, 2…", links: [L.loops, ref("for")] },

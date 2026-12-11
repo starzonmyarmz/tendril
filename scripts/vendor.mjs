@@ -1,14 +1,19 @@
-import { copyFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "public", "vendor");
+rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
+const readJson = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
+
+// Older versions of p5 are installed under names like p5-2.4.0.
+const p5s = Object.keys(readJson("package.json").dependencies).filter((name) => /^p5(-\d|$)/.test(name));
+
 const files = [
-  ["node_modules/p5/lib/p5.min.js", "p5.min.js"],
-  ["node_modules/p5.js-svg/dist/p5.svg.js", "p5.svg.js"],
+  ...p5s.map((name) => [`node_modules/${name}/lib/p5.min.js`, `p5-${readJson(`node_modules/${name}/package.json`).version}.min.js`]),
   ["node_modules/lil-gui/dist/lil-gui.umd.min.js", "lil-gui.umd.min.js"],
 ];
 for (const [from, to] of files) copyFileSync(join(root, from), join(out, to));
