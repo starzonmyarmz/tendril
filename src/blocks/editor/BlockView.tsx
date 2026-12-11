@@ -1,6 +1,7 @@
 import { createContext, memo, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import clsx from "clsx";
 import { Icon } from "../../ui/Icon";
+import { Select } from "../../ui/controls";
 import { placesIn, stepNumber, type FieldSpec } from "../engine/fields";
 import type { Block, Workspace } from "../engine/model";
 import { rowsOf, type Part } from "../engine/spec";
@@ -248,7 +249,7 @@ function FieldView({ block, spec, label }: FieldViewProps) {
       return <NumberInput block={block} name={spec.name} value={Number(value)} disabled={disabled} label={ariaLabel} />;
     case "dropdown":
       return (
-        <Select
+        <FieldSelect
           value={String(value)}
           options={spec.options}
           disabled={disabled}
@@ -383,7 +384,7 @@ function NumberInput({ block, name, value, disabled, label }: NumberInputProps) 
   );
 }
 
-interface SelectProps {
+interface FieldSelectProps {
   value: string;
   options: Array<[string, string]>;
   disabled: boolean;
@@ -393,30 +394,25 @@ interface SelectProps {
   onChange: (v: string) => void;
 }
 
-function Select({ value, options, disabled, label: ariaLabel, symbol, extra, onChange }: SelectProps) {
-  const label = options.find((o) => o[1] === value)?.[0] ?? value;
+function FieldSelect({ value, options, disabled, label, symbol, extra, onChange }: FieldSelectProps) {
   return (
-    <span className={clsx("fld-select", { "is-symbol": symbol })}>
-      <span className="fld-select-label">{label}</span>
-      <Icon name="chevronDown" size={12} />
-      <select value={value} aria-label={ariaLabel} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-        {options.map(([l, v]) => (
-          <option key={v} value={v}>
-            {l}
-          </option>
-        ))}
-        {extra && extra.length > 0 && (
-          <>
-            <option disabled>──────</option>
-            {extra.map(([l, v]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </>
-        )}
-      </select>
-    </span>
+    <Select className={clsx("fld-select", { "is-symbol": symbol })} value={value} aria-label={label} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+      {options.map(([l, v]) => (
+        <option key={v} value={v}>
+          {l}
+        </option>
+      ))}
+      {extra && extra.length > 0 && (
+        <>
+          <hr />
+          {extra.map(([l, v]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </>
+      )}
+    </Select>
   );
 }
 
@@ -439,7 +435,7 @@ function KnobField({ block, name, value, disabled, label }: KnobFieldProps) {
   const { ws } = useBlockCtx();
   useRedrawOn(ws, () => knobChoices(ws, value).join());
   return (
-    <Select
+    <FieldSelect
       value={value}
       options={knobChoices(ws, value).map((n) => [n, n])}
       disabled={disabled}
@@ -472,7 +468,7 @@ function VariableField({ block, name, value, disabled, label }: VariableFieldPro
     } else commit(ws, block, name, v);
   };
   return (
-    <Select
+    <FieldSelect
       value={value}
       options={names.map((n) => [n, n])}
       disabled={disabled}

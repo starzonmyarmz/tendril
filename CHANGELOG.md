@@ -14,6 +14,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - The About window credits the resources Tendril’s lessons and blocks draw on, and no longer lists fonts and libraries.
 - Fields and menus in blocks take up less room.
 - Stacked blocks have square left corners where they touch, so a stack reads as one piece.
+- Dropdowns open a list styled like the rest of Tendril instead of the system menu, and the ones in blocks look like the ones in the panels.
 
 ### Fixed
 
