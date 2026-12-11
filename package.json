@@ -1,7 +1,7 @@
 {
   "name": "tendril",
   "private": true,
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "An open-source desktop app for making generative art with blocks and p5.js",
   "license": "MIT",
   "type": "module",

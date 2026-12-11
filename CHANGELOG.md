@@ -4,6 +4,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-11
+
 ### Added
 
 - The About window says how Tendril uses AI: it’s built with AI, including its examples and lessons, but has no AI features.
