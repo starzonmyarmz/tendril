@@ -39,14 +39,19 @@ export function withWorkspace(fn: (ws: Workspace) => void) {
 
 interface BlocksUi {
   showCode: boolean;
+  showInfo: boolean;
 }
 
-let ui: BlocksUi = { showCode: localStorage.getItem("tendril.blocks.showCode") === "1" };
+let ui: BlocksUi = {
+  showCode: localStorage.getItem("tendril.blocks.showCode") === "1",
+  showInfo: localStorage.getItem("tendril.blocks.showInfo") !== "0",
+};
 const uiListeners = new Set<() => void>();
 
 export function setBlocksUi(patch: Partial<BlocksUi>) {
   ui = { ...ui, ...patch };
   localStorage.setItem("tendril.blocks.showCode", ui.showCode ? "1" : "0");
+  localStorage.setItem("tendril.blocks.showInfo", ui.showInfo ? "1" : "0");
   uiListeners.forEach((l) => l());
 }
 

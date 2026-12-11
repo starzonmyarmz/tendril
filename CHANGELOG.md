@@ -5,6 +5,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ## [Unreleased]
 
 ### Added
+- Hide these on the block info card turns it off. Turn it back on in Settings, which is in the Tendril menu (Help on Windows and Linux) or ⌘, (Ctrl+,).
 
 - The up and down arrow keys move the selected block, including in and out of the blocks around it.
 - The up and down arrow keys change a number in a block. Hold Shift to change it ten times faster.
@@ -32,6 +33,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - A block drag the system interrupts puts the block back where it started, instead of dropping or deleting it.
 - A block you let go of over the artwork no longer stays stuck to the pointer.
 - A slider or number that’s interrupted while you drag it no longer leaves the window dimmed.
+- Space presses the selected button in a dialog, instead of playing or pausing the sketch.
 - Pictures of seeds, mutations and history redraw when you change the canvas size, style, data or animations, instead of showing the old version.
 
 ## [0.1.0] - 2026-12-10

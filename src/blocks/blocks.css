@@ -157,7 +157,7 @@
   display: flex;
   gap: var(--space-3);
   max-width: 480px;
-  padding: var(--space-3) var(--space-5) var(--space-3) var(--space-3);
+  padding: var(--space-3);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-l);
   background: var(--paper-raised);
@@ -174,11 +174,19 @@
 }
 
 .block-info-body {
+  flex: 1;
   display: grid;
   gap: 2px;
   align-content: start;
   min-width: 0;
   font-size: var(--text-read);
+}
+
+.block-info-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .block-info-title {
@@ -207,12 +215,8 @@
   list-style: none;
 }
 
-.block-info-close {
-  position: absolute;
-  inset-block-start: var(--space-1);
-  inset-inline-end: var(--space-1);
-  width: 22px;
-  height: 22px;
+.block-info-hide {
+  flex: none;
 }
 
 /* ---------- editor ---------- */

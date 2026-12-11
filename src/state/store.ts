@@ -32,6 +32,12 @@ export interface Toast {
   id: number;
   message: string;
   tone?: "info" | "error";
+  action?: ToastAction;
+}
+
+export interface ToastAction {
+  label: string;
+  run: () => void;
 }
 
 export interface AppState {
@@ -133,10 +139,15 @@ export function sendLive(msg: Record<string, unknown> & { type: string }) {
 // ---------- toasts ----------
 
 let toastId = 0;
-export function toast(message: string, tone: Toast["tone"] = "info") {
+export function toast(message: string, tone: Toast["tone"] = "info", action?: ToastAction) {
   const id = ++toastId;
-  setState((s) => ({ toasts: [...s.toasts, { id, message, tone }] }));
-  setTimeout(() => setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), tone === "error" ? 6000 : 3200);
+  setState((s) => ({ toasts: [...s.toasts, { id, message, tone, action }] }));
+  const lasts = tone === "error" ? 6000 : 3200;
+  setTimeout(() => dismissToast(id), action ? 8000 : lasts);
+}
+
+export function dismissToast(id: number) {
+  setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
 }
 
 // ---------- persistence ----------

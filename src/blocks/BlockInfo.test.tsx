@@ -32,7 +32,7 @@ afterEach(() => {
 
 describe("BlockInfo", () => {
   test("describes the block and lists where to learn more", () => {
-    render(<BlockInfo type="shape_circle" onClose={() => {}} />);
+    render(<BlockInfo type="shape_circle" onHide={() => {}} />);
     const card = within(screen.getByRole("complementary", { name: "Block info" }));
     expect(card.getByText(LEARN.shape_circle.label)).toBeInTheDocument();
     expect(card.getByText(LEARN.shape_circle.hint)).toBeInTheDocument();
@@ -43,19 +43,19 @@ describe("BlockInfo", () => {
   });
 
   test("shows nothing for a block without a learn entry", () => {
-    render(<BlockInfo type="not_a_block" onClose={() => {}} />);
+    render(<BlockInfo type="not_a_block" onHide={() => {}} />);
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
 
-  test("the close button calls onClose", async () => {
-    const onClose = vi.fn();
-    render(<BlockInfo type="shape_circle" onClose={onClose} />);
-    await userEvent.click(screen.getByRole("button", { name: "Close block info" }));
-    expect(onClose).toHaveBeenCalledOnce();
+  test("Hide these calls onHide", async () => {
+    const onHide = vi.fn();
+    render(<BlockInfo type="shape_circle" onHide={onHide} />);
+    await userEvent.click(screen.getByRole("button", { name: "Hide these" }));
+    expect(onHide).toHaveBeenCalledOnce();
   });
 
   test("a link opens in a new tab in the browser", async () => {
-    render(<BlockInfo type="shape_circle" onClose={() => {}} />);
+    render(<BlockInfo type="shape_circle" onHide={() => {}} />);
     const link = LEARN.shape_circle.links[0];
     await userEvent.click(screen.getByRole("button", { name: link.label }));
     expect(open).toHaveBeenCalledWith(link.url, "_blank", "noopener");
@@ -63,7 +63,7 @@ describe("BlockInfo", () => {
 
   test("a link opens in the system browser in the desktop app", async () => {
     env.tauri = true;
-    render(<BlockInfo type="shape_circle" onClose={() => {}} />);
+    render(<BlockInfo type="shape_circle" onHide={() => {}} />);
     const link = LEARN.shape_circle.links[0];
     await userEvent.click(screen.getByRole("button", { name: link.label }));
     expect(openUrl).toHaveBeenCalledWith(link.url);

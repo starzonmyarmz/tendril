@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EditorView } from "@codemirror/view";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { Toasts } from "../app/Toasts";
 import { backend } from "../lib/backend";
 import { actions, getState, setState } from "../state/store";
 import { BlocksView } from "./BlocksView";
@@ -39,7 +40,7 @@ beforeEach(() => {
   runner.current = { tutorial: null, sketchId: null };
   vi.mocked(backend.writeSketchFiles).mockClear();
   localStorage.clear();
-  setBlocksUi({ showCode: false });
+  setBlocksUi({ showCode: false, showInfo: true });
   setEditorState({ selectedId: null, openCategory: null, highlightedIds: [], highlightedCategory: null });
 });
 
@@ -310,14 +311,25 @@ describe("BlocksView code panel", () => {
 });
 
 describe("BlocksView block info", () => {
-  test("selecting a block shows its info card and closing it deselects", async () => {
+  test("selecting a block shows its info card", async () => {
     open();
     expect(screen.queryByRole("complementary", { name: "Block info" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("group", { name: "no outline" }));
     const card = screen.getByRole("complementary", { name: "Block info" });
     expect(within(card).getByText("Shapes after this have no outline.")).toBeInTheDocument();
-    await userEvent.click(within(card).getByRole("button", { name: "Close block info" }));
+  });
+
+  test("Hide these hides the card for every block until it's undone", async () => {
+    open();
+    render(<Toasts />);
+    await userEvent.click(screen.getByRole("group", { name: "no outline" }));
+    await userEvent.click(screen.getByRole("button", { name: "Hide these" }));
+    expect(getEditorState().selectedId).not.toBeNull();
+    expect(localStorage.getItem("tendril.blocks.showInfo")).toBe("0");
+    await userEvent.click(screen.getByRole("group", { name: "circle at x y size" }));
     expect(screen.queryByRole("complementary", { name: "Block info" })).not.toBeInTheDocument();
-    expect(getEditorState().selectedId).toBeNull();
+    expect(screen.getByText(/turn it back on in Settings/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByRole("complementary", { name: "Block info" })).toBeInTheDocument();
   });
 });

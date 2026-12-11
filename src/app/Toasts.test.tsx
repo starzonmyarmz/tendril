@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { setState, toast } from "../state/store";
 import { Toasts } from "./Toasts";
@@ -40,5 +40,17 @@ describe("Toasts", () => {
       vi.advanceTimersByTime(3000);
     });
     expect(screen.queryByText("Something broke")).not.toBeInTheDocument();
+  });
+
+  test("a message with an action stays long enough to use it, and goes away once used", () => {
+    const undo = vi.fn();
+    render(<Toasts />);
+    act(() => toast("Hidden", "info", { label: "Undo", run: undo }));
+    act(() => {
+      vi.advanceTimersByTime(7900);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(undo).toHaveBeenCalledOnce();
+    expect(screen.queryByText("Hidden")).not.toBeInTheDocument();
   });
 });

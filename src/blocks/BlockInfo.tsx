@@ -5,7 +5,6 @@ import { LEARN } from "./learn";
 import { categoryOf } from "./registry";
 import { categoryColor } from "./theme";
 import { drawPreview, hasPreview } from "./preview";
-import { IconButton } from "../ui/controls";
 
 /** Opens a link in the system browser (or a new tab outside the desktop app). */
 export function openLink(url: string) {
@@ -15,11 +14,11 @@ export function openLink(url: string) {
 
 interface BlockInfoProps {
   type: string;
-  onClose: () => void;
+  onHide: () => void;
 }
 
 /** The "block info" card: what the selected block does, and where to learn more. */
-export function BlockInfo({ type, onClose }: BlockInfoProps) {
+export function BlockInfo({ type, onHide }: BlockInfoProps) {
   const learn = LEARN[type];
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const category = categoryOf(type);
@@ -36,10 +35,15 @@ export function BlockInfo({ type, onClose }: BlockInfoProps) {
     <aside className="block-info" aria-label="Block info">
       {hasPreview(type) && <canvas ref={canvasRef} className="block-info-preview" aria-hidden="true" />}
       <div className="block-info-body">
-        <p className="block-info-title">
-          {category && <span className="block-info-dot" style={{ background: categoryColor(category) }} />}
-          {learn.label}
-        </p>
+        <div className="block-info-head">
+          <p className="block-info-title">
+            {category && <span className="block-info-dot" style={{ background: categoryColor(category) }} />}
+            {learn.label}
+          </p>
+          <button type="button" className="link dim block-info-hide" onClick={onHide}>
+            Hide these
+          </button>
+        </div>
         <p className="block-info-hint">{learn.hint}</p>
         {learn.links.length > 0 && (
           <ul className="block-info-links" aria-label="Learn more">
@@ -54,7 +58,6 @@ export function BlockInfo({ type, onClose }: BlockInfoProps) {
           </ul>
         )}
       </div>
-      <IconButton icon="close" label="Close block info" className="block-info-close" onClick={onClose} />
     </aside>
   );
 }

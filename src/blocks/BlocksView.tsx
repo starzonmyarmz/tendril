@@ -28,6 +28,11 @@ const MIN_CANVAS = 160;
 const MIN_CODE = 120;
 const NO_LINES: CompileResult["lines"] = {};
 
+function hideInfo() {
+  setBlocksUi({ showInfo: false });
+  toast("Block info is off. You can turn it back on in Settings.", "info", { label: "Undo", run: () => setBlocksUi({ showInfo: true }) });
+}
+
 function codeBlockIds(ws: Workspace) {
   const ids = new Set<string>();
   for (const b of ws.getAllBlocks()) {
@@ -46,6 +51,7 @@ export function BlocksView() {
   const runner = useRunner();
   const inLesson = !!runner.tutorial && runner.sketchId === sketchId;
   const showCode = useBlocksUi((u) => u.showCode);
+  const showInfo = useBlocksUi((u) => u.showInfo);
   const [viewSplit, setViewSplit] = useSplit("tendril.blocks.viewSplit", DEFAULT_VIEW_SPLIT);
   const [canvasSplit, setCanvasSplit] = useSplit("tendril.blocks.canvasSplit", DEFAULT_CANVAS_SPLIT);
   const [ws] = useState(() => {
@@ -241,7 +247,7 @@ export function BlocksView() {
             onPointerLeave={() => setHoverId(null)}
           >
             <Editor ws={ws} />
-            {selected && !selected.shadow && !error && <BlockInfo type={selected.type} onClose={() => setEditorState({ selectedId: null })} />}
+            {showInfo && selected && !selected.shadow && !error && <BlockInfo type={selected.type} onHide={hideInfo} />}
           </div>
           {showCode && (
             <Divider
