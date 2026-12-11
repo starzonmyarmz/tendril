@@ -113,7 +113,7 @@ export const shapesModule: BlockModule = {
     },
     shape_custom: (b, g) => `beginShape();\n${g.body(b)}endShape(${b.getFieldValue("CLOSED") === "TRUE" ? "CLOSE" : ""});\n`,
     shape_vertex: (b, g) => `vertex(${g.value(b, "X")}, ${g.value(b, "Y")});\n`,
-    shape_curve_vertex: (b, g) => `curveVertex(${g.value(b, "X")}, ${g.value(b, "Y")});\n`,
+    shape_curve_vertex: (b, g) => `splineVertex(${g.value(b, "X")}, ${g.value(b, "Y")});\n`,
   },
   toolbox: [
     entry("shape_circle", { ...xy, SIZE: num(200) }),

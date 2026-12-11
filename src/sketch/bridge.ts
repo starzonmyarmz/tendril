@@ -68,8 +68,7 @@ export type HostMessage =
   | { type: "setSpeed"; speed: number }
   | { type: "restart" }
   | { type: "capture"; scale?: number; requestId: string; time?: number }
-  | { type: "renderFrame"; time: number; requestId: string }
-  | { type: "getSvg" };
+  | { type: "renderFrame"; time: number; requestId: string };
 
 export class FrameController {
   iframe: HTMLIFrameElement | null = null;

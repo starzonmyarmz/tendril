@@ -8,6 +8,7 @@ import {
   newSketchFiles,
   parseMeta,
   serializeMeta,
+  withKnownP5,
   type HistoryEntry,
   type Preset,
   type Sketch,
@@ -197,7 +198,11 @@ async function refreshRuntime(id: string) {
   if (runtimeRefreshed.has(id)) return;
   runtimeRefreshed.add(id);
   try {
-    await backend.writeSketchFiles(id, { "tendril.js": await runtimeJs() });
+    const files: Record<string, string> = { "tendril.js": await runtimeJs() };
+    // From disk, since edits to index.html in another editor aren't loaded while the sketch is open.
+    const html = (await backend.readSketch(id)).files["index.html"] ?? "";
+    if (withKnownP5(html) !== html) files["index.html"] = withKnownP5(html);
+    await backend.writeSketchFiles(id, files);
   } catch {
     runtimeRefreshed.delete(id);
   }
@@ -333,7 +338,7 @@ export const actions = {
     if (opts.persist !== false) {
       try {
         await backend.writeSketchFiles(cur.id, files);
-        if (files["sketch.js"] != null) void refreshRuntime(cur.id);
+        if (files["sketch.js"] != null || files["index.html"] != null) void refreshRuntime(cur.id);
       } catch (e) {
         toast(`Couldn’t save: ${errorMessage(e)}`, "error");
       }

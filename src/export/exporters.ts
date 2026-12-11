@@ -4,7 +4,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { isMac } from "../app/commands";
 import { backend, inTauri, invoke } from "../lib/backend";
-import { DEFAULT_STYLE, escapeHtml, indexHtml, type Sketch } from "../lib/sketchFormat";
+import { DEFAULT_STYLE, escapeHtml, frameSource, indexHtml, p5Version, type Sketch } from "../lib/sketchFormat";
 import { liveController, parseData } from "../sketch/LiveFrame";
 import { mountExportFrame, renderSvg } from "../sketch/offscreen";
 import { currentKnobs, getState, runtimeJs } from "../state/store";
@@ -32,10 +32,6 @@ function frameInit(cur: Sketch, extra: { density?: number; time?: number } = {})
     data: parseData(cur.files["data.json"]),
     ...extra,
   };
-}
-
-function source(cur: Sketch) {
-  return { sketchJs: cur.files["sketch.js"] || "", styleCss: cur.files["style.css"] };
 }
 
 function baseName(cur: Sketch) {
@@ -104,7 +100,7 @@ export async function exportPng(scale: number): Promise<ExportResult> {
   if (liveController.current) {
     dataUrl = (await liveController.current.capture(scale)).dataUrl!;
   } else {
-    const frame = await mountExportFrame(source(cur), frameInit(cur, { density: scale, time: getState().runtime.time }));
+    const frame = await mountExportFrame(frameSource(cur), frameInit(cur, { density: scale, time: getState().runtime.time }));
     try {
       dataUrl = (await frame.controller.renderFrame(getState().runtime.time)).dataUrl!;
     } finally {
@@ -132,7 +128,7 @@ export function usesPixelFeatures(sketchJs: string) {
 
 export async function exportSvg(): Promise<ExportResult> {
   const cur = requireSketch();
-  const svg = await renderSvg(source(cur), frameInit(cur, { time: getState().runtime.time }));
+  const svg = await renderSvg(frameSource(cur), frameInit(cur, { time: getState().runtime.time }));
   const name = `${baseName(cur)}.svg`;
   if (!inTauri) {
     downloadText(svg, name, "image/svg+xml");
@@ -182,7 +178,7 @@ export async function exportVideo(opts: VideoOptions, job: VideoJob): Promise<Ex
   }
   if (!target) return null;
 
-  const frame = await mountExportFrame(source(cur), frameInit(cur, { density: opts.scale }));
+  const frame = await mountExportFrame(frameSource(cur), frameInit(cur, { density: opts.scale }));
   let session: number | null = null;
   try {
     if (opts.format !== "png-sequence") {
@@ -226,7 +222,7 @@ export async function exportFolder(): Promise<ExportResult> {
   if (typeof picked !== "string") return null;
   const dir = await join(picked, cur.id);
   const data = dataJs(cur);
-  const html = indexHtml(cur.meta.title, { data: data != null }).replace(
+  const html = indexHtml(cur.meta.title, { data: data != null, p5: p5Version(cur.files["index.html"]) }).replace(
     '<script src="tendril.js"></script>',
     `<script>${initJs(cur)}</script>\n    <script src="tendril.js"></script>`,
   );
@@ -245,7 +241,7 @@ export async function exportFolder(): Promise<ExportResult> {
 
 export async function singleHtml(cur: Sketch) {
   const [p5, gui, runtime] = await Promise.all([
-    fetchText("vendor/p5.min.js"),
+    fetchText(`vendor/p5-${p5Version(cur.files["index.html"])}.min.js`),
     fetchText("vendor/lil-gui.umd.min.js"),
     runtimeJs(),
   ]);

@@ -39,8 +39,26 @@ export interface Sketch {
   meta: SketchMeta;
 }
 
-export const P5_CDN = "https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js";
-export const P5_SVG_CDN = "https://cdn.jsdelivr.net/npm/p5.js-svg@1.6.0/dist/p5.svg.js";
+/** The p5.js versions Tendril comes with, newest first. New sketches start on the newest, and each sketch stays on its own. */
+export const P5_VERSIONS = ["2.4.0"];
+
+const P5_SCRIPT = /https:\/\/cdn\.jsdelivr\.net\/npm\/p5@([^/"]+)\/lib\/p5(?:\.min)?\.js/;
+
+const p5Cdn = (version: string) => `https://cdn.jsdelivr.net/npm/p5@${version}/lib/p5.min.js`;
+
+/** The p5.js a sketch runs: the one its index.html loads, or the newest if Tendril doesn't have that one. */
+export function p5Version(indexHtml: string | undefined, versions = P5_VERSIONS) {
+  const named = indexHtml && P5_SCRIPT.exec(indexHtml)?.[1];
+  return named && versions.includes(named) ? named : versions[0];
+}
+
+export function withKnownP5(html: string, versions = P5_VERSIONS) {
+  return html.replace(P5_SCRIPT, p5Cdn(p5Version(html, versions)));
+}
+
+export function frameSource({ files }: Pick<Sketch, "files">) {
+  return { sketchJs: files["sketch.js"] || "", styleCss: files["style.css"], p5: p5Version(files["index.html"]) };
+}
 
 export const DEFAULT_STYLE = `html,
 body {
@@ -64,7 +82,7 @@ canvas {
 }
 `;
 
-export function indexHtml(title: string, opts: { data?: boolean } = {}) {
+export function indexHtml(title: string, opts: { data?: boolean; p5?: string } = {}) {
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -72,7 +90,7 @@ export function indexHtml(title: string, opts: { data?: boolean } = {}) {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeHtml(title)}</title>
     <link rel="stylesheet" href="style.css" />
-    <script src="${P5_CDN}"></script>
+    <script src="${p5Cdn(opts.p5 ?? P5_VERSIONS[0])}"></script>
     <script src="tendril.js"></script>${opts.data ? '\n    <script src="data.js"></script>' : ""}
   </head>
   <body>

@@ -14,8 +14,8 @@ export const P5_FUNCTIONS = words(`
   createCanvas resizeCanvas createGraphics createImage createVector loadImage pixelDensity frameRate noLoop loop isLooping redraw print
   background clear fill noFill stroke noStroke strokeWeight strokeCap strokeJoin erase noErase blendMode smooth noSmooth
   color colorMode lerpColor red green blue alpha hue saturation brightness lightness
-  circle ellipse rect square line point triangle quad arc bezier curve bezierPoint bezierTangent curvePoint curveTangent curveTightness
-  beginShape endShape vertex curveVertex bezierVertex quadraticVertex beginContour endContour beginClip endClip clip
+  circle ellipse rect square line point triangle quad arc bezier spline bezierPoint bezierTangent splinePoint splineTangent splineProperty
+  beginShape endShape vertex splineVertex bezierVertex bezierOrder beginContour endContour beginClip endClip clip
   rectMode ellipseMode imageMode angleMode
   push pop translate rotate rotateX rotateY rotateZ scale shearX shearY applyMatrix resetMatrix
   random randomGaussian randomSeed noise noiseDetail noiseSeed shuffle

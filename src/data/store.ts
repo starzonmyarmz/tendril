@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { actions, errorMessage, getState, toast } from "../state/store";
 import { backend, inTauri } from "../lib/backend";
-import { indexHtml, newSketchFiles, serializeMeta } from "../lib/sketchFormat";
+import { indexHtml, newSketchFiles, p5Version, serializeMeta } from "../lib/sketchFormat";
 import { loadDataText, type LoadedData } from "./schema";
 import type { Suggestion } from "./suggest";
 
@@ -115,7 +115,7 @@ export async function attachData(data: LoadedData) {
   const meta = { ...cur.meta, dataFile: data.fileName };
   await actions.updateFiles({
     "data.json": JSON.stringify(tidyRecords(data.records)),
-    "index.html": indexHtml(cur.meta.title, { data: true }),
+    "index.html": indexHtml(cur.meta.title, { data: true, p5: p5Version(cur.files["index.html"]) }),
     "tendril.json": serializeMeta(meta),
   });
   toast(`${data.fileName} is now part of “${cur.meta.title}”.`);
