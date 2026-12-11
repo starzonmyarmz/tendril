@@ -10,6 +10,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Selecting and editing blocks is faster in big sketches, because Tendril redraws only the blocks that changed.
 - Editing code updates only the blocks it changes, so the selected block stays selected.
 - History, examples and lessons with a lot of pictures show up sooner, because Tendril only draws the ones on screen.
+- Lessons wait for you to click Next when you finish a step, and Back stays on the step you went back to.
 - Blocks that take an angle say “degrees” instead of showing a ° sign.
 - The canvas has rounded corners, dialog titles are larger, and the toolbar button for an open side panel is filled in.
 

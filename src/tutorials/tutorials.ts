@@ -21,7 +21,7 @@ export interface TutorialStep {
   action?: "open-data";
   /** Happens in the knobs panel: the panel opens in Edit, and the step carries on in Play. */
   panel?: boolean;
-  /** Moves on by itself once this returns true. Steps without a check show a Next button. */
+  /** The step is done once this returns true. Until then its Next button says Skip. */
   check?: (ctx: CheckContext) => boolean;
 }
 
