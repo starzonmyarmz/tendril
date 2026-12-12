@@ -31,12 +31,15 @@ function replaceCode(from: string, to: string) {
   act(() => view.dispatch({ changes: { from: at, to: at + from.length, insert: to }, userEvent: "input.type" }));
 }
 
+let sketchId: string;
+
 function open(files: Record<string, string> = { "sketch.js": code, "blocks.json": blocksJson }) {
-  setState({ current: { id: "sketch", path: "", files, meta: { title: "Sketch", seed: 1 } }, revision: 0 });
+  setState({ current: { id: sketchId, path: "", files, meta: { title: "Sketch", seed: 1 } }, revision: 0 });
   return render(<BlocksView />);
 }
 
 beforeEach(() => {
+  sketchId = crypto.randomUUID();
   runner.current = { tutorial: null, sketchId: null };
   vi.mocked(backend.writeSketchFiles).mockClear();
   localStorage.clear();
@@ -190,6 +193,69 @@ describe("BlocksView saving", () => {
   });
 });
 
+describe("BlocksView reopening", () => {
+  const withNoFill = code.replace("noStroke();", "noStroke();\n  noFill();");
+
+  async function deleteNoOutline() {
+    await userEvent.click(screen.getByRole("group", { name: "no outline" }));
+    await userEvent.keyboard("{Delete}");
+  }
+
+  test("undo and redo still work after closing and reopening the view", async () => {
+    const { unmount } = open();
+    await deleteNoOutline();
+    unmount();
+    expect(sketchJs()).not.toContain("noStroke()");
+    render(<BlocksView />);
+    expect(screen.queryByRole("group", { name: "no outline" })).not.toBeInTheDocument();
+    act(() => getActiveWorkspace()!.undo());
+    expect(screen.getByRole("group", { name: "no outline" })).toBeInTheDocument();
+    await vi.waitFor(() => expect(sketchJs()).toBe(code));
+    act(() => getActiveWorkspace()!.undo(true));
+    await vi.waitFor(() => expect(sketchJs()).not.toContain("noStroke()"));
+  });
+
+  test("code changed while the view was closed is one more undo step", async () => {
+    const { unmount } = open();
+    unmount();
+    void actions.updateFiles({ "sketch.js": withNoFill }, { persist: false });
+    render(<BlocksView />);
+    expect(screen.getByRole("group", { name: "no fill" })).toBeInTheDocument();
+    act(() => getActiveWorkspace()!.undo());
+    await vi.waitFor(() => expect(sketchJs()).toBe(code));
+  });
+
+  test("another sketch starts with nothing to undo, even when its files are the same", async () => {
+    open();
+    await deleteNoOutline();
+    await vi.waitFor(() => expect(sketchJs()).not.toContain("noStroke()"));
+    act(() => setState({ current: { ...getState().current!, id: "copy" } }));
+    expect(getActiveWorkspace()!.canUndo()).toBe(false);
+  });
+
+  test("a sketch opened in Play after editing another starts with nothing to undo", async () => {
+    const { unmount } = open();
+    await deleteNoOutline();
+    unmount();
+    setState({ current: { ...getState().current!, id: "other" } });
+    render(<BlocksView />);
+    expect(getActiveWorkspace()!.canUndo()).toBe(false);
+  });
+
+  test("undo gets back from broken code in a sketch that has no blocks.json", async () => {
+    setBlocksUi({ showCode: true });
+    const { unmount } = open({ "sketch.js": code });
+    replaceCode("noStroke();", "noStroke(;");
+    await vi.waitFor(() => expect(sketchJs()).toContain("noStroke(;"));
+    unmount();
+    render(<BlocksView />);
+    expect(screen.getByRole("status")).toHaveTextContent("the blocks are paused");
+    act(() => getActiveWorkspace()!.undo());
+    await vi.waitFor(() => expect(sketchJs()).toBe(code));
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+});
+
 describe("BlocksView code panel", () => {
   test("Show code toggles the code beside the blocks", async () => {
     open();
@@ -304,7 +370,7 @@ describe("BlocksView code panel", () => {
 
   test("the code is read-only in a lesson", () => {
     setBlocksUi({ showCode: true });
-    runner.current = { tutorial: { id: "t" }, sketchId: "sketch" };
+    runner.current = { tutorial: { id: "t" }, sketchId };
     open();
     expect(editor().state.readOnly).toBe(true);
   });

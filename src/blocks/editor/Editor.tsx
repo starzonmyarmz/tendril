@@ -266,7 +266,7 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
 
   useLayoutEffect(() => {
     ws.disableOrphans = true;
-    applyView();
+    scrollToContent();
     const reveal = (id: string) => {
       const el = worldRef.current?.querySelector(`[data-id="${CSS.escape(id)}"]`);
       const canvas = canvasRef.current;

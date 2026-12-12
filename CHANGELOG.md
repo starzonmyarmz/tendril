@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Fixed
+
+- Undo and redo still work after you switch from Edit to Play, or browse examples and lessons, and come back to the same sketch.
+
 ## [1.1.0] - 2026-12-11
 
 ### Added
