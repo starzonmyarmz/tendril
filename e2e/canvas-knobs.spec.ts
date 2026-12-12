@@ -38,6 +38,24 @@ test("a knob that depends on the canvas follows its size until it's moved", asyn
   await expect.poll(async () => (await storedMeta(page)).params).toEqual({ x: 0, size: 40 });
 });
 
+test("a size picked in Play is the setup block's size in Edit, and the other way around", async ({ page }) => {
+  await newBlankSketch(page);
+  const mode = page.getByRole("navigation", { name: "Mode" });
+  const workspace = page.getByRole("region", { name: "Block workspace" });
+  const size = page.getByRole("combobox", { name: "Canvas size" });
+  await mode.getByRole("button", { name: "Play" }).click();
+  await size.selectOption({ label: "Portrait 4:5 · 1080 × 1350" });
+
+  await mode.getByRole("button", { name: "Edit" }).click();
+  const height = workspace.getByRole("textbox", { name: "×" });
+  await expect(height).toHaveValue("1350");
+  await height.fill("1080");
+  await height.press("Enter");
+
+  await mode.getByRole("button", { name: "Play" }).click();
+  await expect(size.locator("option:checked")).toHaveText("Square · 1080 × 1080");
+});
+
 test("width on its own in a knob says how to write it", async ({ page }) => {
   await seedSketch(page, sketch("{ min: 0, max: width, value: 10 }"));
   await page.goto("/");

@@ -1,5 +1,6 @@
 import type { KnobAnimation, KnobSchema, KnobValue, KnobValues } from "../../runtime/tendril.d.ts";
 import { backend, type SketchSummary } from "../lib/backend";
+import { sameSize, withSize, writtenSize, type CanvasSize } from "../lib/canvasSize";
 import { prefersReducedMotion } from "../lib/motion";
 import {
   indexHtml,
@@ -354,6 +355,13 @@ export const actions = {
     const merged = { ...cur.files, ...files };
     let meta = cur.meta;
     if (files["tendril.json"]) meta = parseMeta(files["tendril.json"], cur.meta.title);
+    else if (meta.size && files["sketch.js"] != null) {
+      const written = writtenSize(files["sketch.js"]);
+      if (written && !sameSize(written.size, writtenSize(cur.files["sketch.js"] ?? "")?.size)) {
+        meta = { ...meta, size: null };
+        persistMetaSoon();
+      }
+    }
     setState((s) => ({
       current: { ...cur, files: merged, meta },
       revision: opts.reload === false ? s.revision : s.revision + 1,
@@ -444,7 +452,15 @@ export const actions = {
     if (anim && getState().paused && !prefersReducedMotion()) actions.play();
   },
 
-  setSize(size: [number, number] | null) {
+  /** Writes the size into sketch.js, or into tendril.json for `canvasSize()` to read when the code has no plain numbers to change. */
+  setSize(size: CanvasSize | null) {
+    const files = getState().current?.files;
+    const written = size && files ? writtenSize(files["sketch.js"] ?? "") : null;
+    if (files && size && written) {
+      updateMeta((m) => ({ ...m, size: null }));
+      void actions.updateFiles(withSize(files, written, size));
+      return;
+    }
     updateMeta((m) => ({ ...m, size }));
     setState((s) => ({ revision: s.revision + 1 }));
   },

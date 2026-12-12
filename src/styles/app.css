@@ -1075,7 +1075,9 @@ body[data-resizing] {
   display: flex;
   gap: var(--space-2);
   overflow-x: auto;
-  padding: 2px;
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
+  scroll-padding: var(--space-1);
 }
 
 .variations-empty {

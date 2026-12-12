@@ -7,12 +7,15 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Changed
 
 - The × in the canvas block and the ÷ in the remainder block are larger, so they’re easier to read.
+- The canvas size in Play and in the setup block are now the same size, so changing one changes the other. Before, a size picked in Play was kept apart from the code, and the setup block’s size did nothing. Sketches with a size picked that way look the same, and the next size you choose goes into the code. A sketch that works out its size in code, such as `canvasSize(W, H)`, still has “As the sketch sets it”.
 
 ### Fixed
 
 - Thumbnails show the whole artwork when the canvas isn’t square. Before, tall ones were cut off at the bottom.
 - Seed thumbnails keep up with the knobs. Before, they showed the knobs as they were when the sketch opened.
 - The pictures in the sidebar update when you change a sketch’s knobs, seed or animations, not just when you open it.
+- Cutting or deleting a block no longer leaves its outline behind.
+- The focus ring around a picture of a seed, mutation or version is no longer cut off.
 
 ## [1.3.0] - 2026-12-12
 
