@@ -4,10 +4,17 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
 ### Added
 
 - Number knobs, and anything else that makes a number, can be dropped on a block’s color, such as “outline with”, “fill with” and “background”. The number makes a gray, from 0 (black) to 255 (white).
+- If something goes wrong while Tendril shows a sketch, it says so, and you can try again or close the sketch. Before, the window went blank.
 - The code panel suggests ways to make a sketch simpler or faster, such as a loop in place of lines that follow a pattern, or `noLoop()` when every frame is the same. Click the count above the code to see them, then use the ones you want. They come from fixed rules, not AI.
+
+### Fixed
+
+- A sketch whose canvas width or height isn’t a number, such as `canvasSize(1080, P)`, no longer blanks the whole window, or keeps Tendril from opening the next time.
 
 ## [1.0.0] - 2026-12-11
 
