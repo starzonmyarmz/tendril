@@ -16,6 +16,7 @@
     "declaration-property-value-allowed-list": {
       "border-radius": ["/^((var\\(--radius-(xs|[sml])\\)|0|50%|999px)\\s*)+$/"],
       "z-index": ["/^var\\(--layer-/", "/^-?\\d$/"],
+      "font": ["inherit", "/^(400|600) var\\(--(text|title)-.+ var\\(--font-[a-z]+\\)$/"],
       "font-weight": ["400", "600"],
       "font-family": ["/^var\\(--font-/", "inherit"]
     },
