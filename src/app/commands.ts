@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { createStore } from "../state/createStore";
 
 export interface Command {
   id: string;
@@ -12,18 +12,15 @@ export interface Command {
 type Provider = () => Command[];
 
 const providers = new Map<string, Provider>();
-const listeners = new Set<() => void>();
-let version = 0;
+const version = createStore(0);
 
 /** Features register a provider; the command palette lists every command from every provider. */
 export function registerCommands(key: string, provider: Provider) {
   providers.set(key, provider);
-  version++;
-  listeners.forEach((l) => l());
+  version.set(version.get() + 1);
   return () => {
     providers.delete(key);
-    version++;
-    listeners.forEach((l) => l());
+    version.set(version.get() + 1);
   };
 }
 
@@ -32,13 +29,7 @@ export function allCommands(): Command[] {
 }
 
 export function useCommandsVersion() {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => version,
-  );
+  return version.use();
 }
 
 export const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
