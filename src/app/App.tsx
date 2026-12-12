@@ -16,7 +16,7 @@ import { BrowseView } from "./BrowseView";
 import { setBlocksUi } from "../blocks/workspace";
 import { usesRandomness } from "../lib/usesRandomness";
 import { CommandPalette } from "../palette/CommandPalette";
-import { hasSeenWelcome, Welcome } from "../welcome/Welcome";
+import { hasSeenWelcome, Welcome, WelcomeError } from "../welcome/Welcome";
 import "../features";
 import { openSettings } from "../features/settings";
 import { checkForUpdates } from "../features/updates";
@@ -146,7 +146,11 @@ export function App() {
           <Toasts />
         </ErrorBoundary>
       </div>
-      {welcomeOpen && <Welcome />}
+      {welcomeOpen && (
+        <ErrorBoundary fallback={(message) => <WelcomeError message={message} />}>
+          <Welcome />
+        </ErrorBoundary>
+      )}
     </>
   );
 }
