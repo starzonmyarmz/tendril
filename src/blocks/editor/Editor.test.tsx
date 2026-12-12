@@ -780,6 +780,23 @@ describe("Editor dragging", () => {
     expect(ws.canUndo()).toBe(true);
   });
 
+  test("a second press during a drag doesn't start another", () => {
+    load();
+    const before = ws.save();
+    fireEvent.pointerDown(block("no outline"), { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientX: 300, clientY: 200, pointerId: 1 });
+    fireEvent.pointerDown(block("draw"), { button: 0, clientX: 10, clientY: 10, pointerId: 2 });
+    fireEvent.pointerMove(window, { clientX: 320, clientY: 220, pointerId: 2 });
+    fireEvent.pointerUp(window, { clientX: 320, clientY: 220, pointerId: 2 });
+    expect(drawStack()).toEqual(["canvas_background", "repeat_grid"]);
+    act(() => ws.undo());
+    expect(ws.save()).toEqual(before);
+    const changed = vi.fn();
+    ws.addChangeListener(changed);
+    act(() => ws.transact(() => ofType("knob_color")[0].setFieldValue("COLOR", "#ff0000")));
+    expect(changed).toHaveBeenCalled();
+  });
+
   test("a canceled drag puts a stack back where it started", () => {
     load();
     const stack = () => block("draw").closest<HTMLElement>("[data-stack]")!;
