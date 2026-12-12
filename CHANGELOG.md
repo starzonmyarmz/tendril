@@ -8,6 +8,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 - Undo and redo still work after you switch from Edit to Play, or browse examples and lessons, and come back to the same sketch.
 - The undo and redo shortcuts work as soon as you switch to Edit, without clicking the blocks or the code first.
+- Leaving Edit while still dragging a block puts the block back. Before, changes to the blocks after that weren’t saved and couldn’t be undone.
 
 ## [1.1.0] - 2026-12-11
 

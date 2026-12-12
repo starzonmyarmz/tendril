@@ -194,6 +194,18 @@ describe("BlocksView saving", () => {
 });
 
 describe("BlocksView reopening", () => {
+  test("blocks still save after the view closed mid-drag", async () => {
+    const { unmount } = open();
+    fireEvent.pointerDown(screen.getByRole("group", { name: "no outline" }), { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 300, clientY: 200 });
+    unmount();
+    fireEvent.pointerUp(window, { clientX: 300, clientY: 200 });
+    expect(sketchJs()).toBe(code);
+    render(<BlocksView />);
+    fireEvent.change(screen.getByLabelText("color knob", { selector: "input[type=color]" }), { target: { value: "#112233" } });
+    await vi.waitFor(() => expect(sketchJs()).toContain("#112233"));
+  });
+
   const withNoFill = code.replace("noStroke();", "noStroke();\n  noFill();");
 
   async function deleteNoOutline() {

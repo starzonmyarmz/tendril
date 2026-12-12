@@ -760,6 +760,26 @@ describe("Editor dragging", () => {
     expect(ws.canUndo()).toBe(false);
   });
 
+  test.each([
+    ["mid-drag", [300, 200]],
+    ["before a press becomes a drag", [11, 11]],
+  ])("closing the editor %s leaves the blocks as they were", (_name, [clientX, clientY]) => {
+    const { unmount } = load();
+    const before = ws.save();
+    const changed = vi.fn();
+    fireEvent.pointerDown(block("no outline"), { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX, clientY });
+    unmount();
+    fireEvent.pointerMove(window, { clientX: 400, clientY: 300 });
+    fireEvent.pointerUp(window, { clientX: 400, clientY: 300 });
+    expect(ws.save()).toEqual(before);
+    expect(ws.canUndo()).toBe(false);
+    ws.addChangeListener(changed);
+    ws.transact(() => ofType("knob_color")[0].setFieldValue("COLOR", "#ff0000"));
+    expect(changed).toHaveBeenCalled();
+    expect(ws.canUndo()).toBe(true);
+  });
+
   test("a canceled drag puts a stack back where it started", () => {
     load();
     const stack = () => block("draw").closest<HTMLElement>("[data-stack]")!;

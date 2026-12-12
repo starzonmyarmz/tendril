@@ -455,6 +455,9 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     setOverTrash(false);
   }, [ws, showTarget]);
 
+  // A layout effect, so the blocks are back in place before BlocksView saves them on its way out.
+  useLayoutEffect(() => cancelDrag, [cancelDrag]);
+
   const endDrag = useCallback(
     (e: PointerEvent) => {
       const d = drag.current;
@@ -519,6 +522,7 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
       const move = (e: PointerEvent) => {
         if (!started && Math.hypot(e.clientX - sx, e.clientY - sy) < DRAG_THRESHOLD) return;
         if (!started) {
+          if (!canvasRef.current) return;
           started = true;
           begin(e);
           return;
