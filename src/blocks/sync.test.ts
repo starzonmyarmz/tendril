@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { decompile } from "./decompile";
 import { starterWorkspace } from "./programs";
 import { compileWorkspaceJson } from "./registry";
-import { blocksFile, codeHash, workspaceFor } from "./sync";
+import { blocksFile, workspaceFor } from "./sync";
 
 const meta = { title: "Test", seed: 1 };
 const state = starterWorkspace();
@@ -61,12 +61,5 @@ describe("workspaceFor code that doesn't parse", () => {
   test("pauses even for sketches saved as block sketches", () => {
     const files = { "sketch.js": broken, "blocks.json": JSON.stringify(state) };
     expect(workspaceFor(files, { ...meta, kind: "blocks" }).source).toBe("paused");
-  });
-});
-
-describe("codeHash", () => {
-  test("is stable and tells different code apart", () => {
-    expect(codeHash(code)).toBe(codeHash(code));
-    expect(codeHash(code)).not.toBe(codeHash(code + " "));
   });
 });

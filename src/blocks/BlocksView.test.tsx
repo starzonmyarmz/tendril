@@ -5,11 +5,12 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { allCommands } from "../app/commands";
 import { Toasts } from "../app/Toasts";
 import { backend } from "../lib/backend";
+import { codeHash } from "../lib/codeHash";
 import { actions, getState, setState } from "../state/store";
 import { BlocksView } from "./BlocksView";
 import { compileWorkspaceJson } from "./registry";
 import { starterWorkspace } from "./programs";
-import { blocksFile, codeHash } from "./sync";
+import { blocksFile } from "./sync";
 import "./feature";
 import { getActiveWorkspace, getEditorState, setBlocksUi, setEditorState } from "./workspace";
 
