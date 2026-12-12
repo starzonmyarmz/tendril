@@ -146,7 +146,6 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
   const [overTrash, setOverTrash] = useState(false);
   const [prompt, setPrompt] = useState<PromptState | null>(null);
   const [menu, setMenu] = useState<MenuState | null>(null);
-  const [zoom, setZoom] = useState(START_ZOOM);
 
   const applyView = useCallback(() => {
     const { x, y, s } = view.current;
@@ -177,7 +176,6 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
       v.y = py - ((py - v.y) * s) / v.s;
       v.s = s;
       applyView();
-      setZoom(s);
     },
     [applyView],
   );
@@ -794,10 +792,10 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
             ))}
           </div>
         </BlockCtx.Provider>
-        <div ref={lineRef} className="drop-line" hidden style={{ width: `${Math.round(64 * zoom)}px` }} />
+        <div ref={lineRef} className="drop-line" hidden />
         {flyout && category && (
           <div ref={flyoutRef} className="flyout" onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
-            <div className="flyout-inner" style={{ zoom }}>
+            <div className="flyout-inner">
               <BlockCtx.Provider value={flyoutCtx}>
                 {category.variables && (
                   <Button className="flyout-button" onClick={() => void newVariable()}>
