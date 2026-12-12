@@ -151,7 +151,7 @@ Canvas uses `--ink` and Code uses `--ink-3`: neutral, and told apart by lightnes
 
 ## Writing
 
-Text people read uses American spelling (color, gray, canceled) and smart punctuation: ’ for apostrophes, “ ” and ‘ ’ for quotes, … for an ellipsis, – for ranges and — for a break in a sentence. Code, hex colors and identifiers stay plain ASCII, and the block format keeps Blockly’s British `Colour` names, which saved block programs depend on.
+Text people read uses American spelling (color, gray, canceled) and smart punctuation: ’ for apostrophes, “ ” and ‘ ’ for quotes, … for an ellipsis, – for ranges and — for a break in a sentence. Code uses American spelling too, but code, hex colors and identifiers stay plain ASCII.
 
 ## Enforcement
 

@@ -67,7 +67,7 @@ export const knobsModule: BlockModule = {
     {
       type: "knob_color",
       message0: "color knob %1 %2",
-      args0: [nameField("ink"), { type: "field_swatch", name: "COLOR", colour: "#1a1917" }],
+      args0: [nameField("ink"), { type: "field_swatch", name: "COLOR", color: "#1a1917" }],
       ...statement,
       style,
     },
@@ -157,7 +157,7 @@ export function wouldLoop(ws: Workspace, at: Block, name: string): boolean {
   return false;
 }
 
-const KNOB_TYPES: Record<string, string> = { knob_number: "Number", knob_color: "Colour", knob_palette: "Palette" };
+const KNOB_TYPES: Record<string, string> = { knob_number: "Number", knob_color: "Color", knob_palette: "Palette" };
 
 /** What a knob's block can be used as, from the knob block that declares it (null when there isn't one). */
 export function knobOutput(ws: Workspace, name: string): string[] | null {

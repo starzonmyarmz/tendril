@@ -41,12 +41,12 @@ export const entry = (type: string, inputs?: Record<string, InputState>, fields?
 
 export const statement = { previousStatement: null, nextStatement: null };
 export const numberInput = (name: string) => ({ type: "input_value", name, check: "Number" });
-export const colorInput = (name: string) => ({ type: "input_value", name, check: ["Colour", "String", "Number"] });
+export const colorInput = (name: string) => ({ type: "input_value", name, check: ["Color", "String", "Number"] });
 export const anyInput = (name: string) => ({ type: "input_value", name });
 export const doInput = (name = "DO") => ({ type: "input_statement", name });
 export const variable = (name: string, v: string) => ({ type: "field_variable", name, variable: v });
 
 /** The five swatch fields of a palette block, C1–C5. */
-export const paletteSwatches = ["#1d3557", "#457b9d", "#a8dadc", "#e63946", "#f1faee"].map((colour, i) => ({ type: "field_swatch", name: `C${i + 1}`, colour }));
+export const paletteSwatches = ["#1d3557", "#457b9d", "#a8dadc", "#e63946", "#f1faee"].map((color, i) => ({ type: "field_swatch", name: `C${i + 1}`, color }));
 /** A palette block's colors as an array literal. */
 export const paletteCode = (b: Block) => `[${paletteSwatches.map((f) => JSON.stringify(b.getFieldValue(f.name))).join(", ")}]`;

@@ -49,8 +49,7 @@ export function parseField(arg: RawArg): FieldSpec | null {
     case "field_checkbox":
       return { kind: "checkbox", name, default: arg.checked === true || arg.checked === "TRUE" ? "TRUE" : "FALSE" };
     case "field_swatch":
-    case "field_colour":
-      return { kind: "swatch", name, default: normalizeHex(arg.colour ?? arg.text) ?? "#1a1917" };
+      return { kind: "swatch", name, default: normalizeHex(arg.color) ?? "#1a1917" };
     case "field_variable":
       return { kind: "variable", name, default: String(arg.variable ?? "item") };
     case "field_knob":
