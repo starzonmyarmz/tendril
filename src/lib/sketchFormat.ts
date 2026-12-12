@@ -101,6 +101,12 @@ export function indexHtml(title: string, opts: { data?: boolean; p5?: string } =
 `;
 }
 
+/** Adds data.js to a page that doesn't load it yet. A page without Tendril's script tag for tendril.js is left alone. */
+export function withDataScript(html: string) {
+  if (/["'](?:\.\/)?data\.js["'?]/.test(html)) return html;
+  return html.replace(/^([ \t]*)<script src="tendril\.js"><\/script>/m, '$&\n$1<script src="data.js"></script>');
+}
+
 export function escapeHtml(s: string) {
   return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }

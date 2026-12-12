@@ -6,6 +6,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ### Fixed
 
+- A sketch with data now shows it when you open the sketch’s `index.html` in a browser. Before, the page drew without the data. Open an older sketch in Tendril once to update its folder.
 - Undo and redo still work after you switch from Edit to Play, or browse examples and lessons, and come back to the same sketch.
 - The undo and redo shortcuts work as soon as you switch to Edit, without clicking the blocks or the code first.
 - Leaving Edit while still dragging a block puts the block back. Before, changes to the blocks after that weren’t saved and couldn’t be undone.
