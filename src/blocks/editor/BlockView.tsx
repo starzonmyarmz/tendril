@@ -59,6 +59,9 @@ const FIELD_NOUNS: Record<FieldSpec["kind"], string> = {
   knob: "knob",
 };
 
+/** A label that is only a math symbol, like the × between a width and a height. */
+const MATH_SYMBOL = /^\p{Sm}$/u;
+
 /** The words on a block, like "circle at x y size". */
 export function blockLabel(block: Block) {
   return rowsOf(block.spec, block.extra)
@@ -158,7 +161,7 @@ interface PartViewProps {
 function PartView({ block, part, label }: PartViewProps) {
   switch (part.kind) {
     case "label":
-      return <span className="blk-label">{part.text}</span>;
+      return <span className={clsx("blk-label", { "is-symbol": MATH_SYMBOL.test(part.text) })}>{part.text}</span>;
     case "field":
       return <FieldView block={block} spec={part.field} label={label} />;
     case "value": {

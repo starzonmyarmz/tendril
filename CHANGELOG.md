@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Changed
+
+- The × in the canvas block and the ÷ in the remainder block are larger, so they’re easier to read.
+
 ### Fixed
 
 - Thumbnails show the whole artwork when the canvas isn’t square. Before, tall ones were cut off at the bottom.

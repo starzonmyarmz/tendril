@@ -55,7 +55,7 @@ Code in a sentence is DM Mono too: function and variable names, keywords, values
 
 All three are SIL Open Font License and ship with the app. Never load them from Google Fonts.
 
-**UI sizes:** `--text-xs` 11px (metadata, captions, and panel and section headings, which are uppercase), `--text-s` 12px (default UI and code), `--text-m` 13px (short notes and hints), `--text-l` 15px (the command palette’s search field, the choices on the welcome screen, symbol menus in blocks).
+**UI sizes:** `--text-xs` 11px (metadata, captions, and panel and section headings, which are uppercase), `--text-s` 12px (default UI and code), `--text-m` 13px (short notes and hints), `--text-l` 15px (the command palette’s search field, the choices on the welcome screen, math symbols in blocks, in labels and menus).
 
 **Reading sizes:** text people read rather than scan is larger than the controls around it. `--text-read` 14px (card summaries, the lesson coach, block hints, dialog body text, About and welcome copy), `--text-read-l` 17px (ledes under a page title, lesson step titles). Buttons, fields, labels and menus stay on the UI sizes.
 
