@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { inTauri } from "../lib/backend";
+import { CodeText } from "../ui/CodeText";
 import { LEARN } from "./learn";
 import { categoryOf } from "./registry";
 import { categoryColor } from "./theme";
@@ -44,15 +45,17 @@ export function BlockInfo({ type, onHide }: BlockInfoProps) {
             Hide these
           </button>
         </div>
-        <p className="block-info-hint">{learn.hint}</p>
+        <p className="block-info-hint">
+          <CodeText>{learn.hint}</CodeText>
+        </p>
         {learn.links.length > 0 && (
           <ul className="block-info-links" aria-label="Learn more">
             {learn.links.map((l) => (
               <li key={l.url}>
                 <button type="button" className="link" onClick={() => openLink(l.url)} title={l.url}>
-                  {l.label}
+                  <CodeText>{l.label}</CodeText>
                 </button>
-                <span className="dim"> · {l.source}</span>
+                <span className="dim">{l.source}</span>
               </li>
             ))}
           </ul>

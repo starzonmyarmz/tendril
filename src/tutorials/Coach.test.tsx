@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { LEARN } from "../blocks";
 import { setLoadedData } from "../data/store";
 import { getState, setState } from "../state/store";
+import { withoutBackticks } from "../ui/CodeText";
 import { Coach } from "./Coach";
 import { exitTutorial, readProgress, startTutorial } from "./runner";
 import { TUTORIALS } from "./tutorials";
@@ -117,7 +118,7 @@ describe("Coach", () => {
     const open = vi.spyOn(window, "open").mockImplementation(() => null);
     await begin("first-piece");
     const link = LEARN.shape_circle.links[0];
-    await userEvent.click(screen.getByRole("button", { name: link.label }));
+    await userEvent.click(screen.getByRole("button", { name: withoutBackticks(link.label) }));
     expect(open).toHaveBeenCalledWith(link.url, "_blank", "noopener");
   });
 

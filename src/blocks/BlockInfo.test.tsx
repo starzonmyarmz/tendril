@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { withoutBackticks } from "../ui/CodeText";
 import { BlockInfo, openLink } from "./BlockInfo";
 import { LEARN } from "./learn";
 import { ensureBlocks } from "./registry";
@@ -38,8 +39,13 @@ describe("BlockInfo", () => {
     expect(card.getByText(LEARN.shape_circle.hint)).toBeInTheDocument();
     const links = within(card.getByRole("list", { name: "Learn more" }));
     for (const l of LEARN.shape_circle.links) {
-      expect(links.getByRole("button", { name: l.label })).toHaveAttribute("title", l.url);
+      expect(links.getByRole("button", { name: withoutBackticks(l.label) })).toHaveAttribute("title", l.url);
     }
+  });
+
+  test("sets function names in the code font", () => {
+    render(<BlockInfo type="shape_circle" onHide={() => {}} />);
+    expect(screen.getByText("circle()").tagName).toBe("CODE");
   });
 
   test("shows nothing for a block without a learn entry", () => {
@@ -57,7 +63,7 @@ describe("BlockInfo", () => {
   test("a link opens in a new tab in the browser", async () => {
     render(<BlockInfo type="shape_circle" onHide={() => {}} />);
     const link = LEARN.shape_circle.links[0];
-    await userEvent.click(screen.getByRole("button", { name: link.label }));
+    await userEvent.click(screen.getByRole("button", { name: withoutBackticks(link.label) }));
     expect(open).toHaveBeenCalledWith(link.url, "_blank", "noopener");
   });
 
@@ -65,7 +71,7 @@ describe("BlockInfo", () => {
     env.tauri = true;
     render(<BlockInfo type="shape_circle" onHide={() => {}} />);
     const link = LEARN.shape_circle.links[0];
-    await userEvent.click(screen.getByRole("button", { name: link.label }));
+    await userEvent.click(screen.getByRole("button", { name: withoutBackticks(link.label) }));
     expect(openUrl).toHaveBeenCalledWith(link.url);
     expect(open).not.toHaveBeenCalled();
   });

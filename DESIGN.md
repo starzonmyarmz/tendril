@@ -51,11 +51,15 @@ There is no brand accent color. Selection and focus use `--ink`. If an accent is
 | Instrument Serif | `--font-title` | Sketch titles and display headings only. |
 | DM Mono | `--font-mono` | Numbers, seeds, values, sizes, code. |
 
+Code in a sentence is DM Mono too: function and variable names, keywords, values and file names. In copy, put it between backticks and render it with `CodeText`.
+
 All three are SIL Open Font License and ship with the app. Never load them from Google Fonts.
 
 **UI sizes:** `--text-xs` 11px (metadata, captions, and panel and section headings, which are uppercase), `--text-s` 12px (default UI and code), `--text-m` 13px (short notes and hints), `--text-l` 15px (the command palette’s search field, the choices on the welcome screen, symbol menus in blocks).
 
 **Reading sizes:** text people read rather than scan is larger than the controls around it. `--text-read` 14px (card summaries, the lesson coach, block hints, dialog body text, About and welcome copy), `--text-read-l` 17px (ledes under a page title, lesson step titles). Buttons, fields, labels and menus stay on the UI sizes.
+
+**Links to a source:** put the source beside the link in `--ink-3`, with space between them, not a dot or a dash.
 
 **Wrapping:** `body` sets `text-wrap: pretty`, so every paragraph avoids a lone last word. Don’t set `balance` or `pretty` again on individual rules.
 

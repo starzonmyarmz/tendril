@@ -1,6 +1,7 @@
 export type LearnSource = "The Coding Train" | "The Nature of Code" | "p5.js reference";
 
 export interface LearnLink {
+  /** Code goes between backticks, here and in hints. */
   label: string;
   url: string;
   source: LearnSource;
@@ -16,14 +17,14 @@ export interface LearnEntry {
 
 const ct = (label: string, url: string): LearnLink => ({ label, url, source: "The Coding Train" });
 const noc = (label: string, url: string): LearnLink => ({ label, url, source: "The Nature of Code" });
-const ref = (name: string): LearnLink => ({ label: `${name}()`, url: `https://p5js.org/reference/p5/${name}/`, source: "p5.js reference" });
+const ref = (name: string): LearnLink => ({ label: `\`${name}()\``, url: `https://p5js.org/reference/p5/${name}/`, source: "p5.js reference" });
 
 const L = {
   shapes: ct("Shapes and drawing", "https://thecodingtrain.com/tracks/code-programming-with-p5-js/code/1-intro/3-shapes-drawing"),
   color: ct("Color", "https://thecodingtrain.com/tracks/code-programming-with-p5-js/code/1-intro/4-color"),
   variables: ct("Variables", "https://thecodingtrain.com/tracks/code-programming-with-p5-js/code/2-variables/2-define-variables"),
   random: ct("Random numbers", "https://thecodingtrain.com/tracks/code-programming-with-p5-js/code/2-variables/4-random"),
-  map: ct("The map() function", "https://thecodingtrain.com/tracks/code-programming-with-p5-js/code/2-variables/5-map"),
+  map: ct("The `map()` function", "https://thecodingtrain.com/tracks/code-programming-with-p5-js/code/2-variables/5-map"),
   conditionals: ct("Conditional statements", "https://thecodingtrain.com/tracks/code-programming-with-p5-js/code/3-conditionals/1-conditionals"),
   loops: ct("While and for loops", "https://thecodingtrain.com/tracks/code-programming-with-p5-js/code/4-loops/1-while-for"),
   nested: ct("Nested loops", "https://thecodingtrain.com/tracks/code-programming-with-p5-js/code/4-loops/2-nested"),
@@ -94,10 +95,10 @@ export const LEARN: Record<string, LearnEntry> = {
     links: [ref("splineVertex"), ref("beginShape")],
   },
 
-  repeat_times: { label: "Repeat", hint: "Runs the blocks inside again and again. i counts 0, 1, 2…", links: [L.loops, ref("for")] },
+  repeat_times: { label: "Repeat", hint: "Runs the blocks inside again and again. `i` counts 0, 1, 2…", links: [L.loops, ref("for")] },
   repeat_grid: {
     label: "Grid",
-    hint: "Repeats for every cell of a grid. x and y are the middle of each cell, cell is its size.",
+    hint: "Repeats for every cell of a grid. `x` and `y` are the middle of each cell, `cell` is its size.",
     links: [L.nested, ref("for")],
   },
   repeat_radial: {
@@ -201,10 +202,10 @@ export const LEARN: Record<string, LearnEntry> = {
   math_change: { label: "Change variable", hint: "Adds to the value remembered under a name.", links: [L.variables] },
 
   code_line: { label: "Line of code", hint: "One line of JavaScript, run as written.", links: [] },
-  code_block: { label: "Code with blocks inside", hint: "A line of JavaScript, like a for loop or an if, with blocks inside its braces.", links: [L.loops, L.conditionals] },
+  code_block: { label: "Code with blocks inside", hint: "A line of JavaScript, like a `for` loop or an `if`, with blocks inside its braces.", links: [L.loops, L.conditionals] },
   code_value: { label: "Code value", hint: "A JavaScript expression, used as a value.", links: [L.variables] },
-  code_function: { label: "Function", hint: "A JavaScript function. setup runs once at the start; draw draws each frame.", links: [] },
-  code_global: { label: "Top of the sketch", hint: "Code that runs once, before setup.", links: [] },
+  code_function: { label: "Function", hint: "A JavaScript function. `setup` runs once at the start; `draw` draws each frame.", links: [] },
+  code_global: { label: "Top of the sketch", hint: "Code that runs once, before `setup`.", links: [] },
 };
 
 /** The verified sources, for a credit line. */

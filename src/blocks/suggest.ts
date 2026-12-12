@@ -1,4 +1,5 @@
 import { parse, type Node, type Program } from "acorn";
+import { withoutBackticks } from "../ui/CodeText";
 import { P5_CONSTANTS, P5_FUNCTIONS, P5_VARIABLES, TENDRIL_FUNCTIONS } from "./completions";
 import { codeError, decompile } from "./decompile";
 
@@ -9,7 +10,10 @@ export interface Suggestion {
   line: number;
   from: number;
   to: number;
+  /** Code goes between backticks, here and in the fix's label. */
   message: string;
+  /** The code that ends the message. Kept apart because it can have backticks of its own. */
+  short?: string;
   /** A rewrite that draws the same picture. Missing when the change needs the person’s judgment. */
   fix?: { label: string; code: string };
 }
@@ -17,6 +21,7 @@ export interface Suggestion {
 interface Draft {
   node: AnyNode;
   message: string;
+  short?: string;
   fix?: { label: string; code: string };
 }
 
@@ -270,8 +275,8 @@ function redrawsTheSame(sketch: Sketch): Draft[] {
   return [
     {
       node: draw,
-      message: "draw() makes the same picture every frame. With noLoop() in setup(), it only runs when something changes.",
-      fix: { label: "Add noLoop()", code },
+      message: "`draw()` makes the same picture every frame. With `noLoop()` in `setup()`, it only runs when something changes.",
+      fix: { label: "Add `noLoop()`", code },
     },
   ];
 }
@@ -281,7 +286,7 @@ function newCanvasEachFrame(sketch: Sketch): Draft[] {
   if (!draw || sketch.still) return [];
   return callsFrom(draw, sketch)
     .filter((c) => !c.conditional && (c.name === "createGraphics" || c.name === "createCanvas"))
-    .map(({ node, name }) => ({ node, message: `${name}() makes a new canvas every frame. Call it once, in setup().` }));
+    .map(({ node, name }) => ({ node, message: `\`${name}()\` makes a new canvas every frame. Call it once, in \`setup()\`.` }));
 }
 
 function pixelsInLoop(sketch: Sketch): Draft[] {
@@ -299,8 +304,8 @@ function pixelsInLoop(sketch: Sketch): Draft[] {
       if (!safe) continue;
       const message =
         name === "loadPixels"
-          ? "loadPixels() copies the whole canvas each time the loop runs. Call it once, before the loop."
-          : "updatePixels() redraws the whole canvas each time the loop runs. Call it once, after the loop.";
+          ? "`loadPixels()` copies the whole canvas each time the loop runs. Call it once, before the loop."
+          : "`updatePixels()` redraws the whole canvas each time the loop runs. Call it once, after the loop.";
       out.set(node, { node, message });
     }
   }
@@ -328,7 +333,7 @@ function unusedKnobs(sketch: Sketch): Draft[] {
       const name = nameOf(p.key) ?? String((p.key as AnyNode).value);
       if (read.has(name)) continue;
       const fixed = without(code, p);
-      out.push({ node: p, message: `Nothing uses the knob ${name}, so changing it does nothing.`, fix: fixed === null ? undefined : { label: "Remove knob", code: fixed } });
+      out.push({ node: p, message: `Nothing uses the knob \`${withoutBackticks(name)}\`, so changing it does nothing.`, fix: fixed === null ? undefined : { label: "Remove knob", code: fixed } });
     }
   }
   return out;
@@ -351,7 +356,7 @@ function unusedVariables(sketch: Sketch): Draft[] {
     // A call might use up a random number, so taking it out could change the picture.
     if (!name || sketch.uses.get(name) !== 1 || (d.init && !only(d.init as AnyNode, PURE))) continue;
     const code = without(sketch.code, s);
-    if (code !== null) out.push({ node: s, message: `Nothing uses the variable ${name}.`, fix: { label: "Remove variable", code } });
+    if (code !== null) out.push({ node: s, message: `Nothing uses the variable \`${name}\`.`, fix: { label: "Remove variable", code } });
   }
   return out;
 }
@@ -366,7 +371,7 @@ function longAssignments(sketch: Sketch): Draft[] {
     const amount = value.right as AnyNode;
     const short = `${name} ${value.operator}= ${sketch.code.slice(amount.start, amount.end)}`;
     if (/\/\/|\/\*/.test(sketch.code.slice(n.start, n.end))) return;
-    out.push({ node: n, message: `This can be shorter: ${short}`, fix: { label: "Shorten", code: replace(sketch.code, n.start, n.end, short) } });
+    out.push({ node: n, message: "This can be shorter:", short, fix: { label: "Shorten", code: replace(sketch.code, n.start, n.end, short) } });
   });
   return out;
 }
@@ -530,5 +535,5 @@ export function suggest(code: string): Suggestion[] {
     if (kept.length === MAX_SUGGESTIONS) break;
     if (keepsBlocks(draft)) kept.push(draft);
   }
-  return kept.map(({ node, message, fix }) => ({ line: code.slice(0, node.start).split("\n").length, from: node.start, to: node.end, message, ...(fix ? { fix } : {}) }));
+  return kept.map(({ node, message, short, fix }) => ({ line: code.slice(0, node.start).split("\n").length, from: node.start, to: node.end, message, ...(short ? { short } : {}), ...(fix ? { fix } : {}) }));
 }

@@ -319,7 +319,7 @@ export const actions = {
       fetchText("style.css"),
     ]);
     if (!sketchJs) {
-      toast("That example is missing its sketch.js.", "error");
+      toast("That example is missing its code.", "error");
       return;
     }
     const meta = parseMeta(metaRaw, slug);

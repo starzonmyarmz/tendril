@@ -25,6 +25,12 @@ describe("Toasts", () => {
     expect(region).toHaveTextContent("Couldn’t save: disk full");
   });
 
+  test("shows a title or an error exactly as written", () => {
+    render(<Toasts />);
+    act(() => toast("Deleted “`a` study”"));
+    expect(screen.getByRole("status")).toHaveTextContent("Deleted “`a` study”");
+  });
+
   test("messages go away on their own, errors lingering longer", () => {
     render(<Toasts />);
     act(() => {

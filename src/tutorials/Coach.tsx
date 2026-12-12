@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import clsx from "clsx";
 import { actions, useStore, type View } from "../state/store";
 import { openLink } from "../blocks/BlockInfo";
+import { CodeText } from "../ui/CodeText";
 import { Button, IconButton } from "../ui/controls";
 import { Icon } from "../ui/Icon";
 import { setLoadedData } from "../data/store";
@@ -97,9 +98,9 @@ export function Coach() {
           {s.learn && (
             <p className="coach-learn">
               <button type="button" className="link" onClick={() => openLink(s.learn!.url)}>
-                {s.learn.label}
+                <CodeText>{s.learn.label}</CodeText>
               </button>
-              <span className="dim"> · {s.learn.source}</span>
+              <span className="dim">{s.learn.source}</span>
             </p>
           )}
           <div className="coach-actions">

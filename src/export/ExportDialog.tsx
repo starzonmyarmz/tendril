@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { inTauri } from "../lib/backend";
 import { errorMessage, getState, toast, useStore } from "../state/store";
+import { CodeText } from "../ui/CodeText";
 import { Button, Dialog, Segmented } from "../ui/controls";
 import { isMac } from "../app/commands";
 import {
@@ -100,7 +101,7 @@ function ExportDialog({ onClose, props }: ExportDialogProps) {
           {format === "video" && <VideoPane busy={busy} run={run} jobRef={jobRef} />}
           {format === "folder" && (
             <Pane
-              text="Copies the sketch as a plain web folder: index.html, sketch.js, style.css and tendril.js. Open index.html in a browser, or put the folder on any web host. It starts from your current seed and settings."
+              text="Copies the sketch as a plain web folder: `index.html`, `sketch.js`, `style.css` and `tendril.js`. Open `index.html` in a browser, or put the folder on any web host. It starts from your current seed and settings."
               note="p5.js loads from the internet, so the page needs a connection."
               action={
                 <Button variant="primary" disabled={busy || !inTauri} onClick={() => run(exportFolder, { reveal: true })}>
@@ -133,8 +134,8 @@ function ExportDialog({ onClose, props }: ExportDialogProps) {
 type RunFn = (task: () => Promise<ExportResult | void>, opts?: { close?: boolean; reveal?: boolean }) => Promise<void>;
 
 interface PaneProps {
-  text: ReactNode;
-  note?: ReactNode;
+  text: string;
+  note?: string;
   children?: ReactNode;
   action: ReactNode;
 }
@@ -142,9 +143,15 @@ interface PaneProps {
 function Pane({ text, note, children, action }: PaneProps) {
   return (
     <>
-      <p className="export-text">{text}</p>
+      <p className="export-text">
+        <CodeText>{text}</CodeText>
+      </p>
       {children}
-      {note && <p className="export-note">{note}</p>}
+      {note && (
+        <p className="export-note">
+          <CodeText>{note}</CodeText>
+        </p>
+      )}
       <div className="dialog-actions export-actions">{action}</div>
     </>
   );
@@ -204,8 +211,8 @@ function SvgPane({ busy, run }: SvgPaneProps) {
       text="Redraws this frame as vector paths, for pen plotters, laser cutters and apps like Inkscape or Illustrator. Shapes, lines and text come through; colors stay as they are."
       note={
         pixels
-          ? "This sketch seems to use pixel effects, such as pixels, filter(), images or WebGL. SVG only holds shapes, so those parts will be missing or look different."
-          : "SVG only holds shapes. Pixel effects, such as filter(), images or WebGL, won’t come through."
+          ? "This sketch seems to use pixel effects, such as `pixels`, `filter()`, images or WebGL. SVG only holds shapes, so those parts will be missing or look different."
+          : "SVG only holds shapes. Pixel effects, such as `filter()`, images or WebGL, won’t come through."
       }
       action={
         <Button variant="primary" disabled={busy} onClick={() => run(exportSvg)}>
