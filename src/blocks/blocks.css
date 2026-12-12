@@ -66,7 +66,37 @@
 .blocks-code-body {
   display: flex;
   flex: 1;
+  flex-direction: column;
   min-height: 0;
+}
+
+.code-suggestions {
+  display: grid;
+  flex: none;
+  grid-template-columns: auto 1fr auto;
+  column-gap: var(--space-2);
+  max-height: 50%;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  overflow-y: auto;
+  border-block-end: 1px solid var(--hairline);
+  list-style: none;
+
+  > li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    padding-block: var(--space-1);
+  }
+
+  .btn {
+    justify-self: start;
+  }
+}
+
+.code-suggestion-message {
+  font-size: var(--text-m);
 }
 
 .code-editor {

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import type { CompileResult } from "./generator";
 import type { CodeError } from "./decompile";
@@ -6,7 +6,9 @@ import { inTauri } from "../lib/backend";
 import { Button } from "../ui/controls";
 import { revealCurrentSketch } from "../export";
 import { openInEditor, useEditors } from "../export/editors";
-import { CodeEditor, type LineMarks } from "./CodeEditor";
+import { CodeEditor, type CodeEditorHandle, type LineMarks } from "./CodeEditor";
+import { SuggestionList } from "./SuggestionList";
+import { suggest, type Suggestion } from "./suggest";
 
 interface CodePanelProps {
   /** sketch.js as written. */
@@ -48,6 +50,13 @@ function summary(error: CodeError | null, codeParts: number, readOnly: boolean, 
  */
 export function CodePanel({ code, lineMap, codeBlockIds, error, revealError, onErrorRevealed, readOnly, litIds, onPickBlock, onCommit, onUndo, open, onToggle }: CodePanelProps) {
   const editor = useEditors()[0];
+  const codeEditor = useRef<CodeEditorHandle>(null);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const suggestions = useMemo(() => (open && !readOnly && !error ? suggest(code) : []), [open, readOnly, error, code]);
+
+  function applySuggestion({ fix, from }: Suggestion) {
+    if (fix && codeEditor.current?.swap(code, fix.code)) codeEditor.current.show(from, from);
+  }
 
   const innermost = useMemo(() => {
     const best = new Map<number, { id: string; span: number }>();
@@ -80,6 +89,11 @@ export function CodePanel({ code, lineMap, codeBlockIds, error, revealError, onE
         </Button>
         {open && <span className="mono">sketch.js</span>}
         {note && <span className={clsx("code-view-note", error ? "is-error" : "dim")}>{note}</span>}
+        {suggestions.length > 0 && (
+          <Button variant="ghost" aria-expanded={showSuggestions} onClick={() => setShowSuggestions(!showSuggestions)}>
+            {suggestions.length === 1 ? "1 suggestion" : `${suggestions.length} suggestions`}
+          </Button>
+        )}
         {open && inTauri && (
           <span className="code-view-actions">
             <Button variant="ghost" icon="folder" onClick={revealCurrentSketch}>
@@ -95,7 +109,11 @@ export function CodePanel({ code, lineMap, codeBlockIds, error, revealError, onE
       </header>
       {open && (
         <section className="blocks-code-body" aria-label="Code">
+          {showSuggestions && suggestions.length > 0 && (
+            <SuggestionList suggestions={suggestions} onShow={(s) => codeEditor.current?.show(s.from, s.to)} onApply={applySuggestion} />
+          )}
           <CodeEditor
+            ref={codeEditor}
             value={code}
             readOnly={readOnly}
             marks={marks}
