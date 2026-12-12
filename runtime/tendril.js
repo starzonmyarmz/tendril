@@ -505,6 +505,13 @@
     };
   }
 
+  /** p5 makes a canvas with no width or height from anything else, and says nothing. It does take "500". */
+  function checkCanvasSize(size) {
+    ["width", "height"].forEach(function (side, i) {
+      if (size[i] === null || size[i] === "" || !isFinite(size[i])) throw new Error("The canvas " + side + " needs to be a number, such as 800.");
+    });
+  }
+
   function patchGlobals() {
     replaceGlobal("noLoop", function (noLoop) {
       return function () {
@@ -521,6 +528,7 @@
     });
     replaceGlobal("createCanvas", function (createCanvas) {
       return function () {
+        checkCanvasSize(arguments);
         var out = createCanvas.apply(this, arguments);
         if (window.pixelDensity() !== state.density) window.pixelDensity(state.density);
         if (mode === "svg") startRecording();
@@ -530,6 +538,7 @@
     });
     replaceGlobal("resizeCanvas", function (resizeCanvas) {
       return function () {
+        checkCanvasSize(arguments);
         var out = resizeCanvas.apply(this, arguments);
         computeKnobs();
         return out;

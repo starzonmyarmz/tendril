@@ -7,6 +7,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Fixed
 
 - A sketch with data now shows it when you open the sketch’s `index.html` in a browser. Before, the page drew without the data. Open an older sketch in Tendril once to update its folder.
+- A sketch whose canvas width or height is missing or isn’t a number, such as `canvasSize(1080, P)` or `createCanvas(400)`, says so. Before, it drew nothing and didn’t say why.
+- If something goes wrong on the welcome screen, it says so and you can skip it. Before, the window went blank.
 - Undo and redo still work after you switch from Edit to Play, or browse examples and lessons, and come back to the same sketch.
 - The undo and redo shortcuts work as soon as you switch to Edit, without clicking the blocks or the code first.
 - Leaving Edit while still dragging a block puts the block back. Before, changes to the blocks after that weren’t saved and couldn’t be undone.

@@ -26,6 +26,11 @@ test("an error in draw is shown", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("nope");
 });
 
+test("a canvas size that isn't a number says so", async ({ page }) => {
+  await open(page, "const P = knobs({ size: 10 });\nfunction setup() {\n  createCanvas(...canvasSize(1080, P));\n}\nfunction draw() {\n  circle(50, 50, P.size);\n}\n");
+  await expect(page.getByRole("alert")).toContainText("The canvas height needs to be a number, such as 800.");
+});
+
 test("a function with one of p5's names says to rename it", async ({ page }) => {
   await open(page, `${SETUP}function shape() {}\nfunction draw() {\n  shape();\n}\n`);
   await expect(page.getByRole("alert")).toContainText("p5.js already uses the name shape.");

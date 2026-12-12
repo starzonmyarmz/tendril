@@ -4,6 +4,8 @@ import { Button } from "../ui/controls";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
+  /** What to show instead of the message about the sketch. It has to offer its own way out. */
+  fallback?: (message: string) => ReactNode;
 }
 
 interface ErrorBoundaryState {
@@ -19,8 +21,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   render() {
-    if (this.state.message === null) return this.props.children;
-    return <AppError message={this.state.message} onRecover={() => this.setState({ message: null })} />;
+    const { message } = this.state;
+    if (message === null) return this.props.children;
+    if (this.props.fallback) return this.props.fallback(message);
+    return <AppError message={message} onRecover={() => this.setState({ message: null })} />;
   }
 }
 

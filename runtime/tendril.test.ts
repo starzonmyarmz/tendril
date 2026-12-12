@@ -848,6 +848,55 @@ describe("canvasSize", () => {
   });
 });
 
+describe("a canvas size that isn't a number", () => {
+  const withCanvas = (init: Record<string, unknown> = {}) => {
+    const made = { createCanvas: vi.fn(), resizeCanvas: vi.fn() };
+    const t = load({ p5: true, init, extra: made });
+    const p5 = { noLoop: vi.fn(), randomSeed: vi.fn(), noiseSeed: vi.fn() };
+    const setup = (fn: (win: Any) => void) => {
+      t.win.setup = () => fn(t.win);
+      t.hooks.presetup.call(p5);
+      return () => t.win.setup();
+    };
+    return { ...t, made, setup };
+  };
+
+  test.each([
+    ["height", (win: Any) => win.createCanvas(...win.canvasSize(1080, { size: 4 }))],
+    ["width", (win: Any) => win.createCanvas(...win.canvasSize("#ff0000", 1080))],
+    ["height", (win: Any) => win.createCanvas(1080, { size: 4 })],
+    ["height", (win: Any) => win.createCanvas(1080)],
+    ["width", (win: Any) => win.createCanvas([400, 400])],
+    ["height", (win: Any) => win.resizeCanvas(1080, NaN)],
+    ["width", (win: Any) => win.createCanvas(null, 1080)],
+    ["height", (win: Any) => win.createCanvas(1080, "")],
+  ])("says the %s needs to be one", (side, make) => {
+    const t = withCanvas();
+    expect(t.setup(make)).toThrow();
+    expect(t.sent("error").map((m) => m.message)).toEqual([`The canvas ${side} needs to be a number, such as 800.`]);
+    expect(t.made.createCanvas).not.toHaveBeenCalled();
+    expect(t.made.resizeCanvas).not.toHaveBeenCalled();
+  });
+
+  test("is fine when it's a number in quotes, which p5 accepts", () => {
+    const t = withCanvas();
+    t.setup((win) => {
+      win.createCanvas(...win.canvasSize("500", "300"));
+      win.resizeCanvas("600", 0);
+    })();
+    expect(t.made.createCanvas).toHaveBeenCalledWith("500", "300");
+    expect(t.made.resizeCanvas).toHaveBeenCalledWith("600", 0);
+    expect(t.sent("error")).toEqual([]);
+  });
+
+  test("doesn't matter when the host sets the size", () => {
+    const t = withCanvas({ size: [300, 400] });
+    t.setup((win) => win.createCanvas(...win.canvasSize(1080, { size: 4 })))();
+    expect(t.made.createCanvas).toHaveBeenCalledWith(300, 400);
+    expect(t.sent("error")).toEqual([]);
+  });
+});
+
 describe("data", () => {
   test("returns the host's data", () => {
     expect(load({ init: { data: [{ a: 1 }] } }).win.data()).toEqual([{ a: 1 }]);
@@ -1192,8 +1241,8 @@ describe("p5 hooks", () => {
     test("is what the host asks for, or 1, for every canvas the sketch makes", () => {
       for (const [init, expected] of [[{}, 1], [{ density: 2 }, 2]] as const) {
         const t = withCanvas(init);
-        t.win.createCanvas();
-        t.win.createCanvas();
+        t.win.createCanvas(400, 400);
+        t.win.createCanvas(400, 400);
         expect(t.density()).toBe(expected);
       }
     });
@@ -1201,7 +1250,7 @@ describe("p5 hooks", () => {
     test("is what the sketch asks for, before or after it makes the canvas", () => {
       const t = withCanvas();
       t.win.pixelDensity(2);
-      t.win.createCanvas();
+      t.win.createCanvas(400, 400);
       expect(t.density()).toBe(2);
     });
 
@@ -1280,8 +1329,8 @@ describe("p5 hooks", () => {
     });
     const { self } = frame();
     t.hooks.presetup.call(self);
-    t.win.createCanvas();
-    t.win.createCanvas();
+    t.win.createCanvas(400, 400);
+    t.win.createCanvas(400, 400);
     t.hooks.postsetup.call(self);
     t.hooks.predraw.call(self);
     t.hooks.postdraw.call(self);

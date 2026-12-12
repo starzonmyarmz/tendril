@@ -11,6 +11,11 @@ vi.mock("./Stage", () => ({
     return <p>The canvas</p>;
   },
 }));
+vi.mock("../ui/GrowingTendril", () => ({
+  GrowingTendril: () => {
+    throw new Error("No tendril.");
+  },
+}));
 vi.mock("./BrowseView", () => ({ BrowseView: () => <p>The gallery</p> }));
 
 const LIBRARY_KEY = "tendril.browserLibrary";
@@ -24,7 +29,7 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem("tendril.welcomed", "1");
   localStorage.setItem("tendril.lastSketch", "rosette");
-  setState({ current: null, browsing: false, view: "canvas", dialog: null, libraryLoaded: false });
+  setState({ current: null, browsing: false, view: "canvas", dialog: null, libraryLoaded: false, welcomeOpen: false });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -56,5 +61,34 @@ test("trying again reads the sketch from disk, so fixing its code brings it back
   saveSketch("fixed");
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("The canvas")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("a welcome screen that breaks can be skipped, and stays skipped", async () => {
+  localStorage.removeItem("tendril.welcomed");
+  saveSketch("fine");
+  const { unmount } = render(<App />);
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("Tendril couldn’t show the welcome screen");
+  expect(alert).toHaveTextContent("No tendril.");
+  expect(screen.getByRole("button", { name: "Skip" })).toHaveFocus();
+
+  await userEvent.click(screen.getByRole("button", { name: "Skip" }));
+  expect(await screen.findByText("The gallery")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+  unmount();
+  render(<App />);
+  expect(await screen.findByRole("button", { name: "Rosette" })).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("Escape skips a broken welcome screen, as it does a working one", async () => {
+  localStorage.removeItem("tendril.welcomed");
+  render(<App />);
+  await screen.findByRole("alert");
+
+  await userEvent.keyboard("{Escape}");
+  expect(await screen.findByText("The gallery")).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });

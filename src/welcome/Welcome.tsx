@@ -26,11 +26,7 @@ function finish(browsing: boolean) {
   setState(browsing ? { welcomeOpen: false, browsing: true } : { welcomeOpen: false });
 }
 
-export function Welcome() {
-  const first = TUTORIALS[0];
-  const startRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => startRef.current?.focus(), []);
-
+function useSkipOnEscape() {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") finish(true);
@@ -38,6 +34,14 @@ export function Welcome() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+}
+
+export function Welcome() {
+  const first = TUTORIALS[0];
+  const startRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => startRef.current?.focus(), []);
+
+  useSkipOnEscape();
 
   function lesson() {
     finish(false);
@@ -95,6 +99,27 @@ export function Welcome() {
 
         <Button variant="ghost" onClick={() => finish(true)}>
           Look around first
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+interface WelcomeErrorProps {
+  message: string;
+}
+
+export function WelcomeError({ message }: WelcomeErrorProps) {
+  useSkipOnEscape();
+
+  return (
+    <div className="welcome" role="alert">
+      <div className="welcome-drag" data-tauri-drag-region />
+      <div className="app-error">
+        <p className="app-error-title">Tendril couldn’t show the welcome screen</p>
+        <p className="mono">{message}</p>
+        <Button variant="primary" autoFocus onClick={() => finish(true)}>
+          Skip
         </Button>
       </div>
     </div>
