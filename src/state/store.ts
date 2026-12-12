@@ -3,11 +3,13 @@ import type { KnobAnimation, KnobSchema, KnobValue, KnobValues } from "../../run
 import { backend, type SketchSummary } from "../lib/backend";
 import { prefersReducedMotion } from "../lib/motion";
 import {
+  dataJs,
   indexHtml,
   newSeed,
   newSketchFiles,
   parseMeta,
   serializeMeta,
+  withDataScript,
   withKnownP5,
   type HistoryEntry,
   type Preset,
@@ -208,6 +210,22 @@ async function refreshRuntime(id: string) {
   }
 }
 
+/** Brings the data.js in a sketch's folder, and the page that loads it, in step with data.json. Takes the files as they are on disk. */
+export async function refreshDataJs(id: string, onDisk: Record<string, string>) {
+  const script = dataJs(onDisk["data.json"]);
+  if (script == null) return;
+  const files: Record<string, string> = {};
+  if (onDisk["data.js"] !== script) files["data.js"] = script;
+  const html = onDisk["index.html"] ?? "";
+  if (withDataScript(html) !== html) files["index.html"] = withDataScript(html);
+  if (!Object.keys(files).length) return;
+  try {
+    await backend.writeSketchFiles(id, files);
+  } catch {
+    // The app draws from data.json, and the next open tries again.
+  }
+}
+
 // ---------- actions ----------
 
 function sidebarView(s: AppState): View {
@@ -256,6 +274,7 @@ export const actions = {
         browsing: false,
       }));
       localStorage.setItem("tendril.lastSketch", id);
+      void refreshDataJs(id, res.files);
     } catch (e) {
       toast(`Couldn’t open that sketch: ${errorMessage(e)}`, "error");
     }
@@ -269,7 +288,12 @@ export const actions = {
 
   async createSketch(title: string, files: Record<string, string>, open = true) {
     const withRuntime: Record<string, string> = { ...files, "tendril.js": await runtimeJs() };
-    if (!withRuntime["index.html"]) withRuntime["index.html"] = indexHtml(title, { data: !!files["data.json"] });
+    if (!withRuntime["index.html"]) withRuntime["index.html"] = indexHtml(title);
+    const script = dataJs(files["data.json"]);
+    if (script != null) {
+      withRuntime["data.js"] = script;
+      withRuntime["index.html"] = withDataScript(withRuntime["index.html"]);
+    }
     const id = await backend.createSketch(title, withRuntime);
     await actions.loadLibrary();
     if (open) await actions.openSketch(id);
@@ -343,7 +367,8 @@ export const actions = {
     }));
     if (opts.persist !== false) {
       try {
-        await backend.writeSketchFiles(cur.id, files);
+        const script = dataJs(files["data.json"]);
+        await backend.writeSketchFiles(cur.id, script == null ? files : { ...files, "data.js": script });
         if (files["sketch.js"] != null || files["index.html"] != null) void refreshRuntime(cur.id);
       } catch (e) {
         toast(`Couldn’t save: ${errorMessage(e)}`, "error");

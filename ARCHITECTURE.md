@@ -14,7 +14,8 @@ A sketch is a folder in `~/Documents/Tendril/Sketches/<id>/`:
 | `tendril.js` | Copy of the runtime (`runtime/tendril.js`). |
 | `tendril.json` | Metadata: title, seed, knob values, animations, presets, history, techniques, size. Type: `SketchMeta` in `src/lib/sketchFormat.ts`. |
 | `blocks.json` | Workspace JSON (in the format Blockly used), plus `codeHash`, the fingerprint of the sketch.js it was saved with. Saved after every edit while the code parses, so it keeps the last good blocks. |
-| `data.json` | Loaded data, if any. Exports turn it into `data.js` (`window.TENDRIL_DATA = …`). |
+| `data.json` | Loaded data, if any. The app reads this one. |
+| `data.js` | `data.json` as a script (`window.TENDRIL_DATA = …`), because a page opened from disk can’t fetch a JSON file. Written with `data.json`, and brought up to date when the sketch is opened or `data.json` changes on disk. |
 | `thumb.png` | Library thumbnail. |
 
 ## p5.js
