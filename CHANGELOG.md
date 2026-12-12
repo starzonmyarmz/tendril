@@ -11,6 +11,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Fixed
 
 - Cutting or deleting a block no longer leaves its outline behind.
+- The focus ring around a picture of a seed, mutation or version is no longer cut off.
 
 ## [1.3.0] - 2026-12-12
 
