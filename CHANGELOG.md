@@ -10,6 +10,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - The undo and redo shortcuts work as soon as you switch to Edit, without clicking the blocks or the code first.
 - Leaving Edit while still dragging a block puts the block back. Before, changes to the blocks after that weren’t saved and couldn’t be undone.
 - On a touch screen, touching a second block while dragging one no longer starts a second drag, which kept later changes from being saved.
+- Pressing Delete, or the shortcuts for cut, copy and duplicate, while choosing a block from the toolbox with the keyboard no longer acts on the block selected in the sketch.
 
 ## [1.1.0] - 2026-12-11
 

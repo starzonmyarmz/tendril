@@ -295,13 +295,32 @@ describe("Editor keyboard", () => {
     expect(ws.canUndo()).toBe(false);
   });
 
-  test("the arrows don't move the selected block from the flyout", async () => {
+  test.each([
+    ["the arrows don't move", "{ArrowUp}"],
+    ["Delete doesn't delete", "{Delete}"],
+    ["Backspace doesn't delete", "{Backspace}"],
+    ["Ctrl+X doesn't cut", "{Control>}x{/Control}"],
+    ["Ctrl+D doesn't duplicate", "{Control>}d{/Control}"],
+  ])("%s the selected block from the flyout", async (_name, keys) => {
     load();
+    const before = ws.save();
     await selectBlock("no outline");
     await userEvent.click(screen.getByRole("button", { name: "Shapes" }));
     act(() => screen.getByRole("button", { name: CIRCLE }).focus());
-    await userEvent.keyboard("{ArrowUp}");
-    expect(drawStack()).toEqual(["canvas_background", "color_no_stroke", "repeat_grid"]);
+    await userEvent.keyboard(keys);
+    expect(ws.save()).toEqual(before);
+    expect(screen.getByRole("button", { name: CIRCLE })).toHaveFocus();
+  });
+
+  test("undo works from the flyout", async () => {
+    load();
+    const before = ws.save();
+    await selectBlock("no outline");
+    await userEvent.keyboard("{Delete}");
+    await userEvent.click(screen.getByRole("button", { name: "Shapes" }));
+    act(() => screen.getByRole("button", { name: CIRCLE }).focus());
+    await userEvent.keyboard("{Control>}z{/Control}");
+    expect(ws.save()).toEqual(before);
   });
 
   test("Escape clears the selection and closes the flyout", async () => {

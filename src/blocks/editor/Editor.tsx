@@ -670,32 +670,32 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     const key = e.key.toLowerCase();
     const { selectedId } = getEditorState();
     const selected = selectedId ? ws.getBlockById(selectedId) : null;
-    if ((e.key === "Delete" || e.key === "Backspace") && selected) {
+    const target = (e.target as Element).closest(".flyout") ? null : selected;
+    if ((e.key === "Delete" || e.key === "Backspace") && target) {
       e.preventDefault();
-      deleteBlock(selected);
+      deleteBlock(target);
     } else if (mod && key === "z") {
       e.preventDefault();
       ws.undo(e.shiftKey);
     } else if (mod && key === "y") {
       e.preventDefault();
       ws.undo(true);
-    } else if (mod && key === "c" && selected && !selected.shadow) {
+    } else if (mod && key === "c" && target && !target.shadow) {
       e.preventDefault();
-      clipboard = ws.copyState(selected);
-    } else if (mod && key === "x" && selected && !selected.shadow) {
+      clipboard = ws.copyState(target);
+    } else if (mod && key === "x" && target && !target.shadow) {
       e.preventDefault();
-      clipboard = ws.copyState(selected);
-      deleteBlock(selected);
+      clipboard = ws.copyState(target);
+      deleteBlock(target);
     } else if (mod && key === "v" && clipboard) {
       e.preventDefault();
       paste(clipboard, selected);
-    } else if (mod && key === "d" && selected && !selected.shadow) {
+    } else if (mod && key === "d" && target && !target.shadow) {
       e.preventDefault();
-      paste(ws.copyState(selected), selected);
-    } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && selected?.spec.previous && !mod && !e.altKey && !e.shiftKey) {
-      if ((e.target as Element).closest(".flyout")) return;
+      paste(ws.copyState(target), target);
+    } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && target?.spec.previous && !mod && !e.altKey && !e.shiftKey) {
       e.preventDefault();
-      moveBlock(selected, e.key === "ArrowUp" ? "up" : "down");
+      moveBlock(target, e.key === "ArrowUp" ? "up" : "down");
     } else if (e.key === "Escape") {
       setEditorState({ selectedId: null, openCategory: null });
     }
