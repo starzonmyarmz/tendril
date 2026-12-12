@@ -9,6 +9,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Canvas size is above the knobs, so it stays in the same place however many knobs a sketch has.
 - The canvas has square corners, like paper. Before, rounded corners hid the corners of the artwork.
 
+### Fixed
+
+- The About window no longer has extra space under the copyright line.
+
 ### Removed
 
 - Presets. History, under the canvas, already keeps the last 60 versions you tried. Presets you saved stay in the sketch’s `tendril.json`, but Tendril no longer shows them.
