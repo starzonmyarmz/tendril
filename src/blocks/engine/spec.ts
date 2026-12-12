@@ -32,7 +32,6 @@ const STYLE_CATEGORY: Record<string, CategoryKey> = {
   math_blocks: "math",
   loop_blocks: "repeat",
   variable_blocks: "math",
-  colour_blocks: "color",
 };
 
 function categoryOfStyle(style: unknown): CategoryKey {

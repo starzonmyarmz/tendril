@@ -10,7 +10,7 @@ export const colorModule: BlockModule = {
   key: "color",
   name: "Color",
   blocks: [
-    { type: "color_value", message0: "%1", args0: [{ type: "field_swatch", name: "COLOR", colour: "#1a1917" }], output: "Colour", style },
+    { type: "color_value", message0: "%1", args0: [{ type: "field_swatch", name: "COLOR", color: "#1a1917" }], output: "Color", style },
     {
       type: "color_palette",
       message0: "palette %1 %2 %3 %4 %5",
@@ -28,7 +28,7 @@ export const colorModule: BlockModule = {
       message0: "color number %1 of %2",
       args0: [numberInput("INDEX"), paletteInput("PALETTE")],
       inputsInline: true,
-      output: "Colour",
+      output: "Color",
       style,
     },
     {
@@ -36,7 +36,7 @@ export const colorModule: BlockModule = {
       message0: "random color from %1",
       args0: [paletteInput("PALETTE")],
       inputsInline: true,
-      output: "Colour",
+      output: "Color",
       style,
     },
     {
@@ -44,7 +44,7 @@ export const colorModule: BlockModule = {
       message0: "mix %1 and %2 by %3",
       args0: [colorInput("A"), colorInput("B"), numberInput("T")],
       inputsInline: true,
-      output: "Colour",
+      output: "Color",
       style,
     },
     {
@@ -52,7 +52,7 @@ export const colorModule: BlockModule = {
       message0: "%1 at %2 % opacity",
       args0: [colorInput("COLOR"), numberInput("ALPHA")],
       inputsInline: true,
-      output: "Colour",
+      output: "Color",
       style,
     },
   ],

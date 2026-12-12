@@ -584,7 +584,7 @@ describe("messages", () => {
     expect(p.a).toBeCloseTo(10);
   });
 
-  test("capture at a new scale re-runs setup and restores the old density afterwards", () => {
+  test("capture at a new scale re-runs setup and restores the old density afterward", () => {
     const canvas = { width: 800, height: 800, toDataURL: () => "data:x" };
     const density: number[] = [];
     let current = 1;

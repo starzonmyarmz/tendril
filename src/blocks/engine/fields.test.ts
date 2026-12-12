@@ -69,9 +69,9 @@ describe("parseField", () => {
   });
 
   test("normalizes swatch colors and falls back to the ink color", () => {
-    expect(parseField({ type: "field_swatch", name: "S", colour: "#ABC" })).toMatchObject({ kind: "swatch", default: "#aabbcc" });
-    expect(parseField({ type: "field_colour", name: "S", text: "ff0000" })).toMatchObject({ kind: "swatch", default: "#ff0000" });
-    expect(parseField({ type: "field_swatch", name: "S", colour: "nope" })).toMatchObject({ default: "#1a1917" });
+    expect(parseField({ type: "field_swatch", name: "S", color: "#ABC" })).toMatchObject({ kind: "swatch", default: "#aabbcc" });
+    expect(parseField({ type: "field_swatch", name: "S", color: "ff0000" })).toMatchObject({ kind: "swatch", default: "#ff0000" });
+    expect(parseField({ type: "field_swatch", name: "S", color: "nope" })).toMatchObject({ default: "#1a1917" });
   });
 
   test("defaults a variable field to item", () => {
@@ -168,7 +168,7 @@ describe("validateField for other kinds", () => {
   });
 
   test("swatch normalizes hex colors and rejects junk", () => {
-    const spec = parseField({ type: "field_swatch", name: "S", colour: "#000000" })!;
+    const spec = parseField({ type: "field_swatch", name: "S", color: "#000000" })!;
     expect(validateField(spec, "F00")).toBe("#ff0000");
     expect(validateField(spec, "purple")).toBeNull();
   });

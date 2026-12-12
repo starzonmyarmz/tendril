@@ -70,12 +70,12 @@ describe("canConnect", () => {
   test("value blocks fit inputs whose check includes their type", () => {
     expect(canConnect(make("math_number"), { kind: "value", check: ["Number"] })).toBe(true);
     expect(canConnect(make("math_number"), { kind: "value", check: ["Number", "String"] })).toBe(true);
-    expect(canConnect(make("color_value"), { kind: "value", check: ["Colour", "String"] })).toBe(true);
+    expect(canConnect(make("color_value"), { kind: "value", check: ["Color", "String"] })).toBe(true);
   });
 
   test("value blocks don't fit inputs that check for another type", () => {
     expect(canConnect(make("logic_boolean"), { kind: "value", check: ["Number"] })).toBe(false);
-    expect(canConnect(make("math_number"), { kind: "value", check: ["Colour", "String"] })).toBe(false);
+    expect(canConnect(make("math_number"), { kind: "value", check: ["Color", "String"] })).toBe(false);
   });
 
   test("a block with an untyped output fits any input, and an untyped input takes any value block", () => {

@@ -12,7 +12,7 @@ describe("toCheck", () => {
   });
 
   test("stringifies each entry of an array", () => {
-    expect(toCheck(["Colour", "String"])).toEqual(["Colour", "String"]);
+    expect(toCheck(["Color", "String"])).toEqual(["Color", "String"]);
   });
 });
 
@@ -107,7 +107,6 @@ describe("parseDef", () => {
   test("maps style names to categories", () => {
     expect(parseDef({ type: "t", message0: "x", style: "tendril_shapes" }).category).toBe("shapes");
     expect(parseDef({ type: "t", message0: "x", style: "loop_blocks" }).category).toBe("repeat");
-    expect(parseDef({ type: "t", message0: "x", style: "colour_blocks" }).category).toBe("color");
     expect(parseDef({ type: "t", message0: "x", style: "unknown" }).category).toBe("math");
     expect(parseDef({ type: "t", message0: "x" }).category).toBe("math");
   });
