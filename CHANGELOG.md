@@ -9,6 +9,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - A reference for the functions Tendril adds to your sketches, such as `osc()`, `phase()` and `pick()`: what each one does, why it’s there and an example. It’s in the Help menu and the command palette, and opens in its own window. Blocks that use one link to it.
 - Point at a name in the code to see whether it comes from Tendril or p5.js, with a link to its reference. Suggestions while you type say which it is too.
 - See your data while you work. In Edit, Show data opens a table of its rows under the blocks, in place of the code, with each column’s name, kind and range. The file’s name stays in the bar, and a sketch without data has Add data there instead.
+- Data blocks list the columns of your data in a menu, so there’s no name to type. A new one starts on a column that suits it, and one whose column isn’t in the data says so.
 
 ### Changed
 

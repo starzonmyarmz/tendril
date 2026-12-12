@@ -392,7 +392,7 @@ const yourData: Tutorial = {
     },
     {
       title: "Height from temperature",
-      body: "Drop another “map range” onto the circle’s y. Put “value of row” from Data in its first slot and type high where it says value. Map from -10 – 35 to 1000 – 80, so warm days float up.",
+      body: "Drop another “map range” onto the circle’s y. Put “high of row” from Data in its first slot. Map from -10 – 35 to 1000 – 80, so warm days float up.",
       highlight: { category: "data", block: "data_field" },
       check: ({ ws, state }) => {
         const fields = dataFields(state);
