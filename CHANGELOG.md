@@ -4,6 +4,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-12
+
 ### Added
 
 - The code panel suggests ways to make a sketch simpler or faster, such as a loop in place of lines that follow a pattern, or `noLoop()` when every frame is the same. Click the count above the code to see them, then use the ones you want. They come from fixed rules, not AI.
