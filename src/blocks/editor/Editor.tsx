@@ -776,7 +776,7 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
             aria-pressed={openCategory === c.key}
             onClick={() => setEditorState({ openCategory: openCategory === c.key ? null : c.key })}
           >
-            <span className={`tb-dot tb-dot-${c.dot}`} />
+            <span className={clsx("tb-dot", `tb-dot-${c.dot}`)} />
             {c.name}
           </button>
         ))}
@@ -930,7 +930,12 @@ function countInside(b: Block): number {
   return n;
 }
 
-function TextPrompt({ prompt, onDone }: { prompt: PromptState; onDone: (v: string | null) => void }) {
+interface TextPromptProps {
+  prompt: PromptState;
+  onDone: (v: string | null) => void;
+}
+
+function TextPrompt({ prompt, onDone }: TextPromptProps) {
   const [value, setValue] = useState(prompt.initial);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();

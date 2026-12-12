@@ -49,8 +49,12 @@ function drawnKey(block: Block) {
   return JSON.stringify([block.fields, block.extra, block.comment, block.shadow, inputs]);
 }
 
+interface StackViewProps {
+  first: Block;
+}
+
 /** A block followed by the blocks after it. */
-export const StackView = memo(function StackView({ first }: { first: Block }) {
+export const StackView = memo(function StackView({ first }: StackViewProps) {
   useRedrawOn(first.workspace, () => stackOf(first).map((b) => b.serial).join());
   const blocks = stackOf(first);
   return (
@@ -103,17 +107,17 @@ export const BlockView = memo(function BlockView({ block, slotLabel }: BlockView
   const lit = useEditorState((s) => !ctx.readOnly && s.highlightedIds.includes(block.id));
   const rows = rowsOf(block.spec, block.extra);
   const field = loneField(block);
-  const lone = !!field;
   const label = blockLabel(block);
   const focusable = !block.shadow && !ctx.readOnly;
   const name = field ? slotLabel || FIELD_NOUNS[field.kind] : label || slotLabel;
+  const justField = field && !focusable;
   return (
     <div
       className={clsx("blk", `cat-${block.spec.category}`, {
         "is-value": block.outputConnection,
         "is-hat": block.isHat,
         "is-shadow": block.shadow,
-        "is-lone": lone,
+        "is-lone": field,
         "is-code": CODE_TYPES.test(block.type),
         "is-selected": selected,
         "is-lit": lit,
@@ -121,15 +125,15 @@ export const BlockView = memo(function BlockView({ block, slotLabel }: BlockView
       data-id={block.id}
       data-drag={block.shadow ? undefined : block.id}
       title={block.spec.tooltip}
-      role={lone && !focusable ? undefined : "group"}
-      aria-label={(lone && !focusable ? "" : name) || undefined}
+      role={justField ? undefined : "group"}
+      aria-label={justField ? undefined : name || undefined}
       tabIndex={focusable ? 0 : undefined}
       onFocus={(e) => {
         if (focusable && e.target === e.currentTarget) setEditorState({ selectedId: block.id });
       }}
     >
       {rows.map((row, i) => (
-        <RowView key={i} block={block} row={row} first={i === 0} fallbackLabel={(lone ? "" : label) || (slotLabel ?? "")} />
+        <RowView key={i} block={block} row={row} first={i === 0} fallbackLabel={(field ? "" : label) || (slotLabel ?? "")} />
       ))}
       {block.type === "controls_if" && !ctx.readOnly && <IfControls block={block} />}
     </div>
@@ -196,7 +200,11 @@ function PartView({ block, part, label }: PartViewProps) {
   }
 }
 
-function IfControls({ block }: { block: Block }) {
+interface IfControlsProps {
+  block: Block;
+}
+
+function IfControls({ block }: IfControlsProps) {
   const { ws } = useBlockCtx();
   const count = Number(block.extra.elseIfCount ?? 0) || 0;
   const hasElse = !!block.extra.hasElse;
