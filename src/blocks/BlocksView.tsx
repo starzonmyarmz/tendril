@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import clsx from "clsx";
 import { Stage } from "../app/Stage";
 import { actions, getState, toast, useStore } from "../state/store";
+import { useSketchData } from "../data/store";
 import { useRunner } from "../tutorials/runner";
 import { Button } from "../ui/controls";
 import { Divider, useSplit } from "../ui/Divider";
@@ -70,7 +71,10 @@ export function BlocksView() {
   const sketchJs = useStore((s) => s.current?.files["sketch.js"]);
   const runner = useRunner();
   const inLesson = !!runner.tutorial && runner.sketchId === sketchId;
-  const showCode = useBlocksUi((u) => u.openPanel === "code");
+  const data = useSketchData();
+  const wanted = useBlocksUi((u) => u.openPanel);
+  const openPanel = wanted === "data" && !data ? null : wanted;
+  const showCode = openPanel === "code";
   const showInfo = useBlocksUi((u) => u.showInfo);
   const [viewSplit, setViewSplit] = useSplit("tendril.blocks.viewSplit", DEFAULT_VIEW_SPLIT);
   const [canvasSplit, setCanvasSplit] = useSplit("tendril.blocks.canvasSplit", DEFAULT_CANVAS_SPLIT);
@@ -293,17 +297,17 @@ export function BlocksView() {
           <div
             className={clsx("blocks-canvas", error && "is-paused")}
             inert={!!error}
-            style={showCode ? { flex: `0 0 ${canvasSplit}%` } : undefined}
+            style={openPanel ? { flex: `0 0 ${canvasSplit}%` } : undefined}
             onPointerOver={onPointerOver}
             onPointerLeave={() => setHoverId(null)}
           >
             <Editor ws={ws} />
             {showInfo && selected && !selected.shadow && !error && <BlockInfo type={selected.type} onHide={hideInfo} />}
           </div>
-          {showCode && (
+          {openPanel && (
             <Divider
               orientation="horizontal"
-              label="Resize code panel"
+              label="Resize panel"
               value={canvasSplit}
               defaultValue={DEFAULT_CANVAS_SPLIT}
               minBefore={MIN_CANVAS}
@@ -323,8 +327,9 @@ export function BlocksView() {
             onPickBlock={pickBlock}
             onCommit={takeCode}
             onUndo={undo}
-            open={showCode}
-            onToggle={() => setBlocksUi({ openPanel: showCode ? null : "code" })}
+            data={data}
+            openPanel={openPanel}
+            onOpenPanel={(panel) => setBlocksUi({ openPanel: panel })}
           />
         </div>
       </div>

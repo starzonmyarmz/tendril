@@ -406,6 +406,18 @@ describe("BlocksView code panel", () => {
     expect(screen.queryByRole("region", { name: "Code" })).not.toBeInTheDocument();
   });
 
+  test("the data opens in place of the code, and stays shut in a sketch without any", () => {
+    setBlocksUi({ openPanel: "data" });
+    const { unmount } = open({ "sketch.js": code, "blocks.json": blocksJson, "data.json": '[{"high":4}]' });
+    expect(screen.getByRole("columnheader", { name: /^high/ })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Code" })).not.toBeInTheDocument();
+    unmount();
+
+    open();
+    expect(screen.queryByRole("region", { name: "Data" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("separator", { name: "Resize panel" })).not.toBeInTheDocument();
+  });
+
   test("the code follows edits to the blocks", async () => {
     setBlocksUi({ openPanel: "code" });
     open();

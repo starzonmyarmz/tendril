@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { EditorView } from "@codemirror/view";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describeRows } from "../data/schema";
+import { getState } from "../state/store";
 import type { CompileResult } from "./generator";
 import { CodePanel } from "./CodePanel";
 
@@ -41,8 +43,9 @@ function show(props: Partial<Parameters<typeof CodePanel>[0]> = {}) {
       onErrorRevealed={vi.fn()}
       readOnly={false}
       litIds={[]}
-      open
-      onToggle={vi.fn()}
+      data={null}
+      openPanel="code"
+      onOpenPanel={vi.fn()}
       {...handlers}
       {...props}
     />,
@@ -185,16 +188,42 @@ describe("CodePanel", () => {
     expect(openInEditor).toHaveBeenCalledWith(env.editors[0]);
   });
 
-  test("closed, the bar only offers to show the code", async () => {
+  test("closed, the bar only offers to show the code or add data", async () => {
     env.tauri = true;
     env.editors = [{ id: "code", name: "VS Code" }];
-    const onToggle = vi.fn();
-    show({ open: false, onToggle });
+    const onOpenPanel = vi.fn();
+    show({ openPanel: null, onOpenPanel });
     expect(screen.queryByRole("region", { name: "Code" })).not.toBeInTheDocument();
     expect(screen.queryByText("sketch.js")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open folder" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Show code" }));
-    expect(onToggle).toHaveBeenCalledOnce();
+    expect(onOpenPanel).toHaveBeenCalledExactlyOnceWith("code");
+    expect(screen.getByRole("button", { name: "Add data" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show data" })).not.toBeInTheDocument();
+  });
+
+  describe("with data", () => {
+    const data = describeRows("weather.csv", [{ high: 4 }, { high: 9 }]);
+
+    test("the bar names the file, and swaps the code for its rows", async () => {
+      const onOpenPanel = vi.fn();
+      show({ data, onOpenPanel });
+      expect(screen.getByText("weather.csv")).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: "Data" })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Show data" }));
+      expect(onOpenPanel).toHaveBeenCalledExactlyOnceWith("data");
+    });
+
+    test("the open rows can be hidden or changed", async () => {
+      const onOpenPanel = vi.fn();
+      show({ data, openPanel: "data", onOpenPanel });
+      expect(screen.getByRole("region", { name: "Data" })).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: "Code" })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Change data…" }));
+      expect(getState().dialog).toBe("data");
+      await userEvent.click(screen.getByRole("button", { name: "Hide data" }));
+      expect(onOpenPanel).toHaveBeenCalledExactlyOnceWith(null);
+    });
   });
 
   describe("suggestions", () => {

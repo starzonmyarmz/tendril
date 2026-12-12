@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import cities from "../../public/sample-data/big-cities.csv?raw";
 import plants from "../../public/sample-data/plant-family.json?raw";
 import weather from "../../public/sample-data/weather-2025.json?raw";
+import { getBlocksUi } from "../blocks/workspace";
 import { backend } from "../lib/backend";
 import { getState, setState } from "../state/store";
 import { DataDialog } from "./DataDialog";
@@ -182,6 +183,7 @@ describe("DataDialog", () => {
     expect(JSON.parse(written["tendril.json"])).toMatchObject({ dataFile: "big-cities.csv" });
     expect(getState().current!.files["data.json"]).toBe(written["data.json"]);
     expect(messages()).toEqual(["big-cities.csv is now part of “Sketch”."]);
+    expect(getBlocksUi().openPanel).toBe("data");
     expect(onClose).toHaveBeenCalled();
   });
 

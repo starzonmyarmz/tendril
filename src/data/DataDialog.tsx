@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { setBlocksUi } from "../blocks/workspace";
 import { useStore } from "../state/store";
 import { renderThumbnail } from "../sketch/offscreen";
 import { Button, Dialog } from "../ui/controls";
-import { KIND_LABELS, type FieldInfo, type LoadedData } from "./schema";
+import { rangeText, sampleText } from "./format";
+import { KIND_LABELS, type LoadedData } from "./schema";
 import { suggestSketches, type Suggestion } from "./suggest";
 import { SAMPLES, attachData, chooseDataFile, createFromSuggestion, loadSample, setLoadedData, tidyRecords, useLoadedData } from "./store";
 import "./data.css";
@@ -58,6 +60,7 @@ export function DataDialog({ onClose, props }: DataDialogProps) {
                 <Button
                   onClick={async () => {
                     await attachData(loaded);
+                    setBlocksUi({ openPanel: "data" });
                     onClose();
                   }}
                 >
@@ -116,32 +119,6 @@ function PickStep({ busy, onChoose, onSample }: PickStepProps) {
       </div>
     </>
   );
-}
-
-function shortDate(iso: string | undefined) {
-  return iso ? iso.slice(0, 10) : "";
-}
-
-function formatNum(n: number) {
-  return Math.abs(n) >= 1000 ? Math.round(n).toLocaleString() : String(Number(n.toPrecision(4)));
-}
-
-function rangeText(f: FieldInfo) {
-  if (f.kind === "date") return f.minDate === f.maxDate ? shortDate(f.minDate) : `${shortDate(f.minDate)} to ${shortDate(f.maxDate)}`;
-  if ((f.kind === "number" || f.kind === "lat" || f.kind === "lon") && f.min != null && f.max != null) return `${formatNum(f.min)} to ${formatNum(f.max)}`;
-  if (f.categories?.length) {
-    const top = f.categories.slice(0, 4).map((c) => `${c.value} (${c.count})`);
-    return f.categories.length > 4 ? `${top.join(", ")}, …` : top.join(", ");
-  }
-  if (f.kind === "array" || f.kind === "object") return "";
-  return f.distinct === 1 ? "1 value" : `${f.distinct} different values`;
-}
-
-function sampleText(value: unknown) {
-  if (value == null) return "";
-  if (typeof value === "number") return formatNum(value);
-  if (typeof value === "object") return JSON.stringify(value).slice(0, 40);
-  return String(value);
 }
 
 interface SchemaViewProps {

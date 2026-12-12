@@ -8,12 +8,14 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 - A reference for the functions Tendril adds to your sketches, such as `osc()`, `phase()` and `pick()`: what each one does, why it’s there and an example. It’s in the Help menu and the command palette, and opens in its own window. Blocks that use one link to it.
 - Point at a name in the code to see whether it comes from Tendril or p5.js, with a link to its reference. Suggestions while you type say which it is too.
+- See your data while you work. In Edit, Show data opens a table of its rows under the blocks, in place of the code, with each column’s name, kind and range. The file’s name stays in the bar, and a sketch without data has Add data there instead.
 
 ### Changed
 
 - The × in the canvas block and the ÷ in the remainder block are larger, so they’re easier to read.
 - The canvas size in Play and in the setup block are now the same size, so changing one changes the other. Before, a size picked in Play was kept apart from the code, and the setup block’s size did nothing. Sketches with a size picked that way look the same, and the next size you choose goes into the code. A sketch that works out its size in code, such as `canvasSize(W, H)`, still has “As the sketch sets it”.
 - The “Make it loop” lesson asks for one thing per step, and names blocks the way they look in the toolbox.
+- “Show data” in the command palette opens the new table, and so does adding data to a sketch. To swap the data for another file, choose Change data… above the table.
 
 ### Fixed
 

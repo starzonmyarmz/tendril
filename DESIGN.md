@@ -122,6 +122,7 @@ Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 - **Code suggestions:** the list under the cursor in the code panel looks like a Menu, set in mono. The part of a name already typed is `--ink`, the rest `--ink-2`, and where it comes from (Tendril or p5.js) follows in `--ink-3`.
 - **Code help:** pointing at a name in the code panel opens a card, styled like a Menu, that says whether Tendril or p5.js adds it and links to its reference. For Tendril’s own functions it also says what they do and why they’re there. It closes as soon as you type.
 - **Sketch suggestions:** ways to simplify a sketch or make it faster. The code panel’s bar shows only how many there are; clicking the count lists them above the code. Never mark them in the code or open the list unasked.
+- **Data table:** the rows a sketch draws from, under the blocks in place of the code. It’s numbered from 0, like the code, and shows values unrounded in mono, with numbers aligned right. Each column’s kind and range sit under its name in `--ink-3`.
 - **Divider:** draggable hairline between panels; remembers its position.
 
 ## Canvas

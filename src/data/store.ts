@@ -1,6 +1,6 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { createStore } from "../state/createStore";
-import { actions, errorMessage, getState, toast } from "../state/store";
+import { actions, errorMessage, getState, toast, useStore } from "../state/store";
 import { backend, inTauri } from "../lib/backend";
 import { indexHtml, newSketchFiles, p5Version, serializeMeta } from "../lib/sketchFormat";
 import { describeRows, loadDataText, type LoadedData } from "./schema";
@@ -38,6 +38,23 @@ export function sketchData(): LoadedData | null {
   const fileName = cur.meta.dataFile || "data.json";
   if (lastRead?.text !== text || lastRead.fileName !== fileName) lastRead = { text, fileName, data: readBack(fileName, text) };
   return lastRead.data;
+}
+
+export function useSketchData() {
+  return useStore(sketchData);
+}
+
+/** Opens the data dialog, starting from the open sketch's data when it has some. */
+export function openDataDialog(step?: "suggest") {
+  const fromSketch = sketchData();
+  if (fromSketch) setLoadedData(fromSketch);
+  actions.openDialog("data", step ? { step } : {});
+}
+
+/** Opens the data dialog where it asks for a file or a sample. */
+export function openDataPicker() {
+  setLoadedData(null);
+  actions.openDialog("data");
 }
 
 function readBack(fileName: string, text: string): LoadedData | null {
