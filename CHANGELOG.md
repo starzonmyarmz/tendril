@@ -12,6 +12,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - On a touch screen, touching a second block while dragging one no longer starts a second drag, which kept later changes from being saved.
 - Pressing Delete, or the shortcuts for cut, copy and duplicate, while choosing a block from the toolbox with the keyboard no longer acts on the block selected in the sketch.
 - Choosing “New variable…” on a block and typing only spaces no longer makes a variable with no name.
+- With the keyboard, Tab goes from the toolbox straight to the blocks of the open category instead of through the whole sketch first, and Escape closes them and returns to the category. Screen readers also say which category is open.
 
 ## [1.1.0] - 2026-12-11
 

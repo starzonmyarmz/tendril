@@ -345,6 +345,29 @@ describe("Editor toolbox", () => {
     expect(shapes).toHaveAttribute("aria-pressed", "false");
   });
 
+  test("Tab goes from the toolbox to the open category's blocks, before the sketch's", async () => {
+    load();
+    await userEvent.click(screen.getByRole("button", { name: "Shapes" }));
+    const shapes = within(screen.getByRole("group", { name: "Shapes" })).getAllByRole("button");
+    const toolbox = within(screen.getByRole("navigation", { name: "Blocks" })).getAllByRole("button");
+    act(() => toolbox.at(-1)!.focus());
+    await userEvent.tab();
+    expect(shapes[0]).toHaveFocus();
+  });
+
+  test.each([
+    ["a block", "Shapes", CIRCLE],
+    ["New knob…", "Knobs", "New knob…"],
+  ])("Escape on %s in the flyout closes it and goes back to the category", async (_name, category, item) => {
+    load();
+    const button = screen.getByRole("button", { name: category });
+    await userEvent.click(button);
+    act(() => screen.getByRole("button", { name: item }).focus());
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("group", { name: category })).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+  });
+
   test("a hint points to the categories until one is first opened", async () => {
     localStorage.removeItem("tendril.toolboxOpened");
     const { unmount } = load();

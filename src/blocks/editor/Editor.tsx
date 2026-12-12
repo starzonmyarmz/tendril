@@ -145,6 +145,11 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     pressBlock(e, block, handle!);
   };
 
+  const closeFlyout = () => {
+    toolboxRef.current?.querySelector<HTMLElement>("[aria-pressed=true]")?.focus({ preventScroll: true });
+    setEditorState({ openCategory: null });
+  };
+
   const addFromFlyout = (state: BlockState) => {
     const created = addBlockOfType(ws, state.type, state);
     flushSync(() => setEditorState({ openCategory: null }));
@@ -271,6 +276,7 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
       </nav>
       <div ref={canvasRef} className="blocks-canvas-area" role="region" aria-label="Block workspace" onPointerDown={onCanvasPointerDown} onContextMenu={onContextMenu}>
         <BlockCtx.Provider value={ctx}>
+          {category && <Flyout ref={flyoutRef} category={category} onPress={pressFlyoutBlock} onAdd={addFromFlyout} onClose={closeFlyout} />}
           <div ref={worldRef} className="blocks-world">
             {ordered.map((b) => (
               <div
@@ -284,7 +290,6 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
             ))}
           </div>
           <div ref={lineRef} className="drop-line" hidden />
-          {category && <Flyout ref={flyoutRef} category={category} onPress={pressFlyoutBlock} onAdd={addFromFlyout} />}
         </BlockCtx.Provider>
       </div>
       {menu && (

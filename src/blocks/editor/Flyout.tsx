@@ -49,10 +49,12 @@ interface FlyoutProps {
   onPress: (e: React.PointerEvent<HTMLElement>, state: BlockState) => void;
   /** A block picked with the keyboard. */
   onAdd: (state: BlockState) => void;
+  /** Escape, from anywhere in the flyout. */
+  onClose: () => void;
 }
 
 /** The blocks of the open toolbox category, over the canvas. */
-export function Flyout({ ref, category, onPress, onAdd }: FlyoutProps) {
+export function Flyout({ ref, category, onPress, onAdd, onClose }: FlyoutProps) {
   const ctx = useBlockCtx();
   const { ws } = ctx;
   const version = useSyncExternalStore(ws.onRender, () => ws.version);
@@ -98,7 +100,15 @@ export function Flyout({ ref, category, onPress, onAdd }: FlyoutProps) {
   };
 
   return (
-    <div ref={ref} className="flyout" onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
+    <div
+      ref={ref}
+      className="flyout"
+      role="group"
+      aria-label={category.name}
+      onPointerDown={(e) => e.stopPropagation()}
+      onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => e.key === "Escape" && onClose()}
+    >
       <div className="flyout-inner">
         <BlockCtx.Provider value={flyoutCtx}>
           {category.variables && (
