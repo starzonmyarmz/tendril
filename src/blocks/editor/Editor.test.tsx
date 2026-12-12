@@ -799,6 +799,25 @@ describe("Editor dragging", () => {
     expect(ws.canUndo()).toBe(true);
   });
 
+  test.each([
+    ["with nothing else to undo", false],
+    ["after an earlier change", true],
+  ])("undoing mid-drag and then closing the editor %s only takes back the drag", (_name, edited) => {
+    const { unmount } = load();
+    if (edited) act(() => ws.transact(() => ofType("knob_color")[0].setFieldValue("COLOR", "#ff0000")));
+    const before = ws.save();
+    fireEvent.pointerDown(block("no outline"), { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 300, clientY: 200 });
+    fireEvent.keyDown(workspace(), { key: "z", ctrlKey: true });
+    unmount();
+    expect(ws.save()).toEqual(before);
+    expect(ws.canUndo()).toBe(edited);
+    const changed = vi.fn();
+    ws.addChangeListener(changed);
+    ws.transact(() => ofType("knob_color")[0].setFieldValue("COLOR", "#00ff00"));
+    expect(changed).toHaveBeenCalled();
+  });
+
   test("a second press during a drag doesn't start another", () => {
     load();
     const before = ws.save();
