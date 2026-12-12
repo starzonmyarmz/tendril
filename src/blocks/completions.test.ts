@@ -81,7 +81,17 @@ test("every p5.js name suggested is in the p5.js Tendril runs", () => {
   expect(missing).toEqual([]);
 });
 
-test("every Tendril name suggested is in the runtime", () => {
+test("the names documented and suggested are the ones the runtime adds", () => {
   const api = runtime.match(/var api = \{([\s\S]*?)\};/)![1];
-  expect(TENDRIL_FUNCTIONS.filter((name) => !new RegExp(`\\b${name}:`).test(api))).toEqual([]);
+  const added = [...api.matchAll(/(\w+):/g)].map((m) => m[1]).filter((name) => !["params", "hosted", "mode"].includes(name));
+  expect([...TENDRIL_FUNCTIONS].sort()).toEqual(added.sort());
+});
+
+test("suggestions say where a name comes from", () => {
+  const state = EditorState.create({ doc: "o", extensions: [javascript()] });
+  const options = sketchCompletions(new CompletionContext(state, 1, false))!.options;
+  const detail = (name: string) => options.find((o) => o.label === name)!.detail;
+  expect(detail("osc")).toBe("Tendril");
+  expect(detail("circle")).toBe("p5.js");
+  expect(detail("Math")).toBeUndefined();
 });

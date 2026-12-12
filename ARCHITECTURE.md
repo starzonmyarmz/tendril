@@ -46,6 +46,8 @@ Loaded after p5 and before `sketch.js`. Globals: `knobs(schema)` (`params(schema
 
 Sketches should be a pure function of seed + knobs + `time()` so that any frame can be re-rendered: seeds are applied before `setup`, and knob changes re-run `setup()`.
 
+`src/reference/runtime.ts` documents each function. The reference window (`reference.html`, opened from Help by `menu.rs`), the code panel’s hover cards and its suggestions all read it, and a test fails if it and the runtime’s `api` don’t list the same functions.
+
 Inside the app the runtime reads `window.__TENDRIL_INIT__` (`FrameInit` in `src/sketch/srcdoc.ts`) and talks over `postMessage`:
 
 - host → sketch (`{source: "tendril-host", type, …}`): `setKnobs`, `setSeed`, `setAnimations`, `play`, `pause`, `step`, `setTime`, `setSpeed`, `restart`, `capture {scale, time, requestId}`, `renderFrame {time, requestId}`.
