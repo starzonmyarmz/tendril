@@ -841,6 +841,19 @@ describe("Editor dragging", () => {
     expect(changed).toHaveBeenCalled();
   });
 
+  test("undo waits until the block is let go", () => {
+    load();
+    const before = ws.save();
+    fireEvent.pointerDown(block("no outline"), { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 300, clientY: 200 });
+    fireEvent.keyDown(workspace(), { key: "z", ctrlKey: true });
+    fireEvent.pointerUp(window, { clientX: 320, clientY: 220 });
+    expect(drawStack()).toEqual(["canvas_background", "repeat_grid"]);
+    act(() => ws.undo());
+    expect(ws.save()).toEqual(before);
+    expect(ws.canUndo()).toBe(false);
+  });
+
   test("a second press during a drag doesn't start another", () => {
     load();
     const before = ws.save();
@@ -924,6 +937,28 @@ describe("Editor dragging", () => {
     test("in its mouth puts the block inside it", () => {
       dropAt(412, 163);
       expect(drawStack()).toEqual(["color_no_fill"]);
+    });
+
+    test("leaves out a block that a load took away mid-drag", () => {
+      fireEvent.pointerDown(block("no fill"), { button: 0, clientX: 110, clientY: 410 });
+      fireEvent.pointerMove(window, { clientX: 114, clientY: 145 });
+      const state = ws.save();
+      state.blocks!.blocks = state.blocks!.blocks!.filter((b) => b.type !== "color_no_fill");
+      act(() => ws.load(state));
+      const before = ws.save();
+      fireEvent.pointerUp(window, { clientX: 114, clientY: 145 });
+      expect(ws.save()).toEqual(before);
+    });
+
+    test("leaves the block alone when its target was taken away mid-drag", () => {
+      fireEvent.pointerDown(block("no fill"), { button: 0, clientX: 110, clientY: 410 });
+      fireEvent.pointerMove(window, { clientX: 114, clientY: 145 });
+      const state = ws.save();
+      state.blocks!.blocks = state.blocks!.blocks!.filter((b) => b.type !== "color_no_stroke");
+      act(() => ws.load(state));
+      fireEvent.pointerUp(window, { clientX: 114, clientY: 145 });
+      expect(ofType("color_no_fill")).toHaveLength(1);
+      expect(ofType("color_no_stroke")).toHaveLength(0);
     });
 
     test("out of reach leaves the block loose", () => {

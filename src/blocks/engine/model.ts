@@ -359,7 +359,7 @@ export class Workspace {
     this.emit({ isUiEvent: false });
   }
 
-  /** Ends a change started with `begin()`, putting everything back as it was, or as an undo or a load since then left it. */
+  /** Ends a change started with `begin()`, putting everything back as it was, or as a load since then left it. */
   cancel() {
     this.lastSnapshot ??= this.snapshot();
     if (this.undoStack.at(-1) === this.lastSnapshot) this.undoStack.pop();
@@ -407,7 +407,9 @@ export class Workspace {
     return this.redoStack.length > 0;
   }
 
+  /** Does nothing during a change started with `begin()`, like a drag. */
   undo(redo = false) {
+    if (this.batch) return;
     const from = redo ? this.redoStack : this.undoStack;
     const to = redo ? this.undoStack : this.redoStack;
     const snap = from.pop();

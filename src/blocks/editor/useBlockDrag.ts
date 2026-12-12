@@ -194,13 +194,19 @@ export function useBlockDrag(ws: Workspace, { canvasRef, worldRef, view, toWorld
       const d = drag.current;
       if (!d) return;
       drag.current = null;
-      const t = d.target;
+      // The sketch can be loaded again mid-drag, which can take away the block or its target.
+      const isHere = (b: Block) => ws.getBlockById(b.id) === b;
+      const t = d.target && isHere(d.target.block) ? d.target : null;
       showTarget(d, null);
       const { block } = d;
+      const loose = isHere(block) && !block.parent;
       const p = toWorld(e.clientX, e.clientY);
-      block.x = Math.round(p.x - d.offX);
-      block.y = Math.round(p.y - d.offY);
-      if (d.overTrash) ws.deleteBlock(block);
+      if (loose) {
+        block.x = Math.round(p.x - d.offX);
+        block.y = Math.round(p.y - d.offY);
+      }
+      if (!loose) ws.changed();
+      else if (d.overTrash) ws.deleteBlock(block);
       else if (t?.kind === "next") ws.attachNext(t.block, block);
       else if (t?.kind === "stmt" || t?.kind === "value") ws.attachInput(t.block, t.name, block);
       else if (t?.kind === "above") {
