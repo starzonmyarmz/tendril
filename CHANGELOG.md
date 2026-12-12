@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Fixed
+
+- Cutting or deleting a block no longer leaves its outline behind.
+
 ## [1.3.0] - 2026-12-12
 
 ### Added

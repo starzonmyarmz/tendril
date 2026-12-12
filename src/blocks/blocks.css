@@ -605,6 +605,8 @@
 
   &.is-selected,
   &:focus-visible {
+    /* Without this, WebKit leaves the ring behind when a selected block is cut or deleted. */
+    position: relative;
     z-index: 1;
     /* The ring is a shadow because WebKit leaves outlines behind when a dragged stack moves. The outline only shows in forced colors, which drop shadows. */
     outline: 2px solid transparent;
