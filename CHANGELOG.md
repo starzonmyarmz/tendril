@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Added
+
+- ⌘1 switches to Play and ⌘2 to Edit (Ctrl+1 and Ctrl+2 on Windows and Linux).
+
 ### Changed
 
 - Canvas size is above the knobs, so it stays in the same place however many knobs a sketch has.

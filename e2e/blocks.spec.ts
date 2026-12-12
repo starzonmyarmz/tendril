@@ -19,6 +19,17 @@ test("editing a number in a block rewrites sketch.js", async ({ page }) => {
   await expect(code(page)).toContainText("rand(0.5, 0.95)");
 });
 
+test("the keyboard switches between Play and Edit, keeping a number still being typed", async ({ page }) => {
+  const mode = page.getByRole("navigation", { name: "Mode" });
+  await workspace(page).getByRole("textbox", { name: "random between" }).fill("0.5");
+
+  await page.keyboard.press("ControlOrMeta+1");
+  await expect(mode.getByRole("button", { name: "Play" })).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("ControlOrMeta+2");
+  await expect(mode.getByRole("button", { name: "Edit" })).toHaveAttribute("aria-current", "page");
+  await expect(code(page)).toContainText("rand(0.5, 0.95)");
+});
+
 test("a block from the toolbox joins the sketch", async ({ page }) => {
   await expect(code(page)).not.toContainText("circle(width / 2, height / 2, 200)");
 
