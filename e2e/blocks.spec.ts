@@ -188,3 +188,23 @@ test("undo and redo work right after switching to Play and back", async ({ page 
   await page.keyboard.press("ControlOrMeta+Shift+z");
   await expect(code(page)).not.toContainText("noStroke()");
 });
+
+for (const { kind, typed, message } of [
+  { kind: "doesn't parse", typed: "oops(", message: "the blocks are paused" },
+  { kind: "stops the sketch", typed: "oops();", message: "The sketch stopped with an error" },
+]) {
+  test(`undo takes back code that ${kind} after clicking away from it`, async ({ page }) => {
+    await code(page).getByRole("textbox", { name: "sketch.js" }).getByText("noStroke();").click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(`\n${typed}`);
+    await expect(page.getByText(message)).toBeVisible();
+
+    const canvas = (await workspace(page).boundingBox())!;
+    await page.mouse.click(canvas.x + canvas.width - 20, canvas.y + 20);
+    await page.keyboard.press("ControlOrMeta+z");
+
+    await expect(page.getByText(message)).toHaveCount(0);
+    await expect(code(page)).not.toContainText("oops");
+    await expect(code(page)).toContainText("noStroke();");
+  });
+}
