@@ -1,5 +1,6 @@
 import { block, buildWorkspaceJson, compileWorkspaceJson, knob, math, v, type InputValue } from "../blocks";
 import type { BlockState } from "../blocks";
+import { clamp } from "../lib/math";
 import type { FieldInfo, LoadedData } from "./schema";
 
 export interface Suggestion {
@@ -34,7 +35,6 @@ interface Picked {
 }
 
 const round = (n: number) => Number(n.toPrecision(6));
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 const row = () => v("row");
 const field = (name: string) => block("data_field", { FIELD: name }, { ROW: row() });

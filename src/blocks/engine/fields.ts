@@ -1,3 +1,5 @@
+import { clamp } from "../../lib/math";
+
 /** Editable values on a block. Values are stored the way blocks.json saves them. */
 export type FieldSpec =
   | { kind: "text"; name: string; default: string; spellcheck: boolean; validate?: (v: string) => string | null }
@@ -89,7 +91,7 @@ export function validateField(spec: FieldSpec, raw: unknown): unknown {
       const s = `${raw}`.replace(/O/gi, "0").replace(/,/g, "").replace(/infinity/i, "Infinity");
       let n = Number(s || 0);
       if (Number.isNaN(n)) return null;
-      n = Math.min(Math.max(n, spec.min), spec.max);
+      n = clamp(n, spec.min, spec.max);
       if (spec.precision && Number.isFinite(n)) n = Math.round(n / spec.precision) * spec.precision;
       const places = decimalPlaces(spec.precision);
       if (places !== null) n = Number(n.toFixed(places));

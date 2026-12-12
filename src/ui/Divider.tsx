@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
+import { clamp } from "../lib/math";
 
 const KEY_STEP = 2;
 const PERCENT = 100;
@@ -68,7 +69,7 @@ export function Divider({ orientation, value, defaultValue, minBefore, minAfter,
     const parent = ref.current?.parentElement;
     if (!parent) return;
     const b = boundsFor(parent.getBoundingClientRect());
-    onChange(round2(Math.min(b.max, Math.max(b.min, next))));
+    onChange(round2(clamp(next, b.min, b.max)));
   }
 
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {

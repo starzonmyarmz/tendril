@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import type { KnobAnimation, KnobSpec } from "../../runtime/tendril.d.ts";
 import { registerDialog } from "../app/registry";
+import { clamp } from "../lib/math";
 import { actions, getState, useStore } from "../state/store";
 import { Button, Dialog, IconButton, NumberField, Segmented, Select, formatNumber } from "../ui/controls";
 import { trackPointer } from "../ui/trackPointer";
@@ -54,10 +55,6 @@ export function valueAt(anim: KnobAnimation, x: number): number {
   const first = keys[0];
   const lx = (x - last.t) / Math.max(1e-6, 1 - last.t + first.t);
   return lerp(last.value, first.value, (easings[anim.easing || "inOut"] || easings.inOut)(lx));
-}
-
-function clamp(v: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, v));
 }
 
 function initialAnimation(spec: NumericSpec, value: number, existing: KnobAnimation | undefined, period: number): KnobAnimation {

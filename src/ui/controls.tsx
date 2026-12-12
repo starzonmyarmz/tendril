@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject, type SelectHTMLAttributes } from "react";
 import clsx from "clsx";
 import { Icon } from "./Icon";
+import { clamp } from "../lib/math";
 import { setState } from "../state/store";
 import { trackPointer } from "./trackPointer";
 
@@ -54,7 +55,7 @@ export function formatNumber(v: number, step = 0.01) {
 
 function snap(v: number, min: number, max: number, step: number) {
   const s = step > 0 ? Math.round((v - min) / step) * step + min : v;
-  return Math.min(max, Math.max(min, Number(s.toFixed(10))));
+  return clamp(Number(s.toFixed(10)), min, max);
 }
 
 interface SliderProps {
@@ -75,7 +76,7 @@ export function Slider({ value, min, max, step, label, onChange, onCommit }: Sli
 
   function fromEvent(clientX: number) {
     const r = trackRef.current!.getBoundingClientRect();
-    const t = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    const t = clamp((clientX - r.left) / r.width, 0, 1);
     return snap(min + t * (max - min), min, max, step);
   }
 
@@ -186,7 +187,7 @@ export function NumberField({ value, step, min = -Infinity, max = Infinity, labe
     const n = Number(draft);
     setEditing(false);
     if (Number.isFinite(n)) {
-      const v = Math.min(max, Math.max(min, n));
+      const v = clamp(n, min, max);
       onChange(v);
       onCommit?.(v);
     }

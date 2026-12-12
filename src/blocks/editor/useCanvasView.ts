@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
+import { clamp } from "../../lib/math";
 import { trackPointer } from "../../ui/trackPointer";
 import type { Workspace } from "../engine/model";
 
@@ -42,7 +43,7 @@ export function useCanvasView(ws: Workspace) {
     (clientX: number, clientY: number, next: number) => {
       const r = canvasRef.current!.getBoundingClientRect();
       const v = view.current;
-      const s = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next));
+      const s = clamp(next, MIN_ZOOM, MAX_ZOOM);
       const px = clientX - r.left;
       const py = clientY - r.top;
       v.x = px - ((px - v.x) * s) / v.s;

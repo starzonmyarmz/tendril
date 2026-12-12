@@ -1,5 +1,6 @@
 import type { KnobSchema, KnobSpec, KnobValues } from "../../runtime/tendril.d.ts";
 import { actions, currentKnobs, getState } from "../state/store";
+import { clamp } from "../lib/math";
 import { newSeed } from "../lib/sketchFormat";
 
 export const WILD_STRENGTH = 0.5;
@@ -7,7 +8,7 @@ export const WILD_STRENGTH = 0.5;
 export const mutateSettings = { strength: 0.1 };
 
 function snapNumber(spec: Extract<KnobSpec, { type: "range" | "int" }>, v: number) {
-  const clamped = Math.min(spec.max, Math.max(spec.min, v));
+  const clamped = clamp(v, spec.min, spec.max);
   if (spec.type === "int") return Math.round(clamped);
   if (!(spec.step > 0)) return clamped;
   const snapped = Math.round((clamped - spec.min) / spec.step) * spec.step + spec.min;

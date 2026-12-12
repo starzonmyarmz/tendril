@@ -6,6 +6,7 @@ import { IconButton, NumberField, Segmented, Select, Slider, Toggle } from "../u
 import { Menu, MenuItem } from "../ui/Menu";
 import { Icon } from "../ui/Icon";
 import { PALETTES } from "./palettes";
+import { clamp } from "../lib/math";
 import { usesRandomness } from "../lib/usesRandomness";
 
 const ASPECTS: { label: string; size: [number, number] | null }[] = [
@@ -91,7 +92,7 @@ export function KnobPanel() {
 /** A knob's value. One whose range follows the canvas or another knob stays in that range, the way the sketch draws it. */
 function shownValue(spec: KnobSpec, value: KnobValue = spec.value): KnobValue {
   if (!spec.computed || (spec.type !== "range" && spec.type !== "int")) return value;
-  return Math.min(spec.max, Math.max(spec.min, Number(value)));
+  return clamp(Number(value), spec.min, spec.max);
 }
 
 interface SeedRowProps {
