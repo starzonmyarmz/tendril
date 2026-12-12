@@ -2,7 +2,7 @@
 
 ## Develop
 
-You need Node 20+ and Rust (the repo pins a toolchain in `rust-toolchain.toml`). On Linux, also install the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
+You need Node 24 (24.15 or later) and Rust (the repo pins a toolchain in `rust-toolchain.toml`). On Linux, also install the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
 ```sh
 npm install
@@ -32,4 +32,4 @@ Versions follow [SemVer](https://semver.org), and the commits since the last rel
 | `fix`, `perf`, `revert` | patch |
 | anything else | no release |
 
-`scripts/release` shows the computed bump and the changelog, then commits, tags `vX.Y.Z` and pushes. Pass `patch`, `minor`, `major` or an exact version to override, and `--dry-run` to only look. `scripts/pre-release.sh` writes the new version into `package.json` and `src-tauri/Cargo.toml`; `tauri.conf.json` reads it from `package.json`. The tag runs `.github/workflows/release.yml`, which publishes the changelog section as a GitHub release (no app builds yet).
+`scripts/release` shows the computed bump and the changelog, then commits, tags `vX.Y.Z` and pushes. Pass `patch`, `minor`, `major` or an exact version to override, and `--dry-run` to only look. `scripts/pre-release.sh` writes the new version into `package.json` and `src-tauri/Cargo.toml`; `tauri.conf.json` reads it from `package.json`. The tag runs `.github/workflows/release.yml`, which builds the macOS, Windows and Linux installers and publishes them as a GitHub release with the changelog section.
