@@ -10,3 +10,4 @@ import "../data";
 import "../tutorials";
 import "./updates";
 import "./settings";
+import "./reference";

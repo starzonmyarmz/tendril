@@ -3,6 +3,8 @@ use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuild
 
 const ABOUT_ID: &str = "tendril-about";
 const ABOUT_LABEL: &str = "about";
+const REFERENCE_ID: &str = "tendril-reference";
+const REFERENCE_LABEL: &str = "reference";
 const WELCOME_ID: &str = "tendril-welcome";
 const UPDATES_ID: &str = "tendril-updates";
 const SETTINGS_ID: &str = "tendril-settings";
@@ -13,6 +15,13 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let updates = MenuItem::with_id(app, UPDATES_ID, "Check for Updates…", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, SETTINGS_ID, "Settings…", true, Some("CmdOrCtrl+,"))?;
     let welcome = MenuItem::with_id(app, WELCOME_ID, "Welcome to Tendril", true, None::<&str>)?;
+    let reference = MenuItem::with_id(
+        app,
+        REFERENCE_ID,
+        "tendril.js Reference",
+        true,
+        None::<&str>,
+    )?;
 
     #[cfg(target_os = "macos")]
     let app_menu = menu.items()?.into_iter().next();
@@ -32,6 +41,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .and_then(|i| i.as_submenu().cloned())
     {
         help.insert(&welcome, 0)?;
+        help.insert(&reference, 1)?;
     }
     Ok(menu)
 }
@@ -39,6 +49,8 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
 pub fn on_event<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
     if event.id() == ABOUT_ID {
         let _ = show_about(app);
+    } else if event.id() == REFERENCE_ID {
+        let _ = show_reference(app, None);
     } else if event.id() == WELCOME_ID {
         tell_main(app, "show-welcome");
     } else if event.id() == UPDATES_ID {
@@ -71,5 +83,32 @@ fn show_about<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true);
     builder.build()?;
+    Ok(())
+}
+
+// Async because a synchronous command that makes a window deadlocks on Windows.
+#[tauri::command]
+pub async fn open_reference(app: AppHandle, name: Option<String>) -> Result<(), String> {
+    show_reference(&app, name.as_deref()).map_err(|e| e.to_string())
+}
+
+fn show_reference<R: Runtime>(app: &AppHandle<R>, name: Option<&str>) -> tauri::Result<()> {
+    if let Some(window) = app.get_webview_window(REFERENCE_LABEL) {
+        if let Some(name) = name {
+            app.emit_to(REFERENCE_LABEL, "show-reference", name)?;
+        }
+        window.unminimize()?;
+        return window.set_focus();
+    }
+    let page = match name {
+        Some(name) => format!("reference.html#{name}"),
+        None => "reference.html".into(),
+    };
+    WebviewWindowBuilder::new(app, REFERENCE_LABEL, WebviewUrl::App(page.into()))
+        .title("tendril.js Reference")
+        .inner_size(640.0, 760.0)
+        .min_inner_size(420.0, 400.0)
+        .center()
+        .build()?;
     Ok(())
 }

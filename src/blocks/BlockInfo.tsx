@@ -1,17 +1,10 @@
 import { useEffect, useRef } from "react";
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { inTauri } from "../lib/backend";
+import { openLink } from "../lib/openLink";
 import { CodeText } from "../ui/CodeText";
 import { LEARN } from "./learn";
 import { categoryOf } from "./registry";
 import { categoryColor } from "./theme";
 import { drawPreview, hasPreview } from "./preview";
-
-/** Opens a link in the system browser (or a new tab outside the desktop app). */
-export function openLink(url: string) {
-  if (inTauri) void openUrl(url);
-  else window.open(url, "_blank", "noopener");
-}
 
 interface BlockInfoProps {
   type: string;
@@ -52,7 +45,7 @@ export function BlockInfo({ type, onHide }: BlockInfoProps) {
           <ul className="block-info-links" aria-label="Learn more">
             {learn.links.map((l) => (
               <li key={l.url}>
-                <button type="button" className="link" onClick={() => openLink(l.url)} title={l.url}>
+                <button type="button" className="link" onClick={() => openLink(l.url)} title={l.source === "tendril.js reference" ? undefined : l.url}>
                   <CodeText>{l.label}</CodeText>
                 </button>
                 <span className="dim">{l.source}</span>

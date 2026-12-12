@@ -2,12 +2,14 @@ import type { Completion, CompletionContext, CompletionResult } from "@codemirro
 import { completionPath } from "@codemirror/lang-javascript";
 import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
+import { RUNTIME } from "../reference/runtime";
+import { helpCard } from "./helpCard";
 
 const words = (text: string) => text.trim().split(/\s+/);
 
-export const TENDRIL_FUNCTIONS = words(`
-  knobs seed rand randInt pick chance canvasSize loopLength time phase loopNoise osc ease data
-`);
+const RUNTIME_ENTRIES = RUNTIME.flatMap((g) => g.entries);
+
+export const TENDRIL_FUNCTIONS = RUNTIME_ENTRIES.map((e) => e.name);
 
 /** The parts of p5.js a sketch is likely to use. Sound, DOM, file loading and browser sensors are left out. */
 export const P5_FUNCTIONS = words(`
@@ -40,12 +42,16 @@ export const P5_CONSTANTS = words(`
   BLEND ADD DARKEST LIGHTEST DIFFERENCE EXCLUSION MULTIPLY SCREEN REPLACE OVERLAY HARD_LIGHT SOFT_LIGHT DODGE BURN REMOVE
 `);
 
-const options = (names: string[], type: string) => names.map((label): Completion => ({ label, type }));
+const options = (names: string[], type: string, detail?: string) => names.map((label): Completion => ({ label, type, detail }));
 
 const GLOBALS = [
-  ...options([...TENDRIL_FUNCTIONS, ...P5_FUNCTIONS], "function"),
-  ...options([...P5_VARIABLES, "Math"], "variable"),
-  ...options(P5_CONSTANTS, "constant"),
+  ...RUNTIME_ENTRIES.map(
+    (entry): Completion => ({ label: entry.name, type: "function", detail: "Tendril", info: () => helpCard({ from: "Tendril", entry }, { link: false }) }),
+  ),
+  ...options(P5_FUNCTIONS, "function", "p5.js"),
+  ...options(P5_VARIABLES, "variable", "p5.js"),
+  ...options(P5_CONSTANTS, "constant", "p5.js"),
+  ...options(["Math"], "variable"),
   // Without an exact match, Enter after `else` would accept a looser one, like `ellipse`.
   { label: "else", type: "keyword" },
 ];

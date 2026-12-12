@@ -1,6 +1,6 @@
 import { isMac, modKey } from "../../app/commands";
 import { Menu, MenuItem } from "../../ui/Menu";
-import { openLink } from "../BlockInfo";
+import { openLink } from "../../lib/openLink";
 import type { Block, Workspace } from "../engine/model";
 import { LEARN, type LearnSource } from "../learn";
 import { CLEAN_UP_SHORTCUT } from "../workspace";
@@ -24,6 +24,7 @@ interface ContextMenuProps {
 
 const LINK_LABELS: Record<LearnSource, string> = {
   "p5.js reference": "Open the p5.js reference",
+  "tendril.js reference": "Open the tendril.js reference",
   "The Coding Train": "Watch on The Coding Train",
   "The Nature of Code": "Read in The Nature of Code",
 };

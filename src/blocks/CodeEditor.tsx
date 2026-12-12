@@ -6,6 +6,7 @@ import { bracketMatching, HighlightStyle, indentOnInput, syntaxHighlighting } fr
 import { Annotation, Compartment, EditorState, Prec, StateEffect, StateField, type Range } from "@codemirror/state";
 import { Decoration, drawSelection, EditorView, keymap, lineNumbers, WidgetType, type DecorationSet } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
+import { codeHelp } from "./codeHelp";
 import { sketchCompletions } from "./completions";
 import type { CodeError } from "./decompile";
 
@@ -150,6 +151,7 @@ export function CodeEditor({ ref, value, readOnly, marks, error, revealError, on
           javascript(),
           javascriptLanguage.data.of({ autocomplete: sketchCompletions }),
           autocompletion({ icons: false }),
+          codeHelp,
           syntaxHighlighting(highlight),
           marksField,
           readOnlyConf.current.of(EditorState.readOnly.of(readOnly)),

@@ -35,6 +35,7 @@ pub fn run() {
             editors::list_editors,
             editors::open_in_editor,
             watch::watch_sketch,
+            menu::open_reference,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tendril");

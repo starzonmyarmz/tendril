@@ -1,26 +1,6 @@
-import type { MouseEvent, ReactNode } from "react";
 import { version } from "../../package.json";
 import { GrowingTendril } from "../ui/GrowingTendril";
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { inTauri } from "../lib/backend";
-
-interface LinkProps {
-  href: string;
-  children: ReactNode;
-}
-
-function Link({ href, children }: LinkProps) {
-  function open(e: MouseEvent) {
-    if (!inTauri) return;
-    e.preventDefault();
-    void openUrl(href);
-  }
-  return (
-    <a className="link" href={href} target="_blank" rel="noreferrer" onClick={open}>
-      {children}
-    </a>
-  );
-}
+import { Link } from "../ui/Link";
 
 const SOURCES = [
   {
