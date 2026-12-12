@@ -163,41 +163,35 @@ function loopSeconds(ws: Workspace | null) {
   return b ? Number(b.getFieldValue("SECONDS")) : null;
 }
 
-function spinsWithPhase(ws: Workspace | null) {
-  return blocksOf(ws, "transform_rotate").some((t) => !within(t, "repeat_times") && inputContains(t, "ANGLE", "time_phase"));
+const ringTurns = (ws: Workspace | null) => blocksOf(ws, "transform_rotate").filter((t) => !within(t, "repeat_times"));
+
+function ringMath(ws: Workspace | null) {
+  return ringTurns(ws).flatMap((t) => t.getInputTargetBlock("ANGLE")?.getDescendants(false).filter((d) => d.type === "math_arithmetic") ?? []);
 }
+
+const usesProgress = (m: Block) => m.getDescendants(false).some((d) => d.type === "time_phase");
+const multipliesProgress = (m: Block) => m.getFieldValue("OP") === "MULTIPLY" && usesProgress(m);
 
 function seamlessSpin(ws: Workspace | null) {
-  return blocksOf(ws, "transform_rotate").some((t) => {
-    if (within(t, "repeat_times")) return false;
-    const angle = t.getInputTargetBlock("ANGLE");
-    if (!angle) return false;
-    return angle.getDescendants(false).some((m) => {
-      if (m.type !== "math_arithmetic" || m.getFieldValue("OP") !== "MULTIPLY") return false;
-      if (!m.getDescendants(false).some((d) => d.type === "time_phase")) return false;
-      const factor = numberIn(m, "A") ?? numberIn(m, "B");
-      return factor != null && factor > 0 && factor % 360 === 0;
-    });
+  return ringMath(ws).some((m) => {
+    if (!multipliesProgress(m)) return false;
+    const factor = numberIn(m, "A") ?? numberIn(m, "B");
+    return factor != null && factor > 0 && factor % 360 === 0;
   });
 }
 
-function breathesInTime(ws: Workspace | null) {
+const circleSwings = (ws: Workspace | null) => blocksOf(ws, "time_osc").filter((o) => within(o, "shape_circle"));
+
+function swingsOncePerLoop(ws: Workspace | null) {
   const loop = loopSeconds(ws);
-  if (!loop) return false;
-  return blocksOf(ws, "time_osc").some((o) => {
-    if (!within(o, "shape_circle")) return false;
-    const period = numberIn(o, "PERIOD");
-    if (!period || period <= 0) return false;
-    const n = loop / period;
-    return Math.abs(n - Math.round(n)) < 0.01;
-  });
+  return loop != null && circleSwings(ws).some((o) => numberIn(o, "PERIOD") === loop);
 }
 
 const makeItLoop: Tutorial = {
   id: "make-it-loop",
   title: "Make it loop",
   summary: "Turn a still ring into an animation that loops seamlessly, using loop progress and a swing.",
-  minutes: 7,
+  minutes: 8,
   sketchTitle: "My first loop",
   finished: () =>
     buildWorkspaceJson({
@@ -212,7 +206,7 @@ const makeItLoop: Tutorial = {
           TIMES: 12,
           DO: [
             block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: block("variables_get", { VAR: "i" }), PALETTE: palette() }) }),
-            block("shape_circle", {}, { X: 220, Y: 0, SIZE: block("time_osc", {}, { A: 40, B: 110, PERIOD: 6 }) }),
+            block("shape_circle", {}, { X: 220, Y: 0, SIZE: block("time_osc", {}, { A: 50, B: 110, PERIOD: 6 }) }),
             block("transform_rotate", {}, { ANGLE: 30 }),
           ],
         }),
@@ -253,39 +247,70 @@ const makeItLoop: Tutorial = {
     },
     {
       title: "Set the loop length",
-      body: "Open Canvas and drag “loop every 6 seconds” into the “setup” block. One loop now lasts 6 seconds.",
+      body: "Open Canvas in the toolbox and drag “loop every 6 seconds” into the “setup” block. One loop now lasts 6 seconds.",
       highlight: { category: "canvas", block: "canvas_loop_length" },
       learn: learn("canvas_loop_length"),
       check: ({ ws }) => loopSeconds(ws) != null,
     },
     {
-      title: "Spin with loop progress",
-      body: "Drag “turn by” from Move and turn into draw, right under “move by” (not inside the repeat). Then open Time and drop “loop progress” onto its angle.",
-      highlight: { category: "time", block: "time_phase" },
-      learn: learn("time_phase"),
-      check: ({ ws }) => spinsWithPhase(ws),
+      title: "Turn the whole ring",
+      body: "Open Move and turn, then drag “turn by 45 degrees” into the “draw” block, between “move by” and the repeat. The ring tilts, but it doesn’t move yet, because 45 never changes.",
+      highlight: { category: "transform", block: "transform_move" },
+      learn: learn("transform_rotate"),
+      check: ({ ws }) => ringTurns(ws).length > 0,
     },
     {
-      title: "Make it seamless",
-      body: "Loop progress goes from 0 to 1 once per loop, so the ring only turns 1 degree. From Numbers, put a “×” block on the angle with loop progress on one side and 360 on the other. Now the ring makes exactly one full turn per loop and ends where it began.",
+      title: "Make room for some math",
+      body: "Open Numbers and drop “1 + 1” onto the 45. The angle is now worked out from two numbers. Next, you’ll swap them for ones that make the ring spin.",
       highlight: { category: "math" },
+      check: ({ ws }) => ringMath(ws).length > 0,
+    },
+    {
+      title: "Add loop progress",
+      body: "Open Time and drop “loop progress” onto the first 1. It goes from 0 to 1 during each loop, so the ring now moves, but only by 1 degree. Look closely!",
+      highlight: { category: "time", block: "math_arithmetic" },
+      learn: learn("time_phase"),
+      check: ({ ws }) => ringMath(ws).some(usesProgress),
+    },
+    {
+      title: "Switch to multiplying",
+      body: "Click the + next to “loop progress” and choose ×. Multiplying lets you stretch that tiny turn into a bigger one.",
+      highlight: { block: "math_arithmetic" },
+      check: ({ ws }) => ringMath(ws).some(multipliesProgress),
+    },
+    {
+      title: "Make a full turn",
+      body: "Change the 1 after the × to 360. The angle now goes from 0 to 360 degrees, so the ring makes one full turn per loop and ends where it began.",
+      highlight: { block: "math_arithmetic" },
       learn: { label: "Polar noise loops", url: "https://thecodingtrain.com/challenges/136-polar-noise-loops", source: "The Coding Train" },
       check: ({ ws }) => seamlessSpin(ws),
     },
     {
       title: "Let the circles breathe",
-      body: "Drop “swing between” from Time onto the circle’s size. Make it swing between 40 and 110 every 6 seconds, the same as the loop, so the swing also ends where it started.",
-      highlight: { category: "time", block: "time_osc" },
+      body: "Open Time and drop “swing between 50 and 300” onto the circle’s size, where it says 70. The circles now grow and shrink, but they get big enough to overlap.",
+      highlight: { category: "time", block: "shape_circle" },
       learn: learn("time_osc"),
-      check: ({ ws }) => breathesInTime(ws),
+      check: ({ ws }) => circleSwings(ws).length > 0,
+    },
+    {
+      title: "Keep them apart",
+      body: "In the swing block, change 300 to 110. The circles now stop growing just before they touch.",
+      highlight: { block: "time_osc" },
+      check: ({ ws }) => circleSwings(ws).some((o) => (numberIn(o, "B") ?? Infinity) <= 110),
+    },
+    {
+      title: "Slow the breathing down",
+      body: "In the swing block, change 3 seconds to 6, the same as the loop. Each circle now breathes once per loop and ends at the size it started.",
+      highlight: { block: "time_osc" },
+      check: ({ ws }) => swingsOncePerLoop(ws),
     },
     {
       title: "Watch it loop",
-      body: "Press play under the canvas if it’s paused and watch the time bar. When it wraps around, nothing jumps: that’s a seamless loop.",
+      body: "Watch the time bar under the canvas. When it wraps around, nothing jumps: that’s a seamless loop.",
     },
     {
       title: "A loop of your own",
-      body: "Done. Export it as a video or GIF with Export. Try a loop of 3 seconds for a snappier pace, or 720 for two turns per loop.",
+      body: "That’s a finished loop, and you can save it as a video or GIF with Export. To keep exploring, change 360 to 720 for two turns per loop, or the swing back to 3 seconds for two breaths.",
     },
   ],
 };

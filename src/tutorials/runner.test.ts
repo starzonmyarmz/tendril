@@ -305,6 +305,9 @@ const firstPiece = (opts: { repeat?: "empty" | "full"; turn?: number; times?: nu
   });
 };
 
+const fullTurn = () => math("MULTIPLY", block("time_phase"), 360);
+const swing = (to: number, seconds: number) => block("time_osc", {}, { A: 50, B: to, PERIOD: seconds });
+
 const loopProgram = (opts: { animated?: boolean; loop?: boolean; spin?: InputValue; size?: InputValue }): object => {
   const draw: BlockState[] = [paper(), block("color_no_stroke"), center()];
   if (opts.spin !== undefined) draw.push(block("transform_rotate", {}, { ANGLE: opts.spin }));
@@ -412,18 +415,14 @@ const SOLUTIONS: Record<string, Solution[]> = {
     {},
     { solve: load(loopProgram({ animated: true })) },
     { solve: load(loopProgram({ animated: true, loop: true })) },
-    { solve: load(loopProgram({ animated: true, loop: true, spin: block("time_phase") })) },
-    { solve: load(loopProgram({ animated: true, loop: true, spin: math("MULTIPLY", block("time_phase"), 360) })) },
-    {
-      solve: load(
-        loopProgram({
-          animated: true,
-          loop: true,
-          spin: math("MULTIPLY", block("time_phase"), 360),
-          size: block("time_osc", {}, { A: 40, B: 110, PERIOD: 6 }),
-        }),
-      ),
-    },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: 45 })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: math("ADD", 1, 1) })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: math("ADD", block("time_phase"), 1) })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: math("MULTIPLY", block("time_phase"), 1) })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn() })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(300, 3) })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(110, 3) })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(110, 6) })) },
     {},
     {},
   ],
