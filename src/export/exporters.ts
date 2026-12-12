@@ -67,6 +67,27 @@ async function fetchText(path: string) {
 
 export type ExportResult = { path: string } | { downloaded: true } | null;
 
+interface SaveType {
+  label: string;
+  ext: string;
+}
+
+type SaveContents = { dataUrl: string } | { text: string; mime: string };
+
+async function saveAs(base: string, { label, ext }: SaveType, contents: SaveContents): Promise<ExportResult> {
+  const name = `${base}.${ext}`;
+  if (!inTauri) {
+    if ("dataUrl" in contents) downloadUrl(contents.dataUrl, name);
+    else downloadText(contents.text, name, contents.mime);
+    return { downloaded: true };
+  }
+  const path = await save({ defaultPath: name, filters: [{ name: label, extensions: [ext] }] });
+  if (!path) return null;
+  if ("dataUrl" in contents) await backend.writeBinaryFile(path, contents.dataUrl);
+  else await backend.writeTextFile(path, contents.text);
+  return { path };
+}
+
 // ---------- images ----------
 
 export async function exportPng(scale: number): Promise<ExportResult> {
@@ -82,15 +103,8 @@ export async function exportPng(scale: number): Promise<ExportResult> {
       frame.dispose();
     }
   }
-  const name = `${baseName(cur)}${scale > 1 ? `@${scale}x` : ""}.png`;
-  if (!inTauri) {
-    downloadUrl(dataUrl, name);
-    return { downloaded: true };
-  }
-  const path = await save({ defaultPath: name, filters: [{ name: "PNG image", extensions: ["png"] }] });
-  if (!path) return null;
-  await backend.writeBinaryFile(path, dataUrl);
-  return { path };
+  const base = `${baseName(cur)}${scale > 1 ? `@${scale}x` : ""}`;
+  return saveAs(base, { label: "PNG image", ext: "png" }, { dataUrl });
 }
 
 const PIXEL_ONLY =
@@ -103,16 +117,8 @@ export function usesPixelFeatures(sketchJs: string) {
 
 export async function exportSvg(): Promise<ExportResult> {
   const cur = requireSketch();
-  const svg = await renderSvg(frameSource(cur), frameInit(cur, { time: getState().runtime.time }));
-  const name = `${baseName(cur)}.svg`;
-  if (!inTauri) {
-    downloadText(svg, name, "image/svg+xml");
-    return { downloaded: true };
-  }
-  const path = await save({ defaultPath: name, filters: [{ name: "SVG image", extensions: ["svg"] }] });
-  if (!path) return null;
-  await backend.writeTextFile(path, svg);
-  return { path };
+  const text = await renderSvg(frameSource(cur), frameInit(cur, { time: getState().runtime.time }));
+  return saveAs(baseName(cur), { label: "SVG image", ext: "svg" }, { text, mime: "image/svg+xml" });
 }
 
 // ---------- video ----------
@@ -248,16 +254,8 @@ ${scriptText(cur.files["sketch.js"] || "")}
 
 export async function exportSingleHtml(): Promise<ExportResult> {
   const cur = requireSketch();
-  const html = await singleHtml(cur);
-  const name = `${cur.id}.html`;
-  if (!inTauri) {
-    downloadText(html, name, "text/html");
-    return { downloaded: true };
-  }
-  const path = await save({ defaultPath: name, filters: [{ name: "Web page", extensions: ["html"] }] });
-  if (!path) return null;
-  await backend.writeTextFile(path, html);
-  return { path };
+  const text = await singleHtml(cur);
+  return saveAs(cur.id, { label: "Web page", ext: "html" }, { text, mime: "text/html" });
 }
 
 // ---------- open the sketch folder ----------
