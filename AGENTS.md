@@ -24,7 +24,7 @@ scripts/release --dry-run   # what the next release would be
 
 - `src/app/`: the shell (TitleBar, Sidebar, Stage, KnobPanel, BrowseView, PlaybackBar), the dialog registry and the ⌘K command registry.
 - `src/blocks/`: the block editor, its engine (model, codegen), block definitions, and `decompile.ts`, which reads code back into blocks.
-- `src/state/store.ts`: the one global store.
+- `src/state/store.ts`: the one global store. `createStore.ts` beside it is the helper that every small store in the front end is made with.
 - `src/sketch/`: the live iframe, thumbnails and offscreen renders.
 - `src/tutorials/`: lessons and the Coach card that walks through them.
 - `src/features/`, `src/export/`, `src/data/`: feature modules that register dialogs and commands as side effects.
