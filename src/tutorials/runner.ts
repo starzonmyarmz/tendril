@@ -1,6 +1,6 @@
-import { useSyncExternalStore } from "react";
 import type { Workspace, WorkspaceEvent } from "../blocks/engine/model";
 import { categoryOf, compileWorkspaceJson, highlightBlocks, highlightToolboxCategory, onActiveWorkspace, getActiveWorkspace } from "../blocks";
+import { createStore } from "../state/createStore";
 import { actions, getState, setState, subscribe } from "../state/store";
 import { newSketchFiles, type SketchMeta } from "../lib/sketchFormat";
 import type { KnobValue } from "../../runtime/tendril.d.ts";
@@ -21,22 +21,14 @@ export interface RunnerState {
 
 const PROGRESS_KEY = "tendril.tutorials";
 
-let runner: RunnerState = { tutorial: null, step: 0, sketchId: null, satisfied: false };
-const listeners = new Set<() => void>();
+const runner = createStore<RunnerState>({ tutorial: null, step: 0, sketchId: null, satisfied: false });
 
 function set(patch: Partial<RunnerState>) {
-  runner = { ...runner, ...patch };
-  listeners.forEach((l) => l());
+  runner.set({ ...runner.get(), ...patch });
 }
 
 export function useRunner() {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => runner,
-  );
+  return runner.use();
 }
 
 // ---------- progress ----------
@@ -53,19 +45,12 @@ function saveProgress(id: string, p: Partial<TutorialProgress>) {
   const all = readProgress();
   all[id] = { ...(all[id] ?? { step: 0, done: false }), ...p };
   localStorage.setItem(PROGRESS_KEY, JSON.stringify(all));
-  progressVersion++;
-  listeners.forEach((l) => l());
+  progressVersion.set(progressVersion.get() + 1);
 }
 
-let progressVersion = 0;
+const progressVersion = createStore(0);
 export function useProgress() {
-  useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => progressVersion,
-  );
+  progressVersion.use();
   return readProgress();
 }
 
@@ -89,18 +74,21 @@ function enterStep(step: number) {
   startSeed = cur?.meta.seed ?? 0;
   baseline = new Map(Object.entries(cur?.meta.params || {}));
   set({ step, satisfied: false });
-  if (runner.tutorial?.steps[step]?.panel) setState({ panelOpen: { blocks: true, canvas: true } });
-  if (runner.tutorial) saveProgress(runner.tutorial.id, { step, sketchId: runner.sketchId ?? undefined });
+  const { tutorial, sketchId } = runner.get();
+  if (tutorial?.steps[step]?.panel) setState({ panelOpen: { blocks: true, canvas: true } });
+  if (tutorial) saveProgress(tutorial.id, { step, sketchId: sketchId ?? undefined });
   applyHighlight();
   evaluate();
 }
 
 function onLessonSketch() {
-  return !!runner.sketchId && getState().current?.id === runner.sketchId;
+  const { sketchId } = runner.get();
+  return !!sketchId && getState().current?.id === sketchId;
 }
 
 function applyHighlight() {
-  const step = runner.tutorial?.steps[runner.step];
+  const { tutorial, step: index, satisfied } = runner.get();
+  const step = tutorial?.steps[index];
   const ws = getActiveWorkspace();
   if (!step || !ws || !onLessonSketch()) {
     highlightToolboxCategory(null);
@@ -109,8 +97,8 @@ function applyHighlight() {
   }
   const type = step.highlight?.block;
   const category = step.highlight?.category ?? (type && !hasType(ws, type) ? categoryOf(type) : null);
-  highlightToolboxCategory(runner.satisfied ? null : category);
-  highlightBlocks(type && !runner.satisfied ? ws.getAllBlocks(false).filter((b) => b.type === type).map((b) => b.id) : []);
+  highlightToolboxCategory(satisfied ? null : category);
+  highlightBlocks(type && !satisfied ? ws.getAllBlocks(false).filter((b) => b.type === type).map((b) => b.id) : []);
 }
 
 function hasType(ws: Workspace, type: string) {
@@ -118,8 +106,9 @@ function hasType(ws: Workspace, type: string) {
 }
 
 function evaluate() {
-  const step = runner.tutorial?.steps[runner.step];
-  if (!step?.check || runner.satisfied || !onLessonSketch()) return;
+  const { tutorial, step: index, satisfied } = runner.get();
+  const step = tutorial?.steps[index];
+  if (!step?.check || satisfied || !onLessonSketch()) return;
   const ws = getState().view === "blocks" ? getActiveWorkspace() : null;
   let ok = false;
   try {
@@ -149,34 +138,35 @@ onActiveWorkspace((ws) => {
   const listener = (e: WorkspaceEvent) => {
     if (e.isUiEvent) return;
     evaluateSoon();
-    if (runner.tutorial) applyHighlight();
+    if (runner.get().tutorial) applyHighlight();
   };
   ws.addChangeListener(listener);
   detachWs = () => ws.removeChangeListener(listener);
-  if (runner.tutorial) {
+  if (runner.get().tutorial) {
     applyHighlight();
     evaluateSoon();
   }
 });
 
 subscribe(() => {
-  if (runner.tutorial) evaluateSoon();
+  if (runner.get().tutorial) evaluateSoon();
 });
 
 // ---------- navigation ----------
 
 export function next() {
-  const t = runner.tutorial;
-  if (!t) return;
-  if (runner.step >= t.steps.length - 1) {
+  const { tutorial, step } = runner.get();
+  if (!tutorial) return;
+  if (step >= tutorial.steps.length - 1) {
     finish();
     return;
   }
-  enterStep(runner.step + 1);
+  enterStep(step + 1);
 }
 
 export function back() {
-  if (runner.tutorial && runner.step > 0) enterStep(runner.step - 1);
+  const { tutorial, step } = runner.get();
+  if (tutorial && step > 0) enterStep(step - 1);
 }
 
 export function exitTutorial() {
@@ -186,15 +176,16 @@ export function exitTutorial() {
 }
 
 function finish() {
-  const t = runner.tutorial;
+  const t = runner.get().tutorial;
   if (t) saveProgress(t.id, { done: true, step: 0 });
   exitTutorial();
 }
 
 /** Opens the lesson's sketch in the block view, if it's somewhere else. */
 export async function returnToLesson() {
-  if (!runner.sketchId) return;
-  if (getState().current?.id !== runner.sketchId) await actions.openSketch(runner.sketchId);
+  const { sketchId } = runner.get();
+  if (!sketchId) return;
+  if (getState().current?.id !== sketchId) await actions.openSketch(sketchId);
   actions.setView("blocks");
 }
 

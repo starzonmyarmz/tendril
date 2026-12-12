@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from "react";
 import type { KnobAnimation, KnobSchema, KnobValue, KnobValues } from "../../runtime/tendril.d.ts";
 import { backend, type SketchSummary } from "../lib/backend";
 import { prefersReducedMotion } from "../lib/motion";
@@ -16,6 +15,7 @@ import {
   type SketchMeta,
 } from "../lib/sketchFormat";
 import { dataJs } from "../sketch/sketchInit";
+import { createStore } from "./createStore";
 
 export type View = "canvas" | "blocks";
 
@@ -81,7 +81,7 @@ const initialRuntime: RuntimeState = {
   ready: false,
 };
 
-let state: AppState = {
+const appStore = createStore<AppState>({
   library: [],
   thumbs: new Map(),
   libraryLoaded: false,
@@ -104,27 +104,21 @@ let state: AppState = {
   welcomeOpen: false,
   toasts: [],
   compare: null,
-};
-
-const listeners = new Set<() => void>();
+});
 
 export function getState() {
-  return state;
+  return appStore.get();
 }
 
 export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
-  const p = typeof patch === "function" ? patch(state) : patch;
-  state = { ...state, ...p };
-  listeners.forEach((l) => l());
+  const p = typeof patch === "function" ? patch(getState()) : patch;
+  appStore.set({ ...getState(), ...p });
 }
 
-export function subscribe(l: () => void) {
-  listeners.add(l);
-  return () => listeners.delete(l);
-}
+export const subscribe = appStore.subscribe;
 
 export function useStore<T>(selector: (s: AppState) => T): T {
-  return useSyncExternalStore(subscribe, () => selector(state));
+  return appStore.use(selector);
 }
 
 // ---------- live sketch channel ----------
@@ -164,7 +158,7 @@ function persistMetaSoon() {
 export async function persistMetaNow() {
   if (metaTimer) clearTimeout(metaTimer);
   metaTimer = null;
-  const cur = state.current;
+  const cur = getState().current;
   if (!cur) return;
   const json = serializeMeta(cur.meta);
   cur.files["tendril.json"] = json;
@@ -180,7 +174,7 @@ export function errorMessage(e: unknown) {
 }
 
 function updateMeta(fn: (m: SketchMeta) => SketchMeta, persist = true) {
-  const cur = state.current;
+  const cur = getState().current;
   if (!cur) return;
   const meta = fn(cur.meta);
   setState({ current: { ...cur, meta } });
@@ -301,7 +295,7 @@ export const actions = {
   },
 
   async createBlankSketch() {
-    const title = `Untitled No. ${state.library.length + 1}`;
+    const title = `Untitled No. ${getState().library.length + 1}`;
     const { starterBlocksFiles } = await import("../blocks");
     const starter = starterBlocksFiles();
     const id = await actions.createSketch(title, { ...newSketchFiles(title, starter["sketch.js"]), "blocks.json": starter["blocks.json"] });
@@ -334,13 +328,13 @@ export const actions = {
   async deleteSketch(id: string) {
     await backend.deleteSketch(id);
     setState((s) => ({ thumbs: new Map([...s.thumbs].filter(([key]) => key !== id)) }));
-    if (state.current?.id === id) setState({ current: null, schema: {} });
+    if (getState().current?.id === id) setState({ current: null, schema: {} });
     const lib = await actions.loadLibrary();
-    if (!state.current && lib[0]) await actions.openSketch(lib[0].id);
+    if (!getState().current && lib[0]) await actions.openSketch(lib[0].id);
   },
 
   async duplicateSketch() {
-    const cur = state.current;
+    const cur = getState().current;
     if (!cur) return;
     await persistMetaNow();
     const title = `${cur.meta.title} (copy)`;
@@ -356,7 +350,7 @@ export const actions = {
 
   /** Replace sketch files (e.g. blocks recompiled, or a file changed on disk) and reload the canvas. */
   async updateFiles(files: Record<string, string>, opts: { persist?: boolean; reload?: boolean } = {}) {
-    const cur = state.current;
+    const cur = getState().current;
     if (!cur) return;
     const merged = { ...cur.files, ...files };
     let meta = cur.meta;
@@ -379,9 +373,9 @@ export const actions = {
   updateMeta,
 
   setSchema(schema: KnobSchema, values?: KnobValues) {
-    const prev = state.schema;
+    const prev = getState().schema;
     setState({ schema });
-    const cur = state.current;
+    const cur = getState().current;
     if (!cur || !values) return;
     const params = { ...values, ...(cur.meta.params || {}) };
     const changed: KnobValues = {};
@@ -410,7 +404,7 @@ export const actions = {
   },
 
   resetKnob(key: string) {
-    const spec = state.schema[key];
+    const spec = getState().schema[key];
     if (spec) actions.setKnob(key, spec.value);
   },
 
@@ -425,7 +419,7 @@ export const actions = {
   },
 
   recordHistory() {
-    const cur = state.current;
+    const cur = getState().current;
     if (!cur) return;
     const entry: HistoryEntry = { seed: cur.meta.seed, params: { ...(cur.meta.params || {}) }, at: Date.now() };
     updateMeta((m) => {
@@ -441,7 +435,7 @@ export const actions = {
   },
 
   savePreset(name: string) {
-    const cur = state.current;
+    const cur = getState().current;
     if (!cur) return;
     const preset: Preset = { name, seed: cur.meta.seed, params: { ...(cur.meta.params || {}) } };
     updateMeta((m) => ({ ...m, presets: [...(m.presets || []).filter((p) => p.name !== name), preset] }));
@@ -464,8 +458,8 @@ export const actions = {
       else delete animations[key];
       return { ...m, animations };
     });
-    sendLive({ type: "setAnimations", animations: state.current?.meta.animations || {} });
-    if (anim && state.paused && !prefersReducedMotion()) actions.play();
+    sendLive({ type: "setAnimations", animations: getState().current?.meta.animations || {} });
+    if (anim && getState().paused && !prefersReducedMotion()) actions.play();
   },
 
   setSize(size: [number, number] | null) {
@@ -482,7 +476,7 @@ export const actions = {
     sendLive({ type: "pause" });
   },
   togglePlay() {
-    if (state.paused || !state.runtime.playing) actions.play();
+    if (getState().paused || !getState().runtime.playing) actions.play();
     else actions.pause();
   },
   step(direction: 1 | -1 = 1) {
@@ -523,13 +517,13 @@ export const actions = {
     setState((s) => ({ focusMode: !s.focusMode }));
   },
   toggleFrameRate() {
-    const showFrameRate = !state.showFrameRate;
+    const showFrameRate = !getState().showFrameRate;
     localStorage.setItem("tendril.showFrameRate", showFrameRate ? "1" : "0");
     setState({ showFrameRate });
   },
 
   async saveThumbnail(dataUrl: string) {
-    const cur = state.current;
+    const cur = getState().current;
     if (!cur) return;
     try {
       await backend.writeSketchThumb(cur.id, dataUrl);
@@ -549,8 +543,8 @@ function sameValue(a: KnobValue, b: KnobValue) {
 }
 
 export function currentKnobs(): KnobValues {
-  const cur = state.current;
+  const cur = getState().current;
   const out: KnobValues = {};
-  for (const [k, spec] of Object.entries(state.schema)) out[k] = cur?.meta.params?.[k] ?? spec.value;
+  for (const [k, spec] of Object.entries(getState().schema)) out[k] = cur?.meta.params?.[k] ?? spec.value;
   return out;
 }
