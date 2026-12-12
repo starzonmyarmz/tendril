@@ -32,7 +32,7 @@
 .welcome-title {
   font-family: var(--font-title);
   font-size: var(--title-l);
-  font-weight: 400;
+  font-weight: var(--weight-normal);
   line-height: 1.05;
 }
 
@@ -81,7 +81,7 @@
 
 .welcome-way-title {
   font-size: var(--text-l);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .welcome-way-note {

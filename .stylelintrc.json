@@ -16,8 +16,8 @@
     "declaration-property-value-allowed-list": {
       "border-radius": ["/^((var\\(--radius-(xs|[sml])\\)|0|50%|999px)\\s*)+$/"],
       "z-index": ["/^var\\(--layer-/", "/^-?\\d$/"],
-      "font": ["inherit", "/^(400|600) var\\(--(text|title)-.+ var\\(--font-[a-z]+\\)$/"],
-      "font-weight": ["400", "600"],
+      "font": ["inherit", "/^var\\(--weight-(normal|strong)\\) var\\(--(text|title)-[a-z-]+\\)( \\/ [\\d.]+)? var\\(--font-[a-z]+\\)$/"],
+      "font-weight": ["/^var\\(--weight-(normal|strong)\\)$/"],
       "font-family": ["/^var\\(--font-/", "inherit"]
     },
     "declaration-block-no-duplicate-properties": true,

@@ -2,7 +2,7 @@
 
 The app is the gallery wall; the art is the only color. Tendril should feel polished and simple, modern but timeless, and never compete with the artwork on the canvas.
 
-Tokens live in `src/styles/tokens.css`. CSS uses them for every color, font size, radius, spacing value, shadow, duration and stacking layer. A value not covered here is a decision to make in this file first, then in `tokens.css`.
+Tokens live in `src/styles/tokens.css`. CSS uses them for every color, font size, font weight, radius, spacing value, shadow, duration and stacking layer. A value not covered here is a decision to make in this file first, then in `tokens.css`.
 
 ## Principles
 
@@ -61,7 +61,7 @@ All three are SIL Open Font License and ship with the app. Never load them from 
 
 **Title sizes:** `--title-s` 18px (dialog and panel headings), `--title-card` 20px (lesson, example and data idea card titles), `--title-m` 30px (the wall label in narrow windows), `--title-l` 40px (the wall label, empty states).
 
-**Weights:** two only. 400 for everything, 600 for emphasis (headings, active labels). Instrument Serif and DM Mono are always 400; DM Mono has no 600, so code keywords stand out by color, not weight.
+**Weights:** two only. `--weight-normal` 400 for everything, `--weight-strong` 600 for emphasis (headings, active labels). Instrument Serif and DM Mono are always 400; DM Mono has no 600, so code keywords stand out by color, not weight.
 
 **Wall label:** a sketch title in Instrument Serif over one mono line, e.g. "Flow Field No. 12" over "seed 48213 · 1080 × 1350 · 2026".
 
@@ -155,4 +155,4 @@ Text people read uses American spelling (color, gray, canceled) and smart punctu
 
 ## Enforcement
 
-Stylelint (`.stylelintrc.json`, `npm run lint:css`) holds the CSS to these rules: no raw colors or easing curves outside `tokens.css`, logical properties only, spacing from the scale (1–3px exempt), font sizes, radii and layers from tokens, and weights of 400 or 600. It runs on staged CSS before each commit, before each push, and in CI.
+Stylelint (`.stylelintrc.json`, `npm run lint:css`) holds the CSS to these rules: no raw colors or easing curves outside `tokens.css`, logical properties only, spacing from the scale (1–3px exempt), and font sizes, font weights, radii and layers from tokens, including in the `font` shorthand. It runs on staged CSS before each commit, before each push, and in CI.
