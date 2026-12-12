@@ -788,4 +788,117 @@ describe("Editor dragging", () => {
     ws.undo();
     expect(ws.getTopBlocks()).toHaveLength(0);
   });
+
+  describe("dropping near another block", () => {
+    const boxes: Record<string, [number, number, number, number]> = {
+      canvas_draw: [400, 100, 200, 120],
+      mouth: [410, 160, 180, 40],
+      color_no_stroke: [100, 100, 200, 30],
+      color_no_fill: [100, 400, 200, 30],
+    };
+
+    beforeEach(() => {
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+        const drawn = this.matches("[data-stack]") ? this.firstElementChild! : this;
+        const type = ws.getBlockById(drawn.getAttribute("data-drag") ?? "")?.type;
+        return new DOMRect(...(boxes[drawn.matches("[data-stmt]") ? "mouth" : (type ?? "")] ?? [0, 0, 0, 0]));
+      });
+      const loose = [{ type: "canvas_draw", x: 400, y: 100 }, { type: "color_no_stroke", x: 100, y: 100 }, { type: "color_no_fill", x: 100, y: 400 }];
+      load({ blocks: { languageVersion: 0, blocks: loose } });
+      return () => vi.restoreAllMocks();
+    });
+
+    const dropAt = (x: number, y: number) => dragTo(block("no fill"), [110, 410], [x + 10, y + 10]);
+
+    test("below it adds the block after it", () => {
+      dropAt(104, 135);
+      expect(ofType("color_no_stroke")[0].next?.type).toBe("color_no_fill");
+      expect(ws.getTopBlocks()).toHaveLength(2);
+    });
+
+    test("above it puts the block before it, where the stack was", () => {
+      const { x, y } = ofType("color_no_stroke")[0];
+      dropAt(104, 97);
+      expect(ofType("color_no_fill")[0]).toMatchObject({ parent: null, x, y });
+      expect(ofType("color_no_fill")[0].next?.type).toBe("color_no_stroke");
+    });
+
+    test("in its mouth puts the block inside it", () => {
+      dropAt(412, 163);
+      expect(drawStack()).toEqual(["color_no_fill"]);
+    });
+
+    test("out of reach leaves the block loose", () => {
+      dropAt(104, 300);
+      expect(ws.getTopBlocks()).toHaveLength(3);
+    });
+  });
+
+  test("scrolling mid-drag keeps the block under the pointer", () => {
+    load();
+    const stack = () => block("no outline").closest<HTMLElement>("[data-stack]")!.style.transform;
+    fireEvent.pointerDown(block("no outline"), { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 300, clientY: 200 });
+    const [x, y] = stack().match(/-?\d+/g)!.map(Number);
+    fireEvent.wheel(workspace(), { deltaX: 0, deltaY: 40 });
+    expect(stack()).toBe(`translate(${x}px, ${y + 40}px)`);
+    fireEvent.pointerUp(window, { clientX: 300, clientY: 200 });
+  });
+});
+
+describe("Editor canvas", () => {
+  const loadBlocks = (...blocks: object[]) => load({ blocks: { languageVersion: 0, blocks } });
+  const zoom = () => Number(workspace().style.getPropertyValue("--zoom"));
+  const offset = () => ["--grid-x", "--grid-y"].map((p) => workspace().style.getPropertyValue(p));
+
+  test("the wheel pans", () => {
+    loadBlocks({ type: "color_no_stroke", x: 0, y: 0 });
+    expect(offset()).toEqual(["24px", "24px"]);
+    fireEvent.wheel(workspace(), { deltaX: 10, deltaY: -30 });
+    expect(offset()).toEqual(["14px", "54px"]);
+    expect(zoom()).toBe(1);
+  });
+
+  test("the wheel with Ctrl zooms around the pointer, within limits", () => {
+    loadBlocks({ type: "color_no_stroke", x: 0, y: 0 });
+    const wheel = (deltaY: number) => fireEvent(workspace(), Object.assign(new WheelEvent("wheel", { deltaY }), { ctrlKey: true, clientX: 24, clientY: 124 }));
+    wheel(-20);
+    expect(zoom()).toBe(1.22);
+    expect(offset()).toEqual(["24px", "2px"]);
+    wheel(-1000);
+    expect(zoom()).toBe(2);
+    wheel(1000);
+    expect(zoom()).toBe(0.35);
+  });
+
+  test("a pinch zooms from where it started", () => {
+    loadBlocks({ type: "color_no_stroke", x: 0, y: 0 });
+    const gesture = (type: string, scale: number) => fireEvent(workspace(), Object.assign(new Event(type), { scale, clientX: 24, clientY: 24 }));
+    gesture("gesturestart", 1);
+    gesture("gesturechange", 1.2);
+    gesture("gesturechange", 1.5);
+    expect(zoom()).toBe(1.5);
+    expect(offset()).toEqual(["24px", "24px"]);
+  });
+
+  test("Clean up blocks lines the stacks up in a column, as one undoable step", async () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(50);
+    loadBlocks({ type: "color_no_stroke", x: 70, y: 10 }, { type: "color_no_fill", x: 300, y: 20 });
+    fireEvent.contextMenu(workspace());
+    await userEvent.click(screen.getByRole("menuitem", { name: "Clean up blocks" }));
+    const places = () => ws.getTopBlocks().map(({ x, y }) => [x, y]);
+    expect(places()).toEqual([[0, 0], [0, 82]]);
+    act(() => ws.undo());
+    expect(places()).toEqual([[70, 10], [300, 20]]);
+    vi.restoreAllMocks();
+  });
+
+  test("pasting with nothing selected puts the block near the top left of what's visible", async () => {
+    loadBlocks({ type: "color_no_stroke", x: 0, y: 0 });
+    await selectBlock("no outline");
+    await userEvent.keyboard("{Control>}c{/Control}{Escape}");
+    fireEvent.wheel(workspace(), { deltaX: 100, deltaY: 200 });
+    await userEvent.keyboard("{Control>}v{/Control}");
+    expect(selectedBlock()).toMatchObject({ type: "color_no_stroke", x: 124, y: 224 });
+  });
 });
