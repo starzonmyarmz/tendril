@@ -39,19 +39,29 @@ export function withWorkspace(fn: (ws: Workspace) => void) {
 
 // ---------- small UI store for the blocks view ----------
 
+export type BlocksPanel = "code";
+
 interface BlocksUi {
-  showCode: boolean;
+  openPanel: BlocksPanel | null;
   showInfo: boolean;
 }
 
+const PANEL_KEY = "tendril.blocks.panel";
+
+/** Older versions saved only whether the code was open. */
+function savedPanel(): BlocksPanel | null {
+  const saved = localStorage.getItem(PANEL_KEY) ?? (localStorage.getItem("tendril.blocks.showCode") === "1" ? "code" : "");
+  return saved === "code" ? saved : null;
+}
+
 const uiStore = createStore<BlocksUi>({
-  showCode: localStorage.getItem("tendril.blocks.showCode") === "1",
+  openPanel: savedPanel(),
   showInfo: localStorage.getItem("tendril.blocks.showInfo") !== "0",
 });
 
 export function setBlocksUi(patch: Partial<BlocksUi>) {
   const ui = { ...uiStore.get(), ...patch };
-  localStorage.setItem("tendril.blocks.showCode", ui.showCode ? "1" : "0");
+  localStorage.setItem(PANEL_KEY, ui.openPanel ?? "");
   localStorage.setItem("tendril.blocks.showInfo", ui.showInfo ? "1" : "0");
   uiStore.set(ui);
 }

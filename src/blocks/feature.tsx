@@ -10,15 +10,15 @@ function addBlock(type: string) {
 
 registerCommands("blocks", () => {
   if (!getState().current) return [];
-  const { showCode, showInfo } = getBlocksUi();
+  const { openPanel, showInfo } = getBlocksUi();
   const cmds: Command[] = [
     {
       id: "blocks-toggle-code",
-      title: showCode ? "Hide code" : "Show code",
+      title: openPanel === "code" ? "Hide code" : "Show code",
       group: "Blocks",
       keywords: "javascript source sketch.js edit teaching",
       run: () => {
-        setBlocksUi({ showCode: !showCode });
+        setBlocksUi({ openPanel: openPanel === "code" ? null : "code" });
         if (getState().view !== "blocks") actions.setView("blocks");
       },
     },

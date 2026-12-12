@@ -70,7 +70,7 @@ export function BlocksView() {
   const sketchJs = useStore((s) => s.current?.files["sketch.js"]);
   const runner = useRunner();
   const inLesson = !!runner.tutorial && runner.sketchId === sketchId;
-  const showCode = useBlocksUi((u) => u.showCode);
+  const showCode = useBlocksUi((u) => u.openPanel === "code");
   const showInfo = useBlocksUi((u) => u.showInfo);
   const [viewSplit, setViewSplit] = useSplit("tendril.blocks.viewSplit", DEFAULT_VIEW_SPLIT);
   const [canvasSplit, setCanvasSplit] = useSplit("tendril.blocks.canvasSplit", DEFAULT_CANVAS_SPLIT);
@@ -281,7 +281,7 @@ export function BlocksView() {
             <Button
               variant="ghost"
               onClick={() => {
-                setBlocksUi({ showCode: true });
+                setBlocksUi({ openPanel: "code" });
                 setRevealError(true);
               }}
             >
@@ -324,7 +324,7 @@ export function BlocksView() {
             onCommit={takeCode}
             onUndo={undo}
             open={showCode}
-            onToggle={() => setBlocksUi({ showCode: !showCode })}
+            onToggle={() => setBlocksUi({ openPanel: showCode ? null : "code" })}
           />
         </div>
       </div>

@@ -46,7 +46,7 @@ beforeEach(() => {
   runner.current = { tutorial: null, sketchId: null };
   vi.mocked(backend.writeSketchFiles).mockClear();
   localStorage.clear();
-  setBlocksUi({ showCode: false, showInfo: true });
+  setBlocksUi({ openPanel: null, showInfo: true });
   setEditorState({ selectedId: null, openCategory: null, highlightedIds: [], highlightedCategory: null });
 });
 
@@ -380,7 +380,7 @@ describe("BlocksView reopening", () => {
   });
 
   test("undo gets back from broken code in a sketch that has no blocks.json", async () => {
-    setBlocksUi({ showCode: true });
+    setBlocksUi({ openPanel: "code" });
     const { unmount } = open({ "sketch.js": code });
     replaceCode("noStroke();", "noStroke(;");
     await vi.waitFor(() => expect(sketchJs()).toContain("noStroke(;"));
@@ -407,7 +407,7 @@ describe("BlocksView code panel", () => {
   });
 
   test("the code follows edits to the blocks", async () => {
-    setBlocksUi({ showCode: true });
+    setBlocksUi({ openPanel: "code" });
     open();
     const panel = screen.getByRole("region", { name: "Code" });
     expect(panel).not.toHaveTextContent("canvasSize(500");
@@ -418,7 +418,7 @@ describe("BlocksView code panel", () => {
   });
 
   test("pointing at a block lights its code without redrawing the blocks", () => {
-    setBlocksUi({ showCode: true });
+    setBlocksUi({ openPanel: "code" });
     open();
     const panel = screen.getByRole("region", { name: "Code" });
     const draws = vi.spyOn(getActiveWorkspace()!, "getTopBlocks");
@@ -429,7 +429,7 @@ describe("BlocksView code panel", () => {
   });
 
   test("clicking a line of code selects its block", () => {
-    setBlocksUi({ showCode: true });
+    setBlocksUi({ openPanel: "code" });
     open();
     const view = editor();
     const at = view.state.doc.toString().indexOf("noStroke");
@@ -439,7 +439,7 @@ describe("BlocksView code panel", () => {
   });
 
   test("typed code updates the blocks and the stage once typing pauses", async () => {
-    setBlocksUi({ showCode: true });
+    setBlocksUi({ openPanel: "code" });
     open();
     replaceCode("noStroke();", "noStroke();\n  noFill();");
     await vi.waitFor(() => expect(screen.getByRole("group", { name: "no fill" })).toBeInTheDocument());
@@ -449,7 +449,7 @@ describe("BlocksView code panel", () => {
   });
 
   test("typed code is saved as written, even when blocks would write it differently", async () => {
-    setBlocksUi({ showCode: true });
+    setBlocksUi({ openPanel: "code" });
     open();
     replaceCode("noStroke();", "noStroke( ) ;");
     await vi.waitFor(() => expect(sketchJs()).toContain("noStroke( ) ;"));
@@ -457,7 +457,7 @@ describe("BlocksView code panel", () => {
   });
 
   test("typed code that doesn't parse is saved, pauses the blocks and keeps the stage running", async () => {
-    setBlocksUi({ showCode: true });
+    setBlocksUi({ openPanel: "code" });
     open();
     replaceCode("noStroke();", "noStroke(;");
     await vi.waitFor(() => expect(sketchJs()).toContain("noStroke(;"));
@@ -468,7 +468,7 @@ describe("BlocksView code panel", () => {
   });
 
   test("undo steps back through code and block edits together", async () => {
-    setBlocksUi({ showCode: true });
+    setBlocksUi({ openPanel: "code" });
     open();
     replaceCode("noStroke();", "noStroke();\n  noFill();");
     await vi.waitFor(() => expect(sketchJs()).toContain("noFill();"));
@@ -484,7 +484,7 @@ describe("BlocksView code panel", () => {
   });
 
   test("typed code keeps the blocks where they were", async () => {
-    setBlocksUi({ showCode: true });
+    setBlocksUi({ openPanel: "code" });
     open();
     const ws = getActiveWorkspace()!;
     const before = ws.getTopBlocks().map((b) => [b.type, b.x, b.y]);
@@ -494,7 +494,7 @@ describe("BlocksView code panel", () => {
   });
 
   test("a block edit keeps the rest of the code as it was typed", async () => {
-    setBlocksUi({ showCode: true });
+    setBlocksUi({ openPanel: "code" });
     open();
     replaceCode("noStroke();", "noStroke( ) ;");
     await vi.waitFor(() => expect(sketchJs()).toContain("noStroke( ) ;"));
@@ -506,7 +506,7 @@ describe("BlocksView code panel", () => {
   });
 
   test("the code is read-only in a lesson", () => {
-    setBlocksUi({ showCode: true });
+    setBlocksUi({ openPanel: "code" });
     runner.current = { tutorial: { id: "t" }, sketchId };
     open();
     expect(editor().state.readOnly).toBe(true);
