@@ -48,6 +48,11 @@ describe("BlockInfo", () => {
     expect(screen.getByText("circle()").tagName).toBe("CODE");
   });
 
+  test("only functions get parentheses", () => {
+    render(<BlockInfo type="canvas_loop_length" onHide={() => {}} />);
+    expect(screen.getByRole("button", { name: "frameCount" })).toBeInTheDocument();
+  });
+
   test("shows nothing for a block without a learn entry", () => {
     render(<BlockInfo type="not_a_block" onHide={() => {}} />);
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();

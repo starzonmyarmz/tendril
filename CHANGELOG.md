@@ -19,6 +19,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Fixed
 
 - The About window no longer has extra space under the copyright line.
+- Links to the p5.js reference no longer put `()` after `width`, `height`, `frameCount` and `for`, which aren’t functions.
 
 ### Removed
 

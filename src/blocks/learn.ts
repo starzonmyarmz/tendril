@@ -17,7 +17,8 @@ export interface LearnEntry {
 
 const ct = (label: string, url: string): LearnLink => ({ label, url, source: "The Coding Train" });
 const noc = (label: string, url: string): LearnLink => ({ label, url, source: "The Nature of Code" });
-const ref = (name: string): LearnLink => ({ label: `\`${name}()\``, url: `https://p5js.org/reference/p5/${name}/`, source: "p5.js reference" });
+const NOT_CALLED = new Set(["width", "height", "frameCount", "for"]);
+const ref = (name: string): LearnLink => ({ label: NOT_CALLED.has(name) ? `\`${name}\`` : `\`${name}()\``, url: `https://p5js.org/reference/p5/${name}/`, source: "p5.js reference" });
 
 const L = {
   shapes: ct("Shapes and drawing", "https://thecodingtrain.com/tracks/code-programming-with-p5-js/code/1-intro/3-shapes-drawing"),
