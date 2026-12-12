@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import type { KnobAnimation, KnobSpec } from "../../runtime/tendril.d.ts";
+import type { KnobAnimation } from "../../runtime/tendril.d.ts";
 import { registerDialog } from "../app/registry";
+import { fitToKnob, type NumericSpec } from "../lib/fitToKnob";
 import { clamp } from "../lib/math";
 import { actions, getState, useStore } from "../state/store";
 import { Button, Dialog, IconButton, NumberField, Segmented, Select, formatNumber } from "../ui/controls";
@@ -9,7 +10,6 @@ import { trackPointer } from "../ui/trackPointer";
 import "./animate.css";
 
 type Kind = KnobAnimation["kind"];
-type NumericSpec = Extract<KnobSpec, { type: "range" | "int" }>;
 type Key = { t: number; value: number; easing?: string };
 
 const EASINGS = [
@@ -60,12 +60,8 @@ export function valueAt(anim: KnobAnimation, x: number): number {
 function initialAnimation(spec: NumericSpec, value: number, existing: KnobAnimation | undefined, period: number): KnobAnimation {
   if (existing) return { ...existing, period: existing.period || period };
   const span = spec.max - spec.min;
-  const snap = (v: number) => {
-    const c = clamp(v, spec.min, spec.max);
-    return spec.type === "int" ? Math.round(c) : c;
-  };
-  let from = snap(value - span * 0.25);
-  let to = snap(value + span * 0.25);
+  let from = fitToKnob(spec, value - span * 0.25);
+  let to = fitToKnob(spec, value + span * 0.25);
   if (from === to) {
     if (to < spec.max) to = Math.min(spec.max, to + spec.step);
     else from = Math.max(spec.min, from - spec.step);
@@ -113,10 +109,6 @@ function AnimateDialog({ onClose, props }: { onClose: () => void; props: Record<
     );
   }
 
-  const snapValue = (v: number) => {
-    const c = clamp(v, numeric.min, numeric.max);
-    return numeric.type === "int" ? Math.round(c) : c;
-  };
   const update = (patch: Partial<KnobAnimation>) => setAnim((a) => ({ ...a!, ...patch }) as KnobAnimation);
 
   function cancel() {
@@ -150,10 +142,10 @@ function AnimateDialog({ onClose, props }: { onClose: () => void; props: Record<
           {anim.kind !== "keyframes" && (
             <>
               <Field label="From">
-                <NumberField label="From" value={anim.from} step={numeric.step} min={numeric.min} max={numeric.max} onChange={(v) => update({ from: snapValue(v) })} />
+                <NumberField label="From" value={anim.from} step={numeric.step} min={numeric.min} max={numeric.max} onChange={(v) => update({ from: fitToKnob(numeric, v) })} />
               </Field>
               <Field label="To">
-                <NumberField label="To" value={anim.to} step={numeric.step} min={numeric.min} max={numeric.max} onChange={(v) => update({ to: snapValue(v) })} />
+                <NumberField label="To" value={anim.to} step={numeric.step} min={numeric.min} max={numeric.max} onChange={(v) => update({ to: fitToKnob(numeric, v) })} />
               </Field>
             </>
           )}
@@ -257,8 +249,7 @@ function Timeline({ anim, spec, baseValue, onChange }: TimelineProps) {
     const sx = ((e.clientX - r.left) / r.width) * W;
     const sy = ((e.clientY - r.top) / r.height) * H;
     const t = clamp((sx - PAD) / (W - PAD * 2), 0, 1);
-    let value = clamp(spec.min + ((H - PAD - sy) / (H - PAD * 2)) * span, spec.min, spec.max);
-    if (spec.type === "int") value = Math.round(value);
+    const value = fitToKnob(spec, spec.min + ((H - PAD - sy) / (H - PAD * 2)) * span);
     return { t, value };
   }
 
