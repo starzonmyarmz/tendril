@@ -30,6 +30,17 @@ test("the keyboard switches between Play and Edit, keeping a number still being 
   await expect(code(page)).toContainText("rand(0.5, 0.95)");
 });
 
+test("a field starts three characters wide and grows with what's typed", async ({ page }) => {
+  const field = workspace(page).getByRole("textbox", { name: "random between" });
+  const widthOf = async (text: string) => {
+    await field.fill(text);
+    return (await field.boundingBox())!.width;
+  };
+  const one = await widthOf("1");
+  expect(await widthOf("")).toBe(one);
+  expect(await widthOf("0.123456")).toBeGreaterThan(one);
+});
+
 test("a block from the toolbox joins the sketch", async ({ page }) => {
   await expect(code(page)).not.toContainText("circle(width / 2, height / 2, 200)");
 

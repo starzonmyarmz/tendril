@@ -13,6 +13,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 - Canvas size is above the knobs, so it stays in the same place however many knobs a sketch has.
 - The canvas has square corners, like paper. Before, rounded corners hid the corners of the artwork.
+- Fields and menus in blocks are never narrower than three characters, so short values are easier to click.
 
 ### Fixed
 

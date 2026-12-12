@@ -83,24 +83,23 @@ function TextField({ block, spec, value, disabled, label }: TextFieldProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? value;
   return (
-    <span className="fld-text" data-mirror={shown || " "}>
-      <input
-        value={shown}
-        aria-label={label}
-        size={1}
-        spellCheck={spec.spellcheck}
-        disabled={disabled}
-        onBlur={() => setDraft(null)}
-        onChange={(e) => {
-          setDraft(e.target.value);
-          const v = spec.validate ? spec.validate(e.target.value) : e.target.value;
-          if (v !== null) commit(ws, block, spec.name, v);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
-        }}
-      />
-    </span>
+    <input
+      className="fld-text"
+      value={shown}
+      aria-label={label}
+      size={shown.length || 1}
+      spellCheck={spec.spellcheck}
+      disabled={disabled}
+      onBlur={() => setDraft(null)}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        const v = spec.validate ? spec.validate(e.target.value) : e.target.value;
+        if (v !== null) commit(ws, block, spec.name, v);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+      }}
+    />
   );
 }
 
@@ -130,32 +129,31 @@ function NumberInput({ block, name, value, disabled, label }: NumberInputProps) 
     setDraft(null);
   };
   return (
-    <span className="fld-text is-number" data-mirror={shown || " "}>
-      <input
-        value={shown}
-        aria-label={label}
-        size={1}
-        inputMode="decimal"
-        spellCheck={false}
-        disabled={disabled}
-        onChange={(e) => {
-          places.current = 0;
-          setDraft(e.target.value);
-        }}
-        onBlur={done}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-            e.preventDefault();
-            step((e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 10 : 1));
-          }
-          if (e.key === "Enter") e.currentTarget.blur();
-          if (e.key === "Escape") {
-            setDraft(null);
-            requestAnimationFrame(() => (e.target as HTMLInputElement).blur());
-          }
-        }}
-      />
-    </span>
+    <input
+      className="fld-text"
+      value={shown}
+      aria-label={label}
+      size={shown.length || 1}
+      inputMode="decimal"
+      spellCheck={false}
+      disabled={disabled}
+      onChange={(e) => {
+        places.current = 0;
+        setDraft(e.target.value);
+      }}
+      onBlur={done}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+          e.preventDefault();
+          step((e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 10 : 1));
+        }
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") {
+          setDraft(null);
+          requestAnimationFrame(() => (e.target as HTMLInputElement).blur());
+        }
+      }}
+    />
   );
 }
 
