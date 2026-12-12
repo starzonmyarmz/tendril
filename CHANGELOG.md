@@ -4,6 +4,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-12
+
 ### Added
 
 - ⌘1 switches to Play and ⌘2 to Edit (Ctrl+1 and Ctrl+2 on Windows and Linux).
