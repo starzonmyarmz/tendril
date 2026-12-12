@@ -237,6 +237,21 @@ export function BlocksView() {
     [ws, save],
   );
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key !== "z" && key !== "y") return;
+      const { dialog, paletteOpen, welcomeOpen } = getState();
+      if (dialog || paletteOpen || welcomeOpen) return;
+      if ((e.target as Element).closest?.("input, textarea, select, [contenteditable], [role=dialog]")) return;
+      e.preventDefault();
+      undo(key === "y" || e.shiftKey);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo]);
+
   function onPointerOver(e: React.PointerEvent) {
     if (!showCode) return;
     const el = (e.target as Element).closest?.("[data-id]");

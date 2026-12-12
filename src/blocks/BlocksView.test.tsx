@@ -215,6 +215,48 @@ describe("BlocksView reopening", () => {
     await vi.waitFor(() => expect(sketchJs()).not.toContain("noStroke()"));
   });
 
+  test("the undo and redo keys work before anything in the editor has focus", async () => {
+    const { unmount } = open();
+    await deleteNoOutline();
+    unmount();
+    render(<BlocksView />);
+    expect(document.body).toHaveFocus();
+    await userEvent.keyboard("{Control>}z{/Control}");
+    expect(sketchJs()).toBe(code);
+    await userEvent.keyboard("{Control>}{Shift>}z{/Shift}{/Control}");
+    expect(sketchJs()).not.toContain("noStroke()");
+    await userEvent.keyboard("{Control>}z{/Control}");
+    expect(sketchJs()).toBe(code);
+    await userEvent.keyboard("{Control>}y{/Control}");
+    expect(sketchJs()).not.toContain("noStroke()");
+  });
+
+  test("the undo key leaves the blocks alone while typing in a field or using a dialog", async () => {
+    open();
+    await deleteNoOutline();
+    await userEvent.click(screen.getByRole("textbox", { name: "canvas" }));
+    await userEvent.keyboard("{Control>}z{/Control}");
+    expect(screen.queryByRole("group", { name: "no outline" })).not.toBeInTheDocument();
+    act(() => (document.activeElement as HTMLElement).blur());
+    act(() => setState({ dialog: "export" }));
+    await userEvent.keyboard("{Control>}z{/Control}");
+    expect(screen.queryByRole("group", { name: "no outline" })).not.toBeInTheDocument();
+    act(() => setState({ dialog: null }));
+    await userEvent.keyboard("{Control>}z{/Control}");
+    expect(screen.getByRole("group", { name: "no outline" })).toBeInTheDocument();
+  });
+
+  test("one press in the block workspace undoes one step", async () => {
+    open();
+    await deleteNoOutline();
+    await userEvent.click(screen.getByRole("group", { name: "circle at x y size" }));
+    await userEvent.keyboard("{Delete}");
+    expect(screen.queryByRole("group", { name: "circle at x y size" })).not.toBeInTheDocument();
+    await userEvent.keyboard("{Control>}z{/Control}");
+    expect(screen.getByRole("group", { name: "circle at x y size" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "no outline" })).not.toBeInTheDocument();
+  });
+
   test("code changed while the view was closed is one more undo step", async () => {
     const { unmount } = open();
     unmount();

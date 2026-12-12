@@ -170,3 +170,21 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(code(page).locator(".cm-selectionBackground").first()).toHaveCSS("background-color", selection.replace(/([\d.]+)%/, (_, l) => String(+l / 100)));
   });
 }
+
+test("undo and redo work right after switching to Play and back", async ({ page }) => {
+  const mode = page.getByRole("navigation", { name: "Mode" });
+  await workspace(page).getByRole("group", { name: "no outline" }).click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press("Delete");
+  await expect(code(page)).not.toContainText("noStroke()");
+
+  await mode.getByRole("button", { name: "Play" }).click();
+  await expect(workspace(page)).toBeHidden();
+  await mode.getByRole("button", { name: "Edit" }).click();
+  await expect(code(page)).toContainText("function draw()");
+  await expect(code(page)).not.toContainText("noStroke()");
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(code(page)).toContainText("noStroke()");
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(code(page)).not.toContainText("noStroke()");
+});
