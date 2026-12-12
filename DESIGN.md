@@ -129,7 +129,7 @@ The artwork sits centered with generous margins on `--paper`, like a matted prin
 
 ## Blocks
 
-Flat, rounded blocks set in `--font-ui`, so they look like part of the app, not like Scratch. Spacing inside blocks follows the same scale as the rest of the app.
+Flat, rounded blocks set in `--font-ui`, so they look like part of the app, not like Scratch. What you’d also find in the code is in `--font-mono`: numbers, code, and the names of variables, knobs and data fields. Labels and menus of phrases, like “a still image”, stay in `--font-ui`. Spacing inside blocks follows the same scale as the rest of the app.
 
 Inside a value block, a field or nested block sits `--space-1` from every edge it touches; a text label gets `--space-2`, since text needs more room than a boxed field. Every block uses `--radius-l`, which is `--radius-m` (the fields) plus that `--space-1` inset, so a value block’s corners run parallel to its fields’, and no block is rounder than the block it sits in. Where blocks stack, the left corners that touch are square, so a stack reads as one piece. Blocks in a stack sit 3px apart, the same as the space around them in a C-block’s mouth. The inner corners of a mouth are `--radius-m`, and the block corners that meet them are `--radius-xs`. Exactly parallel curves would need 2px (`--radius-m` less the mouth’s 1px edge and 3px of space), but that reads as square, so it’s 1px rounder.
 

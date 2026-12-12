@@ -163,13 +163,15 @@ interface FieldSelectProps {
   disabled: boolean;
   label?: string;
   symbol?: boolean;
+  /** The options are names from the sketch's code. */
+  names?: boolean;
   extra?: Array<[string, string]>;
   onChange: (v: string) => void;
 }
 
-function FieldSelect({ value, options, disabled, label, symbol, extra, onChange }: FieldSelectProps) {
+function FieldSelect({ value, options, disabled, label, symbol, names, extra, onChange }: FieldSelectProps) {
   return (
-    <Select className={clsx("fld-select", { "is-symbol": symbol })} value={value} aria-label={label} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+    <Select className={clsx("fld-select", { "is-symbol": symbol, "is-name": names })} value={value} aria-label={label} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
       {options.map(([l, v]) => (
         <option key={v} value={v}>
           {l}
@@ -211,6 +213,7 @@ function KnobField({ block, name, value, disabled, label }: KnobFieldProps) {
     <FieldSelect
       value={value}
       options={knobChoices(ws, block, value).map((n) => [n, n])}
+      names
       disabled={disabled}
       label={label}
       onChange={(v) => commit(ws, block, name, v)}
@@ -244,6 +247,7 @@ function VariableField({ block, name, value, disabled, label }: VariableFieldPro
     <FieldSelect
       value={value}
       options={names.map((n) => [n, n])}
+      names
       disabled={disabled}
       label={label}
       extra={[

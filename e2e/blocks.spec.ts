@@ -41,6 +41,16 @@ test("a field starts three characters wide and grows with what's typed", async (
   expect(await widthOf("0.123456")).toBeGreaterThan(one);
 });
 
+test("values and names are set in the code font, and phrases in the interface font", async ({ page }) => {
+  await page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Variables" }).click();
+  const names = workspace(page).getByRole("combobox").filter({ hasText: "New variable…" }).first();
+
+  await expect(workspace(page).getByRole("textbox", { name: "random between" })).toHaveCSS("font-family", /DM Mono/);
+  await expect(names).toHaveCSS("font-family", /DM Mono/);
+  await expect(names.locator("option", { hasText: "New variable…" })).toHaveCSS("font-family", /Instrument Sans/);
+  await expect(workspace(page).getByRole("combobox").filter({ hasText: "a still image" })).toHaveCSS("font-family", /Instrument Sans/);
+});
+
 test("a block from the toolbox joins the sketch", async ({ page }) => {
   await expect(code(page)).not.toContainText("circle(width / 2, height / 2, 200)");
 
