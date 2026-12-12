@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { withoutBackticks } from "../ui/CodeText";
-import { BlockInfo, openLink } from "./BlockInfo";
+import { openLink } from "../lib/openLink";
+import { BlockInfo } from "./BlockInfo";
 import { LEARN } from "./learn";
 import { ensureBlocks } from "./registry";
 

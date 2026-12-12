@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import clsx from "clsx";
 import { actions, useStore, type View } from "../state/store";
-import { openLink } from "../blocks/BlockInfo";
+import { openLink } from "../lib/openLink";
 import { CodeText } from "../ui/CodeText";
 import { Button, IconButton } from "../ui/controls";
 import { Icon } from "../ui/Icon";

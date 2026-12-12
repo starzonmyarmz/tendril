@@ -1,6 +1,6 @@
 import { isMac, modKey } from "../../app/commands";
 import { Menu, MenuItem } from "../../ui/Menu";
-import { openLink } from "../BlockInfo";
+import { openLink } from "../../lib/openLink";
 import type { Block, Workspace } from "../engine/model";
 import { LEARN, type LearnSource } from "../learn";
 import { CLEAN_UP_SHORTCUT } from "../workspace";
