@@ -184,6 +184,16 @@ describe("BlockView variable field", () => {
     expect(top.getFieldValue("VAR")).toBe("a");
   });
 
+  test("a blank name for a new variable keeps the current one", async () => {
+    const top = show(set());
+    promptName.mockResolvedValue("   ");
+    await userEvent.selectOptions(screen.getByRole("combobox"), "New variable…");
+    expect(promptName).toHaveBeenCalled();
+    await act(async () => {});
+    expect(top.getFieldValue("VAR")).toBe("a");
+    expect(ws.variables).toEqual(["a"]);
+  });
+
   test("Rename variable… renames it everywhere", async () => {
     const top = show(set());
     const other = ws.append(block("variables_get", { VAR: "a" }));

@@ -460,8 +460,8 @@ function VariableField({ block, name, value, disabled, label }: VariableFieldPro
   const names = [...new Set([...ws.variables, value])];
   const onChange = async (v: string) => {
     if (v === NEW_VARIABLE) {
-      const created = await ctx.promptName("New variable", "");
-      if (created) commit(ws, block, name, ws.ensureVariable(created.trim()));
+      const created = (await ctx.promptName("New variable", ""))?.trim();
+      if (created) commit(ws, block, name, ws.ensureVariable(created));
     } else if (v === RENAME_VARIABLE) {
       const renamed = await ctx.promptName(`Rename “${value}”`, value);
       if (renamed) ws.renameVariable(value, renamed);
