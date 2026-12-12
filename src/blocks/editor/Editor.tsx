@@ -13,7 +13,8 @@ import { addBlockOfType, getEditorState, revealBlock, setEditorState, setEditorV
 import { openLink } from "../BlockInfo";
 import { LEARN, type LearnSource } from "../learn";
 import { isMac, modKey } from "../../app/commands";
-import { BlockCtx, BlockView, StackView, blockLabel, type BlockContext } from "./BlockView";
+import { BlockCtx, type BlockContext } from "./BlockCtx";
+import { BlockView, StackView, blockLabel } from "./BlockView";
 import { nearestGap, nearestSlot, type Box, type Gap } from "./dropTargets";
 import { SINGLETONS, lastInStack, splitInputKey } from "./shared";
 

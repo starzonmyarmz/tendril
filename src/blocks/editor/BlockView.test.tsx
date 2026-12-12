@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { Workspace, type Block, type BlockState } from "../engine/model";
 import { block } from "../programs";
 import { ensureBlocks } from "../registry";
-import { BlockCtx, BlockView, type BlockContext } from "./BlockView";
+import { BlockCtx, type BlockContext } from "./BlockCtx";
+import { BlockView } from "./BlockView";
 
 let ws: Workspace;
 const promptName = vi.fn();
