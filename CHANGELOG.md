@@ -15,6 +15,11 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Fixed
 
 - A sketch whose canvas width or height isn’t a number, such as `canvasSize(1080, P)`, no longer blanks the whole window, or keeps Tendril from opening the next time.
+- In the block examples, the knobs no longer sit against the setup block.
+
+### Changed
+
+- Blocks inside another block have tighter corners that follow the curve around them, and stacked blocks have a little more space between them.
 
 ## [1.0.0] - 2026-12-11
 
