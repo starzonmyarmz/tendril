@@ -7,7 +7,7 @@ An open-source desktop app for making generative art with blocks and p5.js
 Tendril is built for curious beginners. You build artwork with drag-and-drop blocks, and every sketch is ordinary p5.js code underneath, so nothing is locked inside the app.
 
 - **Blocks and code:** every sketch can be viewed as blocks or as p5.js code. The block editor compiles to readable p5.js, and hand-written sketches open as blocks too (code with no matching block shows as a code block). Hovering a block highlights its lines.
-- **Knobs:** sketches declare `knobs({...})` (`params({...})` still works), and Tendril builds the knobs panel from them (ranges, integers, colors, palettes, switches, choices).
+- **Knobs:** sketches declare `knobs({...})`, and Tendril builds the knobs panel from them (ranges, integers, colors, palettes, switches, choices).
 - **Seeds:** every image comes from a seed plus its knobs. Browse seed thumbnails, keep history, and compare two versions side by side.
 - **Animation:** play, pause, step, scrub and change speed. Seamless loops come from `loopLength`, `phase()` and `loopNoise`. Number knobs can be animated (oscillate, ease, or keyframes).
 - **Data:** load a JSON or CSV file. Tendril infers its shape and suggests block programs that turn it into art, all offline and rule-based.
