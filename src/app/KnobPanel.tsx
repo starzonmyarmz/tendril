@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import type { KnobSpec, KnobValue } from "../../runtime/tendril.d.ts";
 import { actions, useStore } from "../state/store";
@@ -6,11 +6,16 @@ import { IconButton, NumberField, Segmented, Select, Slider, Toggle } from "../u
 import { Menu, MenuItem } from "../ui/Menu";
 import { Icon } from "../ui/Icon";
 import { PALETTES } from "./palettes";
+import { sameSize, shownSize, writtenSize, type CanvasSize } from "../lib/canvasSize";
 import { clamp, shuffle } from "../lib/math";
 import { usesRandomness } from "../lib/usesRandomness";
 
-const ASPECTS: { label: string; size: [number, number] | null }[] = [
-  { label: "As the sketch sets it", size: null },
+interface SizeOption {
+  label: string;
+  size: CanvasSize | null;
+}
+
+const ASPECTS: SizeOption[] = [
   { label: "Square · 1080 × 1080", size: [1080, 1080] },
   { label: "Portrait 4:5 · 1080 × 1350", size: [1080, 1350] },
   { label: "Landscape 3:2 · 1500 × 1000", size: [1500, 1000] },
@@ -23,8 +28,6 @@ export function KnobPanel() {
   const current = useStore((s) => s.current)!;
   const schema = useStore((s) => s.schema);
   const ready = useStore((s) => s.runtime.ready);
-  const width = useStore((s) => s.runtime.width);
-  const height = useStore((s) => s.runtime.height);
   const random = usesRandomness(current.files["sketch.js"]);
   const keys = Object.keys(schema);
   const values = current.meta.params || {};
@@ -38,22 +41,7 @@ export function KnobPanel() {
         </section>
       )}
 
-      <section className="panel-section panel-size">
-        <label className="panel-size-label" htmlFor="canvas-size">
-          Canvas size
-        </label>
-        <Select
-          id="canvas-size"
-          value={ASPECTS.findIndex((a) => JSON.stringify(a.size) === JSON.stringify(current.meta.size || null))}
-          onChange={(e) => actions.setSize(ASPECTS[Number(e.target.value)].size)}
-        >
-          {ASPECTS.map((a, i) => (
-            <option key={a.label} value={i}>
-              {a.size ? a.label : `${a.label} · ${width} × ${height}`}
-            </option>
-          ))}
-        </Select>
-      </section>
+      <SizeSection code={current.files["sketch.js"] ?? ""} override={current.meta.size ?? null} />
 
       <section className="panel-section panel-knobs">
         <div className="panel-heading">
@@ -86,6 +74,36 @@ export function KnobPanel() {
         ))}
       </section>
     </div>
+  );
+}
+
+interface SizeSectionProps {
+  code: string;
+  override: CanvasSize | null;
+}
+
+function SizeSection({ code, override }: SizeSectionProps) {
+  const width = useStore((s) => s.runtime.width);
+  const height = useStore((s) => s.runtime.height);
+  const written = useMemo(() => writtenSize(code), [code]);
+  const size = shownSize(written, override);
+  const options = [...ASPECTS];
+  if (size && !ASPECTS.some((a) => sameSize(a.size, size))) options.unshift({ label: `Custom · ${size[0]} × ${size[1]}`, size });
+  if (!written) options.unshift({ label: `As the sketch sets it · ${width} × ${height}`, size: null });
+
+  return (
+    <section className="panel-section panel-size">
+      <label className="panel-size-label" htmlFor="canvas-size">
+        Canvas size
+      </label>
+      <Select id="canvas-size" value={options.findIndex((o) => sameSize(o.size, size))} onChange={(e) => actions.setSize(options[Number(e.target.value)].size)}>
+        {options.map((o, i) => (
+          <option key={o.label} value={i}>
+            {o.label}
+          </option>
+        ))}
+      </Select>
+    </section>
   );
 }
 

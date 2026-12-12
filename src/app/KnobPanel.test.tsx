@@ -130,8 +130,31 @@ describe("KnobPanel", () => {
     expect(params()!.colors).toHaveLength(3);
   });
 
-  test("the canvas size menu sets a fixed size or goes back to the sketch's own", async () => {
-    show();
+  const sized = (size: string) => `function setup() { createCanvas(...canvasSize(${size})); }`;
+
+  test("the canvas size menu shows the size in the code and rewrites it", async () => {
+    show({}, schema, sized("500, 600"));
+    const select = screen.getByRole("combobox", { name: "Canvas size" });
+    expect(select).toHaveDisplayValue("Custom · 500 × 600");
+    expect(screen.queryByRole("option", { name: /As the sketch sets it/ })).not.toBeInTheDocument();
+    await userEvent.selectOptions(select, "Square · 1080 × 1080");
+    expect(getState().current!.files["sketch.js"]).toBe(sized("1080, 1080"));
+    expect(select).toHaveDisplayValue("Square · 1080 × 1080");
+    expect(screen.queryByRole("option", { name: /Custom/ })).not.toBeInTheDocument();
+  });
+
+  test("a size saved apart from the code still shows, and the next one picked replaces it", async () => {
+    show({ size: [1080, 1920] }, schema, sized("1080, 1080"));
+    const select = screen.getByRole("combobox", { name: "Canvas size" });
+    expect(select).toHaveDisplayValue("Tall 9:16 · 1080 × 1920");
+    await userEvent.selectOptions(select, "Square · 1080 × 1080");
+    expect(getState().current!.meta.size).toBeNull();
+    expect(getState().current!.files["sketch.js"]).toBe(sized("1080, 1080"));
+    expect(select).toHaveDisplayValue("Square · 1080 × 1080");
+  });
+
+  test("a size the code works out can be set to a fixed one or left to the sketch", async () => {
+    show({}, schema, sized("W, H"));
     const select = screen.getByRole("combobox", { name: "Canvas size" });
     expect(screen.getByRole("option", { name: "As the sketch sets it · 800 × 600" })).toBeInTheDocument();
     await userEvent.selectOptions(select, "Square · 1080 × 1080");

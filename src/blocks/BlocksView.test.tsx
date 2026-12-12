@@ -102,6 +102,31 @@ describe("BlocksView loading", () => {
     expect(getActiveWorkspace()!.getTopBlocks().map((b) => b.x)).toEqual(blocks.map((b) => b.x));
   });
 
+  test("a canvas size picked outside the blocks changes the setup block, keeps loose blocks and is one undo step", async () => {
+    const loose = { type: "shape_circle", id: "loose", x: 900, y: 900 };
+    const blocks = { ...state, blocks: { ...state.blocks, blocks: [...state.blocks!.blocks!, loose] } };
+    open({ "sketch.js": code, "blocks.json": blocksFile(blocks, code) });
+    act(() => actions.setSize([1500, 1000]));
+    expect(screen.getByRole("textbox", { name: "canvas" })).toHaveValue("1500");
+    expect(screen.getByRole("textbox", { name: "×" })).toHaveValue("1000");
+    expect(getActiveWorkspace()!.getBlockById("loose")).toMatchObject({ x: 900, y: 900 });
+    expect(sketchJs()).toContain("canvasSize(1500, 1000)");
+    act(() => getActiveWorkspace()!.undo());
+    await vi.waitFor(() => expect(sketchJs()).toBe(code));
+    expect(screen.getByRole("textbox", { name: "canvas" })).toHaveValue("1080");
+    expect(getActiveWorkspace()!.getBlockById("loose")).not.toBeNull();
+  });
+
+  test("changing the size in the setup block replaces a size saved apart from the code", async () => {
+    open();
+    act(() => setState({ current: { ...getState().current!, meta: { title: "Sketch", seed: 1, size: [1080, 1920] } } }));
+    const width = screen.getByRole("textbox", { name: "canvas" });
+    await userEvent.clear(width);
+    await userEvent.type(width, "500{Enter}");
+    await vi.waitFor(() => expect(sketchJs()).toContain("canvasSize(500"));
+    expect(getState().current!.meta.size).toBeNull();
+  });
+
   test("code that doesn't parse pauses the last good blocks", async () => {
     open({ "sketch.js": code.replace("noStroke();", "noStroke(;"), "blocks.json": blocksJson });
     expect(screen.getByRole("status")).toHaveTextContent(/^Line \d+ of the code has an error, so the blocks are paused\./);
