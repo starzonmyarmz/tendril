@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { setBlocksUi } from "../blocks/workspace";
 import { useStore } from "../state/store";
 import { renderThumbnail } from "../sketch/offscreen";
+import { useRunner } from "../tutorials/runner";
 import { Button, Dialog } from "../ui/controls";
 import { rangeText, sampleText } from "./format";
 import { KIND_LABELS, type LoadedData } from "./schema";
@@ -19,6 +20,8 @@ interface DataDialogProps {
 export function DataDialog({ onClose, props }: DataDialogProps) {
   const current = useStore((s) => s.current);
   const loaded = useLoadedData();
+  const runner = useRunner();
+  const inLesson = !!current && !!runner.tutorial && runner.sketchId === current.id;
   const [step, setStep] = useState<Step>(() => {
     if (!loaded) return "pick";
     return props.step === "suggest" ? "suggest" : "schema";
@@ -40,6 +43,12 @@ export function DataDialog({ onClose, props }: DataDialogProps) {
 
   const attached = current?.files["data.json"] ? current.meta.dataFile || "data.json" : null;
 
+  const suggestButton = (
+    <Button variant={inLesson ? "default" : "primary"} onClick={() => setStep("suggest")}>
+      Suggest sketches
+    </Button>
+  );
+
   return (
     <Dialog title={step === "suggest" ? "Sketch ideas from your data" : "Data"} onClose={onClose} width={step === "pick" ? 520 : 780}>
       <div className="stack data-dialog">
@@ -56,8 +65,10 @@ export function DataDialog({ onClose, props }: DataDialogProps) {
               <Button variant="ghost" onClick={() => setStep("pick")}>
                 Choose other data
               </Button>
+              {inLesson && suggestButton}
               {current && (
                 <Button
+                  variant={inLesson ? "primary" : "default"}
                   onClick={async () => {
                     await attachData(loaded);
                     setBlocksUi({ openPanel: "data" });
@@ -67,9 +78,7 @@ export function DataDialog({ onClose, props }: DataDialogProps) {
                   Use with this sketch
                 </Button>
               )}
-              <Button variant="primary" onClick={() => setStep("suggest")}>
-                Suggest sketches
-              </Button>
+              {!inLesson && suggestButton}
             </div>
           </>
         )}

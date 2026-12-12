@@ -365,7 +365,7 @@ const yourData: Tutorial = {
   steps: [
     {
       title: "Load some data",
-      body: "Click Open data, pick “A year of weather”, then choose Use with this sketch. The data is saved inside the sketch.",
+      body: "Click Open data, pick “A year of weather”, then choose Use with this sketch. The data opens as a table under the blocks, where each row is one day.",
       action: "open-data",
       check: ({ state }) => (state.current?.files["data.json"]?.length ?? 0) > 2,
     },
