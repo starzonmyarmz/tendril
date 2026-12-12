@@ -7,6 +7,7 @@ import type { Block, Workspace } from "../engine/model";
 import { rowsOf, type Part } from "../engine/spec";
 import { setEditorState, useEditorState } from "../workspace";
 import { knobNames, knobOutput, wouldLoop } from "../defs/knobs";
+import { inputKey } from "./shared";
 
 /** Shared by every block, so a new value redraws them all. */
 export interface BlockContext {
@@ -153,7 +154,7 @@ function RowView({ block, row, first, fallbackLabel }: RowViewProps) {
     const name = row[0].name;
     const child = block.slots.get(name)?.block;
     return (
-      <div className="blk-mouth" data-stmt={`${block.id}:${name}`}>
+      <div className="blk-mouth" data-stmt={inputKey(block, name)}>
         {child ? <StackView first={child} /> : !ctx.readOnly && <span className="blk-mouth-hint">Drop blocks here</span>}
       </div>
     );
@@ -190,7 +191,7 @@ function PartView({ block, part, label }: PartViewProps) {
       const slot = block.slots.get(part.name);
       const child = slot?.block ?? slot?.shadow;
       return (
-        <span className={clsx("blk-slot", { "is-empty": !child })} data-value={`${block.id}:${part.name}`}>
+        <span className={clsx("blk-slot", { "is-empty": !child })} data-value={inputKey(block, part.name)}>
           {child && <BlockView block={child} slotLabel={label} />}
         </span>
       );

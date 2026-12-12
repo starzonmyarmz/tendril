@@ -15,6 +15,7 @@ import { LEARN, type LearnSource } from "../learn";
 import { isMac, modKey } from "../../app/commands";
 import { BlockCtx, BlockView, StackView, blockLabel, type BlockContext } from "./BlockView";
 import { nearestGap, nearestSlot, type Box, type Gap } from "./dropTargets";
+import { SINGLETONS, lastInStack, splitInputKey } from "./shared";
 
 const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 2;
@@ -25,7 +26,6 @@ const MARGIN = 24;
 const STACK_GAP = 32;
 const PASTE_OFFSET = 24;
 const WHEEL_ZOOM_SPEED = 0.01;
-const SINGLETONS = new Set(["canvas_setup", "canvas_draw", KNOB_LIST]);
 
 type ToolboxItem = ToolboxCategory["items"][number];
 
@@ -79,12 +79,6 @@ let clipboard: BlockState | null = null;
 
 function isInteractive(el: Element | null) {
   return !!el?.closest("input, select, textarea, button, [contenteditable]");
-}
-
-function lastInStack(b: Block) {
-  let last = b;
-  while (last.next) last = last.next;
-  return last;
 }
 
 function variableItems(ws: Workspace): ToolboxItem[] {
@@ -915,12 +909,6 @@ function ContextMenu({ menu, ws, onClose, onDuplicate, onDelete, onComment, onCl
       ))}
     </Menu>
   );
-}
-
-/** Splits a `data-value`/`data-stmt` key. Block ids can contain `:`, input names can't. */
-function splitInputKey(key: string): [id: string, name: string] {
-  const i = key.lastIndexOf(":");
-  return [key.slice(0, i), key.slice(i + 1)];
 }
 
 /** `b` and the blocks inside it, which go when it's deleted (the blocks after it stay). */
