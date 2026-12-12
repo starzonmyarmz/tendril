@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
+import { createStore } from "../state/createStore";
 import { actions, errorMessage, getState, toast } from "../state/store";
 import { backend, inTauri } from "../lib/backend";
 import { indexHtml, newSketchFiles, p5Version, serializeMeta } from "../lib/sketchFormat";
@@ -18,22 +18,14 @@ export const SAMPLES: SampleDataset[] = [
   { file: "plant-family.json", title: "A plant family tree", description: "A small nested tree of plant groups." },
 ];
 
-let loaded: LoadedData | null = null;
-const listeners = new Set<() => void>();
+const loaded = createStore<LoadedData | null>(null);
 
 export function setLoadedData(data: LoadedData | null) {
-  loaded = data;
-  listeners.forEach((l) => l());
+  loaded.set(data);
 }
 
 export function useLoadedData() {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => loaded,
-  );
+  return loaded.use();
 }
 
 /** The data attached to the open sketch, read back from data.json. */
