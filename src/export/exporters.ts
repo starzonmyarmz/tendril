@@ -7,7 +7,7 @@ import { backend, inTauri, invoke } from "../lib/backend";
 import { DEFAULT_STYLE, escapeHtml, frameSource, indexHtml, p5Version, type Sketch } from "../lib/sketchFormat";
 import { liveController } from "../sketch/LiveFrame";
 import { mountExportFrame, renderSvg } from "../sketch/offscreen";
-import { jsonForScript, parseData, scriptText, sketchInit, type SketchInit } from "../sketch/sketchInit";
+import { dataJs, jsonForScript, scriptText, sketchInit, type SketchInit } from "../sketch/sketchInit";
 import { currentKnobs, getState, runtimeJs } from "../state/store";
 
 export const isWindows = typeof navigator !== "undefined" && /Win/.test(navigator.platform);
@@ -35,11 +35,6 @@ function baseName(cur: Sketch) {
 /** Lets an exported page start from the current seed and params. Its data goes in separately, from `dataJs`. */
 function initJs(cur: Sketch) {
   return `window.__TENDRIL_INIT__ = ${jsonForScript(frameInit(cur, { data: undefined }))};`;
-}
-
-function dataJs(cur: Sketch) {
-  const data = parseData(cur.files["data.json"]);
-  return data === undefined ? null : `window.TENDRIL_DATA = ${jsonForScript(data)};\n`;
 }
 
 function downloadUrl(url: string, name: string) {
@@ -201,7 +196,7 @@ export async function exportFolder(): Promise<ExportResult> {
   const picked = await open({ directory: true, title: "Choose where to put the sketch folder" });
   if (typeof picked !== "string") return null;
   const dir = await join(picked, cur.id);
-  const data = dataJs(cur);
+  const data = dataJs(cur.files["data.json"]);
   const html = indexHtml(cur.meta.title, { data: data != null, p5: p5Version(cur.files["index.html"]) }).replace(
     '<script src="tendril.js"></script>',
     `<script>${initJs(cur)}</script>\n    <script src="tendril.js"></script>`,
@@ -225,7 +220,7 @@ export async function singleHtml(cur: Sketch) {
     fetchText("vendor/lil-gui.umd.min.js"),
     runtimeJs(),
   ]);
-  const data = dataJs(cur);
+  const data = dataJs(cur.files["data.json"]);
   const css = (cur.files["style.css"] || DEFAULT_STYLE).replace(/<\/(style)/gi, "<\\/$1");
   return `<!doctype html>
 <html lang="en">

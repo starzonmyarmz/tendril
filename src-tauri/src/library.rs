@@ -12,6 +12,7 @@ const TEXT_FILES: &[&str] = &[
     "tendril.json",
     "blocks.json",
     "data.json",
+    "data.js",
 ];
 
 /// Keeps a listing, which runs off the main thread, from reading a file that's half written.

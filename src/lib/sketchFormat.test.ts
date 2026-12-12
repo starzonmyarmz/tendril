@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { dependencies } from "../../package.json";
-import { frameSource, indexHtml, newSketchFiles, P5_VERSIONS, p5Version, withKnownP5 } from "./sketchFormat";
+import { frameSource, indexHtml, newSketchFiles, P5_VERSIONS, p5Version, withDataScript, withKnownP5 } from "./sketchFormat";
 
 test("P5_VERSIONS are the ones package.json installs, the newest as p5 and the rest under names like p5-2.4.0", () => {
   const installed = Object.entries(dependencies).filter(([name]) => /^p5(-\d|$)/.test(name));
@@ -31,5 +31,26 @@ describe("a sketch's p5.js", () => {
     const page = '<script src="p5.js"></script>';
     expect(p5Version(page, versions)).toBe("2.9.0");
     expect(withKnownP5(page, versions)).toBe(page);
+  });
+});
+
+describe("loading data.js", () => {
+  test("is added to a page that doesn't do it yet", () => {
+    expect(withDataScript(indexHtml("Rings"))).toBe(indexHtml("Rings", { data: true }));
+  });
+
+  test("isn't added twice", () => {
+    const page = indexHtml("Rings", { data: true });
+    expect(withDataScript(page)).toBe(page);
+  });
+
+  test("is added to a page that loads a data.js from another folder", () => {
+    const own = '<script src="lib/data.js"></script>\n';
+    expect(withDataScript(own + indexHtml("Rings"))).toBe(own + indexHtml("Rings", { data: true }));
+  });
+
+  test("is left out of a page with its own setup", () => {
+    const page = '<script src="bundle.js"></script>';
+    expect(withDataScript(page)).toBe(page);
   });
 });

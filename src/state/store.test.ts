@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { KnobAnimation, KnobSchema, KnobSpec } from "../../runtime/tendril.d.ts";
 import { backend } from "../lib/backend";
-import { P5_VERSIONS, serializeMeta, type SketchMeta } from "../lib/sketchFormat";
+import { indexHtml, P5_VERSIONS, serializeMeta, type SketchMeta } from "../lib/sketchFormat";
 import { actions, currentKnobs, getState, isSidebarOpen, persistMetaNow, registerLiveSender, setState } from "./store";
 
 vi.mock("../lib/backend", () => ({
@@ -282,6 +282,48 @@ describe("updateFiles", () => {
   test("rereads the metadata when tendril.json changes on disk", async () => {
     await actions.updateFiles({ "tendril.json": serializeMeta({ title: "Renamed", seed: 5 }) }, { persist: false });
     expect(meta()).toMatchObject({ title: "Renamed", seed: 5 });
+  });
+});
+
+describe("data.js", () => {
+  const script = "window.TENDRIL_DATA = [1];\n";
+  const page = indexHtml("Sketch", { data: true });
+  const openFromLibrary = (files: Record<string, string>) => {
+    setState({ current: null });
+    return open({}, "older", files);
+  };
+
+  test("is saved along with new data", async () => {
+    await actions.updateFiles({ "data.json": "[1]" });
+    expect(mocked.writeSketchFiles).toHaveBeenCalledExactlyOnceWith("sketch", { "data.json": "[1]", "data.js": script });
+  });
+
+  test("comes with a new sketch that has data, and its page loads it", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ text: async () => "runtime" })));
+    mocked.listSketches.mockResolvedValue([]);
+    await actions.createSketch("Sketch", { "index.html": indexHtml("Sketch"), "data.json": "[1]" }, false);
+    expect(mocked.createSketch.mock.lastCall![1]).toMatchObject({ "data.js": script, "index.html": page });
+    await actions.createSketch("Sketch", {}, false);
+    expect(mocked.createSketch.mock.lastCall![1]).not.toHaveProperty("data.js");
+  });
+
+  test("is added when opening a sketch made without it", async () => {
+    await openFromLibrary({ "index.html": indexHtml("Sketch"), "data.json": "[1]" });
+    expect(mocked.writeSketchFiles).toHaveBeenCalledExactlyOnceWith("older", { "data.js": script, "index.html": page });
+  });
+
+  test("is rewritten when data.json changed while the sketch was closed", async () => {
+    await openFromLibrary({ "index.html": page, "data.json": "[1]", "data.js": "window.TENDRIL_DATA = [0];\n" });
+    expect(mocked.writeSketchFiles).toHaveBeenCalledExactlyOnceWith("older", { "data.js": script });
+  });
+
+  test.each([
+    ["it's up to date", { "index.html": page, "data.json": "[1]", "data.js": script }],
+    ["data.json can't be read", { "index.html": page, "data.json": "[1", "data.js": script }],
+    ["there's no data", { "index.html": indexHtml("Sketch") }],
+  ])("isn't written on opening when %s", async (_, files) => {
+    await openFromLibrary(files);
+    expect(mocked.writeSketchFiles).not.toHaveBeenCalled();
   });
 });
 

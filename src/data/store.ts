@@ -125,7 +125,6 @@ export async function attachData(data: LoadedData) {
 export async function createFromSuggestion(s: Suggestion, data: LoadedData) {
   const files = {
     ...newSketchFiles(s.title, s.code, { dataFile: data.fileName }),
-    "index.html": indexHtml(s.title, { data: true }),
     "blocks.json": JSON.stringify(s.workspace, null, 2) + "\n",
     "data.json": JSON.stringify(tidyRecords(data.records)),
   };

@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { backend, inTauri, invoke } from "../lib/backend";
-import { actions, getState, subscribe } from "../state/store";
+import { actions, getState, refreshDataJs, subscribe } from "../state/store";
 
 const RELOADABLE = ["sketch.js", "style.css", "data.json", "blocks.json"];
 
@@ -17,6 +17,7 @@ async function reloadFromDisk(id: string) {
     if (text != null && text !== cur.files[name]) changed[name] = text;
   }
   if (Object.keys(changed).length) await actions.updateFiles(changed, { persist: false });
+  if (changed["data.json"] != null) await refreshDataJs(id, res.files);
 }
 
 if (inTauri) {
