@@ -1208,38 +1208,6 @@ body[data-resizing] {
   padding-inline: var(--space-1);
 }
 
-.preset-menu-anchor {
-  position: relative;
-  margin-inline-start: auto;
-}
-
-.preset-menu {
-  inset-inline-end: 0;
-  inset-block-start: calc(var(--control-h) + var(--space-1));
-  max-height: 360px;
-  overflow-y: auto;
-
-  .menu-item span:first-child {
-    flex: 1;
-  }
-}
-
-.preset-menu-row {
-  display: flex;
-  align-items: center;
-
-  .icon-btn:focus-visible {
-    background: var(--wash-strong);
-    outline: 0;
-  }
-}
-
-.menu-note {
-  padding: var(--space-2);
-  font-size: var(--text-s);
-  color: var(--ink-3);
-}
-
 .panel-size {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -30,7 +30,6 @@ export const iconPaths: Record<string, string> = {
   chevronDown: "M6 8l4 4 4-4",
   chevronRight: "M8 6l4 4-4 4",
   external: "M11 4.5h4.5V9 M15.5 4.5L9 11 M13.5 12v3.5h-9v-9H8",
-  heart: "M10 15.5S4 12 4 8a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z",
   compare: "M3.5 4.5h6v11h-6z M10.5 4.5h6v11h-6z",
   aspect: "M4.5 6.5h11v7h-11z",
   info: "M10 16.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z M10 9v4 M10 6.8h.01",

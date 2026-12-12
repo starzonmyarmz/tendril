@@ -47,15 +47,6 @@ export function mutateCurrent(wild = false) {
   actions.recordHistory();
 }
 
-export function keepAsPreset() {
-  const cur = getState().current;
-  if (!cur) return;
-  const names = new Set((cur.meta.presets || []).map((p) => p.name));
-  let n = names.size + 1;
-  while (names.has(`Preset ${n}`)) n++;
-  actions.savePreset(`Preset ${n}`);
-}
-
 export function shuffle<T>(a: T[], rng: () => number = Math.random) {
   const b = a.slice();
   for (let i = b.length - 1; i > 0; i--) {

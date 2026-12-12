@@ -52,23 +52,6 @@ test("New seed changes the seed", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Seed: \d+$/ })).toBeVisible();
 });
 
-test("a saved preset restores its seed and knob values", async ({ page }) => {
-  const slider = page.getByRole("slider", { name: "Size" });
-  await slider.focus();
-  await slider.press("Shift+ArrowRight");
-  await expect(slider).toHaveAttribute("aria-valuenow", "50");
-
-  await page.getByRole("button", { name: "Presets" }).click();
-  await page.getByRole("menuitem", { name: "Save current as preset" }).click();
-
-  await slider.press("End");
-  await expect(slider).toHaveAttribute("aria-valuenow", "100");
-
-  await page.getByRole("button", { name: "Presets · 1" }).click();
-  await page.getByRole("menuitem", { name: /^Preset 1/ }).click();
-  await expect(slider).toHaveAttribute("aria-valuenow", "50");
-});
-
 test("a hidden panel can't be reached with the keyboard", async ({ page }) => {
   const size = page.getByLabel("Size", { exact: true }).and(page.locator(".slider"));
   await size.focus();
@@ -84,11 +67,9 @@ test("a hidden panel can't be reached with the keyboard", async ({ page }) => {
 });
 
 test("closing a menu opened with the mouse goes back to its button", async ({ page }) => {
-  for (const name of ["Presets", "More for Size"]) {
-    const button = page.getByRole("button", { name });
-    await button.click();
-    await expect(page.getByRole("menu")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(button).toBeFocused();
-  }
+  const button = page.getByRole("button", { name: "More for Size" });
+  await button.click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button).toBeFocused();
 });

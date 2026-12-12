@@ -65,7 +65,7 @@ describe("VariationStrip", () => {
   test("History is empty until something is tried", async () => {
     show();
     await userEvent.click(tab("History"));
-    expect(screen.getByText("Every seed you try and every preset you load is kept here.")).toBeInTheDocument();
+    expect(screen.getByText("Every seed and knob setting you try is kept here.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^(Seed|Mutation|Version) / })).not.toBeInTheDocument();
   });
 

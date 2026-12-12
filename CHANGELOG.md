@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Removed
+
+- Presets. History, under the canvas, already keeps the last 60 versions you tried. Presets you saved stay in the sketch’s `tendril.json`, but Tendril no longer shows them.
+
 ## [1.2.0] - 2026-12-12
 
 ### Added

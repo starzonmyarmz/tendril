@@ -128,7 +128,7 @@ export function VariationStrip() {
             <VariationThumb key={`${c.seed}-${i}`} label={`Mutation ${i + 1}`} sketch={current} candidate={c} onClick={() => adopt(c)} />
           ))}
         {tab === "history" && history.length === 0 && (
-          <p className="variations-empty">Every seed you try and every preset you load is kept here.</p>
+          <p className="variations-empty">Every seed and knob setting you try is kept here.</p>
         )}
         {tab === "history" &&
           history.map((h, i) => (
