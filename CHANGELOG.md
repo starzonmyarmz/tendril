@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Changed
+
+- The × in the canvas block and the ÷ in the remainder block are larger, so they’re easier to read.
+
 ## [1.3.0] - 2026-12-12
 
 ### Added
