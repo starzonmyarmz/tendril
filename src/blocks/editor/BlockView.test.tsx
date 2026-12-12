@@ -35,6 +35,17 @@ beforeEach(() => {
   editComment.mockReset();
 });
 
+describe("BlockView labels", () => {
+  test.each([
+    ["canvas_setup", "×", "canvas"],
+    ["math_modulo", "÷", "remainder of"],
+  ])("%s marks %s as a math symbol, but not its words", (type, symbol, words) => {
+    show(block(type));
+    expect(screen.getByText(symbol)).toHaveClass("is-symbol");
+    expect(screen.getByText(words)).not.toHaveClass("is-symbol");
+  });
+});
+
 describe("BlockView number field", () => {
   const field = () => screen.getByRole("textbox");
   const showNumber = (n: number) => show(block("math_number", { NUM: n }));
