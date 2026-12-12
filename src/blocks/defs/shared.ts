@@ -41,7 +41,7 @@ export const entry = (type: string, inputs?: Record<string, InputState>, fields?
 
 export const statement = { previousStatement: null, nextStatement: null };
 export const numberInput = (name: string) => ({ type: "input_value", name, check: "Number" });
-export const colorInput = (name: string) => ({ type: "input_value", name, check: ["Colour", "String"] });
+export const colorInput = (name: string) => ({ type: "input_value", name, check: ["Colour", "String", "Number"] });
 export const anyInput = (name: string) => ({ type: "input_value", name });
 export const doInput = (name = "DO") => ({ type: "input_statement", name });
 export const variable = (name: string, v: string) => ({ type: "field_variable", name, variable: v });

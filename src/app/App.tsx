@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "../lib/backend";
 import { actions, getState, isSidebarOpen, setState, useStore } from "../state/store";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { TitleBar } from "./TitleBar";
 import { Sidebar } from "./Sidebar";
 import { Stage } from "./Stage";
@@ -127,21 +128,23 @@ export function App() {
   return (
     <>
       <div className={clsx("app", focusMode && "is-focus", dragging && "is-dragging", `view-${view}`)} inert={welcomeOpen}>
-        <TitleBar />
-        <div className="app-body">
-          <aside className={clsx("sidebar", !showSidebar && "is-collapsed")} inert={!showSidebar}>
-            <Sidebar />
-          </aside>
-          <main className="workspace">
-            <Workspace browse={showBrowse} />
-          </main>
-          <aside className={clsx("panel", !showPanel && "is-collapsed")} inert={!showPanel}>
-            {hasSketch && <KnobPanel />}
-          </aside>
-        </div>
-        {Dialog && <Dialog onClose={actions.closeDialog} props={dialogProps} />}
-        {paletteOpen && <CommandPalette onClose={() => setState({ paletteOpen: false })} />}
-        <Toasts />
+        <ErrorBoundary>
+          <TitleBar />
+          <div className="app-body">
+            <aside className={clsx("sidebar", !showSidebar && "is-collapsed")} inert={!showSidebar}>
+              <Sidebar />
+            </aside>
+            <main className="workspace">
+              <Workspace browse={showBrowse} />
+            </main>
+            <aside className={clsx("panel", !showPanel && "is-collapsed")} inert={!showPanel}>
+              {hasSketch && <KnobPanel />}
+            </aside>
+          </div>
+          {Dialog && <Dialog onClose={actions.closeDialog} props={dialogProps} />}
+          {paletteOpen && <CommandPalette onClose={() => setState({ paletteOpen: false })} />}
+          <Toasts />
+        </ErrorBoundary>
       </div>
       {welcomeOpen && <Welcome />}
     </>
