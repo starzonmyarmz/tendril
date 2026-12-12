@@ -7,7 +7,7 @@ import { backend, inTauri, invoke } from "../lib/backend";
 import { DEFAULT_STYLE, escapeHtml, frameSource, indexHtml, p5Version, type Sketch } from "../lib/sketchFormat";
 import { liveController } from "../sketch/LiveFrame";
 import { mountExportFrame, renderSvg } from "../sketch/offscreen";
-import { jsonForScript, parseData, scriptText } from "../sketch/sketchInit";
+import { jsonForScript, parseData, scriptText, sketchInit, type SketchInit } from "../sketch/sketchInit";
 import { currentKnobs, getState, runtimeJs } from "../state/store";
 
 export const isWindows = typeof navigator !== "undefined" && /Win/.test(navigator.platform);
@@ -24,30 +24,17 @@ function exportKnobs(cur: Sketch) {
   return { ...(cur.meta.params || {}), ...currentKnobs() };
 }
 
-function frameInit(cur: Sketch, extra: { density?: number; time?: number } = {}) {
-  return {
-    seed: cur.meta.seed,
-    params: exportKnobs(cur),
-    animations: cur.meta.animations || {},
-    size: cur.meta.size || null,
-    data: parseData(cur.files["data.json"]),
-    ...extra,
-  };
+function frameInit(cur: Sketch, extra: Partial<SketchInit> = {}) {
+  return sketchInit(cur, { params: exportKnobs(cur), ...extra });
 }
 
 function baseName(cur: Sketch) {
   return `${cur.id}-${cur.meta.seed}`;
 }
 
-/** Lets an exported page start from the current seed and params. */
+/** Lets an exported page start from the current seed and params. Its data goes in separately, from `dataJs`. */
 function initJs(cur: Sketch) {
-  const init = {
-    seed: cur.meta.seed,
-    params: exportKnobs(cur),
-    animations: cur.meta.animations || {},
-    size: cur.meta.size || null,
-  };
-  return `window.__TENDRIL_INIT__ = ${jsonForScript(init)};`;
+  return `window.__TENDRIL_INIT__ = ${jsonForScript(frameInit(cur, { data: undefined }))};`;
 }
 
 function dataJs(cur: Sketch) {

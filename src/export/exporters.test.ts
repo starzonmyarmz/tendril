@@ -177,6 +177,7 @@ describe("singleHtml", () => {
     stubFetch();
     const html = await singleHtml(sketch({ files: { "sketch.js": "", "data.json": '[{"name":"</script>"}]' } }));
     expect(html).toContain('window.TENDRIL_DATA = [{"name":"\\u003c/script>"}];');
+    expect(JSON.parse(/window\.__TENDRIL_INIT__ = (.*);/.exec(html)![1])).not.toHaveProperty("data");
   });
 
   test("leaves the data script out when there is no data or it is not valid JSON", async () => {

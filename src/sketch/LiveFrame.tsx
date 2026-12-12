@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { frameSource } from "../lib/sketchFormat";
 import { buildSrcdoc } from "./srcdoc";
-import { parseData } from "./sketchInit";
+import { sketchInit } from "./sketchInit";
 import { FrameController, onFrameMessage, uid } from "./bridge";
 import { actions, getState, registerLiveSender, setState, useStore } from "../state/store";
 
@@ -36,15 +36,9 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
     return buildSrcdoc({
       ...frameSource(current),
       init: {
+        ...sketchInit(current, { paused: s.paused, time: s.runtime.time }),
         frameId,
         mode: "live",
-        seed: current.meta.seed,
-        params: current.meta.params || {},
-        animations: current.meta.animations || {},
-        size: current.meta.size || null,
-        data: parseData(current.files["data.json"]),
-        paused: s.paused,
-        time: s.runtime.time,
       },
     });
     // Rebuild only on a new revision: params and seed go over postMessage.
