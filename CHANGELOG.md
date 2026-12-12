@@ -7,6 +7,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Changed
 
 - The × in the canvas block and the ÷ in the remainder block are larger, so they’re easier to read.
+- The “Make it loop” lesson asks for one thing per step, and names blocks the way they look in the toolbox.
 
 ### Fixed
 
