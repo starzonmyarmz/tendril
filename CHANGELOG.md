@@ -7,6 +7,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Added
 
 - ⌘1 switches to Play and ⌘2 to Edit (Ctrl+1 and Ctrl+2 on Windows and Linux).
+- ⌘L (Ctrl+L) cleans up the blocks, and “Clean up blocks” is in the command palette. Before, it was only in the right-click menu.
 
 ### Changed
 

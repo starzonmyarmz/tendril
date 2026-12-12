@@ -11,7 +11,7 @@ import { codeError, decompile } from "./decompile";
 import { remapLines, rewriteLines } from "./lines";
 import { keepBlocks } from "./keepBlocks";
 import { keepPositions } from "./positions";
-import { getEditorView, revealBlock, setActiveWorkspace, setBlocksUi, setEditorState, useBlocksUi, useEditorState } from "./workspace";
+import { cleanUpBlocks, getEditorView, revealBlock, setActiveWorkspace, setBlocksUi, setEditorState, useBlocksUi, useEditorState } from "./workspace";
 import { BlockInfo } from "./BlockInfo";
 import { Editor } from "./editor/Editor";
 import { Workspace, type Block, type WorkspaceState } from "./engine/model";
@@ -241,10 +241,18 @@ export function BlocksView() {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey) return;
       const key = e.key.toLowerCase();
-      if (key !== "z" && key !== "y") return;
+      const cleaning = key === "l" && !e.shiftKey;
+      if (key !== "z" && key !== "y" && !cleaning) return;
       const { dialog, paletteOpen, welcomeOpen } = getState();
       if (dialog || paletteOpen || welcomeOpen) return;
-      if ((e.target as Element).closest?.("input, textarea, select, [contenteditable], [role=dialog]")) return;
+      const target = e.target as Element;
+      if (target.closest?.("[role=dialog]")) return;
+      if (cleaning) {
+        e.preventDefault();
+        cleanUpBlocks();
+        return;
+      }
+      if (target.closest?.("input, textarea, select, [contenteditable]")) return;
       e.preventDefault();
       undo(key === "y" || e.shiftKey);
     };

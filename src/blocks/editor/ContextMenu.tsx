@@ -3,6 +3,7 @@ import { Menu, MenuItem } from "../../ui/Menu";
 import { openLink } from "../BlockInfo";
 import type { Block, Workspace } from "../engine/model";
 import { LEARN, type LearnSource } from "../learn";
+import { CLEAN_UP_SHORTCUT } from "../workspace";
 import { SINGLETONS } from "./shared";
 
 export interface MenuState {
@@ -49,7 +50,7 @@ export function ContextMenu({ menu, ws, onClose, onDuplicate, onDelete, onCommen
   } else {
     items.push({ label: "Undo", run: () => ws.undo(), disabled: !ws.canUndo(), shortcut: `${modKey}Z` });
     items.push({ label: "Redo", run: () => ws.undo(true), disabled: !ws.canRedo(), shortcut: isMac ? "⇧⌘Z" : "Ctrl+Y" });
-    items.push({ label: "Clean up blocks", run: onCleanUp, disabled: ws.getTopBlocks().length < 2 });
+    items.push({ label: "Clean up blocks", run: onCleanUp, disabled: ws.getTopBlocks().length < 2, shortcut: CLEAN_UP_SHORTCUT });
   }
   return (
     <Menu label={b ? "Block" : "Workspace"} at={menu} onClose={onClose}>
