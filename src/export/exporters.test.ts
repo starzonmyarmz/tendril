@@ -13,16 +13,7 @@ vi.mock("../app/commands", () => ({
   },
 }));
 vi.mock("../lib/backend", () => ({ backend: {}, inTauri: false, invoke: vi.fn() }));
-vi.mock("../sketch/LiveFrame", () => ({
-  liveController: { current: null },
-  parseData: (raw: string | undefined) => {
-    try {
-      return raw ? JSON.parse(raw) : undefined;
-    } catch {
-      return undefined;
-    }
-  },
-}));
+vi.mock("../sketch/LiveFrame", () => ({ liveController: { current: null } }));
 vi.mock("../sketch/offscreen", () => ({ mountExportFrame: vi.fn(), renderSvg: vi.fn() }));
 vi.mock("../state/store", () => ({
   currentKnobs: () => flags.params,
@@ -186,6 +177,7 @@ describe("singleHtml", () => {
     stubFetch();
     const html = await singleHtml(sketch({ files: { "sketch.js": "", "data.json": '[{"name":"</script>"}]' } }));
     expect(html).toContain('window.TENDRIL_DATA = [{"name":"\\u003c/script>"}];');
+    expect(JSON.parse(/window\.__TENDRIL_INIT__ = (.*);/.exec(html)![1])).not.toHaveProperty("data");
   });
 
   test("leaves the data script out when there is no data or it is not valid JSON", async () => {

@@ -1,19 +1,11 @@
 import { useEffect, useMemo, useRef } from "react";
 import { frameSource } from "../lib/sketchFormat";
 import { buildSrcdoc } from "./srcdoc";
+import { sketchInit } from "./sketchInit";
 import { FrameController, onFrameMessage, uid } from "./bridge";
 import { actions, getState, registerLiveSender, setState, useStore } from "../state/store";
 
 export const liveController: { current: FrameController | null } = { current: null };
-
-export function parseData(raw: string | undefined): unknown {
-  if (!raw) return undefined;
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return undefined;
-  }
-}
 
 /** A canvas width or height as the sketch reports it, which is whatever its code passed to p5. 0 if it isn't a number. */
 function canvasSide(reported: unknown) {
@@ -44,15 +36,9 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
     return buildSrcdoc({
       ...frameSource(current),
       init: {
+        ...sketchInit(current, { paused: s.paused, time: s.runtime.time }),
         frameId,
         mode: "live",
-        seed: current.meta.seed,
-        params: current.meta.params || {},
-        animations: current.meta.animations || {},
-        size: current.meta.size || null,
-        data: parseData(current.files["data.json"]),
-        paused: s.paused,
-        time: s.runtime.time,
       },
     });
     // Rebuild only on a new revision: params and seed go over postMessage.

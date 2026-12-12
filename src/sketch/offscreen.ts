@@ -1,3 +1,4 @@
+import type { SketchInit } from "./sketchInit";
 import { buildSrcdoc, type FrameInit } from "./srcdoc";
 import { FrameController, onFrameMessage, uid, type SketchMessage } from "./bridge";
 
@@ -6,8 +7,6 @@ export interface OffscreenSource {
   styleCss?: string;
   p5?: string;
 }
-
-type OffscreenInit = Omit<FrameInit, "frameId" | "mode">;
 
 function mountHidden(src: OffscreenSource, init: FrameInit, width = 400, height = 400) {
   const iframe = document.createElement("iframe");
@@ -67,7 +66,7 @@ function serial<T>(fn: () => Promise<T>, signal?: AbortSignal): Promise<T> {
 }
 
 /** Aborting `signal` drops the render, whether it's waiting its turn or already drawing. */
-export function renderThumbnail(src: OffscreenSource, init: OffscreenInit, thumbWidth = 240, signal?: AbortSignal): Promise<string> {
+export function renderThumbnail(src: OffscreenSource, init: SketchInit, thumbWidth = 240, signal?: AbortSignal): Promise<string> {
   return serial(async () => {
     const frameId = uid("thumb");
     const iframe = mountHidden(src, { ...init, frameId, mode: "thumbnail", thumbWidth, paused: true });
@@ -80,7 +79,7 @@ export function renderThumbnail(src: OffscreenSource, init: OffscreenInit, thumb
   }, signal);
 }
 
-export function renderSvg(src: OffscreenSource, init: OffscreenInit): Promise<string> {
+export function renderSvg(src: OffscreenSource, init: SketchInit): Promise<string> {
   return serial(async () => {
     const frameId = uid("svg");
     const iframe = mountHidden(src, { ...init, frameId, mode: "svg", paused: true });
@@ -94,7 +93,7 @@ export function renderSvg(src: OffscreenSource, init: OffscreenInit): Promise<st
   });
 }
 
-export async function mountExportFrame(src: OffscreenSource, init: OffscreenInit) {
+export async function mountExportFrame(src: OffscreenSource, init: SketchInit) {
   const frameId = uid("export");
   const ready = waitFor(frameId, ["firstFrame"], 30000);
   const iframe = mountHidden(src, { ...init, frameId, mode: "export", paused: true });

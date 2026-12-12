@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { KnobValues } from "../../runtime/tendril.d.ts";
 import { renderThumbnail } from "./offscreen";
-import { parseData } from "./LiveFrame";
+import { sketchInit } from "./sketchInit";
 import { frameSource, type Sketch } from "../lib/sketchFormat";
 
 const SETTLE_MS = 200;
@@ -57,14 +57,7 @@ export function useThumbnail(sketch: Sketch | null, seed: number, params: KnobVa
     const draw = () =>
       renderThumbnail(
         frameSource(sketch),
-        {
-          seed,
-          params: params || {},
-          animations: sketch.meta.animations || {},
-          size: sketch.meta.size || null,
-          data: parseData(sketch.files["data.json"]),
-          time,
-        },
+        sketchInit(sketch, { seed, params: params || {}, time }),
         width,
         abort.signal,
       )
