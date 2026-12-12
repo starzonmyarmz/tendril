@@ -1,18 +1,16 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import clsx from "clsx";
-import { Button } from "../../ui/controls";
 import { trackPointer } from "../../ui/trackPointer";
-import { Workspace, canConnect, type Block, type BlockState } from "../engine/model";
-import { getSpec } from "../engine/spec";
-import { toolboxCategories, type ToolboxCategory } from "../registry";
-import type { ToolboxBlock } from "../defs/shared";
-import { addToKnobList, ensureKnobList, KNOB_DECLARATIONS, KNOB_LIST, fitsInKnob, knobList, knobName, knobNames, knobOutput, numberKnob, uniqueKnobName, wouldLoop } from "../defs/knobs";
+import { canConnect, type Block, type BlockState, type Workspace } from "../engine/model";
+import { toolboxCategories } from "../registry";
+import { ensureKnobList, KNOB_DECLARATIONS, KNOB_LIST, fitsInKnob, knobOutput, uniqueKnobName, wouldLoop } from "../defs/knobs";
 import { addBlockOfType, getEditorState, revealBlock, setEditorState, setEditorView, useEditorState } from "../workspace";
 import { BlockCtx, type BlockContext } from "./BlockCtx";
-import { BlockView, StackView, blockLabel } from "./BlockView";
+import { StackView } from "./BlockView";
 import { ContextMenu, type MenuState } from "./ContextMenu";
 import { nearestGap, nearestSlot, type Box, type Gap } from "./dropTargets";
+import { Flyout } from "./Flyout";
 import { SINGLETONS, lastInStack, splitInputKey } from "./shared";
 import { TextPrompt, type PromptState } from "./TextPrompt";
 
@@ -25,8 +23,6 @@ const MARGIN = 24;
 const STACK_GAP = 32;
 const PASTE_OFFSET = 24;
 const WHEEL_ZOOM_SPEED = 0.01;
-
-type ToolboxItem = ToolboxCategory["items"][number];
 
 type GapTarget = Gap & ({ kind: "next" | "above"; block: Block } | { kind: "stmt"; block: Block; name: string });
 
@@ -65,35 +61,6 @@ let clipboard: BlockState | null = null;
 
 function isInteractive(el: Element | null) {
   return !!el?.closest("input, select, textarea, button, [contenteditable]");
-}
-
-function variableItems(ws: Workspace): ToolboxItem[] {
-  const vars = [...ws.variables].sort((a, b) => a.localeCompare(b));
-  if (!vars.length) return [];
-  const num = (v: number) => ({ shadow: { type: "math_number", fields: { NUM: v } } });
-  return [
-    { kind: "block", type: "variables_set", fields: { VAR: vars[0] }, inputs: { VALUE: num(0) } },
-    { kind: "block", type: "math_change", fields: { VAR: vars[0] }, inputs: { DELTA: num(1) } },
-    { kind: "sep" },
-    ...vars.map((v): ToolboxBlock => ({ kind: "block", type: "variables_get", fields: { VAR: v } })),
-  ];
-}
-
-/** The knob blocks, named so they don't clash with the sketch's knobs, then a block for each knob. */
-function knobItems(ws: Workspace, items: ToolboxItem[]): ToolboxItem[] {
-  const names = knobNames(ws);
-  const declarations = items.map((item) => {
-    if (item.kind !== "block" || !KNOB_DECLARATIONS.has(item.type)) return item;
-    return { ...item, fields: { ...item.fields, NAME: uniqueKnobName(ws, String(item.fields?.NAME)) } };
-  });
-  if (!names.length) return declarations;
-  return [...declarations, { kind: "sep" }, ...names.map((name): ToolboxBlock => ({ kind: "block", type: "knob_get", fields: { NAME: name } }))];
-}
-
-function itemsFor(ws: Workspace, category: ToolboxCategory): ToolboxItem[] {
-  if (category.variables) return variableItems(ws);
-  if (category.knobs) return knobItems(ws, category.items);
-  return category.items;
 }
 
 /** Knob blocks only go in the knobs block, and only knob blocks and code lines go there. */
@@ -575,19 +542,15 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     });
   };
 
-  const onFlyoutKeyDown = (e: React.KeyboardEvent, state: BlockState) => {
-    if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
-    e.preventDefault();
+  const addFromFlyout = (state: BlockState) => {
     const created = addBlockOfType(ws, state.type, state);
     flushSync(() => setEditorState({ openCategory: null }));
     const el = rootRef.current?.querySelector<HTMLElement>(`[data-drag="${CSS.escape(created.id)}"]`);
     (el ?? rootRef.current)?.focus({ preventScroll: true });
   };
 
-  const onFlyoutPointerDown = (e: React.PointerEvent, state: BlockState, disabled: boolean) => {
-    if (e.button !== 0 || disabled) return;
-    e.preventDefault();
-    const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  const onFlyoutPress = (e: React.PointerEvent<HTMLElement>, state: BlockState) => {
+    const box = e.currentTarget.getBoundingClientRect();
     const s = view.current.s;
     const offX = (e.clientX - box.left) / s;
     const offY = (e.clientY - box.top) / s;
@@ -693,55 +656,11 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     setMenu({ x: e.clientX, y: e.clientY, block });
   };
 
-  // ---------- flyout ----------
-
   const categories = useMemo(() => toolboxCategories(), []);
   const category = categories.find((c) => c.key === openCategory) ?? null;
-  const flyout = useMemo(() => {
-    if (!category) return null;
-    const fws = new Workspace();
-    const items = itemsFor(ws, category);
-    const present = new Set(ws.getAllBlocks().map((b) => b.type));
-    return items.map((item, i) => {
-      if (item.kind !== "block") return { key: i, item, block: null, state: null, disabled: false };
-      const state: BlockState = { type: item.type, fields: item.fields, inputs: item.inputs };
-      let block: Block | null = null;
-      try {
-        if (getSpec(item.type)) block = fws.append(state);
-      } catch (err) {
-        console.error(err);
-      }
-      return { key: i, item, block, state, disabled: SINGLETONS.has(item.type) && present.has(item.type) };
-    });
-  }, [category, ws, version]);
-
-  const newVariable = async () => {
-    const name = await askText("New variable", "");
-    if (!name?.trim()) return;
-    ws.ensureVariable(name.trim());
-    ws.changed();
-  };
-
-  const newKnob = async () => {
-    const raw = await askText("New knob", "");
-    const name = raw ? knobName(raw) : null;
-    if (!name) return;
-    if (knobNames(ws).includes(name)) {
-      revealBlock(knobList(ws)!.id);
-      return;
-    }
-    const created = ws.transact(() => {
-      const knob = ws.append(numberKnob(name));
-      addToKnobList(ws, knob);
-      return knob;
-    });
-    revealBlock(created.id);
-  };
-
   // ---------- render ----------
 
   const ctx = useMemo<BlockContext>(() => ({ ws, readOnly: false, promptName: askText, editComment }), [ws, askText, editComment]);
-  const flyoutCtx = useMemo<BlockContext>(() => ({ ...ctx, readOnly: true }), [ctx]);
   const tops = ws.getTopBlocks();
   const ordered = draggingId ? [...tops.filter((b) => b.id !== draggingId), ...tops.filter((b) => b.id === draggingId)] : tops;
 
@@ -776,48 +695,9 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
               </div>
             ))}
           </div>
+          <div ref={lineRef} className="drop-line" hidden />
+          {category && <Flyout ref={flyoutRef} category={category} onPress={onFlyoutPress} onAdd={addFromFlyout} />}
         </BlockCtx.Provider>
-        <div ref={lineRef} className="drop-line" hidden />
-        {flyout && category && (
-          <div ref={flyoutRef} className="flyout" onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
-            <div className="flyout-inner">
-              <BlockCtx.Provider value={flyoutCtx}>
-                {category.variables && (
-                  <Button className="flyout-button" onClick={() => void newVariable()}>
-                    New variable…
-                  </Button>
-                )}
-                {category.knobs && (
-                  <Button className="flyout-button" onClick={() => void newKnob()}>
-                    New knob…
-                  </Button>
-                )}
-                {flyout.map(({ key, item, block, state, disabled }) => {
-                  if (item.kind === "label") return <div key={key} className="flyout-label">{item.text}</div>;
-                  if (item.kind === "sep") return <div key={key} className="flyout-sep" />;
-                  if (!block || !state) return null;
-                  return (
-                    <div
-                      key={key}
-                      className={clsx("flyout-item", { "is-unavailable": disabled })}
-                      title={disabled ? "There can only be one of these." : block.spec.tooltip}
-                      role="button"
-                      tabIndex={0}
-                      aria-disabled={disabled || undefined}
-                      aria-label={blockLabel(block) || undefined}
-                      onPointerDown={(e) => onFlyoutPointerDown(e, state, disabled)}
-                      onKeyDown={(e) => !disabled && onFlyoutKeyDown(e, state)}
-                    >
-                      <div inert>
-                        <BlockView block={block} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </BlockCtx.Provider>
-            </div>
-          </div>
-        )}
       </div>
       {menu && (
         <ContextMenu
