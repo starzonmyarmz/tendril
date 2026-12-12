@@ -59,3 +59,23 @@ test("Escape cancels a rename", async ({ page }) => {
   await title.press("Escape");
   await expect(title).toHaveValue("Untitled No. 1");
 });
+
+for (const size of ["Portrait 4:5 · 1080 × 1350", "Wide 16:9 · 1920 × 1080"]) {
+  test(`seed thumbnails show the whole canvas at ${size}`, async ({ page }) => {
+    await openKnobsSketch(page);
+    await page.getByRole("combobox", { name: "Canvas size" }).selectOption({ label: size });
+    const [, width, height] = size.match(/(\d+) × (\d+)/)!.map(Number);
+
+    const thumb = page.getByRole("button", { name: /^Seed \d+$/ }).first();
+    const image = thumb.locator("img");
+    await expect.poll(async () => image.evaluate((img: HTMLImageElement) => img.naturalWidth / img.naturalHeight)).toBeCloseTo(width / height, 1);
+
+    const frame = (await thumb.boundingBox())!;
+    const art = (await image.boundingBox())!;
+    expect(art.width / art.height).toBeCloseTo(width / height, 1);
+    expect(art.x).toBeGreaterThanOrEqual(frame.x - 0.5);
+    expect(art.y).toBeGreaterThanOrEqual(frame.y - 0.5);
+    expect(art.x + art.width).toBeLessThanOrEqual(frame.x + frame.width + 0.5);
+    expect(art.y + art.height).toBeLessThanOrEqual(frame.y + frame.height + 0.5);
+  });
+}

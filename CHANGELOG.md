@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Fixed
+
+- Thumbnails show the whole artwork when the canvas isn’t square. Before, tall ones were cut off at the bottom.
+
 ## [1.3.0] - 2026-12-12
 
 ### Added
