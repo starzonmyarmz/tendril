@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { KnobValues } from "../../runtime/tendril.d.ts";
 import { renderThumbnail } from "./offscreen";
-import { parseData } from "./LiveFrame";
+import { parseData } from "./sketchInit";
 import { frameSource, type Sketch } from "../lib/sketchFormat";
 
 const SETTLE_MS = 200;
