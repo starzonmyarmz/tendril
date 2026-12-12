@@ -17,7 +17,7 @@ Avoid: gradients and glow, glassmorphism, neon "AI" styling, Scratch candy color
 
 ## Color
 
-Follow the system appearance. Light mode is warm paper with ink text; dark mode is soft charcoal, never pure black. Every color token has a light and a dark value.
+Follow the system appearance. Light mode is warm paper with ink text; dark mode is soft charcoal, never pure black. Every color token has a light and a dark value, except `--scrim`, which is the same in both.
 
 Write every UI color as `oklch()`, so lightness and chroma can be compared and tuned directly. Neutrals share hue 85 (warm) with chroma under 0.015. Mix colors with `color-mix(in oklab, …)`, not `in oklch`: mixing a tint with a near-gray neutral in OKLCH interpolates the hue angle and drifts through unrelated hues (blue turns teal on its way to paper). Artwork colors inside sketches stay hex, since p5 reads them.
 
@@ -25,7 +25,7 @@ Write every UI color as `oklch()`, so lightness and chroma can be compared and t
 | --- | --- |
 | `--paper` | App background, the "wall". |
 | `--paper-raised` | Panels, menus, dialogs, cards. |
-| `--paper-sunken` | Wells: inputs, slider tracks, the code panel. |
+| `--paper-sunken` | Wells: thumbnails before their image loads, and the command to copy in the export dialog. |
 | `--ink` | Primary text, selection, focus, primary buttons. |
 | `--ink-2` | Secondary text and labels. |
 | `--ink-3` | Tertiary text: hints, metadata, comments in code. |
@@ -35,7 +35,7 @@ Write every UI color as `oklch()`, so lightness and chroma can be compared and t
 | `--wash` | Hover fill. |
 | `--wash-strong` | Pressed or selected fill. |
 | `--selection` | Selected text in the code panel. Stronger than `--wash-strong`, so it shows on a lit line too. |
-| `--overlay` | Translucent paper over the canvas (focus mode, loading). |
+| `--overlay` | Translucent paper over the canvas, behind a sketch’s error message. |
 | `--scrim` | Backdrop behind dialogs and the command palette. |
 | `--danger` | Destructive actions and errors. Text on it uses `--paper`. |
 | `--code-string`, `--code-number`, `--code-call` | Syntax highlighting. Keywords use `--ink`, comments `--ink-3`. |
@@ -53,17 +53,15 @@ There is no brand accent color. Selection and focus use `--ink`. If an accent is
 
 All three are SIL Open Font License and ship with the app. Never load them from Google Fonts.
 
-**UI sizes:** `--text-xs` 11px (metadata, captions), `--text-s` 12px (default UI and code), `--text-m` 13px (short notes and hints), `--text-l` 15px (section headings).
+**UI sizes:** `--text-xs` 11px (metadata, captions, and panel and section headings, which are uppercase), `--text-s` 12px (default UI and code), `--text-m` 13px (short notes and hints), `--text-l` 15px (the command palette’s search field, the choices on the welcome screen, symbol menus in blocks).
 
-**Reading sizes:** text people read rather than scan is larger than the controls around it. `--text-read` 14px (card summaries, the lesson coach, block hints, dialog body text, About and welcome copy), `--text-read-l` 17px (ledes under a wall label, lesson step titles). Buttons, fields, labels and menus stay on the UI sizes.
+**Reading sizes:** text people read rather than scan is larger than the controls around it. `--text-read` 14px (card summaries, the lesson coach, block hints, dialog body text, About and welcome copy), `--text-read-l` 17px (ledes under a page title, lesson step titles). Buttons, fields, labels and menus stay on the UI sizes.
 
 **Wrapping:** `body` sets `text-wrap: pretty`, so every paragraph avoids a lone last word. Don’t set `balance` or `pretty` again on individual rules.
 
-**Title sizes:** `--title-s` 18px (dialog and panel headings), `--title-card` 20px (lesson, example and data idea card titles), `--title-m` 30px (the wall label in narrow windows), `--title-l` 40px (the wall label, empty states).
+**Title sizes:** `--title-s` 18px (dialog headings, the sketch title in the title bar), `--title-card` 20px (lesson, example and data idea card titles), `--title-m` 30px (the page title above the examples and lessons), `--title-l` 40px (page titles on the welcome screen, in About and when the library is empty).
 
 **Weights:** two only. `--weight-normal` 400 for everything, `--weight-strong` 600 for emphasis (headings, active labels). Instrument Serif and DM Mono are always 400; DM Mono has no 600, so code keywords stand out by color, not weight.
-
-**Wall label:** a sketch title in Instrument Serif over one mono line, e.g. "Flow Field No. 12" over "seed 48213 · 1080 × 1350 · 2026".
 
 ## Spacing
 
@@ -75,7 +73,7 @@ Not spacing, so exempt: borders and hairline offsets (1–3px), and fixed compon
 
 ## Shape
 
-- Radius: `--radius-xs` 3px (the corners of a block that sit in a C-block’s mouth), `--radius-s` 4px (chips, small buttons, inputs), `--radius-m` 6px (buttons, menus, block fields, toasts), `--radius-l` 10px (dialogs, panels, the canvas mat, blocks). A nested shape is never rounder than its container. Fully round (`50%` or `999px`) only for dots, handles and avatars.
+- Radius: `--radius-xs` 3px (the corners of a block that sit in a C-block’s mouth), `--radius-s` 4px (chips, small buttons, number fields, the sketch title in the title bar), `--radius-m` 6px (buttons, text fields, selects, menus, block fields, toasts), `--radius-l` 10px (dialogs, panels, the canvas mat, blocks). A nested shape is never rounder than its container. Fully round (`50%` or `999px`) only for dots, handles and avatars.
 - Borders are hairlines: 1px in `--hairline` or `--hairline-strong`.
 
 ## Elevation and layers
@@ -99,7 +97,7 @@ Small values (1–9) inside one component’s own stacking context stay raw.
 
 ## Motion
 
-Small and calm: `--fast` 150ms for hover, press and small fades; `--calm` 200ms for panels, dialogs and the canvas frame changing aspect ratio. Both use `--ease` (ease-out). No bounce, no spring overshoot. Respect `prefers-reduced-motion` by dropping movement and keeping fades: entrances fade without rising, toggles and panels snap, the canvas frame resizes at once, and animated block previews hold still. Animated sketches open paused on their first frame, and adding an animation to a knob doesn’t start them; only Play does.
+Small and calm: `--fast` 150ms for hover, press and small fades; `--calm` 200ms for panels, dialogs and the canvas frame changing aspect ratio. Both use `--ease` (ease-out). No bounce, no spring overshoot. Respect `prefers-reduced-motion` by dropping movement and keeping fades: entrances fade without rising, toggles and panels snap, the canvas frame resizes at once, and animated block previews hold still. With reduced motion on, animated sketches also open paused on their first frame, and animating a knob doesn’t start them; only Play does. Otherwise sketches open playing, and animating a knob starts a paused one.
 
 ## Icons
 
@@ -111,7 +109,7 @@ Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 
 - **Button:** `default` (hairline border), `primary` (ink fill, paper text; at most one per view), `ghost` (no border until hover).
 - **IconButton:** square, ghost style, `active` shows the `--wash-strong` fill.
-- **Slider:** thin track in `--paper-sunken`, small round ink handle, value in mono beside it. Dragging dims the surrounding chrome.
+- **Slider:** thin track in `--hairline-strong`, small round ink handle, value in mono beside it. Dragging dims the surrounding chrome.
 - **NumberField:** mono value, edit by click or by dragging horizontally.
 - **Toggle** and **Segmented:** ink marks the on or selected state; no color.
 - **Dialog:** `--paper-raised`, `--radius-l`, `--mat-shadow`, over `--scrim`; title in `--title-s`.

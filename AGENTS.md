@@ -27,7 +27,8 @@ scripts/release --dry-run   # what the next release would be
 - `src/state/store.ts`: the one global store.
 - `src/sketch/`: the live iframe, thumbnails and offscreen renders.
 - `src/tutorials/`: lessons and the Coach card that walks through them.
-- `src/features/`, `src/export/`, `src/data/`, `src/palette/`: feature modules that register dialogs and commands as side effects.
+- `src/features/`, `src/export/`, `src/data/`: feature modules that register dialogs and commands as side effects.
+- `src/palette/`: the ⌘K command palette, which `App.tsx` renders.
 - `runtime/tendril.js`: the runtime every sketch loads (knobs, seeds, loops).
 - `examples/`: the gallery's example sketches.
 - `src-tauri/`: the Rust backend and app icons.
