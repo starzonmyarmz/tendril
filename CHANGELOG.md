@@ -8,6 +8,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 - Thumbnails show the whole artwork when the canvas isn’t square. Before, tall ones were cut off at the bottom.
 - Seed thumbnails keep up with the knobs. Before, they showed the knobs as they were when the sketch opened.
+- The pictures in the sidebar update when you change a sketch’s knobs, seed or animations, not just when you open it.
 
 ## [1.3.0] - 2026-12-12
 

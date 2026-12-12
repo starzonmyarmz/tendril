@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { newBlankSketch, openKnobsSketch, storedMeta } from "./helpers";
+import { newBlankSketch, openKnobsSketch, seedSketch, storedMeta } from "./helpers";
 
 test("a blank sketch opens in the blocks view and shows up in the library", async ({ page }) => {
   await newBlankSketch(page);
@@ -79,3 +79,52 @@ for (const size of ["Portrait 4:5 · 1080 × 1350", "Wide 16:9 · 1920 × 1080"]
     expect(art.y + art.height).toBeLessThanOrEqual(frame.y + frame.height + 0.5);
   });
 }
+
+test("changing a knob updates the seed thumbnails and the library picture", async ({ page }) => {
+  await openKnobsSketch(page);
+  const pictures = {
+    seed: page.getByRole("button", { name: /^Seed \d+$/ }).first().locator("img"),
+    library: page.getByRole("button", { name: "Knobs", exact: true }).locator("img"),
+  };
+  // The share of the picture the circle covers, which grows with the Size knob.
+  const inked = (image: typeof pictures.seed) =>
+    image.evaluate((img: HTMLImageElement) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 50;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(img, 0, 0, 50, 50);
+      const { data } = ctx.getImageData(0, 0, 50, 50);
+      return data.filter((v, i) => i % 4 === 0 && v > 250).length / 2500;
+    });
+
+  for (const image of Object.values(pictures)) await expect.poll(() => inked(image)).toBeLessThan(0.15);
+  await page.getByRole("slider", { name: "Size" }).press("End");
+  for (const image of Object.values(pictures)) await expect.poll(() => inked(image)).toBeGreaterThan(0.3);
+});
+
+test("a sketch that stops drawing keeps its last picture in the library", async ({ page }) => {
+  await seedSketch(
+    page,
+    `const P = knobs({ size: { type: "range", min: 0, max: 100, step: 1, value: 40, label: "Size" } });
+function setup() {
+  createCanvas(400, 400);
+  noLoop();
+}
+function draw() {
+  background(240);
+  if (P.size === 100) throw new Error("Too big");
+  circle(200, 200, P.size * 3);
+}
+`,
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Knobs", exact: true }).click();
+  const picture = page.getByRole("button", { name: "Knobs", exact: true }).locator("img");
+  await expect(picture).toBeVisible();
+  const before = await picture.getAttribute("src");
+
+  await page.getByRole("slider", { name: "Size" }).press("End");
+  await expect(page.getByText("Too big")).toBeVisible();
+  await page.waitForTimeout(2000);
+  expect(await picture.getAttribute("src")).toBe(before);
+});
