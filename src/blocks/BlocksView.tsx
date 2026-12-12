@@ -171,21 +171,26 @@ export function BlocksView() {
       takeCode(sketchJs ?? "");
       return;
     }
+    const sameSketch = cur.id === last.id;
     last.id = cur.id;
     const { state, source } = workspaceFor(cur.files, cur.meta);
+    const undoable = sameSketch && source === "blocks";
     loading.current = true;
     try {
-      ws.load(state as WorkspaceState);
+      if (undoable) ws.setSource(sketchJs ?? "", state as WorkspaceState);
+      else ws.load(state as WorkspaceState);
     } catch (e) {
       console.error(e);
       toast("Couldn’t show this sketch as blocks.", "error");
     } finally {
       loading.current = false;
     }
-    ws.adoptSource(sketchJs ?? "");
-    ws.clearUndo();
-    getEditorView()?.afterLoad(source === "code");
-    setEditorState({ selectedId: null });
+    if (!undoable) {
+      ws.adoptSource(sketchJs ?? "");
+      ws.clearUndo();
+      getEditorView()?.afterLoad(source === "code");
+      setEditorState({ selectedId: null });
+    }
     last.json = blocksJson;
     last.code = sketchJs;
     let res: CompileResult | null = null;

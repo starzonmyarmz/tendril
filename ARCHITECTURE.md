@@ -12,7 +12,7 @@ A sketch is a folder in `~/Documents/Tendril/Sketches/<id>/`:
 | `sketch.js` | The sketch (p5 global mode). The source of truth: edited as code or as blocks, and saved as typed even when it doesn’t parse. |
 | `style.css` | Page style. |
 | `tendril.js` | Copy of the runtime (`runtime/tendril.js`). |
-| `tendril.json` | Metadata: title, seed, knob values, animations, history, techniques, size. Type: `SketchMeta` in `src/lib/sketchFormat.ts`. |
+| `tendril.json` | Metadata: title, seed, knob values, animations, history, techniques, size. Type: `SketchMeta` in `src/lib/sketchFormat.ts`. The canvas size normally lives in sketch.js, where choosing one in the app writes it (`src/lib/canvasSize.ts`). `size` overrides `canvasSize()` only when the code has no plain numbers to change, or in an older sketch that was saved with one, until its size next changes. |
 | `blocks.json` | Workspace JSON (in the format Blockly used), plus `codeHash`, the fingerprint of the sketch.js it was saved with. Saved after every edit while the code parses, so it keeps the last good blocks. |
 | `data.json` | Loaded data, if any. The app reads this one. |
 | `data.js` | `data.json` as a script (`window.TENDRIL_DATA = …`), because a page opened from disk can’t fetch a JSON file. Written with `data.json`, and brought up to date when the sketch is opened or `data.json` changes on disk. |
