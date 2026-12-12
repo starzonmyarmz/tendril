@@ -1,9 +1,9 @@
-import { useSyncExternalStore } from "react";
 import { modKey } from "../app/commands";
 import { codeError } from "./decompile";
 import { blockCatalog } from "./registry";
 import { addToKnobList, KNOB_DECLARATIONS, uniqueKnobName } from "./defs/knobs";
 import type { Block, BlockState, Workspace } from "./engine/model";
+import { createStore } from "../state/createStore";
 
 let active: Workspace | null = null;
 const wsListeners = new Set<(ws: Workspace | null) => void>();
@@ -44,31 +44,24 @@ interface BlocksUi {
   showInfo: boolean;
 }
 
-let ui: BlocksUi = {
+const uiStore = createStore<BlocksUi>({
   showCode: localStorage.getItem("tendril.blocks.showCode") === "1",
   showInfo: localStorage.getItem("tendril.blocks.showInfo") !== "0",
-};
-const uiListeners = new Set<() => void>();
+});
 
 export function setBlocksUi(patch: Partial<BlocksUi>) {
-  ui = { ...ui, ...patch };
+  const ui = { ...uiStore.get(), ...patch };
   localStorage.setItem("tendril.blocks.showCode", ui.showCode ? "1" : "0");
   localStorage.setItem("tendril.blocks.showInfo", ui.showInfo ? "1" : "0");
-  uiListeners.forEach((l) => l());
+  uiStore.set(ui);
 }
 
 export function getBlocksUi() {
-  return ui;
+  return uiStore.get();
 }
 
 export function useBlocksUi<T>(select: (u: BlocksUi) => T) {
-  return useSyncExternalStore(
-    (l) => {
-      uiListeners.add(l);
-      return () => uiListeners.delete(l);
-    },
-    () => select(ui),
-  );
+  return uiStore.use(select);
 }
 
 // ---------- editor state shared with the editor component ----------
@@ -80,25 +73,18 @@ export interface EditorState {
   openCategory: string | null;
 }
 
-let editor: EditorState = { selectedId: null, highlightedIds: [], highlightedCategory: null, openCategory: null };
-const editorListeners = new Set<() => void>();
+const editorStore = createStore<EditorState>({ selectedId: null, highlightedIds: [], highlightedCategory: null, openCategory: null });
 
 export function getEditorState() {
-  return editor;
+  return editorStore.get();
 }
 
 export function setEditorState(patch: Partial<EditorState>) {
-  editor = { ...editor, ...patch };
-  editorListeners.forEach((l) => l());
-}
-
-function onEditorState(fn: () => void) {
-  editorListeners.add(fn);
-  return () => void editorListeners.delete(fn);
+  editorStore.set({ ...editorStore.get(), ...patch });
 }
 
 export function useEditorState<T>(select: (s: EditorState) => T) {
-  return useSyncExternalStore(onEditorState, () => select(editor));
+  return editorStore.use(select);
 }
 
 /** Lets the editor component scroll the canvas for code outside it. */
@@ -181,11 +167,12 @@ export function highlightToolboxCategory(id: string | null, opts: { open?: boole
 }
 
 export function getHighlightedCategory() {
-  return editor.highlightedCategory;
+  return getEditorState().highlightedCategory;
 }
 
 /** Highlights blocks in the workspace by id (pass [] to clear). */
 export function highlightBlocks(ids: string[]) {
-  const same = ids.length === editor.highlightedIds.length && ids.every((id, i) => editor.highlightedIds[i] === id);
+  const { highlightedIds } = getEditorState();
+  const same = ids.length === highlightedIds.length && ids.every((id, i) => highlightedIds[i] === id);
   if (!same) setEditorState({ highlightedIds: ids });
 }
