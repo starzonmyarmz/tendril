@@ -151,6 +151,19 @@ describe("BlockView fields", () => {
     await userEvent.tab();
     expect(input).toHaveValue("ink");
   });
+
+  test("a text field shows a change made elsewhere, unless it's being typed in", async () => {
+    const top = show(block("knob_color", { NAME: "ink" }));
+    const input = screen.getByRole("textbox", { name: "color knob" });
+    const rename = (name: string) => act(() => ws.transact(() => top.setFieldValue("NAME", name)));
+    rename("paper");
+    expect(input).toHaveValue("paper");
+    await userEvent.type(input, "!");
+    rename("tint");
+    expect(input).toHaveValue("paper!");
+    await userEvent.tab();
+    expect(input).toHaveValue("tint");
+  });
 });
 
 describe("BlockView variable field", () => {

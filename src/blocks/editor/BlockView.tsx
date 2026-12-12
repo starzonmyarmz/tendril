@@ -1,4 +1,4 @@
-import { createContext, memo, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, memo, useContext, useRef, useState, useSyncExternalStore } from "react";
 import clsx from "clsx";
 import { Icon } from "../../ui/Icon";
 import { Select } from "../../ui/controls";
@@ -298,24 +298,17 @@ interface TextFieldProps {
 
 function TextField({ block, spec, value, disabled, label }: TextFieldProps) {
   const { ws } = useBlockCtx();
-  const [draft, setDraft] = useState(value);
-  const [focused, setFocused] = useState(false);
-  useEffect(() => {
-    if (!focused) setDraft(value);
-  }, [value, focused]);
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? value;
   return (
-    <span className="fld-text" data-mirror={draft || " "}>
+    <span className="fld-text" data-mirror={shown || " "}>
       <input
-        value={draft}
+        value={shown}
         aria-label={label}
         size={1}
         spellCheck={spec.spellcheck}
         disabled={disabled}
-        onFocus={() => setFocused(true)}
-        onBlur={() => {
-          setFocused(false);
-          setDraft(value);
-        }}
+        onBlur={() => setDraft(null)}
         onChange={(e) => {
           setDraft(e.target.value);
           const v = spec.validate ? spec.validate(e.target.value) : e.target.value;
