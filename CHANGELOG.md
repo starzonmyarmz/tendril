@@ -22,6 +22,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - The pictures in the sidebar update when you change a sketch’s knobs, seed or animations, not just when you open it.
 - Cutting or deleting a block no longer leaves its outline behind.
 - The focus ring around a picture of a seed, mutation or version is no longer cut off.
+- Show data works in sketches whose data came from a CSV or TSV file. Before, it listed one long, garbled field.
 
 ## [1.3.0] - 2026-12-12
 
