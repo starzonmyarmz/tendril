@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { Workspace, type Block, type BlockState } from "../engine/model";
 import { block } from "../programs";
 import { ensureBlocks } from "../registry";
-import { BlockCtx, BlockView, type BlockContext } from "./BlockView";
+import { BlockCtx, type BlockContext } from "./BlockCtx";
+import { BlockView } from "./BlockView";
 
 let ws: Workspace;
 const promptName = vi.fn();
@@ -151,6 +152,19 @@ describe("BlockView fields", () => {
     await userEvent.tab();
     expect(input).toHaveValue("ink");
   });
+
+  test("a text field shows a change made elsewhere, unless it's being typed in", async () => {
+    const top = show(block("knob_color", { NAME: "ink" }));
+    const input = screen.getByRole("textbox", { name: "color knob" });
+    const rename = (name: string) => act(() => ws.transact(() => top.setFieldValue("NAME", name)));
+    rename("paper");
+    expect(input).toHaveValue("paper");
+    await userEvent.type(input, "!");
+    rename("tint");
+    expect(input).toHaveValue("paper!");
+    await userEvent.tab();
+    expect(input).toHaveValue("tint");
+  });
 });
 
 describe("BlockView variable field", () => {
@@ -182,6 +196,16 @@ describe("BlockView variable field", () => {
     await userEvent.selectOptions(screen.getByRole("combobox"), "New variable…");
     await vi.waitFor(() => expect(promptName).toHaveBeenCalled());
     expect(top.getFieldValue("VAR")).toBe("a");
+  });
+
+  test("a blank name for a new variable keeps the current one", async () => {
+    const top = show(set());
+    promptName.mockResolvedValue("   ");
+    await userEvent.selectOptions(screen.getByRole("combobox"), "New variable…");
+    expect(promptName).toHaveBeenCalled();
+    await act(async () => {});
+    expect(top.getFieldValue("VAR")).toBe("a");
+    expect(ws.variables).toEqual(["a"]);
   });
 
   test("Rename variable… renames it everywhere", async () => {

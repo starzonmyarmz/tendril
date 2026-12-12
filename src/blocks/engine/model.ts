@@ -340,7 +340,8 @@ export class Workspace {
       const now = Date.now();
       const merging = merge && merge === this.mergeKey && now < this.mergeUntil;
       if (!merging) {
-        this.undoStack.push(this.lastSnapshot ?? this.snapshot());
+        this.lastSnapshot ??= this.snapshot();
+        this.undoStack.push(this.lastSnapshot);
         if (this.undoStack.length > 200) this.undoStack.shift();
         this.redoStack = [];
       }
@@ -358,9 +359,10 @@ export class Workspace {
     this.emit({ isUiEvent: false });
   }
 
-  /** Ends a change started with `begin()`, putting everything back as it was. */
+  /** Ends a change started with `begin()`, putting everything back as it was, or as a load since then left it. */
   cancel() {
-    this.lastSnapshot = this.undoStack.pop()!;
+    this.lastSnapshot ??= this.snapshot();
+    if (this.undoStack.at(-1) === this.lastSnapshot) this.undoStack.pop();
     this.restore(this.lastSnapshot);
     this.batch--;
     this.emit({ isUiEvent: false });
@@ -405,7 +407,9 @@ export class Workspace {
     return this.redoStack.length > 0;
   }
 
+  /** Does nothing during a change started with `begin()`, like a drag. */
   undo(redo = false) {
+    if (this.batch) return;
     const from = redo ? this.redoStack : this.undoStack;
     const to = redo ? this.undoStack : this.redoStack;
     const snap = from.pop();

@@ -1,0 +1,258 @@
+import { useRef, useState } from "react";
+import clsx from "clsx";
+import { Select } from "../../ui/controls";
+import { knobNames, knobOutput, wouldLoop } from "../defs/knobs";
+import { placesIn, stepNumber, type FieldSpec } from "../engine/fields";
+import type { Block, Workspace } from "../engine/model";
+import { useBlockCtx, useRedrawOn } from "./BlockCtx";
+
+const NEW_VARIABLE = "\0new";
+const RENAME_VARIABLE = "\0rename";
+
+function commit(ws: Workspace, block: Block, name: string, value: unknown) {
+  ws.transact(() => block.setFieldValue(name, value), `field:${block.id}:${name}`);
+}
+
+interface FieldViewProps {
+  block: Block;
+  spec: FieldSpec;
+  label: string;
+}
+
+export function FieldView({ block, spec, label }: FieldViewProps) {
+  const ctx = useBlockCtx();
+  const value = block.getFieldValue(spec.name);
+  const disabled = ctx.readOnly;
+  const ariaLabel = label || undefined;
+  switch (spec.kind) {
+    case "text":
+      return <TextField block={block} spec={spec} value={String(value ?? "")} disabled={disabled} label={ariaLabel} />;
+    case "number":
+      return <NumberInput block={block} name={spec.name} value={Number(value)} disabled={disabled} label={ariaLabel} />;
+    case "dropdown":
+      return (
+        <FieldSelect
+          value={String(value)}
+          options={spec.options}
+          disabled={disabled}
+          label={ariaLabel}
+          symbol={spec.options.every(([label]) => label.length <= 1)}
+          onChange={(v) => commit(ctx.ws, block, spec.name, v)}
+        />
+      );
+    case "checkbox":
+      return (
+        <input
+          type="checkbox"
+          className="fld-check"
+          checked={value === "TRUE"}
+          disabled={disabled}
+          aria-label={ariaLabel}
+          onChange={(e) => commit(ctx.ws, block, spec.name, e.target.checked ? "TRUE" : "FALSE")}
+        />
+      );
+    case "swatch":
+      return (
+        <input
+          type="color"
+          className="fld-swatch"
+          value={String(value)}
+          title={String(value)}
+          disabled={disabled}
+          aria-label={ariaLabel}
+          onChange={(e) => commit(ctx.ws, block, spec.name, e.target.value)}
+        />
+      );
+    case "variable":
+      return <VariableField block={block} name={spec.name} value={String(value)} disabled={disabled} label={ariaLabel} />;
+    case "knob":
+      return <KnobField block={block} name={spec.name} value={String(value)} disabled={disabled} label={ariaLabel} />;
+  }
+}
+
+interface TextFieldProps {
+  block: Block;
+  spec: Extract<FieldSpec, { kind: "text" }>;
+  value: string;
+  disabled: boolean;
+  label?: string;
+}
+
+function TextField({ block, spec, value, disabled, label }: TextFieldProps) {
+  const { ws } = useBlockCtx();
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? value;
+  return (
+    <span className="fld-text" data-mirror={shown || " "}>
+      <input
+        value={shown}
+        aria-label={label}
+        size={1}
+        spellCheck={spec.spellcheck}
+        disabled={disabled}
+        onBlur={() => setDraft(null)}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          const v = spec.validate ? spec.validate(e.target.value) : e.target.value;
+          if (v !== null) commit(ws, block, spec.name, v);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+        }}
+      />
+    </span>
+  );
+}
+
+interface NumberInputProps {
+  block: Block;
+  name: string;
+  value: number;
+  disabled: boolean;
+  label?: string;
+}
+
+function NumberInput({ block, name, value, disabled, label }: NumberInputProps) {
+  const { ws } = useBlockCtx();
+  const [draft, setDraft] = useState<string | null>(null);
+  const places = useRef(0);
+  const shown = draft ?? String(value);
+  const step = (steps: number) => {
+    const from = shown.trim() ? Number(shown) : value;
+    if (!Number.isFinite(from)) return;
+    places.current = Math.max(places.current, placesIn(shown));
+    commit(ws, block, name, stepNumber(from, steps, places.current));
+    setDraft(null);
+  };
+  const done = () => {
+    places.current = 0;
+    if (draft !== null && draft !== String(value)) commit(ws, block, name, draft);
+    setDraft(null);
+  };
+  return (
+    <span className="fld-text is-number" data-mirror={shown || " "}>
+      <input
+        value={shown}
+        aria-label={label}
+        size={1}
+        inputMode="decimal"
+        spellCheck={false}
+        disabled={disabled}
+        onChange={(e) => {
+          places.current = 0;
+          setDraft(e.target.value);
+        }}
+        onBlur={done}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+            e.preventDefault();
+            step((e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 10 : 1));
+          }
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") {
+            setDraft(null);
+            requestAnimationFrame(() => (e.target as HTMLInputElement).blur());
+          }
+        }}
+      />
+    </span>
+  );
+}
+
+interface FieldSelectProps {
+  value: string;
+  options: Array<[string, string]>;
+  disabled: boolean;
+  label?: string;
+  symbol?: boolean;
+  extra?: Array<[string, string]>;
+  onChange: (v: string) => void;
+}
+
+function FieldSelect({ value, options, disabled, label, symbol, extra, onChange }: FieldSelectProps) {
+  return (
+    <Select className={clsx("fld-select", { "is-symbol": symbol })} value={value} aria-label={label} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+      {options.map(([l, v]) => (
+        <option key={v} value={v}>
+          {l}
+        </option>
+      ))}
+      {extra && extra.length > 0 && (
+        <>
+          <hr />
+          {extra.map(([l, v]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </>
+      )}
+    </Select>
+  );
+}
+
+/** A knob's name and the knobs of the same kind that could take its place in `block`. */
+function knobChoices(ws: Workspace, block: Block, name: string) {
+  const kind = knobOutput(ws, name)?.[0];
+  const sameKind = knobNames(ws).filter((n) => !kind || knobOutput(ws, n)?.[0] === kind).filter((n) => !wouldLoop(ws, block, n));
+  return [...new Set([...sameKind, name])];
+}
+
+interface KnobFieldProps {
+  block: Block;
+  name: string;
+  value: string;
+  disabled: boolean;
+  label?: string;
+}
+
+function KnobField({ block, name, value, disabled, label }: KnobFieldProps) {
+  const { ws } = useBlockCtx();
+  useRedrawOn(ws, () => knobChoices(ws, block, value).join());
+  return (
+    <FieldSelect
+      value={value}
+      options={knobChoices(ws, block, value).map((n) => [n, n])}
+      disabled={disabled}
+      label={label}
+      onChange={(v) => commit(ws, block, name, v)}
+    />
+  );
+}
+
+interface VariableFieldProps {
+  block: Block;
+  name: string;
+  value: string;
+  disabled: boolean;
+  label?: string;
+}
+
+function VariableField({ block, name, value, disabled, label }: VariableFieldProps) {
+  const ctx = useBlockCtx();
+  const { ws } = ctx;
+  useRedrawOn(ws, () => ws.variables.join());
+  const names = [...new Set([...ws.variables, value])];
+  const onChange = async (v: string) => {
+    if (v === NEW_VARIABLE) {
+      const created = (await ctx.promptName("New variable", ""))?.trim();
+      if (created) commit(ws, block, name, ws.ensureVariable(created));
+    } else if (v === RENAME_VARIABLE) {
+      const renamed = await ctx.promptName(`Rename “${value}”`, value);
+      if (renamed) ws.renameVariable(value, renamed);
+    } else commit(ws, block, name, v);
+  };
+  return (
+    <FieldSelect
+      value={value}
+      options={names.map((n) => [n, n])}
+      disabled={disabled}
+      label={label}
+      extra={[
+        ["New variable…", NEW_VARIABLE],
+        ["Rename variable…", RENAME_VARIABLE],
+      ]}
+      onChange={(v) => void onChange(v)}
+    />
+  );
+}

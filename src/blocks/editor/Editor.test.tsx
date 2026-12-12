@@ -295,13 +295,32 @@ describe("Editor keyboard", () => {
     expect(ws.canUndo()).toBe(false);
   });
 
-  test("the arrows don't move the selected block from the flyout", async () => {
+  test.each([
+    ["the arrows don't move", "{ArrowUp}"],
+    ["Delete doesn't delete", "{Delete}"],
+    ["Backspace doesn't delete", "{Backspace}"],
+    ["Ctrl+X doesn't cut", "{Control>}x{/Control}"],
+    ["Ctrl+D doesn't duplicate", "{Control>}d{/Control}"],
+  ])("%s the selected block from the flyout", async (_name, keys) => {
     load();
+    const before = ws.save();
     await selectBlock("no outline");
     await userEvent.click(screen.getByRole("button", { name: "Shapes" }));
     act(() => screen.getByRole("button", { name: CIRCLE }).focus());
-    await userEvent.keyboard("{ArrowUp}");
-    expect(drawStack()).toEqual(["canvas_background", "color_no_stroke", "repeat_grid"]);
+    await userEvent.keyboard(keys);
+    expect(ws.save()).toEqual(before);
+    expect(screen.getByRole("button", { name: CIRCLE })).toHaveFocus();
+  });
+
+  test("undo works from the flyout", async () => {
+    load();
+    const before = ws.save();
+    await selectBlock("no outline");
+    await userEvent.keyboard("{Delete}");
+    await userEvent.click(screen.getByRole("button", { name: "Shapes" }));
+    act(() => screen.getByRole("button", { name: CIRCLE }).focus());
+    await userEvent.keyboard("{Control>}z{/Control}");
+    expect(ws.save()).toEqual(before);
   });
 
   test("Escape clears the selection and closes the flyout", async () => {
@@ -324,6 +343,29 @@ describe("Editor toolbox", () => {
     expect(getEditorState().openCategory).toBe("shapes");
     await userEvent.click(shapes);
     expect(shapes).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("Tab goes from the toolbox to the open category's blocks, before the sketch's", async () => {
+    load();
+    await userEvent.click(screen.getByRole("button", { name: "Shapes" }));
+    const shapes = within(screen.getByRole("group", { name: "Shapes" })).getAllByRole("button");
+    const toolbox = within(screen.getByRole("navigation", { name: "Blocks" })).getAllByRole("button");
+    act(() => toolbox.at(-1)!.focus());
+    await userEvent.tab();
+    expect(shapes[0]).toHaveFocus();
+  });
+
+  test.each([
+    ["a block", "Shapes", CIRCLE],
+    ["New knob…", "Knobs", "New knob…"],
+  ])("Escape on %s in the flyout closes it and goes back to the category", async (_name, category, item) => {
+    load();
+    const button = screen.getByRole("button", { name: category });
+    await userEvent.click(button);
+    act(() => screen.getByRole("button", { name: item }).focus());
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("group", { name: category })).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
   });
 
   test("a hint points to the categories until one is first opened", async () => {
@@ -760,6 +802,75 @@ describe("Editor dragging", () => {
     expect(ws.canUndo()).toBe(false);
   });
 
+  test.each([
+    ["mid-drag", [300, 200]],
+    ["before a press becomes a drag", [11, 11]],
+  ])("closing the editor %s leaves the blocks as they were", (_name, [clientX, clientY]) => {
+    const { unmount } = load();
+    const before = ws.save();
+    const changed = vi.fn();
+    fireEvent.pointerDown(block("no outline"), { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX, clientY });
+    unmount();
+    fireEvent.pointerMove(window, { clientX: 400, clientY: 300 });
+    fireEvent.pointerUp(window, { clientX: 400, clientY: 300 });
+    expect(ws.save()).toEqual(before);
+    expect(ws.canUndo()).toBe(false);
+    ws.addChangeListener(changed);
+    ws.transact(() => ofType("knob_color")[0].setFieldValue("COLOR", "#ff0000"));
+    expect(changed).toHaveBeenCalled();
+    expect(ws.canUndo()).toBe(true);
+  });
+
+  test.each([
+    ["with nothing else to undo", false],
+    ["after an earlier change", true],
+  ])("undoing mid-drag and then closing the editor %s only takes back the drag", (_name, edited) => {
+    const { unmount } = load();
+    if (edited) act(() => ws.transact(() => ofType("knob_color")[0].setFieldValue("COLOR", "#ff0000")));
+    const before = ws.save();
+    fireEvent.pointerDown(block("no outline"), { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 300, clientY: 200 });
+    fireEvent.keyDown(workspace(), { key: "z", ctrlKey: true });
+    unmount();
+    expect(ws.save()).toEqual(before);
+    expect(ws.canUndo()).toBe(edited);
+    const changed = vi.fn();
+    ws.addChangeListener(changed);
+    ws.transact(() => ofType("knob_color")[0].setFieldValue("COLOR", "#00ff00"));
+    expect(changed).toHaveBeenCalled();
+  });
+
+  test("undo waits until the block is let go", () => {
+    load();
+    const before = ws.save();
+    fireEvent.pointerDown(block("no outline"), { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 300, clientY: 200 });
+    fireEvent.keyDown(workspace(), { key: "z", ctrlKey: true });
+    fireEvent.pointerUp(window, { clientX: 320, clientY: 220 });
+    expect(drawStack()).toEqual(["canvas_background", "repeat_grid"]);
+    act(() => ws.undo());
+    expect(ws.save()).toEqual(before);
+    expect(ws.canUndo()).toBe(false);
+  });
+
+  test("a second press during a drag doesn't start another", () => {
+    load();
+    const before = ws.save();
+    fireEvent.pointerDown(block("no outline"), { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientX: 300, clientY: 200, pointerId: 1 });
+    fireEvent.pointerDown(block("draw"), { button: 0, clientX: 10, clientY: 10, pointerId: 2 });
+    fireEvent.pointerMove(window, { clientX: 320, clientY: 220, pointerId: 2 });
+    fireEvent.pointerUp(window, { clientX: 320, clientY: 220, pointerId: 2 });
+    expect(drawStack()).toEqual(["canvas_background", "repeat_grid"]);
+    act(() => ws.undo());
+    expect(ws.save()).toEqual(before);
+    const changed = vi.fn();
+    ws.addChangeListener(changed);
+    act(() => ws.transact(() => ofType("knob_color")[0].setFieldValue("COLOR", "#ff0000")));
+    expect(changed).toHaveBeenCalled();
+  });
+
   test("a canceled drag puts a stack back where it started", () => {
     load();
     const stack = () => block("draw").closest<HTMLElement>("[data-stack]")!;
@@ -787,5 +898,140 @@ describe("Editor dragging", () => {
     expect(getEditorState().openCategory).toBeNull();
     ws.undo();
     expect(ws.getTopBlocks()).toHaveLength(0);
+  });
+
+  describe("dropping near another block", () => {
+    const boxes: Record<string, [number, number, number, number]> = {
+      canvas_draw: [400, 100, 200, 120],
+      mouth: [410, 160, 180, 40],
+      color_no_stroke: [100, 100, 200, 30],
+      color_no_fill: [100, 400, 200, 30],
+    };
+
+    beforeEach(() => {
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+        const drawn = this.matches("[data-stack]") ? this.firstElementChild! : this;
+        const type = ws.getBlockById(drawn.getAttribute("data-drag") ?? "")?.type;
+        return new DOMRect(...(boxes[drawn.matches("[data-stmt]") ? "mouth" : (type ?? "")] ?? [0, 0, 0, 0]));
+      });
+      const loose = [{ type: "canvas_draw", x: 400, y: 100 }, { type: "color_no_stroke", x: 100, y: 100 }, { type: "color_no_fill", x: 100, y: 400 }];
+      load({ blocks: { languageVersion: 0, blocks: loose } });
+      return () => vi.restoreAllMocks();
+    });
+
+    const dropAt = (x: number, y: number) => dragTo(block("no fill"), [110, 410], [x + 10, y + 10]);
+
+    test("below it adds the block after it", () => {
+      dropAt(104, 135);
+      expect(ofType("color_no_stroke")[0].next?.type).toBe("color_no_fill");
+      expect(ws.getTopBlocks()).toHaveLength(2);
+    });
+
+    test("above it puts the block before it, where the stack was", () => {
+      const { x, y } = ofType("color_no_stroke")[0];
+      dropAt(104, 97);
+      expect(ofType("color_no_fill")[0]).toMatchObject({ parent: null, x, y });
+      expect(ofType("color_no_fill")[0].next?.type).toBe("color_no_stroke");
+    });
+
+    test("in its mouth puts the block inside it", () => {
+      dropAt(412, 163);
+      expect(drawStack()).toEqual(["color_no_fill"]);
+    });
+
+    test("leaves out a block that a load took away mid-drag", () => {
+      fireEvent.pointerDown(block("no fill"), { button: 0, clientX: 110, clientY: 410 });
+      fireEvent.pointerMove(window, { clientX: 114, clientY: 145 });
+      const state = ws.save();
+      state.blocks!.blocks = state.blocks!.blocks!.filter((b) => b.type !== "color_no_fill");
+      act(() => ws.load(state));
+      const before = ws.save();
+      fireEvent.pointerUp(window, { clientX: 114, clientY: 145 });
+      expect(ws.save()).toEqual(before);
+    });
+
+    test("leaves the block alone when its target was taken away mid-drag", () => {
+      fireEvent.pointerDown(block("no fill"), { button: 0, clientX: 110, clientY: 410 });
+      fireEvent.pointerMove(window, { clientX: 114, clientY: 145 });
+      const state = ws.save();
+      state.blocks!.blocks = state.blocks!.blocks!.filter((b) => b.type !== "color_no_stroke");
+      act(() => ws.load(state));
+      fireEvent.pointerUp(window, { clientX: 114, clientY: 145 });
+      expect(ofType("color_no_fill")).toHaveLength(1);
+      expect(ofType("color_no_stroke")).toHaveLength(0);
+    });
+
+    test("out of reach leaves the block loose", () => {
+      dropAt(104, 300);
+      expect(ws.getTopBlocks()).toHaveLength(3);
+    });
+  });
+
+  test("scrolling mid-drag keeps the block under the pointer", () => {
+    load();
+    const stack = () => block("no outline").closest<HTMLElement>("[data-stack]")!.style.transform;
+    fireEvent.pointerDown(block("no outline"), { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 300, clientY: 200 });
+    const [x, y] = stack().match(/-?\d+/g)!.map(Number);
+    fireEvent.wheel(workspace(), { deltaX: 0, deltaY: 40 });
+    expect(stack()).toBe(`translate(${x}px, ${y + 40}px)`);
+    fireEvent.pointerUp(window, { clientX: 300, clientY: 200 });
+  });
+});
+
+describe("Editor canvas", () => {
+  const loadBlocks = (...blocks: object[]) => load({ blocks: { languageVersion: 0, blocks } });
+  const zoom = () => Number(workspace().style.getPropertyValue("--zoom"));
+  const offset = () => ["--grid-x", "--grid-y"].map((p) => workspace().style.getPropertyValue(p));
+
+  test("the wheel pans", () => {
+    loadBlocks({ type: "color_no_stroke", x: 0, y: 0 });
+    expect(offset()).toEqual(["24px", "24px"]);
+    fireEvent.wheel(workspace(), { deltaX: 10, deltaY: -30 });
+    expect(offset()).toEqual(["14px", "54px"]);
+    expect(zoom()).toBe(1);
+  });
+
+  test("the wheel with Ctrl zooms around the pointer, within limits", () => {
+    loadBlocks({ type: "color_no_stroke", x: 0, y: 0 });
+    const wheel = (deltaY: number) => fireEvent(workspace(), Object.assign(new WheelEvent("wheel", { deltaY }), { ctrlKey: true, clientX: 24, clientY: 124 }));
+    wheel(-20);
+    expect(zoom()).toBe(1.22);
+    expect(offset()).toEqual(["24px", "2px"]);
+    wheel(-1000);
+    expect(zoom()).toBe(2);
+    wheel(1000);
+    expect(zoom()).toBe(0.35);
+  });
+
+  test("a pinch zooms from where it started", () => {
+    loadBlocks({ type: "color_no_stroke", x: 0, y: 0 });
+    const gesture = (type: string, scale: number) => fireEvent(workspace(), Object.assign(new Event(type), { scale, clientX: 24, clientY: 24 }));
+    gesture("gesturestart", 1);
+    gesture("gesturechange", 1.2);
+    gesture("gesturechange", 1.5);
+    expect(zoom()).toBe(1.5);
+    expect(offset()).toEqual(["24px", "24px"]);
+  });
+
+  test("Clean up blocks lines the stacks up in a column, as one undoable step", async () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(50);
+    loadBlocks({ type: "color_no_stroke", x: 70, y: 10 }, { type: "color_no_fill", x: 300, y: 20 });
+    fireEvent.contextMenu(workspace());
+    await userEvent.click(screen.getByRole("menuitem", { name: "Clean up blocks" }));
+    const places = () => ws.getTopBlocks().map(({ x, y }) => [x, y]);
+    expect(places()).toEqual([[0, 0], [0, 82]]);
+    act(() => ws.undo());
+    expect(places()).toEqual([[70, 10], [300, 20]]);
+    vi.restoreAllMocks();
+  });
+
+  test("pasting with nothing selected puts the block near the top left of what's visible", async () => {
+    loadBlocks({ type: "color_no_stroke", x: 0, y: 0 });
+    await selectBlock("no outline");
+    await userEvent.keyboard("{Control>}c{/Control}{Escape}");
+    fireEvent.wheel(workspace(), { deltaX: 100, deltaY: 200 });
+    await userEvent.keyboard("{Control>}v{/Control}");
+    expect(selectedBlock()).toMatchObject({ type: "color_no_stroke", x: 124, y: 224 });
   });
 });

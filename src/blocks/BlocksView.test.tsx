@@ -194,6 +194,31 @@ describe("BlocksView saving", () => {
 });
 
 describe("BlocksView reopening", () => {
+  test("a sketch opened mid-drag keeps its own blocks when the view closes", () => {
+    const { unmount } = open();
+    fireEvent.pointerDown(screen.getByRole("group", { name: "no outline" }), { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 300, clientY: 200 });
+    const other = "function draw() {\n  background(20);\n}\n";
+    act(() => setState({ current: { id: crypto.randomUUID(), path: "", files: { "sketch.js": other }, meta: { title: "Other", seed: 1 } } }));
+    unmount();
+    expect(sketchJs()).toBe(other);
+    render(<BlocksView />);
+    expect(screen.getByRole("textbox", { name: "background" })).toHaveValue("20");
+    expect(screen.queryByRole("group", { name: "no outline" })).not.toBeInTheDocument();
+  });
+
+  test("blocks still save after the view closed mid-drag", async () => {
+    const { unmount } = open();
+    fireEvent.pointerDown(screen.getByRole("group", { name: "no outline" }), { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 300, clientY: 200 });
+    unmount();
+    fireEvent.pointerUp(window, { clientX: 300, clientY: 200 });
+    expect(sketchJs()).toBe(code);
+    render(<BlocksView />);
+    fireEvent.change(screen.getByLabelText("color knob", { selector: "input[type=color]" }), { target: { value: "#112233" } });
+    await vi.waitFor(() => expect(sketchJs()).toContain("#112233"));
+  });
+
   const withNoFill = code.replace("noStroke();", "noStroke();\n  noFill();");
 
   async function deleteNoOutline() {
