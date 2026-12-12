@@ -73,7 +73,7 @@ Not spacing, so exempt: borders and hairline offsets (1–3px), and fixed compon
 
 ## Shape
 
-- Radius: `--radius-xs` 3px (the corners of a block that sit in a C-block’s mouth), `--radius-s` 4px (chips, small buttons, inputs), `--radius-m` 6px (buttons, menus, block fields, toasts), `--radius-l` 10px (dialogs, panels, the canvas mat, blocks). A nested shape is never rounder than its container. Fully round (`50%` or `999px`) only for dots, handles and avatars.
+- Radius: `--radius-xs` 3px (the corners of a block that sit in a C-block’s mouth), `--radius-s` 4px (chips, small buttons, number fields, the sketch title in the title bar), `--radius-m` 6px (buttons, text fields, selects, menus, block fields, toasts), `--radius-l` 10px (dialogs, panels, the canvas mat, blocks). A nested shape is never rounder than its container. Fully round (`50%` or `999px`) only for dots, handles and avatars.
 - Borders are hairlines: 1px in `--hairline` or `--hairline-strong`.
 
 ## Elevation and layers
