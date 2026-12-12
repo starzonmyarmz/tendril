@@ -110,6 +110,12 @@ function knobItems(ws: Workspace, items: ToolboxItem[]): ToolboxItem[] {
   return [...declarations, { kind: "sep" }, ...names.map((name): ToolboxBlock => ({ kind: "block", type: "knob_get", fields: { NAME: name } }))];
 }
 
+function itemsFor(ws: Workspace, category: ToolboxCategory): ToolboxItem[] {
+  if (category.variables) return variableItems(ws);
+  if (category.knobs) return knobItems(ws, category.items);
+  return category.items;
+}
+
 /** Knob blocks only go in the knobs block, and only knob blocks and code lines go there. */
 function fitsWith(stack: Block, target: Block) {
   const inKnobs = target.getRootBlock().type === KNOB_LIST;
@@ -165,6 +171,12 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     return { x: (clientX - r.left - x) / s, y: (clientY - r.top - y) / s };
   }, []);
 
+  const freeSpot = useCallback(() => {
+    const c = canvasRef.current!.getBoundingClientRect();
+    const p = toWorld(c.left + MARGIN * 2, c.top + MARGIN * 2);
+    return { x: Math.round(p.x), y: Math.round(p.y) };
+  }, [toWorld]);
+
   const zoomAt = useCallback(
     (clientX: number, clientY: number, next: number) => {
       const r = canvasRef.current!.getBoundingClientRect();
@@ -193,29 +205,21 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
   }, [ws, applyView]);
 
   /** Stacks the top-level blocks in one column, in reading order. */
-  const cleanUp = useCallback(
-    (asStep: boolean) => {
-      const run = () => {
-        let y = 0;
-        for (const b of ws.getTopBlocks(true)) {
-          const h = stackEl(b.id)?.offsetHeight ?? 0;
-          b.x = 0;
-          b.y = y;
-          y += h + STACK_GAP;
-        }
-      };
-      if (asStep) ws.transact(() => {
-        run();
-        ws.changed();
-      });
-      else {
-        run();
-        ws.touch();
-        ws.clearUndo();
-      }
-    },
-    [ws, stackEl],
-  );
+  const arrangeInColumn = useCallback(() => {
+    let y = 0;
+    for (const b of ws.getTopBlocks(true)) {
+      const h = stackEl(b.id)?.offsetHeight ?? 0;
+      b.x = 0;
+      b.y = y;
+      y += h + STACK_GAP;
+    }
+  }, [ws, stackEl]);
+
+  const cleanUp = () =>
+    ws.transact(() => {
+      arrangeInColumn();
+      ws.changed();
+    });
 
   /** Places `unplaced` stacks below the others, then moves each stack down past any stack above it that it overlaps. */
   const settle = useCallback(
@@ -257,10 +261,17 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     const p = pendingLoad.current;
     if (!p) return;
     pendingLoad.current = null;
-    if ("unplaced" in p) return settle(p.unplaced);
-    if (p.cleanUp) cleanUp(false);
+    if ("unplaced" in p) {
+      settle(p.unplaced);
+      return;
+    }
+    if (p.cleanUp) {
+      arrangeInColumn();
+      ws.touch();
+      ws.clearUndo();
+    }
     scrollToContent();
-  }, [version, cleanUp, scrollToContent, settle]);
+  }, [ws, version, arrangeInColumn, scrollToContent, settle]);
 
   useLayoutEffect(() => {
     ws.disableOrphans = true;
@@ -278,11 +289,6 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
       v.y += c.top + c.height / 3 - r.top;
       applyView();
     };
-    const freeSpot = () => {
-      const c = canvasRef.current!.getBoundingClientRect();
-      const p = toWorld(c.left + MARGIN * 2, c.top + MARGIN * 2);
-      return { x: Math.round(p.x), y: Math.round(p.y) };
-    };
     const afterLoad = (c: boolean) => {
       pendingLoad.current = { cleanUp: c };
     };
@@ -291,7 +297,7 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     };
     setEditorView({ reveal, freeSpot, afterLoad, afterRebuild });
     return () => setEditorView(null);
-  }, [ws, applyView, toWorld, cleanUp, scrollToContent]);
+  }, [ws, applyView, freeSpot, scrollToContent]);
 
   // ---------- wheel, pinch ----------
 
@@ -511,9 +517,9 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     [ws, stackEl, collectTargets, moveDrag],
   );
 
-  /** Follows a press: a click selects, moving past the threshold drags. */
+  /** Follows a press, which becomes a drag once it moves past the threshold. */
   const track = useCallback(
-    (down: React.PointerEvent, begin: (e: PointerEvent) => void, click?: () => void) => {
+    (down: React.PointerEvent, begin: (e: PointerEvent) => void) => {
       const sx = down.clientX;
       const sy = down.clientY;
       let started = false;
@@ -530,7 +536,6 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
       const end = (e: PointerEvent) => {
         if (started && e.type === "pointercancel") cancelDrag();
         else if (started) endDrag(e);
-        else click?.();
       };
       trackPointer({ move, end, capture: { element: canvasRef.current!, pointerId: down.pointerId } });
     },
@@ -622,11 +627,11 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     (state: BlockState, near: Block | null) => {
       if (SINGLETONS.has(state.type) && ws.getAllBlocks().some((b) => b.type === state.type)) return;
       const root = near?.getRootBlock();
-      const at = root ? { x: root.x + PASTE_OFFSET, y: root.y + PASTE_OFFSET } : toWorld(canvasRef.current!.getBoundingClientRect().left + MARGIN * 2, canvasRef.current!.getBoundingClientRect().top + MARGIN * 2);
+      const at = root ? { x: root.x + PASTE_OFFSET, y: root.y + PASTE_OFFSET } : freeSpot();
       const created = ws.transact(() => ws.append({ ...state, x: Math.round(at.x), y: Math.round(at.y) }));
       setEditorState({ selectedId: created.id });
     },
-    [ws, toWorld],
+    [ws, freeSpot],
   );
 
   const deleteBlock = useCallback(
@@ -715,7 +720,7 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
   const flyout = useMemo(() => {
     if (!category) return null;
     const fws = new Workspace();
-    const items = category.variables ? variableItems(ws) : category.knobs ? knobItems(ws, category.items) : category.items;
+    const items = itemsFor(ws, category);
     const present = new Set(ws.getAllBlocks().map((b) => b.type));
     return items.map((item, i) => {
       if (item.kind !== "block") return { key: i, item, block: null, state: null, disabled: false };
@@ -842,7 +847,7 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
           onDuplicate={(b) => paste(ws.copyState(b), b)}
           onDelete={deleteBlock}
           onComment={(b) => void editComment(b)}
-          onCleanUp={() => cleanUp(true)}
+          onCleanUp={cleanUp}
         />
       )}
       {prompt && (
