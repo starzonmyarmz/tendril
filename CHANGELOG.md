@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Added
+
+- The code panel suggests ways to make a sketch simpler or faster, such as a loop in place of lines that follow a pattern, or `noLoop()` when every frame is the same. Click the count above the code to see them, then use the ones you want. They come from fixed rules, not AI.
+
 ### Fixed
 
 - A sketch with data now shows it when you open the sketch’s `index.html` in a browser. Before, the page drew without the data. Open an older sketch in Tendril once to update its folder.
@@ -17,6 +21,11 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Pressing Delete, or the shortcuts for cut, copy and duplicate, while choosing a block from the toolbox with the keyboard no longer acts on the block selected in the sketch.
 - Choosing “New variable…” on a block and typing only spaces no longer makes a variable with no name.
 - With the keyboard, Tab goes from the toolbox straight to the blocks of the open category instead of through the whole sketch first, and Escape closes them and returns to the category. Screen readers also say which category is open.
+- In the block examples, the knobs no longer sit against the setup block.
+
+### Changed
+
+- Blocks inside another block have tighter corners that follow the curve around them, and stacked blocks have a little more space between them.
 
 ## [1.1.0] - 2026-12-11
 
@@ -24,16 +33,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 - Number knobs, and anything else that makes a number, can be dropped on a block’s color, such as “outline with”, “fill with” and “background”. The number makes a gray, from 0 (black) to 255 (white).
 - If something goes wrong while Tendril shows a sketch, it says so, and you can try again or close the sketch. Before, the window went blank.
-- The code panel suggests ways to make a sketch simpler or faster, such as a loop in place of lines that follow a pattern, or `noLoop()` when every frame is the same. Click the count above the code to see them, then use the ones you want. They come from fixed rules, not AI.
 
 ### Fixed
 
 - A sketch whose canvas width or height isn’t a number, such as `canvasSize(1080, P)`, no longer blanks the whole window, or keeps Tendril from opening the next time.
-- In the block examples, the knobs no longer sit against the setup block.
-
-### Changed
-
-- Blocks inside another block have tighter corners that follow the curve around them, and stacked blocks have a little more space between them.
 
 ## [1.0.0] - 2026-12-11
 
