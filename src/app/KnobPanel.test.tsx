@@ -140,6 +140,13 @@ describe("KnobPanel", () => {
     expect(getState().current!.meta.size).toBeNull();
   });
 
+  test("the canvas size comes before the knobs", () => {
+    show();
+    const size = screen.getByRole("combobox", { name: "Canvas size" });
+    const knobs = screen.getByRole("heading", { name: "Knobs" });
+    expect(size.compareDocumentPosition(knobs)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   test("shows the seed and shuffle button when the sketch uses randomness", () => {
     show();
     expect(screen.getByRole("button", { name: "Seed: 7" })).toBeInTheDocument();

@@ -37,6 +37,23 @@ export function KnobPanel() {
         </section>
       )}
 
+      <section className="panel-section panel-size">
+        <label className="panel-size-label" htmlFor="canvas-size">
+          Canvas size
+        </label>
+        <Select
+          id="canvas-size"
+          value={ASPECTS.findIndex((a) => JSON.stringify(a.size) === JSON.stringify(current.meta.size || null))}
+          onChange={(e) => actions.setSize(ASPECTS[Number(e.target.value)].size)}
+        >
+          {ASPECTS.map((a, i) => (
+            <option key={a.label} value={i}>
+              {a.size ? a.label : `${a.label} · ${width} × ${height}`}
+            </option>
+          ))}
+        </Select>
+      </section>
+
       <section className="panel-section panel-knobs">
         <div className="panel-heading">
           <h2 className="eyebrow">Knobs</h2>
@@ -66,23 +83,6 @@ export function KnobPanel() {
             animated={!!animations[key]}
           />
         ))}
-      </section>
-
-      <section className="panel-section panel-size">
-        <label className="panel-size-label" htmlFor="canvas-size">
-          Canvas size
-        </label>
-        <Select
-          id="canvas-size"
-          value={ASPECTS.findIndex((a) => JSON.stringify(a.size) === JSON.stringify(current.meta.size || null))}
-          onChange={(e) => actions.setSize(ASPECTS[Number(e.target.value)].size)}
-        >
-          {ASPECTS.map((a, i) => (
-            <option key={a.label} value={i}>
-              {a.size ? a.label : `${a.label} · ${width} × ${height}`}
-            </option>
-          ))}
-        </Select>
       </section>
     </div>
   );
