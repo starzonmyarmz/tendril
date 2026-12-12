@@ -44,6 +44,26 @@ function codeBlockIds(ws: Workspace) {
   return ids;
 }
 
+/** A sketch's workspace, and what it last loaded or saved. */
+interface Session {
+  ws: Workspace;
+  id: string | null;
+  json?: string;
+  code?: string;
+  /** What the blocks compiled to, and the code as written that went with it, when last saved. */
+  synced: { compiled: string; source: string };
+  result: CompileResult | null;
+}
+
+/** The last session, kept while the view is closed so undo still works after a trip to Play. */
+let kept: Session | null = null;
+
+function openSession(): Session {
+  ensureBlocks();
+  if (kept && kept.id === getState().current?.id) return kept;
+  return { ws: new Workspace(), id: null, synced: { compiled: "", source: "" }, result: null };
+}
+
 export function BlocksView() {
   const sketchId = useStore((s) => s.current?.id);
   const blocksJson = useStore((s) => s.current?.files["blocks.json"]);
@@ -54,17 +74,11 @@ export function BlocksView() {
   const showInfo = useBlocksUi((u) => u.showInfo);
   const [viewSplit, setViewSplit] = useSplit("tendril.blocks.viewSplit", DEFAULT_VIEW_SPLIT);
   const [canvasSplit, setCanvasSplit] = useSplit("tendril.blocks.canvasSplit", DEFAULT_CANVAS_SPLIT);
-  const [ws] = useState(() => {
-    ensureBlocks();
-    return new Workspace();
-  });
-  const lastJson = useRef<string | null>(null);
-  const lastCode = useRef<string | null>(null);
-  const loadedId = useRef<string | null>(null);
-  /** What the blocks compiled to, and the code as written that went with it, when last saved. */
-  const synced = useRef({ compiled: "", source: "" });
+  const session = useRef<Session>(null!);
+  session.current ??= openSession();
+  const { ws } = session.current;
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [result, setResult] = useState<CompileResult | null>(null);
+  const [result, setResult] = useState(session.current.result);
   const [revealError, setRevealError] = useState(false);
   const errorRevealed = useCallback(() => setRevealError(false), []);
   const selectedId = useEditorState((s) => s.selectedId);
@@ -73,6 +87,11 @@ export function BlocksView() {
   const code = sketchJs ?? "";
   const error = useMemo(() => codeError(code), [code]);
 
+  const showResult = useCallback((res: CompileResult | null) => {
+    session.current.result = res;
+    setResult(res);
+  }, []);
+
   const save = useCallback(() => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = null;
@@ -80,7 +99,7 @@ export function BlocksView() {
     if (!cur) return;
     if (codeError(ws.source)) {
       if (ws.source === cur.files["sketch.js"]) return;
-      lastCode.current = ws.source;
+      session.current.code = ws.source;
       void actions.updateFiles({ "sketch.js": ws.source }, { reload: false });
       return;
     }
@@ -92,19 +111,20 @@ export function BlocksView() {
       return;
     }
     let text = ws.source;
-    if (text === synced.current.source && res.code !== synced.current.compiled) {
-      text = rewriteLines(text, synced.current.compiled, res.code);
+    const { synced } = session.current;
+    if (text === synced.source && res.code !== synced.compiled) {
+      text = rewriteLines(text, synced.compiled, res.code);
       ws.adoptSource(text);
     }
-    synced.current = { compiled: res.code, source: text };
-    setResult(res);
+    session.current.synced = { compiled: res.code, source: text };
+    showResult(res);
     const json = blocksFile(ws.save(), text);
     const codeChanged = text !== cur.files["sketch.js"];
     if (json === cur.files["blocks.json"] && !codeChanged) return;
-    lastJson.current = json;
-    lastCode.current = text;
+    session.current.json = json;
+    session.current.code = text;
     void actions.updateFiles({ "sketch.js": text, "blocks.json": json }, { reload: codeChanged });
-  }, [ws]);
+  }, [ws, showResult]);
 
   const loading = useRef(false);
 
@@ -119,6 +139,7 @@ export function BlocksView() {
     return () => {
       ws.removeChangeListener(listener);
       if (saveTimer.current) save();
+      kept = session.current.id === getState().current?.id ? session.current : null;
       setActiveWorkspace(null);
       setEditorState({ selectedId: null, openCategory: null });
     };
@@ -142,13 +163,15 @@ export function BlocksView() {
 
   useLayoutEffect(() => {
     const cur = getState().current;
-    if (!cur || (blocksJson === lastJson.current && sketchJs === lastCode.current)) return;
-    if (cur.id === loadedId.current && sketchJs !== lastCode.current && blocksJson === lastJson.current) {
-      lastCode.current = sketchJs ?? null;
+    if (!cur) return;
+    const last = session.current;
+    if (cur.id === last.id && blocksJson === last.json) {
+      if (sketchJs === last.code) return;
+      last.code = sketchJs;
       takeCode(sketchJs ?? "");
       return;
     }
-    loadedId.current = cur.id;
+    last.id = cur.id;
     const { state, source } = workspaceFor(cur.files, cur.meta);
     loading.current = true;
     try {
@@ -163,22 +186,22 @@ export function BlocksView() {
     ws.clearUndo();
     getEditorView()?.afterLoad(source === "code");
     setEditorState({ selectedId: null });
-    lastJson.current = blocksJson ?? null;
-    lastCode.current = sketchJs ?? null;
+    last.json = blocksJson;
+    last.code = sketchJs;
     let res: CompileResult | null = null;
     try {
       res = compileWorkspace(ws);
     } catch (e) {
       console.error(e);
     }
-    setResult(res);
-    synced.current = { compiled: res?.code ?? "", source: ws.source };
+    showResult(res);
+    last.synced = { compiled: res?.code ?? "", source: ws.source };
     if (source === "legacy" && res && res.code !== sketchJs) {
       ws.adoptSource(res.code);
-      synced.current.source = res.code;
+      last.synced.source = res.code;
       save();
     }
-  }, [ws, sketchId, blocksJson, sketchJs, save, takeCode]);
+  }, [ws, sketchId, blocksJson, sketchJs, save, showResult, takeCode]);
 
   const lineMap = useMemo(() => (result && !error ? remapLines(result.lines, result.code, code) : NO_LINES), [result, error, code]);
   const codeIds = useMemo(() => (result ? codeBlockIds(ws) : new Set<string>()), [ws, result]);
@@ -213,6 +236,21 @@ export function BlocksView() {
     },
     [ws, save],
   );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key !== "z" && key !== "y") return;
+      const { dialog, paletteOpen, welcomeOpen } = getState();
+      if (dialog || paletteOpen || welcomeOpen) return;
+      if ((e.target as Element).closest?.("input, textarea, select, [contenteditable], [role=dialog]")) return;
+      e.preventDefault();
+      undo(key === "y" || e.shiftKey);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo]);
 
   function onPointerOver(e: React.PointerEvent) {
     if (!showCode) return;

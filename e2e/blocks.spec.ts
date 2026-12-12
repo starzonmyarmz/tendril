@@ -170,3 +170,41 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(code(page).locator(".cm-selectionBackground").first()).toHaveCSS("background-color", selection.replace(/([\d.]+)%/, (_, l) => String(+l / 100)));
   });
 }
+
+test("undo and redo work right after switching to Play and back", async ({ page }) => {
+  const mode = page.getByRole("navigation", { name: "Mode" });
+  await workspace(page).getByRole("group", { name: "no outline" }).click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press("Delete");
+  await expect(code(page)).not.toContainText("noStroke()");
+
+  await mode.getByRole("button", { name: "Play" }).click();
+  await expect(workspace(page)).toBeHidden();
+  await mode.getByRole("button", { name: "Edit" }).click();
+  await expect(code(page)).toContainText("function draw()");
+  await expect(code(page)).not.toContainText("noStroke()");
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(code(page)).toContainText("noStroke()");
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(code(page)).not.toContainText("noStroke()");
+});
+
+for (const { kind, typed, message } of [
+  { kind: "doesn't parse", typed: "oops(", message: "the blocks are paused" },
+  { kind: "stops the sketch", typed: "oops();", message: "The sketch stopped with an error" },
+]) {
+  test(`undo takes back code that ${kind} after clicking away from it`, async ({ page }) => {
+    await code(page).getByRole("textbox", { name: "sketch.js" }).getByText("noStroke();").click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(`\n${typed}`);
+    await expect(page.getByText(message)).toBeVisible();
+
+    const canvas = (await workspace(page).boundingBox())!;
+    await page.mouse.click(canvas.x + canvas.width - 20, canvas.y + 20);
+    await page.keyboard.press("ControlOrMeta+z");
+
+    await expect(page.getByText(message)).toHaveCount(0);
+    await expect(code(page)).not.toContainText("oops");
+    await expect(code(page)).toContainText("noStroke();");
+  });
+}
