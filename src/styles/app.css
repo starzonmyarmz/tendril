@@ -1091,6 +1091,7 @@ body[data-resizing] {
 .variation-thumb {
   flex: none;
   display: grid;
+  grid-template: 100% / 100%;
   place-items: center;
   width: 72px;
   height: 72px;
@@ -1446,6 +1447,7 @@ body[data-resizing] {
 
 .example-thumb {
   display: grid;
+  grid-template: 100% / 100%;
   place-items: center;
   aspect-ratio: 1;
   background: var(--paper-sunken);

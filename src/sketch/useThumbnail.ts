@@ -34,10 +34,12 @@ function cacheKey(sketch: Sketch, ...request: unknown[]) {
 
 /**
  * Render a small still of a sketch for a given seed and params, cached. While the sketch changes, its last
- * picture stays up until the new one is drawn. Pass null for the sketch to put off drawing.
+ * picture stays up until the new one is drawn. Without params it's drawn with the sketch's own, and follows them.
+ * Pass null for the sketch to put off drawing.
  */
 export function useThumbnail(sketch: Sketch | null, seed: number, params: KnobValues | undefined, width = 200, time = 0) {
-  const key = sketch ? cacheKey(sketch, seed, params ?? {}, width, time) : "";
+  const drawnParams = params ?? sketch?.meta.params ?? {};
+  const key = sketch ? cacheKey(sketch, seed, drawnParams, width, time) : "";
   const pictured = sketch ? JSON.stringify([sketch.id, seed, params]) : "";
   const [url, setUrl] = useState<string | null>(() => cache.get(key) || null);
   const requested = useRef(false);
@@ -57,7 +59,7 @@ export function useThumbnail(sketch: Sketch | null, seed: number, params: KnobVa
     const draw = () =>
       renderThumbnail(
         frameSource(sketch),
-        sketchInit(sketch, { seed, params: params || {}, time }),
+        sketchInit(sketch, { seed, params: drawnParams, time }),
         width,
         abort.signal,
       )

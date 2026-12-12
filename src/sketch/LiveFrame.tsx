@@ -7,6 +7,9 @@ import { actions, getState, registerLiveSender, setState, useStore } from "../st
 
 export const liveController: { current: FrameController | null } = { current: null };
 
+const THUMB_WIDTH = 360;
+const THUMB_DELAY_MS = 1500;
+
 /** A canvas width or height as the sketch reports it, which is whatever its code passed to p5. 0 if it isn't a number. */
 function canvasSide(reported: unknown) {
   const side = Number(reported);
@@ -23,10 +26,11 @@ interface LiveFrameProps {
 export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
   const revision = useStore((s) => s.revision);
   const current = useStore((s) => s.current);
+  const ready = useStore((s) => s.runtime.ready);
+  const { seed, params, animations } = current?.meta ?? {};
   const ref = useRef<HTMLIFrameElement>(null);
   const contextMenu = useRef(onContextMenu);
   contextMenu.current = onContextMenu;
-  const thumbTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const frameId = useMemo(() => uid("live"), [revision, current?.id]);
 
@@ -65,14 +69,6 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
               still: !!m.still,
             },
           }));
-          if (thumbTimer.current) clearTimeout(thumbTimer.current);
-          thumbTimer.current = setTimeout(() => {
-            controller
-              .capture(1)
-              .then((f) => shrink(f.dataUrl!, 360))
-              .then((d) => actions.saveThumbnail(d))
-              .catch(() => undefined);
-          }, 1500);
           break;
         case "schema":
           actions.setSchema(m.schema || {}, m.values);
@@ -97,13 +93,22 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
     });
     return () => {
       off();
-      if (thumbTimer.current) clearTimeout(thumbTimer.current);
       if (liveController.current === controller) {
         liveController.current = null;
         registerLiveSender(null);
       }
     };
   }, [frameId]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const timer = setTimeout(() => {
+      if (getState().runtime.error) return;
+      const picture = liveController.current?.picture(THUMB_WIDTH);
+      if (picture) void actions.saveThumbnail(picture);
+    }, THUMB_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [frameId, ready, seed, params, animations]);
 
   if (!current) return null;
   return (
@@ -116,20 +121,4 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
       sandbox="allow-scripts allow-same-origin"
     />
   );
-}
-
-export function shrink(dataUrl: string, width: number): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, width / img.width);
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * scale);
-      c.height = Math.round(img.height * scale);
-      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-      resolve(c.toDataURL("image/png"));
-    };
-    img.onerror = reject;
-    img.src = dataUrl;
-  });
 }
