@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { KnobSchema } from "../../runtime/tendril.d.ts";
-import { mutateValues, shuffle } from "./mutate";
+import { mutateValues } from "./mutate";
 
 function seeded(seed: number) {
   let s = seed;
@@ -33,14 +33,5 @@ describe("mutateValues", () => {
 
   test("falls back to the schema default for missing values", () => {
     expect(mutateValues(schema, {}, 0, seeded(2))).toEqual({ size: 0.5, count: 5, mode: "a" });
-  });
-});
-
-describe("shuffle", () => {
-  test("returns a reordered copy with the same items", () => {
-    const items = [1, 2, 3, 4, 5];
-    const out = shuffle(items, seeded(3));
-    expect(items).toEqual([1, 2, 3, 4, 5]);
-    expect([...out].sort()).toEqual(items);
   });
 });

@@ -6,7 +6,7 @@ import { IconButton, NumberField, Segmented, Select, Slider, Toggle } from "../u
 import { Menu, MenuItem } from "../ui/Menu";
 import { Icon } from "../ui/Icon";
 import { PALETTES } from "./palettes";
-import { clamp } from "../lib/math";
+import { clamp, shuffle } from "../lib/math";
 import { usesRandomness } from "../lib/usesRandomness";
 
 const ASPECTS: { label: string; size: [number, number] | null }[] = [
@@ -255,13 +255,4 @@ function PaletteEditor({ name, value, label }: { name: string; value: string[]; 
       )}
     </div>
   );
-}
-
-function shuffle<T>(a: T[]) {
-  const b = a.slice();
-  for (let i = b.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [b[i], b[j]] = [b[j], b[i]];
-  }
-  return b;
 }

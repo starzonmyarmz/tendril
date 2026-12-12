@@ -1,6 +1,6 @@
 import type { KnobSchema, KnobSpec, KnobValues } from "../../runtime/tendril.d.ts";
 import { actions, currentKnobs, getState } from "../state/store";
-import { clamp } from "../lib/math";
+import { clamp, shuffle } from "../lib/math";
 import { newSeed } from "../lib/sketchFormat";
 
 export const WILD_STRENGTH = 0.5;
@@ -46,13 +46,4 @@ export function mutateCurrent(wild = false) {
   actions.setKnobs(mutateValues(s.schema, currentKnobs(), strength));
   if (wild) actions.setSeed(newSeed(), { record: false });
   actions.recordHistory();
-}
-
-export function shuffle<T>(a: T[], rng: () => number = Math.random) {
-  const b = a.slice();
-  for (let i = b.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [b[i], b[j]] = [b[j], b[i]];
-  }
-  return b;
 }
