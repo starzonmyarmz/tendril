@@ -105,6 +105,25 @@ export function escapeHtml(s: string) {
   return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }
 
+export function parseData(raw: string | undefined): unknown {
+  if (!raw) return undefined;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+}
+
+export function jsonForScript(value: unknown) {
+  return JSON.stringify(value ?? null).replace(/</g, "\\u003c");
+}
+
+/** The data.js a sketch's page loads, made from its data.json. Null without data that can be read. */
+export function dataJs(dataJson: string | undefined) {
+  const data = parseData(dataJson);
+  return data === undefined ? null : `window.TENDRIL_DATA = ${jsonForScript(data)};\n`;
+}
+
 export function newSeed() {
   return Math.floor(Math.random() * 100000);
 }

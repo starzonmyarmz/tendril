@@ -4,8 +4,8 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { isMac } from "../app/commands";
 import { backend, inTauri, invoke } from "../lib/backend";
-import { DEFAULT_STYLE, escapeHtml, frameSource, indexHtml, p5Version, type Sketch } from "../lib/sketchFormat";
-import { liveController, parseData } from "../sketch/LiveFrame";
+import { dataJs, DEFAULT_STYLE, escapeHtml, frameSource, indexHtml, jsonForScript, p5Version, parseData, type Sketch } from "../lib/sketchFormat";
+import { liveController } from "../sketch/LiveFrame";
 import { mountExportFrame, renderSvg } from "../sketch/offscreen";
 import { currentKnobs, getState, runtimeJs } from "../state/store";
 
@@ -38,10 +38,6 @@ function baseName(cur: Sketch) {
   return `${cur.id}-${cur.meta.seed}`;
 }
 
-function jsonForScript(value: unknown) {
-  return JSON.stringify(value ?? null).replace(/</g, "\\u003c");
-}
-
 function scriptText(code: string) {
   return code.replace(/<\/(script)/gi, "<\\/$1");
 }
@@ -55,11 +51,6 @@ function initJs(cur: Sketch) {
     size: cur.meta.size || null,
   };
   return `window.__TENDRIL_INIT__ = ${jsonForScript(init)};`;
-}
-
-function dataJs(cur: Sketch) {
-  const data = parseData(cur.files["data.json"]);
-  return data === undefined ? null : `window.TENDRIL_DATA = ${jsonForScript(data)};\n`;
 }
 
 function downloadUrl(url: string, name: string) {
@@ -221,7 +212,7 @@ export async function exportFolder(): Promise<ExportResult> {
   const picked = await open({ directory: true, title: "Choose where to put the sketch folder" });
   if (typeof picked !== "string") return null;
   const dir = await join(picked, cur.id);
-  const data = dataJs(cur);
+  const data = dataJs(cur.files["data.json"]);
   const html = indexHtml(cur.meta.title, { data: data != null, p5: p5Version(cur.files["index.html"]) }).replace(
     '<script src="tendril.js"></script>',
     `<script>${initJs(cur)}</script>\n    <script src="tendril.js"></script>`,
@@ -245,7 +236,7 @@ export async function singleHtml(cur: Sketch) {
     fetchText("vendor/lil-gui.umd.min.js"),
     runtimeJs(),
   ]);
-  const data = dataJs(cur);
+  const data = dataJs(cur.files["data.json"]);
   const css = (cur.files["style.css"] || DEFAULT_STYLE).replace(/<\/(style)/gi, "<\\/$1");
   return `<!doctype html>
 <html lang="en">

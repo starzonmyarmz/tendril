@@ -13,16 +13,7 @@ vi.mock("../app/commands", () => ({
   },
 }));
 vi.mock("../lib/backend", () => ({ backend: {}, inTauri: false, invoke: vi.fn() }));
-vi.mock("../sketch/LiveFrame", () => ({
-  liveController: { current: null },
-  parseData: (raw: string | undefined) => {
-    try {
-      return raw ? JSON.parse(raw) : undefined;
-    } catch {
-      return undefined;
-    }
-  },
-}));
+vi.mock("../sketch/LiveFrame", () => ({ liveController: { current: null } }));
 vi.mock("../sketch/offscreen", () => ({ mountExportFrame: vi.fn(), renderSvg: vi.fn() }));
 vi.mock("../state/store", () => ({
   currentKnobs: () => flags.params,

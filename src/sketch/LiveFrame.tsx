@@ -1,19 +1,10 @@
 import { useEffect, useMemo, useRef } from "react";
-import { frameSource } from "../lib/sketchFormat";
+import { frameSource, parseData } from "../lib/sketchFormat";
 import { buildSrcdoc } from "./srcdoc";
 import { FrameController, onFrameMessage, uid } from "./bridge";
 import { actions, getState, registerLiveSender, setState, useStore } from "../state/store";
 
 export const liveController: { current: FrameController | null } = { current: null };
-
-export function parseData(raw: string | undefined): unknown {
-  if (!raw) return undefined;
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return undefined;
-  }
-}
 
 /** A canvas width or height as the sketch reports it, which is whatever its code passed to p5. 0 if it isn't a number. */
 function canvasSide(reported: unknown) {
