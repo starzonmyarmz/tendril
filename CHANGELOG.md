@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Added
+
+- A reference for the functions Tendril adds to your sketches, such as `osc()`, `phase()` and `pick()`: what each one does, why it’s there and an example. It’s in the Help menu and the command palette, and opens in its own window. Blocks that use one link to it.
+
 ### Changed
 
 - The × in the canvas block and the ÷ in the remainder block are larger, so they’re easier to read.

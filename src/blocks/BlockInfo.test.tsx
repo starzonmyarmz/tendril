@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { withoutBackticks } from "../ui/CodeText";
+import { invoke } from "../lib/backend";
 import { openLink } from "../lib/openLink";
 import { BlockInfo } from "./BlockInfo";
 import { LEARN } from "./learn";
@@ -84,6 +85,18 @@ describe("BlockInfo", () => {
 });
 
 describe("openLink", () => {
+  test("opens the tendril.js reference in its own window", () => {
+    openLink(LEARN.time_osc.links.at(-1)!.url);
+    expect(open).toHaveBeenCalledWith("reference.html#osc", "tendril-reference");
+  });
+
+  test("asks the desktop app for the reference window", () => {
+    env.tauri = true;
+    openLink(LEARN.time_osc.links.at(-1)!.url);
+    expect(invoke).toHaveBeenCalledWith("open_reference", { name: "osc" });
+    expect(openUrl).not.toHaveBeenCalled();
+  });
+
   test("opens the url the way the platform does", () => {
     openLink("https://example.com/");
     expect(open).toHaveBeenCalledWith("https://example.com/", "_blank", "noopener");

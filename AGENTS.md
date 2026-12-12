@@ -28,6 +28,7 @@ scripts/release --dry-run   # what the next release would be
 - `src/sketch/`: the live iframe, thumbnails and offscreen renders.
 - `src/tutorials/`: lessons and the Coach card that walks through them.
 - `src/features/`, `src/export/`, `src/data/`: feature modules that register dialogs and commands as side effects.
+- `src/reference/`: the tendril.js reference window and the entries it shows. A new runtime function needs an entry here.
 - `src/palette/`: the ⌘K command palette, which `App.tsx` renders.
 - `runtime/tendril.js`: the runtime every sketch loads (knobs, seeds, loops).
 - `examples/`: the gallery's example sketches.

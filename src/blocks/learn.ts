@@ -1,4 +1,6 @@
-export type LearnSource = "The Coding Train" | "The Nature of Code" | "p5.js reference";
+import { referenceUrl } from "../reference/open";
+
+export type LearnSource = "The Coding Train" | "The Nature of Code" | "p5.js reference" | "tendril.js reference";
 
 export interface LearnLink {
   /** Code goes between backticks, here and in hints. */
@@ -19,6 +21,8 @@ const ct = (label: string, url: string): LearnLink => ({ label, url, source: "Th
 const noc = (label: string, url: string): LearnLink => ({ label, url, source: "The Nature of Code" });
 const NOT_CALLED = new Set(["width", "height", "frameCount", "for"]);
 const ref = (name: string): LearnLink => ({ label: NOT_CALLED.has(name) ? `\`${name}\`` : `\`${name}()\``, url: `https://p5js.org/reference/p5/${name}/`, source: "p5.js reference" });
+/** Goes last in a block’s links: lessons and the right-click menu use the first. */
+const own = (name: string): LearnLink => ({ label: `\`${name}()\``, url: referenceUrl(name), source: "tendril.js reference" });
 
 const L = {
   shapes: ct("Shapes and drawing", "https://thecodingtrain.com/tracks/code-programming-with-p5-js/code/1-intro/3-shapes-drawing"),
@@ -50,7 +54,7 @@ export const LEARN: Record<string, LearnEntry> = {
   canvas_setup: {
     label: "Setup",
     hint: "Runs once at the start, before drawing: sets the canvas size and whether it’s a still image or an animation.",
-    links: [ref("setup"), ref("createCanvas"), ref("noLoop")],
+    links: [ref("setup"), ref("createCanvas"), ref("noLoop"), own("canvasSize")],
   },
   canvas_draw: {
     label: "Draw",
@@ -65,7 +69,7 @@ export const LEARN: Record<string, LearnEntry> = {
   canvas_loop_length: {
     label: "Loop length",
     hint: "Makes the animation repeat seamlessly every few seconds, so it exports as a perfect loop.",
-    links: [L.noiseLoops, ref("frameCount")],
+    links: [L.noiseLoops, ref("frameCount"), own("loopLength")],
   },
   canvas_value: {
     label: "Canvas size",
@@ -119,15 +123,15 @@ export const LEARN: Record<string, LearnEntry> = {
   },
   controls_if: { label: "If", hint: "Runs the blocks inside only when the condition is true.", links: [L.conditionals] },
 
-  random_between: { label: "Random number", hint: "A random number between two values. Changes with the seed.", links: [ref("random"), L.random, L.nocRandom] },
-  random_int: { label: "Random whole number", hint: "A random whole number, including both ends.", links: [ref("random"), L.random] },
+  random_between: { label: "Random number", hint: "A random number between two values. Changes with the seed.", links: [ref("random"), L.random, L.nocRandom, own("rand")] },
+  random_int: { label: "Random whole number", hint: "A random whole number, including both ends.", links: [ref("random"), L.random, own("randInt")] },
   random_noise: {
     label: "Noise",
     hint: "Smooth randomness: nearby points get similar values between 0 and 1. Smaller zoom is smoother.",
     links: [L.perlin, L.noiseVsRandom, L.nocRandom, ref("noise")],
   },
-  random_pick: { label: "Pick one", hint: "Picks one of the values at random.", links: [ref("random"), L.random] },
-  random_chance: { label: "Chance", hint: "True some percent of the time, like a weighted coin flip.", links: [ref("random"), L.nocRandom] },
+  random_pick: { label: "Pick one", hint: "Picks one of the values at random.", links: [ref("random"), L.random, own("pick")] },
+  random_chance: { label: "Chance", hint: "True some percent of the time, like a weighted coin flip.", links: [ref("random"), L.nocRandom, own("chance")] },
 
   color_value: { label: "Color", hint: "A color. Click the swatch to choose another.", links: [ref("color"), L.color] },
   color_fill: { label: "Fill", hint: "Fills the shapes that come after it with a color. A number makes a gray, from 0 (black) to 255 (white).", links: [ref("fill"), L.color] },
@@ -141,7 +145,7 @@ export const LEARN: Record<string, LearnEntry> = {
     links: [L.color, ref("color")],
   },
   color_palette: { label: "Palette", hint: "Five colors to pick from. Click a swatch to change it.", links: [L.color] },
-  color_random_from_palette: { label: "Random palette color", hint: "Picks a random color from a palette.", links: [ref("random"), L.color] },
+  color_random_from_palette: { label: "Random palette color", hint: "Picks a random color from a palette.", links: [ref("random"), L.color, own("pick")] },
   color_lerp: { label: "Mix colors", hint: "Blends two colors. 0 is the first color, 1 is the second.", links: [ref("lerpColor"), L.color] },
   color_alpha: { label: "See-through color", hint: "Makes a color partly see-through. 0% is invisible, 100% is solid.", links: [ref("color"), L.color] },
 
@@ -159,27 +163,27 @@ export const LEARN: Record<string, LearnEntry> = {
     links: [ref("push"), ref("pop"), L.transforms],
   },
 
-  data_each_row: { label: "For each row", hint: "Repeats once for every row of the loaded data.", links: [L.loops, ref("loadTable")] },
+  data_each_row: { label: "For each row", hint: "Repeats once for every row of the loaded data.", links: [L.loops, ref("loadTable"), own("data")] },
   data_field: { label: "Row field", hint: "One value from a row, by its column name.", links: [ref("loadTable")] },
   data_map: { label: "Map range", hint: "Converts a number from one range to another, like 0–100 to 0–width.", links: [ref("map"), L.map] },
-  data_count: { label: "Number of rows", hint: "How many rows the loaded data has.", links: [ref("loadTable")] },
+  data_count: { label: "Number of rows", hint: "How many rows the loaded data has.", links: [ref("loadTable"), own("data")] },
 
-  time_seconds: { label: "Seconds", hint: "Seconds since the animation started.", links: [ref("millis"), L.sine] },
+  time_seconds: { label: "Seconds", hint: "Seconds since the animation started.", links: [ref("millis"), L.sine, own("time")] },
   time_phase: {
     label: "Loop progress",
     hint: "Goes from 0 to 1 over each loop, then starts again. Needs a loop length.",
-    links: [L.noiseLoops, L.nocOscillation],
+    links: [L.noiseLoops, L.nocOscillation, own("phase")],
   },
-  time_osc: { label: "Swing", hint: "Moves smoothly back and forth between two values.", links: [L.sine, L.nocOscillation, ref("sin")] },
-  time_ease: { label: "Ease", hint: "Reshapes a 0–1 value so motion speeds up and slows down gently.", links: [L.nocOscillation] },
+  time_osc: { label: "Swing", hint: "Moves smoothly back and forth between two values.", links: [L.sine, L.nocOscillation, ref("sin"), own("osc")] },
+  time_ease: { label: "Ease", hint: "Reshapes a 0–1 value so motion speeds up and slows down gently.", links: [L.nocOscillation, own("ease")] },
   time_loop_noise: {
     label: "Looping noise",
     hint: "Noise that comes back to where it started at the end of each loop.",
-    links: [L.noiseLoops, L.perlin],
+    links: [L.noiseLoops, L.perlin, own("loopNoise")],
   },
   time_frame: { label: "Frame number", hint: "How many frames have been drawn so far.", links: [ref("frameCount")] },
 
-  knob_list: { label: "Knobs", hint: "The knobs this sketch shows in the knobs panel. Put knob blocks in here.", links: [ref("createSlider")] },
+  knob_list: { label: "Knobs", hint: "The knobs this sketch shows in the knobs panel. Put knob blocks in here.", links: [ref("createSlider"), own("knobs")] },
   knob_number: {
     label: "Number knob",
     hint: "A number you can tweak in the knobs panel. Whole numbers make a whole-number knob, except from 0 to 1, which takes decimals: multiply by it to use part of something. Drop width or height from Canvas on a number to follow the canvas size, or another knob to follow that knob. Goes in the knobs block.",

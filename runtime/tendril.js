@@ -15,6 +15,8 @@
  *   ease(name, t)         easing curves: linear, inOut, in, out, inOutCubic, sine
  *   data()                the loaded data file (an array of records)
  *
+ * In Tendril, Help > tendril.js Reference explains each one, with examples.
+ *
  * Inside Tendril it talks to the app over postMessage. Anywhere else (a
  * browser) it shows a small panel so the sketch can still be tweaked.
  */
