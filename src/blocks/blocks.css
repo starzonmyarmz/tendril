@@ -265,7 +265,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-size: var(--text-m);
 }
 
@@ -496,7 +496,7 @@
   border-end-start-radius: var(--corner-below);
   background: var(--fill);
   color: var(--ink);
-  font: 500 var(--text-s) / 1.2 var(--font-ui);
+  font: var(--weight-normal) var(--text-s) / 1.2 var(--font-ui);
   cursor: grab;
   -webkit-user-select: none;
   user-select: none;
@@ -516,7 +516,7 @@
 
   &.is-hat {
     > .blk-row:first-child > .blk-label {
-      font-weight: 600;
+      font-weight: var(--weight-strong);
     }
   }
 

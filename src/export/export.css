@@ -36,7 +36,7 @@
 
 .export-format-label {
   font-size: var(--text-m);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .export-format-hint {

@@ -9,7 +9,7 @@
 
 .learn-knob-name {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .learn-knob-tip {
