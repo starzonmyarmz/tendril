@@ -1,7 +1,9 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { P5_VERSIONS, type Sketch } from "../lib/sketchFormat";
 
-const flags = vi.hoisted(() => ({ mac: false, params: {} as Record<string, unknown> }));
+const flags = vi.hoisted(() => ({ mac: false, tauri: false, params: {} as Record<string, unknown> }));
+const backend = vi.hoisted(() => ({ writeBinaryFile: vi.fn(), writeTextFile: vi.fn() }));
+const live = vi.hoisted(() => ({ capture: vi.fn() }));
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/path", () => ({ join: vi.fn() }));
@@ -12,8 +14,14 @@ vi.mock("../app/commands", () => ({
     return flags.mac;
   },
 }));
-vi.mock("../lib/backend", () => ({ backend: {}, inTauri: false, invoke: vi.fn() }));
-vi.mock("../sketch/LiveFrame", () => ({ liveController: { current: null } }));
+vi.mock("../lib/backend", () => ({
+  backend,
+  get inTauri() {
+    return flags.tauri;
+  },
+  invoke: vi.fn(),
+}));
+vi.mock("../sketch/LiveFrame", () => ({ liveController: { current: live } }));
 vi.mock("../sketch/offscreen", () => ({ mountExportFrame: vi.fn(), renderSvg: vi.fn() }));
 vi.mock("../state/store", () => ({
   currentKnobs: () => flags.params,
@@ -21,7 +29,10 @@ vi.mock("../state/store", () => ({
   runtimeJs: async () => "/* runtime */",
 }));
 
-const { revealLabel, singleHtml, usesPixelFeatures } = await import("./exporters");
+const { save } = await import("@tauri-apps/plugin-dialog");
+const { renderSvg } = await import("../sketch/offscreen");
+const { getState } = await import("../state/store");
+const { exportPng, exportSingleHtml, exportSvg, revealLabel, singleHtml, usesPixelFeatures } = await import("./exporters");
 
 describe("usesPixelFeatures", () => {
   test.each([
@@ -195,5 +206,98 @@ describe("singleHtml", () => {
   test("fails with a readable message when a vendor file is missing", async () => {
     stubFetch({ [`vendor/p5-${P5_VERSIONS[0]}.min.js`]: "/* p5 */" });
     await expect(singleHtml(sketch())).rejects.toThrow("Couldn’t load vendor/lil-gui.umd.min.js.");
+  });
+});
+
+describe("saving an export", () => {
+  const dataUrl = "data:image/png;base64,AAAA";
+  const exports = [
+    { label: "PNG image", ext: "png", name: "demo-42.png", run: () => exportPng(1) },
+    { label: "PNG image", ext: "png", name: "demo-42@2x.png", run: () => exportPng(2) },
+    { label: "SVG image", ext: "svg", name: "demo-42.svg", run: exportSvg },
+    { label: "Web page", ext: "html", name: "demo.html", run: exportSingleHtml },
+  ];
+
+  beforeEach(() => {
+    const current: Sketch = { id: "demo", path: "/sketches/demo", files: { "sketch.js": "" }, meta: { title: "Demo", seed: 42 } };
+    vi.mocked(getState).mockReturnValue({ current, runtime: { time: 0 } } as never);
+    live.capture.mockResolvedValue({ dataUrl });
+    vi.mocked(renderSvg).mockResolvedValue("<svg/>");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, text: async () => "" })),
+    );
+  });
+
+  afterEach(() => {
+    flags.tauri = false;
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+    vi.useRealTimers();
+  });
+
+  describe("in the app", () => {
+    beforeEach(() => {
+      flags.tauri = true;
+    });
+
+    test.each(exports)("asks where to save $name and returns the path", async ({ label, ext, name, run }) => {
+      vi.mocked(save).mockResolvedValue(`/art/${name}`);
+      expect(await run()).toEqual({ path: `/art/${name}` });
+      expect(save).toHaveBeenCalledWith({ defaultPath: name, filters: [{ name: label, extensions: [ext] }] });
+    });
+
+    test.each(exports)("writes nothing when saving $name is canceled", async ({ run }) => {
+      vi.mocked(save).mockResolvedValue(null);
+      expect(await run()).toBeNull();
+      expect(backend.writeBinaryFile).not.toHaveBeenCalled();
+      expect(backend.writeTextFile).not.toHaveBeenCalled();
+    });
+
+    test("writes a PNG as binary, and SVG and HTML as text", async () => {
+      vi.mocked(save).mockResolvedValue("/art/out");
+      await exportPng(1);
+      expect(backend.writeBinaryFile).toHaveBeenCalledExactlyOnceWith("/art/out", dataUrl);
+      expect(backend.writeTextFile).not.toHaveBeenCalled();
+      await exportSvg();
+      expect(backend.writeTextFile).toHaveBeenLastCalledWith("/art/out", "<svg/>");
+      await exportSingleHtml();
+      expect(backend.writeTextFile).toHaveBeenLastCalledWith("/art/out", expect.stringContaining("<title>Demo</title>"));
+      expect(backend.writeBinaryFile).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("in a browser", () => {
+    const link = { href: "", download: "", click: vi.fn(), remove: vi.fn() };
+    let blobs: Blob[];
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      blobs = [];
+      vi.stubGlobal("document", { createElement: () => link, body: { appendChild: vi.fn() } });
+      vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+        blobs.push(blob as Blob);
+        return "blob:export";
+      });
+      vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
+    });
+
+    test.each(exports)("downloads $name without asking", async ({ name, run }) => {
+      expect(await run()).toEqual({ downloaded: true });
+      expect(link.download).toBe(name);
+      expect(link.click).toHaveBeenCalledOnce();
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    test("downloads a PNG from its data URL, and SVG and HTML as typed blobs", async () => {
+      await exportPng(1);
+      expect(link.href).toBe(dataUrl);
+      await exportSvg();
+      await exportSingleHtml();
+      expect(link.href).toBe("blob:export");
+      expect(blobs.map((b) => b.type)).toEqual(["image/svg+xml", "text/html"]);
+      expect(await blobs[0].text()).toBe("<svg/>");
+    });
   });
 });
