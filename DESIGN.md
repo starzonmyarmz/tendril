@@ -73,7 +73,7 @@ Not spacing, so exempt: borders and hairline offsets (1–3px), and fixed compon
 
 ## Shape
 
-- Radius: `--radius-xs` 3px (the corners of a block that sit in a C-block’s mouth), `--radius-s` 4px (chips, small buttons, number fields, the sketch title in the title bar), `--radius-m` 6px (buttons, text fields, selects, menus, block fields, toasts), `--radius-l` 10px (dialogs, panels, the canvas mat, blocks). A nested shape is never rounder than its container. Fully round (`50%` or `999px`) only for dots, handles and avatars.
+- Radius: `--radius-xs` 3px (the corners of a block that sit in a C-block’s mouth), `--radius-s` 4px (chips, small buttons, number fields, the sketch title in the title bar), `--radius-m` 6px (buttons, text fields, selects, menus, block fields, toasts), `--radius-l` 10px (dialogs, panels, blocks). A nested shape is never rounder than its container. Fully round (`50%` or `999px`) only for dots, handles and avatars.
 - Borders are hairlines: 1px in `--hairline` or `--hairline-strong`.
 
 ## Elevation and layers
@@ -121,7 +121,7 @@ Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 
 ## Canvas
 
-The artwork sits centered with generous margins on `--paper`, like a matted print, with `--mat-shadow` and `--radius-l`. Changing the aspect ratio animates the frame at `--calm`. Right-clicking it, or the margin around it, opens a menu that can show the frame rate in the margin beside the art, never over it. Since it’s asked for, it stays in focus mode.
+The artwork sits centered with generous margins on `--paper`, like a matted print, with `--mat-shadow`. Its corners are square, because paper and canvas have square corners. Changing the aspect ratio animates the frame at `--calm`. Right-clicking it, or the margin around it, opens a menu that can show the frame rate in the margin beside the art, never over it. Since it’s asked for, it stays in focus mode.
 
 ## Blocks
 

@@ -898,7 +898,6 @@ body[data-resizing] {
   height: min(100cqh - 2 * var(--mat-pad), (100cqw - 2 * var(--mat-pad)) * var(--mat-h) / var(--mat-w));
   margin: 0;
   overflow: hidden;
-  border-radius: var(--radius-l);
   background: var(--paper-raised);
   box-shadow: var(--mat-shadow);
 
