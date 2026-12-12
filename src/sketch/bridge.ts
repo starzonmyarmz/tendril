@@ -96,6 +96,22 @@ export class FrameController {
     });
   }
 
+  /** The canvas as it looks right now, at most `width` wide. Unlike `capture`, it doesn't draw the sketch again. Null if it can't be read. */
+  picture(width: number): string | null {
+    const canvas = this.iframe?.contentDocument?.querySelector("canvas");
+    if (!canvas) return null;
+    const scale = Math.min(1, width / canvas.width);
+    const out = document.createElement("canvas");
+    out.width = Math.round(canvas.width * scale);
+    out.height = Math.round(canvas.height * scale);
+    try {
+      out.getContext("2d")!.drawImage(canvas, 0, 0, out.width, out.height);
+      return out.toDataURL("image/png");
+    } catch {
+      return null;
+    }
+  }
+
   capture(scale = 1, time?: number) {
     return this.request({ type: "capture", scale, time, requestId: uid("r") });
   }
