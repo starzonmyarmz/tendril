@@ -20,7 +20,8 @@ function shownTab(chosen: Tab, random: boolean, hasKnobs: boolean): Tab {
 
 interface Candidate {
   seed: number;
-  params: KnobValues | undefined;
+  /** Left out, it's drawn with the sketch's knobs as they are now. */
+  params?: KnobValues;
 }
 
 export function VariationStrip() {
@@ -38,10 +39,7 @@ export function VariationStrip() {
   const random = usesRandomness(current.files["sketch.js"]);
   const tab = shownTab(chosenTab, random, hasKnobs);
 
-  const seeds = useMemo<Candidate[]>(
-    () => Array.from({ length: COUNT }, () => ({ seed: newSeed(), params: current.meta.params })),
-    [batch, current.id],
-  );
+  const seeds = useMemo<Candidate[]>(() => Array.from({ length: COUNT }, () => ({ seed: newSeed() })), [batch, current.id]);
 
   const remutate = useCallback(() => {
     const s = getState();

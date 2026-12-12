@@ -84,6 +84,21 @@ describe("useThumbnail", () => {
     expect(thumb.url()).toBe("image-1");
   });
 
+  test("follows the sketch's knobs when it isn't given any, keeping its picture up meanwhile", async () => {
+    const withSize = (size: number): Sketch => ({ ...base, meta: { ...base.meta, params: { size } } });
+    const thumb = await show(withSize(10));
+    expect(render.mock.lastCall![1].params).toEqual({ size: 10 });
+
+    let finish = (_: string) => {};
+    render.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await thumb.change(withSize(20));
+    expect(render.mock.lastCall![1].params).toEqual({ size: 20 });
+    expect(thumb.url()).toBe("image-1");
+
+    await act(async () => finish("image-2"));
+    expect(thumb.url()).toBe("image-2");
+  });
+
   test("doesn't show one seed's picture for another", async () => {
     const { result, rerender } = renderHook(({ seed }) => useThumbnail(base, seed, undefined), { initialProps: { seed: 1 } });
     await settle();
