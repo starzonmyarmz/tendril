@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { inTauri } from "../lib/backend";
+import { clamp } from "../lib/math";
 import { errorMessage, getState, toast, useStore } from "../state/store";
 import { CodeText } from "../ui/CodeText";
 import { Button, Dialog, Segmented } from "../ui/controls";
@@ -256,7 +257,7 @@ function VideoPane({ busy, run, jobRef }: VideoPaneProps) {
   useEffect(checkFfmpeg, []);
 
   const effectiveFps = kind === "gif" ? 30 : Number(fps);
-  const secs = Math.min(600, Math.max(0.1, Number(seconds) || 0));
+  const secs = clamp(Number(seconds) || 0, 0.1, 600);
   const frames = Math.max(1, Math.round(secs * effectiveFps));
   const n = Number(scale);
   const needsFfmpeg = kind !== "png-sequence";

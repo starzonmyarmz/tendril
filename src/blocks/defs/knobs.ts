@@ -1,3 +1,4 @@
+import { clamp } from "../../lib/math";
 import { fmt, Order, type TendrilGenerator } from "../generator";
 import { styleFor } from "../theme";
 import type { Block, BlockState, Workspace, WorkspaceState } from "../engine/model";
@@ -94,7 +95,7 @@ export const knobsModule: BlockModule = {
         return g.knob(b, `{ min: ${from}, max: ${to}, value: ${at} }`);
       }
       if (min > max) [min, max] = [max, min];
-      value = Math.min(max, Math.max(min, value));
+      value = clamp(value, min, max);
       const fraction = min === 0 && max === 1;
       const whole = !fraction && [min, max, value].every(Number.isInteger);
       return g.knob(b, `{ ${whole ? 'type: "int", ' : ""}min: ${fmt(min)}, max: ${fmt(max)}, value: ${fmt(value)} }`);

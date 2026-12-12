@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { clamp } from "../lib/math";
 import { ICON_INK, ICON_PAPER, SIDE_BRANCHES_AT, tendrilPath } from "./tendril";
 
 interface GrowingTendrilProps {
@@ -22,7 +23,7 @@ export function GrowingTendril({ size, className, duration = 1800, delay = 150 }
     let frame = 0;
     const start = performance.now() + delay;
     const tick = (now: number) => {
-      const t = Math.max(0, Math.min(1, (now - start) / duration));
+      const t = clamp((now - start) / duration, 0, 1);
       const stem = ease(t);
       const curl = Math.max(0, (stem - SIDE_BRANCHES_AT) / (1 - SIDE_BRANCHES_AT));
       setD(tendrilPath(stem, curl));

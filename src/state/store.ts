@@ -422,7 +422,7 @@ export const actions = {
     if (!cur) return;
     const entry: HistoryEntry = { seed: cur.meta.seed, params: { ...(cur.meta.params || {}) }, at: Date.now() };
     updateMeta((m) => {
-      const history = [entry, ...(m.history || []).filter((h) => !(h.seed === entry.seed && sameKnobs(h.params, entry.params)))];
+      const history = [entry, ...(m.history || []).filter((h) => !(h.seed === entry.seed && sameValue(h.params, entry.params)))];
       return { ...m, history: history.slice(0, 60) };
     });
   },
@@ -516,11 +516,7 @@ export const actions = {
   },
 };
 
-function sameKnobs(a: KnobValues, b: KnobValues) {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
-function sameValue(a: KnobValue, b: KnobValue) {
+function sameValue<T extends KnobValue | KnobValues>(a: T, b: T) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 

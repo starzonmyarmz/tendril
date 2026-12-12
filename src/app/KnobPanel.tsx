@@ -6,6 +6,7 @@ import { IconButton, NumberField, Segmented, Select, Slider, Toggle } from "../u
 import { Menu, MenuItem } from "../ui/Menu";
 import { Icon } from "../ui/Icon";
 import { PALETTES } from "./palettes";
+import { clamp, shuffle } from "../lib/math";
 import { usesRandomness } from "../lib/usesRandomness";
 
 const ASPECTS: { label: string; size: [number, number] | null }[] = [
@@ -91,7 +92,7 @@ export function KnobPanel() {
 /** A knob's value. One whose range follows the canvas or another knob stays in that range, the way the sketch draws it. */
 function shownValue(spec: KnobSpec, value: KnobValue = spec.value): KnobValue {
   if (!spec.computed || (spec.type !== "range" && spec.type !== "int")) return value;
-  return Math.min(spec.max, Math.max(spec.min, Number(value)));
+  return clamp(Number(value), spec.min, spec.max);
 }
 
 interface SeedRowProps {
@@ -254,13 +255,4 @@ function PaletteEditor({ name, value, label }: { name: string; value: string[]; 
       )}
     </div>
   );
-}
-
-function shuffle<T>(a: T[]) {
-  const b = a.slice();
-  for (let i = b.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [b[i], b[j]] = [b[j], b[i]];
-  }
-  return b;
 }

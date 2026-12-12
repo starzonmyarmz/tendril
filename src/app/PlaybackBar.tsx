@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { clamp } from "../lib/math";
 import { actions, useStore } from "../state/store";
 import { IconButton } from "../ui/controls";
 import { trackPointer } from "../ui/trackPointer";
@@ -28,7 +29,7 @@ export function PlaybackBar() {
 
   function scrubAt(clientX: number) {
     const r = scrubRef.current!.getBoundingClientRect();
-    const t = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    const t = clamp((clientX - r.left) / r.width, 0, 1);
     actions.scrub(base + t * span);
   }
 
@@ -45,7 +46,7 @@ export function PlaybackBar() {
     if (!(e.key in targets)) return;
     e.preventDefault();
     actions.pause();
-    actions.scrub(base + Math.min(span, Math.max(0, targets[e.key])));
+    actions.scrub(base + clamp(targets[e.key], 0, span));
   }
 
   function onPointerDown(e: React.PointerEvent) {
