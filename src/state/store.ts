@@ -3,7 +3,6 @@ import type { KnobAnimation, KnobSchema, KnobValue, KnobValues } from "../../run
 import { backend, type SketchSummary } from "../lib/backend";
 import { prefersReducedMotion } from "../lib/motion";
 import {
-  dataJs,
   indexHtml,
   newSeed,
   newSketchFiles,
@@ -16,6 +15,7 @@ import {
   type Sketch,
   type SketchMeta,
 } from "../lib/sketchFormat";
+import { dataJs } from "../sketch/sketchInit";
 
 export type View = "canvas" | "blocks";
 

@@ -58,7 +58,7 @@ Outside the app (in a browser) it shows a lil-gui panel instead.
 ## Front end
 
 - `src/state/store.ts`: one global store (`useStore(selector)`, `setState`, `actions`). `actions.updateFiles(files)` saves files and reloads the canvas. `sendLive(msg)` talks to the live iframe.
-- `src/sketch/`: `buildSrcdoc` (iframe document), `bridge.ts` (`FrameController`, `onFrameMessage`), `LiveFrame.tsx` (stage iframe; `liveController.current` is its controller), `offscreen.ts` (`renderThumbnail`, `renderSvg`, `mountExportFrame` for frame-by-frame export), `useThumbnail`.
+- `src/sketch/`: `buildSrcdoc` (iframe document), `sketchInit` (the seed, params, animations, size and data a sketch starts from, for the canvas, thumbnails and exports), `bridge.ts` (`FrameController`, `onFrameMessage`), `LiveFrame.tsx` (stage iframe; `liveController.current` is its controller), `offscreen.ts` (`renderThumbnail`, `renderSvg`, `mountExportFrame` for frame-by-frame export), `useThumbnail`.
 - `src/app/`: shell (TitleBar, Sidebar, Stage, PlaybackBar, SeedStrip, KnobPanel, CodeView).
 - Extension points: `registerDialog(name, Component)` in `src/app/registry.ts` (open with `actions.openDialog(name, props)`), and `registerCommands(key, provider)` in `src/app/commands.ts` (feeds the ⌘K palette). Feature modules register themselves as side effects and are imported from `src/features/index.ts`.
 - `src/lib/backend.ts`: Tauri `invoke` wrappers. In a plain browser (`npm run dev`) the library falls back to localStorage, so the UI can be developed without Tauri.
