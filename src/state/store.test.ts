@@ -160,29 +160,6 @@ describe("history", () => {
   });
 });
 
-describe("presets", () => {
-  test("saving under an existing name replaces that preset", () => {
-    actions.setKnob("size", 1);
-    actions.savePreset("Calm");
-    actions.setKnob("size", 2);
-    actions.savePreset("Calm");
-    expect(meta().presets).toEqual([{ name: "Calm", seed: 1, params: { size: 2 } }]);
-  });
-
-  test("applying a preset restores it and records it in history", () => {
-    actions.applyPreset({ name: "Calm", seed: 7, params: { size: 3 } });
-    expect(meta()).toMatchObject({ seed: 7, params: { size: 3 } });
-    expect(meta().history![0]).toMatchObject({ seed: 7, params: { size: 3 } });
-  });
-
-  test("deletes by name", () => {
-    actions.savePreset("A");
-    actions.savePreset("B");
-    actions.deletePreset("A");
-    expect(meta().presets!.map((p) => p.name)).toEqual(["B"]);
-  });
-});
-
 describe("openSketch", () => {
   const reduceMotion = (reduce: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: reduce }));
 

@@ -1,11 +1,5 @@
 import type { KnobAnimation, KnobValues } from "../../runtime/tendril.d.ts";
 
-export interface Preset {
-  name: string;
-  seed: number;
-  params: KnobValues;
-}
-
 export interface HistoryEntry {
   seed: number;
   params: KnobValues;
@@ -21,7 +15,6 @@ export interface SketchMeta {
   seed: number;
   params?: KnobValues;
   animations?: Record<string, KnobAnimation>;
-  presets?: Preset[];
   history?: HistoryEntry[];
   favorites?: number[];
   techniques?: string[];

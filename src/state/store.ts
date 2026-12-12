@@ -10,7 +10,6 @@ import {
   withDataScript,
   withKnownP5,
   type HistoryEntry,
-  type Preset,
   type Sketch,
   type SketchMeta,
 } from "../lib/sketchFormat";
@@ -314,7 +313,7 @@ export const actions = {
       fetchText("style.css"),
     ]);
     if (!sketchJs) {
-      toast("That example is missing its sketch.js.", "error");
+      toast("That example is missing its code.", "error");
       return;
     }
     const meta = parseMeta(metaRaw, slug);
@@ -432,23 +431,6 @@ export const actions = {
     updateMeta((m) => ({ ...m, seed: entry.seed, params: { ...(m.params || {}), ...entry.params } }));
     sendLive({ type: "setKnobs", values: entry.params });
     sendLive({ type: "setSeed", seed: entry.seed });
-  },
-
-  savePreset(name: string) {
-    const cur = getState().current;
-    if (!cur) return;
-    const preset: Preset = { name, seed: cur.meta.seed, params: { ...(cur.meta.params || {}) } };
-    updateMeta((m) => ({ ...m, presets: [...(m.presets || []).filter((p) => p.name !== name), preset] }));
-    toast(`Saved preset “${name}”`);
-  },
-
-  applyPreset(preset: Preset) {
-    actions.restoreHistory({ ...preset, at: Date.now() });
-    actions.recordHistory();
-  },
-
-  deletePreset(name: string) {
-    updateMeta((m) => ({ ...m, presets: (m.presets || []).filter((p) => p.name !== name) }));
   },
 
   setAnimation(key: string, anim: KnobAnimation | null) {

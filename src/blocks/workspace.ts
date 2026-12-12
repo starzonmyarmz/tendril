@@ -1,3 +1,5 @@
+import { modKey } from "../app/commands";
+import { codeError } from "./decompile";
 import { blockCatalog } from "./registry";
 import { addToKnobList, KNOB_DECLARATIONS, uniqueKnobName } from "./defs/knobs";
 import type { Block, BlockState, Workspace } from "./engine/model";
@@ -94,6 +96,8 @@ export interface EditorView {
   afterLoad(cleanUp: boolean): void;
   /** Call after code rebuilt the blocks: once drawn, places the stacks `unplaced` lists below the others and moves apart stacks that overlap. */
   afterRebuild(unplaced: string[]): void;
+  /** Lines the stacks up in a column, as one undo step. */
+  cleanUp(): void;
 }
 
 let view: EditorView | null = null;
@@ -108,6 +112,17 @@ export function getEditorView() {
 export function revealBlock(id: string) {
   setEditorState({ selectedId: id });
   view?.reveal(id);
+}
+
+export const CLEAN_UP_SHORTCUT = `${modKey}L`;
+
+/** Whether there are stacks to line up, and the blocks aren't paused by an error in the code. */
+export function canCleanUp() {
+  return !!active && !!view && active.getTopBlocks().length > 1 && !codeError(active.source);
+}
+
+export function cleanUpBlocks() {
+  if (canCleanUp() && !active!.busy) view!.cleanUp();
 }
 
 // ---------- adding blocks ----------

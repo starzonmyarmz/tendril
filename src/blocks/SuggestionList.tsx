@@ -1,3 +1,4 @@
+import { CodeText } from "../ui/CodeText";
 import { Button } from "../ui/controls";
 import type { Suggestion } from "./suggest";
 
@@ -15,8 +16,20 @@ export function SuggestionList({ suggestions, onShow, onApply }: SuggestionListP
           <Button variant="ghost" className="mono" onClick={() => onShow(s)}>
             Line {s.line}
           </Button>
-          <span className="code-suggestion-message">{s.message}</span>
-          {s.fix && <Button onClick={() => onApply(s)}>{s.fix.label}</Button>}
+          <span className="code-suggestion-message">
+            <CodeText>{s.message}</CodeText>
+            {s.short && (
+              <>
+                {" "}
+                <code>{s.short}</code>
+              </>
+            )}
+          </span>
+          {s.fix && (
+            <Button onClick={() => onApply(s)}>
+              <CodeText>{s.fix.label}</CodeText>
+            </Button>
+          )}
         </li>
       ))}
     </ul>

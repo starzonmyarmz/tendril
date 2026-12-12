@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "../lib/backend";
 import { actions, getState, isSidebarOpen, setState, useStore } from "../state/store";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { TitleBar } from "./TitleBar";
+import { MODES, TitleBar } from "./TitleBar";
 import { Sidebar } from "./Sidebar";
 import { Stage } from "./Stage";
 import { KnobPanel } from "./KnobPanel";
@@ -101,6 +101,16 @@ export function App() {
         actions.toggleSidebar();
         return;
       }
+      const mode = mod && !e.shiftKey && !e.altKey && MODES.find((m) => m.key === e.key);
+      if (mode) {
+        const { current, dialog, paletteOpen } = getState();
+        if (!current || dialog || paletteOpen) return;
+        e.preventDefault();
+        // Fields save when they lose focus, which switching views doesn't do for them.
+        (document.activeElement as HTMLElement | null)?.blur();
+        actions.setView(mode.value);
+        return;
+      }
       if (typing || mod || e.altKey) return;
       const playing = getState().view === "canvas" && !getState().browsing && !getState().dialog;
       if (e.key === " " && playing) {
@@ -193,8 +203,8 @@ function coreCommands() {
         keywords: "fps speed performance",
         run: actions.toggleFrameRate,
       },
-      { id: "view-canvas", title: "Play", group: "View", keywords: "canvas tweak", run: () => actions.setView("canvas") },
-      { id: "view-blocks", title: "Edit blocks", group: "View", keywords: "blocks build", run: () => actions.setView("blocks") },
+      { id: "view-canvas", title: "Play", group: "View", shortcut: `${modKey}1`, keywords: "canvas tweak", run: () => actions.setView("canvas") },
+      { id: "view-blocks", title: "Edit blocks", group: "View", shortcut: `${modKey}2`, keywords: "blocks build", run: () => actions.setView("blocks") },
       {
         id: "view-code",
         title: "Show code",

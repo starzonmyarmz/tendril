@@ -281,10 +281,19 @@
 
 .block-info-links {
   display: grid;
-  gap: 1px;
+  grid-template-columns: auto 1fr;
+  gap: 1px var(--space-3);
   margin: var(--space-1) 0 0;
   padding: 0;
   list-style: none;
+
+  > li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    justify-items: start;
+  }
 }
 
 .block-info-hide {
@@ -755,48 +764,29 @@
 
 /* ---------- fields ---------- */
 
+/* Without field-sizing (Safari before 26.2), the input's size attribute sets a rougher width. */
 .fld-text {
-  display: inline-grid;
-  min-width: 36px;
+  min-width: calc(3ch + 2 * var(--space-2) + 2px);
+  height: var(--field-h);
+  padding-inline: var(--space-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-m);
+  background: var(--paper-raised);
+  font: inherit;
+  font-family: var(--font-mono);
+  color: var(--ink);
+  field-sizing: content;
+  outline: 0;
+  cursor: text;
+  -webkit-user-select: text;
+  user-select: text;
 
-  &::after,
-  input {
-    grid-area: 1 / 1;
-    height: var(--field-h);
-    padding-inline: var(--space-2);
-    font: inherit;
+  &:hover {
+    border-color: color-mix(in oklab, var(--ink) 50%, transparent);
   }
 
-  &::after {
-    content: attr(data-mirror);
-    border-inline: 1px solid transparent;
-    white-space: pre;
-    visibility: hidden;
-  }
-
-  input {
-    width: 100%;
-    min-width: 0;
-    border: 1px solid var(--hairline-strong);
-    border-radius: var(--radius-m);
-    background: var(--paper-raised);
-    color: var(--ink);
-    outline: 0;
-    cursor: text;
-    -webkit-user-select: text;
-    user-select: text;
-
-    &:hover {
-      border-color: color-mix(in oklab, var(--ink) 50%, transparent);
-    }
-
-    &:focus {
-      border-color: var(--ink);
-    }
-  }
-
-  .is-code > .blk-row > & {
-    font-family: var(--font-mono);
+  &:focus {
+    border-color: var(--ink);
   }
 }
 
@@ -805,8 +795,17 @@
 
   .select {
     width: auto;
+    min-width: calc(3ch + var(--space-2) + var(--space-5) + 2px);
     height: var(--field-h);
     field-sizing: content;
+  }
+
+  &.is-name .select {
+    font-family: var(--font-mono);
+
+    hr ~ option {
+      font-family: var(--font-ui);
+    }
   }
 
   &.is-symbol .select {

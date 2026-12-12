@@ -12,7 +12,6 @@ import { inputKey } from "./shared";
 /** Lets tests hear about each block drawn. */
 export const testHooks: { onDraw: ((block: Block) => void) | null } = { onDraw: null };
 
-const CODE_TYPES = /^code_/;
 
 function stackOf(first: Block) {
   const blocks: Block[] = [];
@@ -95,7 +94,6 @@ export const BlockView = memo(function BlockView({ block, slotLabel }: BlockView
         "is-hat": block.isHat,
         "is-shadow": block.shadow,
         "is-lone": field,
-        "is-code": CODE_TYPES.test(block.type),
         "is-selected": selected,
         "is-lit": lit,
       })}

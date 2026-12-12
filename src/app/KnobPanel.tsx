@@ -2,12 +2,11 @@ import { useRef, useState } from "react";
 import clsx from "clsx";
 import type { KnobSpec, KnobValue } from "../../runtime/tendril.d.ts";
 import { actions, useStore } from "../state/store";
-import { Button, IconButton, NumberField, Segmented, Select, Slider, Toggle } from "../ui/controls";
+import { IconButton, NumberField, Segmented, Select, Slider, Toggle } from "../ui/controls";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Icon } from "../ui/Icon";
 import { PALETTES } from "./palettes";
 import { usesRandomness } from "../lib/usesRandomness";
-import { keepAsPreset } from "../generators/mutate";
 
 const ASPECTS: { label: string; size: [number, number] | null }[] = [
   { label: "As the sketch sets it", size: null },
@@ -32,8 +31,27 @@ export function KnobPanel() {
 
   return (
     <div className="panel-inner">
-      <section className="panel-section">
-        <SeedRow seed={current.meta.seed} random={random} />
+      {random && (
+        <section className="panel-section">
+          <SeedRow seed={current.meta.seed} />
+        </section>
+      )}
+
+      <section className="panel-section panel-size">
+        <label className="panel-size-label" htmlFor="canvas-size">
+          Canvas size
+        </label>
+        <Select
+          id="canvas-size"
+          value={ASPECTS.findIndex((a) => JSON.stringify(a.size) === JSON.stringify(current.meta.size || null))}
+          onChange={(e) => actions.setSize(ASPECTS[Number(e.target.value)].size)}
+        >
+          {ASPECTS.map((a, i) => (
+            <option key={a.label} value={i}>
+              {a.size ? a.label : `${a.label} · ${width} × ${height}`}
+            </option>
+          ))}
+        </Select>
       </section>
 
       <section className="panel-section panel-knobs">
@@ -66,23 +84,6 @@ export function KnobPanel() {
           />
         ))}
       </section>
-
-      <section className="panel-section panel-size">
-        <label className="panel-size-label" htmlFor="canvas-size">
-          Canvas size
-        </label>
-        <Select
-          id="canvas-size"
-          value={ASPECTS.findIndex((a) => JSON.stringify(a.size) === JSON.stringify(current.meta.size || null))}
-          onChange={(e) => actions.setSize(ASPECTS[Number(e.target.value)].size)}
-        >
-          {ASPECTS.map((a, i) => (
-            <option key={a.label} value={i}>
-              {a.size ? a.label : `${a.label} · ${width} × ${height}`}
-            </option>
-          ))}
-        </Select>
-      </section>
     </div>
   );
 }
@@ -95,59 +96,23 @@ function shownValue(spec: KnobSpec, value: KnobValue = spec.value): KnobValue {
 
 interface SeedRowProps {
   seed: number;
-  random: boolean;
 }
 
-function SeedRow({ seed, random }: SeedRowProps) {
+function SeedRow({ seed }: SeedRowProps) {
   return (
     <div className="seed-row-panel">
-      {random && (
-        <>
-          <span className="seed-label">Seed</span>
-          <NumberField
-            className="seed-field"
-            label="Seed"
-            value={seed}
-            step={1}
-            min={0}
-            max={99999}
-            onChange={(v) => actions.setSeed(Math.round(v), { record: false })}
-            onCommit={() => actions.recordHistory()}
-          />
-          <IconButton icon="shuffle" label="New seed (R)" onClick={actions.shuffleSeed} />
-        </>
-      )}
-      <PresetMenu />
-    </div>
-  );
-}
-
-function PresetMenu() {
-  const presets = useStore((s) => s.current?.meta.presets) || [];
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  return (
-    <div className="preset-menu-anchor">
-      <Button ref={button} variant="ghost" icon="heart" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        {presets.length ? `Presets · ${presets.length}` : "Presets"}
-      </Button>
-      {open && (
-        <Menu label="Presets" className="preset-menu" button={button} onClose={() => setOpen(false)}>
-          {presets.map((p) => (
-            <div key={p.name} className="preset-menu-row">
-              <MenuItem onSelect={() => actions.applyPreset(p)}>
-                <span>{p.name}</span>
-                <span className="mono dim">{p.seed}</span>
-              </MenuItem>
-              <IconButton role="menuitem" icon="trash" label={`Delete preset ${p.name}`} onClick={() => actions.deletePreset(p.name)} />
-            </div>
-          ))}
-          {presets.length === 0 && <p className="menu-note">Save a seed and its settings to come back to them.</p>}
-          <MenuItem icon="plus" onSelect={() => keepAsPreset()}>
-            Save current as preset
-          </MenuItem>
-        </Menu>
-      )}
+      <span className="seed-label">Seed</span>
+      <NumberField
+        className="seed-field"
+        label="Seed"
+        value={seed}
+        step={1}
+        min={0}
+        max={99999}
+        onChange={(v) => actions.setSeed(Math.round(v), { record: false })}
+        onCommit={() => actions.recordHistory()}
+      />
+      <IconButton icon="shuffle" label="New seed (R)" onClick={actions.shuffleSeed} />
     </div>
   );
 }

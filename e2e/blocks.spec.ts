@@ -19,6 +19,38 @@ test("editing a number in a block rewrites sketch.js", async ({ page }) => {
   await expect(code(page)).toContainText("rand(0.5, 0.95)");
 });
 
+test("the keyboard switches between Play and Edit, keeping a number still being typed", async ({ page }) => {
+  const mode = page.getByRole("navigation", { name: "Mode" });
+  await workspace(page).getByRole("textbox", { name: "random between" }).fill("0.5");
+
+  await page.keyboard.press("ControlOrMeta+1");
+  await expect(mode.getByRole("button", { name: "Play" })).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("ControlOrMeta+2");
+  await expect(mode.getByRole("button", { name: "Edit" })).toHaveAttribute("aria-current", "page");
+  await expect(code(page)).toContainText("rand(0.5, 0.95)");
+});
+
+test("a field starts three characters wide and grows with what's typed", async ({ page }) => {
+  const field = workspace(page).getByRole("textbox", { name: "random between" });
+  const widthOf = async (text: string) => {
+    await field.fill(text);
+    return (await field.boundingBox())!.width;
+  };
+  const one = await widthOf("1");
+  expect(await widthOf("")).toBe(one);
+  expect(await widthOf("0.123456")).toBeGreaterThan(one);
+});
+
+test("values and names are set in the code font, and phrases in the interface font", async ({ page }) => {
+  await page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Variables" }).click();
+  const names = workspace(page).getByRole("combobox").filter({ hasText: "New variable…" }).first();
+
+  await expect(workspace(page).getByRole("textbox", { name: "random between" })).toHaveCSS("font-family", /DM Mono/);
+  await expect(names).toHaveCSS("font-family", /DM Mono/);
+  await expect(names.locator("option", { hasText: "New variable…" })).toHaveCSS("font-family", /Instrument Sans/);
+  await expect(workspace(page).getByRole("combobox").filter({ hasText: "a still image" })).toHaveCSS("font-family", /Instrument Sans/);
+});
+
 test("a block from the toolbox joins the sketch", async ({ page }) => {
   await expect(code(page)).not.toContainText("circle(width / 2, height / 2, 200)");
 

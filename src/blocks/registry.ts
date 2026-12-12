@@ -1,4 +1,5 @@
 import { TendrilGenerator, stripMarkers, type CompileResult } from "./generator";
+import { withoutBackticks } from "../ui/CodeText";
 import { LEARN } from "./learn";
 import type { CategoryKey } from "./theme";
 import { defineBuiltins } from "./engine/builtins";
@@ -45,7 +46,7 @@ export function ensureBlocks() {
   for (const [type, learn] of Object.entries(LEARN)) {
     const spec = getSpec(type);
     if (!spec) continue;
-    spec.tooltip ??= learn.hint;
+    spec.tooltip ??= withoutBackticks(learn.hint);
   }
   generator = new TendrilGenerator();
   for (const m of MODULES) Object.assign(generator.forBlock, m.generators);

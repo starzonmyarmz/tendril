@@ -14,7 +14,7 @@ const blockSketch = (draw: string, { top = "", setup = "  noLoop();\n" } = {}) =
 /** A sketch written by hand. */
 const sketch = (draw: string, { top = "", setup = "" } = {}) => `${top}function setup() {\n  createCanvas(100, 100);\n${setup}}\n\nfunction draw() {\n${draw}}\n`;
 
-const STILL = "noLoop() in setup()";
+const STILL = "`noLoop()` in `setup()`";
 const about = (code: string, text: string) => suggest(code).filter((s) => s.message.includes(text));
 const fixed = (code: string, text: string) => about(code, text)[0]?.fix?.code;
 
@@ -142,8 +142,13 @@ describe("slow calls", () => {
 describe("leftovers", () => {
   const top = "const P = knobs({\n  size: 5,\n  gap: 3, // space between\n});\n\n";
 
+  test("a backtick in a knob's name doesn't break up the message", () => {
+    const code = sketch("  circle(P.size, time(), 5);\n", { top: 'const P = knobs({\n  size: 5,\n  "a`b": 3,\n});\n\n' });
+    expect(about(code, "knob")[0].message).toBe("Nothing uses the knob `ab`, so changing it does nothing.");
+  });
+
   test("an unused knob can be removed", () => {
-    const next = fixed(sketch("  circle(P.size, time(), 5);\n", { top }), "knob gap");
+    const next = fixed(sketch("  circle(P.size, time(), 5);\n", { top }), "knob `gap`");
     expect(next).toContain("const P = knobs({\n  size: 5,\n});");
   });
 
@@ -156,8 +161,8 @@ describe("leftovers", () => {
   });
 
   test("an unused variable can be removed, but not one that uses up a random number", () => {
-    expect(fixed(sketch("  const a = width / 2;\n  circle(time(), 5, 5);\n"), "variable a")).not.toContain("const a");
-    expect(about(sketch("  const a = rand(5);\n  circle(rand(9), 5, 5);\n"), "variable a")).toEqual([]);
+    expect(fixed(sketch("  const a = width / 2;\n  circle(time(), 5, 5);\n"), "variable `a`")).not.toContain("const a");
+    expect(about(sketch("  const a = rand(5);\n  circle(rand(9), 5, 5);\n"), "variable `a`")).toEqual([]);
   });
 });
 
@@ -165,6 +170,7 @@ describe("long assignments", () => {
   test("get shorter and keep their order of operations", () => {
     const code = sketch("  let y = 9;\n  y = y - (3 - 1);\n  circle(y, 5, 5);\n");
     const next = fixed(code, "shorter")!;
+    expect(about(code, "shorter")[0].short).toBe("y -= 3 - 1");
     expect(next).toContain("y -= 3 - 1;");
     expect(drawn(next)).toEqual(drawn(code));
   });

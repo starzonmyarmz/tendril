@@ -56,11 +56,14 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     }
   }, [ws, stackEl]);
 
-  const cleanUp = () =>
-    ws.transact(() => {
-      arrangeInColumn();
-      ws.changed();
-    });
+  const cleanUp = useCallback(
+    () =>
+      ws.transact(() => {
+        arrangeInColumn();
+        ws.changed();
+      }),
+    [ws, arrangeInColumn],
+  );
 
   /** Places `unplaced` stacks below the others, then moves each stack down past any stack above it that it overlaps. */
   const settle = useCallback(
@@ -123,9 +126,9 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     const afterRebuild = (unplaced: string[]) => {
       pendingLoad.current = { unplaced };
     };
-    setEditorView({ reveal, freeSpot, afterLoad, afterRebuild });
+    setEditorView({ reveal, freeSpot, afterLoad, afterRebuild, cleanUp });
     return () => setEditorView(null);
-  }, [ws, reveal, freeSpot, scrollToContent]);
+  }, [ws, reveal, freeSpot, scrollToContent, cleanUp]);
 
   const onCanvasPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;

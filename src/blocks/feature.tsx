@@ -1,7 +1,7 @@
 import { registerCommands, type Command } from "../app/commands";
 import { actions, getState } from "../state/store";
 import { blockCatalog } from "./registry";
-import { addBlockOfType, getBlocksUi, setBlocksUi, withWorkspace } from "./workspace";
+import { addBlockOfType, canCleanUp, CLEAN_UP_SHORTCUT, cleanUpBlocks, getBlocksUi, setBlocksUi, withWorkspace } from "./workspace";
 
 function addBlock(type: string) {
   if (getState().view !== "blocks") actions.setView("blocks");
@@ -33,6 +33,9 @@ registerCommands("blocks", () => {
       },
     },
   ];
+  if (canCleanUp()) {
+    cmds.push({ id: "blocks-clean-up", title: "Clean up blocks", group: "Blocks", shortcut: CLEAN_UP_SHORTCUT, keywords: "tidy arrange align layout", run: cleanUpBlocks });
+  }
   for (const b of blockCatalog()) {
     cmds.push({
       id: `blocks-add-${b.type}`,

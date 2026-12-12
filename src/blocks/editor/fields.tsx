@@ -83,24 +83,23 @@ function TextField({ block, spec, value, disabled, label }: TextFieldProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? value;
   return (
-    <span className="fld-text" data-mirror={shown || " "}>
-      <input
-        value={shown}
-        aria-label={label}
-        size={1}
-        spellCheck={spec.spellcheck}
-        disabled={disabled}
-        onBlur={() => setDraft(null)}
-        onChange={(e) => {
-          setDraft(e.target.value);
-          const v = spec.validate ? spec.validate(e.target.value) : e.target.value;
-          if (v !== null) commit(ws, block, spec.name, v);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
-        }}
-      />
-    </span>
+    <input
+      className="fld-text"
+      value={shown}
+      aria-label={label}
+      size={shown.length || 1}
+      spellCheck={spec.spellcheck}
+      disabled={disabled}
+      onBlur={() => setDraft(null)}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        const v = spec.validate ? spec.validate(e.target.value) : e.target.value;
+        if (v !== null) commit(ws, block, spec.name, v);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+      }}
+    />
   );
 }
 
@@ -130,32 +129,31 @@ function NumberInput({ block, name, value, disabled, label }: NumberInputProps) 
     setDraft(null);
   };
   return (
-    <span className="fld-text is-number" data-mirror={shown || " "}>
-      <input
-        value={shown}
-        aria-label={label}
-        size={1}
-        inputMode="decimal"
-        spellCheck={false}
-        disabled={disabled}
-        onChange={(e) => {
-          places.current = 0;
-          setDraft(e.target.value);
-        }}
-        onBlur={done}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-            e.preventDefault();
-            step((e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 10 : 1));
-          }
-          if (e.key === "Enter") e.currentTarget.blur();
-          if (e.key === "Escape") {
-            setDraft(null);
-            requestAnimationFrame(() => (e.target as HTMLInputElement).blur());
-          }
-        }}
-      />
-    </span>
+    <input
+      className="fld-text"
+      value={shown}
+      aria-label={label}
+      size={shown.length || 1}
+      inputMode="decimal"
+      spellCheck={false}
+      disabled={disabled}
+      onChange={(e) => {
+        places.current = 0;
+        setDraft(e.target.value);
+      }}
+      onBlur={done}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+          e.preventDefault();
+          step((e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 10 : 1));
+        }
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") {
+          setDraft(null);
+          requestAnimationFrame(() => (e.target as HTMLInputElement).blur());
+        }
+      }}
+    />
   );
 }
 
@@ -165,13 +163,15 @@ interface FieldSelectProps {
   disabled: boolean;
   label?: string;
   symbol?: boolean;
+  /** The options are names from the sketch's code. */
+  names?: boolean;
   extra?: Array<[string, string]>;
   onChange: (v: string) => void;
 }
 
-function FieldSelect({ value, options, disabled, label, symbol, extra, onChange }: FieldSelectProps) {
+function FieldSelect({ value, options, disabled, label, symbol, names, extra, onChange }: FieldSelectProps) {
   return (
-    <Select className={clsx("fld-select", { "is-symbol": symbol })} value={value} aria-label={label} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+    <Select className={clsx("fld-select", { "is-symbol": symbol, "is-name": names })} value={value} aria-label={label} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
       {options.map(([l, v]) => (
         <option key={v} value={v}>
           {l}
@@ -213,6 +213,7 @@ function KnobField({ block, name, value, disabled, label }: KnobFieldProps) {
     <FieldSelect
       value={value}
       options={knobChoices(ws, block, value).map((n) => [n, n])}
+      names
       disabled={disabled}
       label={label}
       onChange={(v) => commit(ws, block, name, v)}
@@ -246,6 +247,7 @@ function VariableField({ block, name, value, disabled, label }: VariableFieldPro
     <FieldSelect
       value={value}
       options={names.map((n) => [n, n])}
+      names
       disabled={disabled}
       label={label}
       extra={[

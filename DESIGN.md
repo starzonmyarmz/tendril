@@ -51,11 +51,15 @@ There is no brand accent color. Selection and focus use `--ink`. If an accent is
 | Instrument Serif | `--font-title` | Sketch titles and display headings only. |
 | DM Mono | `--font-mono` | Numbers, seeds, values, sizes, code. |
 
+Code in a sentence is DM Mono too: function and variable names, keywords, values and file names. In copy, put it between backticks and render it with `CodeText`.
+
 All three are SIL Open Font License and ship with the app. Never load them from Google Fonts.
 
 **UI sizes:** `--text-xs` 11px (metadata, captions, and panel and section headings, which are uppercase), `--text-s` 12px (default UI and code), `--text-m` 13px (short notes and hints), `--text-l` 15px (the command palette’s search field, the choices on the welcome screen, symbol menus in blocks).
 
 **Reading sizes:** text people read rather than scan is larger than the controls around it. `--text-read` 14px (card summaries, the lesson coach, block hints, dialog body text, About and welcome copy), `--text-read-l` 17px (ledes under a page title, lesson step titles). Buttons, fields, labels and menus stay on the UI sizes.
+
+**Links to a source:** put the source beside the link in `--ink-3`, with space between them, not a dot or a dash.
 
 **Wrapping:** `body` sets `text-wrap: pretty`, so every paragraph avoids a lone last word. Don’t set `balance` or `pretty` again on individual rules.
 
@@ -73,7 +77,7 @@ Not spacing, so exempt: borders and hairline offsets (1–3px), and fixed compon
 
 ## Shape
 
-- Radius: `--radius-xs` 3px (the corners of a block that sit in a C-block’s mouth), `--radius-s` 4px (chips, small buttons, number fields, the sketch title in the title bar), `--radius-m` 6px (buttons, text fields, selects, menus, block fields, toasts), `--radius-l` 10px (dialogs, panels, the canvas mat, blocks). A nested shape is never rounder than its container. Fully round (`50%` or `999px`) only for dots, handles and avatars.
+- Radius: `--radius-xs` 3px (the corners of a block that sit in a C-block’s mouth), `--radius-s` 4px (chips, small buttons, number fields, the sketch title in the title bar), `--radius-m` 6px (buttons, text fields, selects, menus, block fields, toasts), `--radius-l` 10px (dialogs, panels, blocks). A nested shape is never rounder than its container. Fully round (`50%` or `999px`) only for dots, handles and avatars.
 - Borders are hairlines: 1px in `--hairline` or `--hairline-strong`.
 
 ## Elevation and layers
@@ -114,18 +118,18 @@ Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 - **Toggle** and **Segmented:** ink marks the on or selected state; no color.
 - **Dialog:** `--paper-raised`, `--radius-l`, `--mat-shadow`, over `--scrim`; title in `--title-s`.
 - **Menu** and **MenuItem:** `--paper-raised`, `--radius-m`, `--mat-shadow`. Opens with its first item focused; the arrow keys move and Escape closes. A right-click menu opens at the pointer, stays inside the window and is only as wide as its items. An item’s keyboard shortcut sits on its right in `--ink-3`. Disabled items are `--ink-4` with no hover.
-- **Select:** looks like a text field with a chevron, and opens a list styled like a Menu, with the chosen item in 600. Selects in blocks are the same control at block field height, as wide as the chosen item.
+- **Select:** looks like a text field with a chevron, and opens a list styled like a Menu, with the chosen item in 600. Selects in blocks are the same control at block field height, as wide as the chosen item. Fields and selects in blocks are at least `3ch` wide and grow with `field-sizing`.
 - **Code suggestions:** the list under the cursor in the code panel looks like a Menu, set in mono. The part of a name already typed is `--ink`, the rest `--ink-2`.
 - **Sketch suggestions:** ways to simplify a sketch or make it faster. The code panel’s bar shows only how many there are; clicking the count lists them above the code. Never mark them in the code or open the list unasked.
 - **Divider:** draggable hairline between panels; remembers its position.
 
 ## Canvas
 
-The artwork sits centered with generous margins on `--paper`, like a matted print, with `--mat-shadow` and `--radius-l`. Changing the aspect ratio animates the frame at `--calm`. Right-clicking it, or the margin around it, opens a menu that can show the frame rate in the margin beside the art, never over it. Since it’s asked for, it stays in focus mode.
+The artwork sits centered with generous margins on `--paper`, like a matted print, with `--mat-shadow`. Its corners are square, because paper and canvas have square corners. Changing the aspect ratio animates the frame at `--calm`. Right-clicking it, or the margin around it, opens a menu that can show the frame rate in the margin beside the art, never over it. Since it’s asked for, it stays in focus mode.
 
 ## Blocks
 
-Flat, rounded blocks set in `--font-ui`, so they look like part of the app, not like Scratch. Spacing inside blocks follows the same scale as the rest of the app.
+Flat, rounded blocks set in `--font-ui`, so they look like part of the app, not like Scratch. What you’d also find in the code is in `--font-mono`: numbers, code, and the names of variables, knobs and data fields. Labels and menus of phrases, like “a still image”, stay in `--font-ui`. Spacing inside blocks follows the same scale as the rest of the app.
 
 Inside a value block, a field or nested block sits `--space-1` from every edge it touches; a text label gets `--space-2`, since text needs more room than a boxed field. Every block uses `--radius-l`, which is `--radius-m` (the fields) plus that `--space-1` inset, so a value block’s corners run parallel to its fields’, and no block is rounder than the block it sits in. Where blocks stack, the left corners that touch are square, so a stack reads as one piece. Blocks in a stack sit 3px apart, the same as the space around them in a C-block’s mouth. The inner corners of a mouth are `--radius-m`, and the block corners that meet them are `--radius-xs`. Exactly parallel curves would need 2px (`--radius-m` less the mouth’s 1px edge and 3px of space), but that reads as square, so it’s 1px rounder.
 

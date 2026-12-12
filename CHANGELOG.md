@@ -4,6 +4,28 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Added
+
+- ⌘1 switches to Play and ⌘2 to Edit (Ctrl+1 and Ctrl+2 on Windows and Linux).
+- ⌘L (Ctrl+L) cleans up the blocks, and “Clean up blocks” is in the command palette. Before, it was only in the right-click menu.
+
+### Changed
+
+- Canvas size is above the knobs, so it stays in the same place however many knobs a sketch has.
+- The canvas has square corners, like paper. Before, rounded corners hid the corners of the artwork.
+- Fields and menus in blocks are never narrower than three characters, so short values are easier to click.
+- Numbers and names in blocks are set in the code font, so they look the same in the blocks and in the code.
+- Code mentioned in hints, suggestions, lessons and the export window, such as `circle()`, is set in the code font. The links in a block’s info line up with their sources instead of being split by a dot.
+
+### Fixed
+
+- The About window no longer has extra space under the copyright line.
+- Links to the p5.js reference no longer put `()` after `width`, `height`, `frameCount` and `for`, which aren’t functions.
+
+### Removed
+
+- Presets. History, under the canvas, already keeps the last 60 versions you tried. Presets you saved stay in the sketch’s `tendril.json`, but Tendril no longer shows them.
+
 ## [1.2.0] - 2026-12-12
 
 ### Added

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EditorView } from "@codemirror/view";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { allCommands } from "../app/commands";
 import { Toasts } from "../app/Toasts";
 import { backend } from "../lib/backend";
 import { actions, getState, setState } from "../state/store";
@@ -9,6 +10,7 @@ import { BlocksView } from "./BlocksView";
 import { compileWorkspaceJson } from "./registry";
 import { starterWorkspace } from "./programs";
 import { blocksFile, codeHash } from "./sync";
+import "./feature";
 import { getActiveWorkspace, getEditorState, setBlocksUi, setEditorState } from "./workspace";
 
 vi.mock("../lib/backend", () => ({ inTauri: false, invoke: vi.fn(), backend: { writeSketchFiles: vi.fn(async () => {}) } }));
@@ -269,6 +271,48 @@ describe("BlocksView reopening", () => {
     act(() => setState({ dialog: null }));
     await userEvent.keyboard("{Control>}z{/Control}");
     expect(screen.getByRole("group", { name: "no outline" })).toBeInTheDocument();
+  });
+
+  describe("Clean up blocks", () => {
+    const places = () => getActiveWorkspace()!.getTopBlocks().map(({ x, y }) => [x, y]);
+    const scatter = () => act(() => getActiveWorkspace()!.transact(() => {
+      for (const [i, b] of getActiveWorkspace()!.getTopBlocks().entries()) Object.assign(b, { x: 300 - i * 50, y: i * 10 });
+      getActiveWorkspace()!.changed();
+    }));
+    const command = () => allCommands().find((c) => c.id === "blocks-clean-up");
+
+    test("has a shortcut, which undo takes back in one step", async () => {
+      open();
+      scatter();
+      const before = places();
+      await userEvent.keyboard("{Control>}l{/Control}");
+      expect(places().every(([x]) => x === 0)).toBe(true);
+      act(() => getActiveWorkspace()!.undo());
+      expect(places()).toEqual(before);
+    });
+
+    test("is a command while the blocks are showing", () => {
+      expect(command()).toBeUndefined();
+      open();
+      scatter();
+      act(() => void command()!.run());
+      expect(places().every(([x]) => x === 0)).toBe(true);
+    });
+
+    test("waits for a drag to end, and for an error in the code to be fixed", async () => {
+      open();
+      scatter();
+      const before = places();
+      act(() => getActiveWorkspace()!.begin());
+      await userEvent.keyboard("{Control>}l{/Control}");
+      act(() => getActiveWorkspace()!.end());
+      expect(places()).toEqual(before);
+
+      act(() => getActiveWorkspace()!.setSource("function draw( {"));
+      await userEvent.keyboard("{Control>}l{/Control}");
+      expect(places()).toEqual(before);
+      expect(command()).toBeUndefined();
+    });
   });
 
   test("one press in the block workspace undoes one step", async () => {

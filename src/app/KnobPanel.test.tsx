@@ -106,7 +106,7 @@ describe("KnobPanel", () => {
     expect(screen.getByRole("img", { name: "Animated" })).toBeInTheDocument();
   });
 
-  test.each(["Presets", "More for Size", "Choose a palette"])("pressing %s again closes its menu", async (name) => {
+  test.each(["More for Size", "Choose a palette"])("pressing %s again closes its menu", async (name) => {
     show();
     const button = screen.getByRole("button", { name });
     await userEvent.click(button);
@@ -130,19 +130,6 @@ describe("KnobPanel", () => {
     expect(params()!.colors).toHaveLength(3);
   });
 
-  test("presets can be saved and applied from the presets menu", async () => {
-    show({ params: { size: 42 } });
-    await userEvent.click(screen.getByRole("button", { name: "Presets" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Save current as preset/ }));
-    expect(screen.getByRole("button", { name: "Presets · 1" })).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("slider", { name: "Size" }));
-    await userEvent.keyboard("{Home}");
-    await userEvent.click(screen.getByRole("button", { name: "Presets · 1" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /^Preset 1/ }));
-    expect(params()).toMatchObject({ size: 42 });
-  });
-
   test("the canvas size menu sets a fixed size or goes back to the sketch's own", async () => {
     show();
     const select = screen.getByRole("combobox", { name: "Canvas size" });
@@ -153,16 +140,22 @@ describe("KnobPanel", () => {
     expect(getState().current!.meta.size).toBeNull();
   });
 
+  test("the canvas size comes before the knobs", () => {
+    show();
+    const size = screen.getByRole("combobox", { name: "Canvas size" });
+    const knobs = screen.getByRole("heading", { name: "Knobs" });
+    expect(size.compareDocumentPosition(knobs)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   test("shows the seed and shuffle button when the sketch uses randomness", () => {
     show();
     expect(screen.getByRole("button", { name: "Seed: 7" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "New seed (R)" })).toBeInTheDocument();
   });
 
-  test("hides the seed and shuffle button but keeps presets when the sketch has no randomness", () => {
+  test("hides the seed and shuffle button when the sketch has no randomness", () => {
     show({}, schema, "function draw() { circle(50, 50, 20); }");
     expect(screen.queryByRole("button", { name: "Seed: 7" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "New seed (R)" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Presets" })).toBeInTheDocument();
   });
 });

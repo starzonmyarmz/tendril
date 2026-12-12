@@ -399,6 +399,11 @@ export class Workspace {
     if (!this.batch) this.lastSnapshot = this.snapshot();
   }
 
+  /** True during a change started with `begin()`, like a drag. */
+  get busy() {
+    return this.batch > 0;
+  }
+
   canUndo() {
     return this.undoStack.length > 0;
   }
