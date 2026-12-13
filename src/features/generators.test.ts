@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import type { KnobSchema } from "../../runtime/tendril.d.ts";
 import { allCommands } from "../app/commands";
-import { setState } from "../state/store";
+import { getState, setState } from "../state/store";
 import "./generators";
 
 vi.mock("../lib/backend", () => ({ backend: {} }));
@@ -21,5 +21,12 @@ describe("mutate commands", () => {
     expect(mutateCommands(size, "circle(5, 5, 5);")).toEqual(["Mutate", "Wild mutate"]);
     expect(mutateCommands(paper, "circle(random(5), 5, 5);")).toEqual(["Wild mutate"]);
     expect(mutateCommands(paper, "circle(5, 5, 5);")).toEqual([]);
+  });
+
+  test("Wild mutate keeps the seed of a sketch without randomness", () => {
+    mutateCommands(size, "circle(5, 5, 5);");
+    allCommands().find((c) => c.title === "Wild mutate")!.run();
+    expect(getState().current!.meta.seed).toBe(7);
+    expect(getState().current!.meta.params!.size).not.toBe(5);
   });
 });

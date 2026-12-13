@@ -3,6 +3,7 @@ import { actions, currentKnobs, getState } from "../state/store";
 import { fitToKnob } from "../lib/fitToKnob";
 import { shuffle } from "../lib/math";
 import { newSeed } from "../lib/sketchFormat";
+import { usesRandomness } from "../lib/usesRandomness";
 
 export const WILD_STRENGTH = 0.5;
 
@@ -70,6 +71,6 @@ export function mutateCurrent(wild = false) {
   const strength = wild ? WILD_STRENGTH : mutateSettings.strength;
   const [values] = distinctMutations(s.schema, currentKnobs(), [strength]);
   if (values) actions.setKnobs(values);
-  if (wild) actions.setSeed(newSeed(), { record: false });
+  if (wild && usesRandomness(s.current.files["sketch.js"])) actions.setSeed(newSeed(), { record: false });
   actions.recordHistory();
 }

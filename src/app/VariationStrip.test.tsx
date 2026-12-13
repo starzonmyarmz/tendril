@@ -134,6 +134,12 @@ describe("VariationStrip", () => {
     expect(screen.queryByRole("button", { name: "Show different seeds" })).not.toBeInTheDocument();
   });
 
+  test("without randomness, mutations keep the seed", async () => {
+    show({}, schema, "function draw() { circle(50, 50, 20); }");
+    for (let i = 0; i < 8; i++) await userEvent.click(thumbs()[i]);
+    expect(getState().current!.meta.history!.map((h) => h.seed)).toEqual(getState().current!.meta.history!.map(() => 7));
+  });
+
   test("without randomness or knobs the strip opens on History", () => {
     show({ history: entries }, {}, "function draw() { circle(50, 50, 20); }");
     expect(tab("History · 3")).toHaveAttribute("aria-checked", "true");

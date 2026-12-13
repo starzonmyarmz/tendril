@@ -46,9 +46,10 @@ export function VariationStrip() {
     const s = getState();
     if (!s.current) return;
     const { seed } = s.current.meta;
+    const reseed = usesRandomness(s.current.files["sketch.js"]);
     const strengths = Array.from({ length: COUNT }, (_, i) => Math.max(0.05, mutateSettings.strength * (1 + i * 0.25)));
     setMutations(
-      distinctMutations(s.schema, currentKnobs(), strengths).map((params, i) => ({ seed: i % 2 === 1 ? newSeed() : seed, params })),
+      distinctMutations(s.schema, currentKnobs(), strengths).map((params, i) => ({ seed: reseed && i % 2 === 1 ? newSeed() : seed, params })),
     );
   }, []);
 
