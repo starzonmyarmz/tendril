@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
 import { DataTable } from "./DataTable";
 import { describeRows } from "./schema";
@@ -33,5 +34,23 @@ describe("DataTable", () => {
     fireEvent.scroll(region);
     fireEvent.scroll(region);
     expect(rows()).toBe(450);
+  });
+
+  test("starts on the first row, and picks another by clicking it or with the arrow keys", async () => {
+    show([{ n: 5 }, { n: 6 }, { n: 7 }]);
+    const picked = () => screen.getByRole("button", { pressed: true });
+    expect(picked()).toHaveTextContent("0");
+    await userEvent.click(screen.getByRole("cell", { name: "6" }));
+    expect(picked()).toHaveTextContent("1");
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    expect(picked()).toHaveTextContent("2");
+    expect(picked()).toHaveFocus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(picked()).toHaveTextContent("1");
+  });
+
+  test("only the picked row is a tab stop", () => {
+    show([{ n: 5 }, { n: 6 }]);
+    expect(screen.getAllByRole("button").map((b) => b.tabIndex)).toEqual([0, -1]);
   });
 });
