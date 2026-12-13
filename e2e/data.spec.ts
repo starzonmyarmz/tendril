@@ -35,7 +35,9 @@ test("data blocks draw the rows they load, and again when a knob moves", async (
   await page.getByRole("dialog", { name: "Data" }).getByRole("button", { name: "Suggest sketches" }).click();
   await page.getByRole("dialog", { name: "Sketch ideas from your data" }).getByRole("button", { name: /Stripes of/ }).click();
 
+  await expect(page.getByRole("textbox", { name: "Sketch title" })).toHaveValue("Stripes of high");
   await page.keyboard.press("ControlOrMeta+1");
+  await expect(page.getByRole("navigation", { name: "Mode" }).getByRole("button", { name: "Play" })).toHaveAttribute("aria-current", "page");
   const canvas = page.locator("iframe").first().contentFrame().locator("canvas");
   const colors = () =>
     canvas.evaluate((c: HTMLCanvasElement) => {
