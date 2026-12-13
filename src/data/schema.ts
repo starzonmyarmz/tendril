@@ -109,6 +109,12 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === "object" && !Array.isArray(v);
 }
 
+/** Describes rows that need no working out, exactly as they are. Null when `rows` isn't a list of records. */
+export function describeRows(fileName: string, rows: unknown): LoadedData | null {
+  if (!Array.isArray(rows) || !rows.every(isPlainObject)) return null;
+  return { fileName, records: rows, raw: rows, schema: inferSchema(rows, []) };
+}
+
 const CHILD_KEYS = ["children", "items", "nodes", "kids", "sub", "subcategories"];
 
 function treeInfo(v: unknown): { childrenKey: string; depth: number } | null {

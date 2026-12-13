@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import cities from "../../public/sample-data/big-cities.csv?raw";
 import plants from "../../public/sample-data/plant-family.json?raw";
 import weather from "../../public/sample-data/weather-2025.json?raw";
+import { getBlocksUi } from "../blocks/workspace";
 import { backend } from "../lib/backend";
 import { getState, setState } from "../state/store";
 import { DataDialog } from "./DataDialog";
@@ -28,6 +29,9 @@ vi.mock("../lib/backend", () => ({
   },
 }));
 vi.mock("../sketch/offscreen", () => ({ renderThumbnail: vi.fn(async () => "data:image/png;base64,AAAA") }));
+
+const runner = vi.hoisted(() => ({ current: { tutorial: null as { id: string } | null, sketchId: null as string | null } }));
+vi.mock("../tutorials/runner", () => ({ useRunner: () => runner.current }));
 
 const files: Record<string, string> = {
   "weather-2025.json": weather,
@@ -58,6 +62,7 @@ function sample(title: RegExp) {
 beforeEach(() => {
   vi.clearAllMocks();
   setLoadedData(null);
+  runner.current = { tutorial: null, sketchId: null };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
@@ -182,7 +187,22 @@ describe("DataDialog", () => {
     expect(JSON.parse(written["tendril.json"])).toMatchObject({ dataFile: "big-cities.csv" });
     expect(getState().current!.files["data.json"]).toBe(written["data.json"]);
     expect(messages()).toEqual(["big-cities.csv is now part of “Sketch”."]);
+    expect(getBlocksUi().openPanel).toBe("data");
     expect(onClose).toHaveBeenCalled();
+  });
+
+  test("in a lesson, the main button keeps you on the lesson's sketch", async () => {
+    const { rerender } = show();
+    await sample(/Big cities/);
+    const main = () => screen.getAllByRole("button").at(-1);
+    await screen.findByRole("button", { name: "Suggest sketches" });
+    expect(main()).toHaveAccessibleName("Suggest sketches");
+
+    runner.current = { tutorial: { id: "your-data" }, sketchId: "sketch" };
+    rerender(<DataDialog onClose={onClose} props={{}} />);
+    expect(main()).toHaveAccessibleName("Use with this sketch");
+    expect(main()).toHaveClass("btn-primary");
+    expect(screen.getByRole("button", { name: "Suggest sketches" })).not.toHaveClass("btn-primary");
   });
 
   test("with no sketch open there is nothing to attach the data to", async () => {

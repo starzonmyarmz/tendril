@@ -1,4 +1,6 @@
 import { modKey } from "../app/commands";
+import { sketchData } from "../data/store";
+import { withColumns } from "./columns";
 import { codeError } from "./decompile";
 import { blockCatalog } from "./registry";
 import { addToKnobList, KNOB_DECLARATIONS, uniqueKnobName } from "./defs/knobs";
@@ -39,19 +41,29 @@ export function withWorkspace(fn: (ws: Workspace) => void) {
 
 // ---------- small UI store for the blocks view ----------
 
+export type BlocksPanel = "code" | "data";
+
 interface BlocksUi {
-  showCode: boolean;
+  openPanel: BlocksPanel | null;
   showInfo: boolean;
 }
 
+const PANEL_KEY = "tendril.blocks.panel";
+
+/** Older versions saved only whether the code was open. */
+function savedPanel(): BlocksPanel | null {
+  const saved = localStorage.getItem(PANEL_KEY) ?? (localStorage.getItem("tendril.blocks.showCode") === "1" ? "code" : "");
+  return saved === "code" || saved === "data" ? saved : null;
+}
+
 const uiStore = createStore<BlocksUi>({
-  showCode: localStorage.getItem("tendril.blocks.showCode") === "1",
+  openPanel: savedPanel(),
   showInfo: localStorage.getItem("tendril.blocks.showInfo") !== "0",
 });
 
 export function setBlocksUi(patch: Partial<BlocksUi>) {
   const ui = { ...uiStore.get(), ...patch };
-  localStorage.setItem("tendril.blocks.showCode", ui.showCode ? "1" : "0");
+  localStorage.setItem(PANEL_KEY, ui.openPanel ?? "");
   localStorage.setItem("tendril.blocks.showInfo", ui.showInfo ? "1" : "0");
   uiStore.set(ui);
 }
@@ -134,7 +146,7 @@ function isDrawHat(b: Block) {
 /** Adds a block of `type` (with its toolbox defaults, or `initial`), attaching statements to the end of the draw stack. Returns the new block. */
 export function addBlockOfType(ws: Workspace, type: string, initial?: BlockState) {
   const item = blockCatalog().find((b) => b.type === type);
-  const state = initial ?? (item ? { type, inputs: item.entry.inputs, fields: item.entry.fields } : { type });
+  const state = initial ?? withColumns<BlockState>(item ? { type, inputs: item.entry.inputs, fields: item.entry.fields } : { type }, sketchData()?.schema.fields ?? []);
   return ws.transact(() => {
     const spot = view?.freeSpot() ?? { x: 40, y: 40 };
     const created = ws.append({ ...state, x: spot.x, y: spot.y });

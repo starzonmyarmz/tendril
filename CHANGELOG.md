@@ -8,12 +8,16 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 - A reference for the functions Tendril adds to your sketches, such as `osc()`, `phase()` and `pick()`: what each one does, why it’s there and an example. It’s in the Help menu and the command palette, and opens in its own window. Blocks that use one link to it.
 - Point at a name in the code to see whether it comes from Tendril or p5.js, with a link to its reference. Suggestions while you type say which it is too.
+- See your data while you work. In Edit, Show data opens a table of its rows under the blocks, in place of the code, with each column’s name, kind and range. The file’s name stays in the bar, and a sketch without data has Add data there instead.
+- Data blocks list the columns of your data in a menu, so there’s no name to type. A new one starts on a column that suits it, and one whose column isn’t in the data says so.
 
 ### Changed
 
 - The × in the canvas block and the ÷ in the remainder block are larger, so they’re easier to read.
 - The canvas size in Play and in the setup block are now the same size, so changing one changes the other. Before, a size picked in Play was kept apart from the code, and the setup block’s size did nothing. Sketches with a size picked that way look the same, and the next size you choose goes into the code. A sketch that works out its size in code, such as `canvasSize(W, H)`, still has “As the sketch sets it”.
 - The “Make it loop” lesson asks for one thing per step, and names blocks the way they look in the toolbox.
+- “Show data” in the command palette opens the new table, and so does adding data to a sketch. To swap the data for another file, choose Change data… above the table.
+- In the “Bring your own data” lesson, the main button after picking data is Use with this sketch. Before, it was Suggest sketches, which opens a new sketch away from the lesson.
 
 ### Fixed
 
@@ -22,6 +26,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - The pictures in the sidebar update when you change a sketch’s knobs, seed or animations, not just when you open it.
 - Cutting or deleting a block no longer leaves its outline behind.
 - The focus ring around a picture of a seed, mutation or version is no longer cut off.
+- Show data works in sketches whose data came from a CSV or TSV file. Before, it listed one long, garbled field.
 
 ## [1.3.0] - 2026-12-12
 

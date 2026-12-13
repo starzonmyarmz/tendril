@@ -1,6 +1,8 @@
 import { useMemo, useSyncExternalStore } from "react";
 import clsx from "clsx";
+import { useSketchData } from "../../data/store";
 import { Button } from "../../ui/controls";
+import { withColumns } from "../columns";
 import { addToKnobList, KNOB_DECLARATIONS, knobList, knobName, knobNames, numberKnob, uniqueKnobName } from "../defs/knobs";
 import type { ToolboxBlock } from "../defs/shared";
 import { Workspace, type Block, type BlockState } from "../engine/model";
@@ -58,6 +60,7 @@ export function Flyout({ ref, category, onPress, onAdd, onClose }: FlyoutProps) 
   const ctx = useBlockCtx();
   const { ws } = ctx;
   const version = useSyncExternalStore(ws.onRender, () => ws.version);
+  const data = useSketchData();
   const flyoutCtx = useMemo<BlockContext>(() => ({ ...ctx, readOnly: true }), [ctx]);
   const entries = useMemo(() => {
     const fws = new Workspace();
@@ -65,7 +68,7 @@ export function Flyout({ ref, category, onPress, onAdd, onClose }: FlyoutProps) 
     const present = new Set(ws.getAllBlocks().map((b) => b.type));
     return items.map((item, i) => {
       if (item.kind !== "block") return { key: i, item, block: null, state: null, disabled: false };
-      const state: BlockState = { type: item.type, fields: item.fields, inputs: item.inputs };
+      const state = withColumns<BlockState>({ type: item.type, fields: item.fields, inputs: item.inputs }, data?.schema.fields ?? []);
       let block: Block | null = null;
       try {
         if (getSpec(item.type)) block = fws.append(state);
@@ -74,7 +77,7 @@ export function Flyout({ ref, category, onPress, onAdd, onClose }: FlyoutProps) 
       }
       return { key: i, item, block, state, disabled: SINGLETONS.has(item.type) && present.has(item.type) };
     });
-  }, [category, ws, version]);
+  }, [category, ws, version, data]);
 
   const newVariable = async () => {
     const name = await ctx.promptName("New variable", "");

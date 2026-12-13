@@ -6,7 +6,7 @@ import { openLink } from "../lib/openLink";
 import { CodeText } from "../ui/CodeText";
 import { Button, IconButton } from "../ui/controls";
 import { Icon } from "../ui/Icon";
-import { setLoadedData } from "../data/store";
+import { openDataPicker } from "../data/store";
 import { back, exitTutorial, next, returnToLesson, useRunner } from "./runner";
 import { placeCard, type Box, type Spot } from "./placement";
 
@@ -84,13 +84,7 @@ export function Coach() {
           <p>{s.body}</p>
           {s.action === "open-data" && (
             <div>
-              <Button
-                icon="data"
-                onClick={() => {
-                  setLoadedData(null);
-                  actions.openDialog("data");
-                }}
-              >
+              <Button icon="data" onClick={openDataPicker}>
                 Open data
               </Button>
             </div>

@@ -211,7 +211,7 @@ function coreCommands() {
         group: "View",
         keywords: "source javascript",
         run: () => {
-          setBlocksUi({ showCode: true });
+          setBlocksUi({ openPanel: "code" });
           actions.setView("blocks");
         },
       },

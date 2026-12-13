@@ -118,10 +118,11 @@ Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 - **Toggle** and **Segmented:** ink marks the on or selected state; no color.
 - **Dialog:** `--paper-raised`, `--radius-l`, `--mat-shadow`, over `--scrim`; title in `--title-s`.
 - **Menu** and **MenuItem:** `--paper-raised`, `--radius-m`, `--mat-shadow`. Opens with its first item focused; the arrow keys move and Escape closes. A right-click menu opens at the pointer, stays inside the window and is only as wide as its items. An item’s keyboard shortcut sits on its right in `--ink-3`. Disabled items are `--ink-4` with no hover.
-- **Select:** looks like a text field with a chevron, and opens a list styled like a Menu, with the chosen item in 600. Selects in blocks are the same control at block field height, as wide as the chosen item. Fields and selects in blocks are at least `3ch` wide and grow with `field-sizing`.
+- **Select:** looks like a text field with a chevron, and opens a list styled like a Menu, with the chosen item in 600. Selects in blocks are the same control at block field height, as wide as the chosen item. Fields and selects in blocks are at least `3ch` wide and grow with `field-sizing`. A choice that no longer exists, like a column that isn’t in the data, says so in the field, in `--danger`.
 - **Code suggestions:** the list under the cursor in the code panel looks like a Menu, set in mono. The part of a name already typed is `--ink`, the rest `--ink-2`, and where it comes from (Tendril or p5.js) follows in `--ink-3`.
 - **Code help:** pointing at a name in the code panel opens a card, styled like a Menu, that says whether Tendril or p5.js adds it and links to its reference. For Tendril’s own functions it also says what they do and why they’re there. It closes as soon as you type.
 - **Sketch suggestions:** ways to simplify a sketch or make it faster. The code panel’s bar shows only how many there are; clicking the count lists them above the code. Never mark them in the code or open the list unasked.
+- **Data table:** the rows a sketch draws from, under the blocks in place of the code. It’s numbered from 0, like the code, and shows values unrounded in mono, with numbers aligned right. Each column’s kind and range sit under its name in `--ink-3`.
 - **Divider:** draggable hairline between panels; remembers its position.
 
 ## Canvas

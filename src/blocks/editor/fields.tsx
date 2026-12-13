@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import clsx from "clsx";
+import { useSketchData } from "../../data/store";
 import { Select } from "../../ui/controls";
 import { knobNames, knobOutput, wouldLoop } from "../defs/knobs";
 import { placesIn, stepNumber, type FieldSpec } from "../engine/fields";
@@ -67,12 +68,14 @@ export function FieldView({ block, spec, label }: FieldViewProps) {
       return <VariableField block={block} name={spec.name} value={String(value)} disabled={disabled} label={ariaLabel} />;
     case "knob":
       return <KnobField block={block} name={spec.name} value={String(value)} disabled={disabled} label={ariaLabel} />;
+    case "column":
+      return <ColumnField block={block} name={spec.name} value={String(value ?? "")} disabled={disabled} />;
   }
 }
 
 interface TextFieldProps {
   block: Block;
-  spec: Extract<FieldSpec, { kind: "text" }>;
+  spec: Pick<Extract<FieldSpec, { kind: "text" }>, "name" | "spellcheck" | "validate">;
   value: string;
   disabled: boolean;
   label?: string;
@@ -166,12 +169,13 @@ interface FieldSelectProps {
   /** The options are names from the sketch's code. */
   names?: boolean;
   extra?: Array<[string, string]>;
+  invalid?: boolean;
   onChange: (v: string) => void;
 }
 
-function FieldSelect({ value, options, disabled, label, symbol, names, extra, onChange }: FieldSelectProps) {
+function FieldSelect({ value, options, disabled, label, symbol, names, extra, invalid, onChange }: FieldSelectProps) {
   return (
-    <Select className={clsx("fld-select", { "is-symbol": symbol, "is-name": names })} value={value} aria-label={label} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+    <Select className={clsx("fld-select", { "is-symbol": symbol, "is-name": names })} value={value} aria-label={label} aria-invalid={invalid} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
       {options.map(([l, v]) => (
         <option key={v} value={v}>
           {l}
@@ -219,6 +223,24 @@ function KnobField({ block, name, value, disabled, label }: KnobFieldProps) {
       onChange={(v) => commit(ws, block, name, v)}
     />
   );
+}
+
+interface ColumnFieldProps {
+  block: Block;
+  name: string;
+  value: string;
+  disabled: boolean;
+}
+
+function ColumnField({ block, name, value, disabled }: ColumnFieldProps) {
+  const { ws } = useBlockCtx();
+  const columns = useSketchData()?.schema.fields.map((f) => f.name) ?? [];
+  if (!columns.length) return <TextField block={block} spec={{ name, spellcheck: false }} value={value} disabled={disabled} label="column" />;
+  const missing = !disabled && !columns.includes(value);
+  const options = columns.map((c): [string, string] => [c, c]);
+  if (missing) options.unshift([value ? `${value} (not in the data)` : "Choose a column", value]);
+  else if (!columns.includes(value)) options.unshift([value, value]);
+  return <FieldSelect value={value} options={options} names invalid={missing || undefined} disabled={disabled} label="column" onChange={(v) => commit(ws, block, name, v)} />;
 }
 
 interface VariableFieldProps {

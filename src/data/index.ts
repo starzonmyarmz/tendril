@@ -1,17 +1,11 @@
 import { registerCommands, type Command } from "../app/commands";
 import { registerDialog } from "../app/registry";
+import { setBlocksUi } from "../blocks/workspace";
 import { actions, getState, toast } from "../state/store";
 import { DataDialog } from "./DataDialog";
-import { chooseDataFile, setLoadedData, sketchData } from "./store";
+import { chooseDataFile, openDataDialog, openDataPicker, setLoadedData } from "./store";
 
 registerDialog("data", DataDialog);
-
-/** Opens the data dialog, starting from the open sketch's data when it has some. */
-export function openDataDialog(step?: "suggest") {
-  const fromSketch = sketchData();
-  if (fromSketch) setLoadedData(fromSketch);
-  actions.openDialog("data", step ? { step } : {});
-}
 
 registerCommands("data", () => {
   const cur = getState().current;
@@ -36,10 +30,15 @@ registerCommands("data", () => {
       id: "data-show",
       title: "Show data",
       group: "Data",
-      keywords: "fields schema attached",
+      keywords: "rows columns table fields schema attached",
       run: () => {
-        if (!cur.files["data.json"]) toast("This sketch has no data yet. Load a file or try a sample.");
-        openDataDialog();
+        if (!cur.files["data.json"]) {
+          toast("This sketch has no data yet. Load a file or try a sample.");
+          openDataPicker();
+          return;
+        }
+        setBlocksUi({ openPanel: "data" });
+        actions.setView("blocks");
       },
     });
   }
