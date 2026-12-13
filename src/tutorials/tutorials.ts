@@ -384,7 +384,7 @@ const yourData: Tutorial = {
     },
     {
       title: "Spread them out",
-      body: "Drop “scale … from … to …” from Data onto the circle’s x. Put “n” from Variables in its first slot and scale from 0 – 365 to 0 – 1080. Day 0 lands on the left, the last day on the right.",
+      body: "Drop “scale … from … to …” from Data onto the circle’s x, then put “n” from Variables in its first slot. The from numbers fill in with the first and last row, 0 – 364. Leave the to numbers at 0 – 1080. Day 0 lands on the left, the last day on the right.",
       highlight: { category: "data", block: "data_map" },
       learn: learn("data_map", 1),
       check: ({ ws }) =>
@@ -392,7 +392,7 @@ const yourData: Tutorial = {
     },
     {
       title: "Height from temperature",
-      body: "Drop another “scale … from … to …” onto the circle’s y. Put “high of row” from Data in its first slot. Scale from -10 – 35 to 1000 – 80, so warm days float up.",
+      body: "Drop another “scale … from … to …” onto the circle’s y, then put “high of row” from Data in its first slot. The from numbers fill in with the coldest and warmest day. Scale to 1000 – 80, so warm days float up.",
       highlight: { category: "data", block: "data_field" },
       check: ({ ws, state }) => {
         const fields = dataFields(state);

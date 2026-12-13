@@ -5,6 +5,9 @@ import { doInput, entry, num, numberInput, statement, variable, varGet, type Blo
 
 const style = styleFor("data");
 
+/** The range a new scale block scales from. */
+export const DEFAULT_FROM = [0, 100] as const;
+
 /** `row.field`, or `row["a field"]` when the name isn't a plain identifier. */
 export function fieldAccess(row: string, field: string) {
   return /^[A-Za-z_$][\w$]*$/.test(field) ? `${row}.${field}` : `${row}[${JSON.stringify(field)}]`;
@@ -123,6 +126,6 @@ export const dataModule: BlockModule = {
     entry("data_days", { ROW: varGet("row") }),
     entry("data_list_length", { ROW: varGet("row") }),
     entry("data_count"),
-    entry("data_map", { V: num(50), A: num(0), B: num(100), C: num(0), D: num(1080) }),
+    entry("data_map", { V: num(50), A: num(DEFAULT_FROM[0]), B: num(DEFAULT_FROM[1]), C: num(0), D: num(1080) }),
   ],
 };

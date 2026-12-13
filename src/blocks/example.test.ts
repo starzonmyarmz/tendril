@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { describeRows } from "../data/schema";
-import { Workspace, type BlockState } from "./engine/model";
-import { scaleExample } from "./example";
+import { decompile } from "./decompile";
+import { Workspace, type BlockState, type WorkspaceState } from "./engine/model";
+import { fillScaleRange, scaleExample } from "./example";
 import { block, v, type InputValue } from "./programs";
 import { ensureBlocks } from "./registry";
 
@@ -65,5 +66,41 @@ describe("scaleExample", () => {
     ["an empty range", circleAt(block("data_map", {}, { V: 50 }))],
   ])("gives nothing for %s", (_, top) => {
     expect(example(top)).toBeNull();
+  });
+});
+
+describe("fillScaleRange", () => {
+  const from = (top: BlockState, rows: typeof data | null = data) => {
+    const b = load(top).scale;
+    fillScaleRange(b.getInputTargetBlock("V")!, rows);
+    return ["A", "B"].map((name) => b.getInputTargetBlock(name)!.getFieldValue("NUM"));
+  };
+
+  test.each<[string, InputValue, number[]]>([
+    ["a column's lowest and highest", read("data_field", "high"), [-0.4, 35]],
+    ["its first and last day", read("data_days", "date"), [20089, 20093]],
+    ["its first and last group", read("data_category", "sky"), [0, 1]],
+    ["its shortest and longest list", read("data_list_length", "tags"), [0, 3]],
+    ["the first and last row", v("n"), [0, 2]],
+  ])("fills in %s", (_, value, range) => {
+    expect(from(eachRow(circleAt(scale(value))))).toEqual(range);
+  });
+
+  test("replaces a range another column filled in, but not one someone typed", () => {
+    expect(from(eachRow(circleAt(scale(read("data_field", "rain"), [-0.4, 35, 0, 1]))))).toEqual([0, 12]);
+    expect(from(eachRow(circleAt(scale(read("data_field", "rain"), [-10, 35, 0, 1]))))).toEqual([-10, 35]);
+  });
+
+  test("leaves the range alone without numbers to fill in", () => {
+    expect(from(eachRow(circleAt(scale(read("data_field", "sky")))))).toEqual([0, 100]);
+    expect(from(eachRow(circleAt(scale(read("data_field", "high")))), null)).toEqual([0, 100]);
+  });
+
+  test("works on blocks read from code", () => {
+    const ws = new Workspace();
+    ws.load(decompile("function draw() {\n  for (let n = 0; n < data().length; n++) {\n    const row = data()[n];\n    circle(map(n, 0, 100, 0, 1080), 1, 1);\n  }\n}\n") as WorkspaceState);
+    const b = ws.getAllBlocks().find((c) => c.type === "data_map")!;
+    fillScaleRange(b.getInputTargetBlock("V")!, data);
+    expect(b.getInputTargetBlock("B")!.getFieldValue("NUM")).toBe(2);
   });
 });

@@ -1,5 +1,6 @@
 import { formatNum, sampleText } from "../data/format";
 import type { LoadedData } from "../data/schema";
+import { DEFAULT_FROM } from "./defs/data";
 import type { Block } from "./engine/model";
 
 type Records = LoadedData["records"];
@@ -125,4 +126,46 @@ export function scaleExample(scale: Block, scope: ExampleScope): string | null {
   // JavaScript counts an empty value as 0, so the sketch does too.
   const result = scaled(Number(value), a, b, c, d);
   return `${sampleText(value) || "empty"} → ${Number.isFinite(result) ? formatNum(result) : "not a number"}`;
+}
+
+type Range = [number, number];
+
+function rangeOf(values: unknown[]): Range | null {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const v of values) {
+    if (typeof v !== "number" || !Number.isFinite(v)) continue;
+    min = Math.min(min, v);
+    max = Math.max(max, v);
+  }
+  return min < max ? [Number(min.toPrecision(10)), Number(max.toPrecision(10))] : null;
+}
+
+const columnRange = (reader: string, column: string, records: Records) =>
+  rangeOf(records.map((r) => (r[column] == null ? null : COLUMN_READERS[reader](r[column], column, records))));
+
+const rowRange = (records: Records) => rangeOf([0, records.length - 1]);
+
+function rangeFor(value: Block, records: Records): Range | null {
+  if (value.type in COLUMN_READERS) return columnRange(value.type, String(value.getFieldValue("FIELD")), records);
+  if (value.type === "variables_get" && loopPart(value, String(value.getFieldValue("VAR"))) === "number") return rowRange(records);
+  return null;
+}
+
+/** True when nobody typed `from`: it's what a new block starts with, or what a column filled in. */
+function isFilledIn(from: Range, { records, schema }: LoadedData) {
+  const same = (r: readonly number[] | null) => r?.[0] === from[0] && r[1] === from[1];
+  return same(DEFAULT_FROM) || same(rowRange(records)) || schema.fields.some((f) => Object.keys(COLUMN_READERS).some((reader) => same(columnRange(reader, f.name, records))));
+}
+
+/** Once `value` is in a scale block, sets the range it scales from to the lowest and highest in its column. Leaves a range someone typed. */
+export function fillScaleRange(value: Block, data: LoadedData | null) {
+  const scale = value.parent;
+  if (!data || scale?.type !== "data_map" || value.parentInput !== "V") return;
+  const ends = ["A", "B"].map((name) => scale.getInputTargetBlock(name));
+  if (!ends.every((b) => b?.type === "math_number")) return;
+  const range = rangeFor(value, data.records);
+  const from = ends.map((b) => Number(b!.getFieldValue("NUM"))) as Range;
+  if (!range || !isFilledIn(from, data)) return;
+  ends.forEach((b, i) => b!.setFieldValue("NUM", range[i]));
 }

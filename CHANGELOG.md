@@ -11,6 +11,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - See your data while you work. In Edit, Show data opens a table of its rows under the blocks, in place of the code, with each column’s name, kind and range. The file’s name stays in the bar, and a sketch without data has Add data there instead.
 - Data blocks list the columns of your data in a menu, so there’s no name to type. A new one starts on a column that suits it, and one whose column isn’t in the data says so.
 - See what scaling does to your data. The scale block shows an example, such as `-0.4 → 803.7`, for the row picked in the data table. Click another row, or use the arrow keys, to see what it gives.
+- Drop a column into a scale block and the range it scales from fills in with the column’s lowest and highest values. Choosing another column fills it in again, but a range you typed stays.
 - Choose which code editor the code panel opens, in Settings. Before, it was the last one you used. Opening a sketch in another editor from the command palette no longer changes it.
 - Choose a light or dark theme in Settings, or keep matching your computer. It’s the first setting in the list.
 - `loadJSON("data.json")` works in your code, as it does in p5.js, including in a sketch you open straight from its folder.
