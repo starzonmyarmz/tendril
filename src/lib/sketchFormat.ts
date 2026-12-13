@@ -75,7 +75,28 @@ canvas {
 }
 `;
 
-export function indexHtml(title: string, opts: { data?: boolean; p5?: string } = {}) {
+/** What each script on a sketch's page is for, as HTML comments. */
+export const SCRIPT_NOTES = {
+  p5: "<!-- p5.js, the library that draws on the canvas -->",
+  gui: "<!-- lil-gui, the panel that holds the knobs -->",
+  init: "<!-- The seed, knob values and canvas size the sketch opens with -->",
+  runtime: "<!-- What Tendril adds to p5.js: knobs, seeds and loops -->",
+  data: "<!-- The data the sketch draws from -->",
+  sketch: "<!-- The sketch itself: change this code to change the artwork -->",
+};
+
+const DATA_SCRIPT = [SCRIPT_NOTES.data, '<script src="data.js"></script>'];
+
+/** `init` is a script to run before tendril.js. */
+export function indexHtml(title: string, opts: { data?: boolean; p5?: string; init?: string } = {}) {
+  const head = [
+    SCRIPT_NOTES.p5,
+    `<script src="${p5Cdn(opts.p5 ?? P5_VERSIONS[0])}"></script>`,
+    ...(opts.init ? [SCRIPT_NOTES.init, `<script>${opts.init}</script>`] : []),
+    SCRIPT_NOTES.runtime,
+    '<script src="tendril.js"></script>',
+    ...(opts.data ? DATA_SCRIPT : []),
+  ];
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -83,11 +104,11 @@ export function indexHtml(title: string, opts: { data?: boolean; p5?: string } =
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeHtml(title)}</title>
     <link rel="stylesheet" href="style.css" />
-    <script src="${p5Cdn(opts.p5 ?? P5_VERSIONS[0])}"></script>
-    <script src="tendril.js"></script>${opts.data ? '\n    <script src="data.js"></script>' : ""}
+    ${head.join("\n    ")}
   </head>
   <body>
     <main></main>
+    ${SCRIPT_NOTES.sketch}
     <script src="sketch.js"></script>
   </body>
 </html>
@@ -97,7 +118,7 @@ export function indexHtml(title: string, opts: { data?: boolean; p5?: string } =
 /** Adds data.js to a page that doesn't load it yet. A page without Tendril's script tag for tendril.js is left alone. */
 export function withDataScript(html: string) {
   if (/["'](?:\.\/)?data\.js["'?]/.test(html)) return html;
-  return html.replace(/^([ \t]*)<script src="tendril\.js"><\/script>/m, '$&\n$1<script src="data.js"></script>');
+  return html.replace(/^([ \t]*)<script src="tendril\.js"><\/script>/m, ["$&", ...DATA_SCRIPT].join("\n$1"));
 }
 
 export function escapeHtml(s: string) {

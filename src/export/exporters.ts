@@ -4,7 +4,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { isMac } from "../app/commands";
 import { backend, inTauri, invoke } from "../lib/backend";
-import { DEFAULT_STYLE, escapeHtml, frameSource, indexHtml, p5Version, type Sketch } from "../lib/sketchFormat";
+import { DEFAULT_STYLE, escapeHtml, frameSource, indexHtml, p5Version, SCRIPT_NOTES, type Sketch } from "../lib/sketchFormat";
 import { liveController } from "../sketch/LiveFrame";
 import { mountExportFrame, renderSvg } from "../sketch/offscreen";
 import { dataJs, jsonForScript, scriptText, sketchInit, type SketchInit } from "../sketch/sketchInit";
@@ -203,10 +203,7 @@ export async function exportFolder(): Promise<ExportResult> {
   if (typeof picked !== "string") return null;
   const dir = await join(picked, cur.id);
   const data = dataJs(cur.files["data.json"]);
-  const html = indexHtml(cur.meta.title, { data: data != null, p5: p5Version(cur.files["index.html"]) }).replace(
-    '<script src="tendril.js"></script>',
-    `<script>${initJs(cur)}</script>\n    <script src="tendril.js"></script>`,
-  );
+  const html = indexHtml(cur.meta.title, { data: data != null, p5: p5Version(cur.files["index.html"]), init: initJs(cur) });
   const files: Record<string, string> = {
     "index.html": html,
     "sketch.js": cur.files["sketch.js"] || "",
@@ -237,13 +234,18 @@ export async function singleHtml(cur: Sketch) {
     <style>
 ${css}
     </style>
+    ${SCRIPT_NOTES.p5}
     <script>${scriptText(p5)}</script>
+    ${SCRIPT_NOTES.gui}
     <script>${scriptText(gui)}</script>
+    ${SCRIPT_NOTES.init}
     <script>${scriptText(initJs(cur))}</script>
-    <script>${scriptText(runtime)}</script>${data != null ? `\n    <script>${scriptText(data)}</script>` : ""}
+    ${SCRIPT_NOTES.runtime}
+    <script>${scriptText(runtime)}</script>${data != null ? `\n    ${SCRIPT_NOTES.data}\n    <script>${scriptText(data)}</script>` : ""}
   </head>
   <body>
     <main></main>
+    ${SCRIPT_NOTES.sketch}
     <script>
 ${scriptText(cur.files["sketch.js"] || "")}
     </script>

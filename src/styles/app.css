@@ -1464,6 +1464,13 @@ body[data-resizing] {
   &:hover .example-thumb {
     box-shadow: var(--mat-shadow);
   }
+
+  .example-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    scale: 1.6;
+  }
 }
 
 .example-thumb {

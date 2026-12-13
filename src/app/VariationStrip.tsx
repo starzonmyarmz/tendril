@@ -19,6 +19,17 @@ function shownTab(chosen: Tab, random: boolean, mutable: boolean): Tab {
   return chosen;
 }
 
+const HINTS = {
+  seeds: "The same sketch with different random numbers.",
+  mutations: "Random changes to your knobs.",
+};
+
+function historyHint(versions: number, picked: boolean, comparing: boolean) {
+  if (comparing || versions === 0) return null;
+  if (versions === 1) return "Seeds and knob settings you’ve tried.";
+  return picked ? "Pick another version to compare." : "Seeds and knob settings you’ve tried. Shift-click two to compare.";
+}
+
 interface Candidate {
   seed: number;
   /** Left out, it's drawn with the sketch's knobs as they are now. */
@@ -65,21 +76,28 @@ export function VariationStrip() {
 
   if (!random && !mutable && history.length === 0) return null;
 
+  const historyLabel = history.length ? `History (${history.length})` : "History";
+  const hint = tab === "history" ? historyHint(history.length, !!picked, !!compare) : HINTS[tab];
+
   return (
     <div className="variations">
       <div className="variations-head">
-        <Segmented
-          label="Variations"
-          value={tab}
-          onChange={setTab}
-          options={[
-            ...(random ? [{ value: "seeds" as const, label: "Seeds" }] : []),
-            ...(mutable ? [{ value: "mutations" as const, label: "Mutations" }] : []),
-            { value: "history", label: history.length ? `History (${history.length})` : "History" },
-          ]}
-        />
+        {random || mutable ? (
+          <Segmented
+            label="Variations"
+            value={tab}
+            onChange={setTab}
+            options={[
+              ...(random ? [{ value: "seeds" as const, label: "Seeds" }] : []),
+              ...(mutable ? [{ value: "mutations" as const, label: "Mutations" }] : []),
+              { value: "history", label: historyLabel },
+            ]}
+          />
+        ) : (
+          <h2 className="eyebrow">{historyLabel}</h2>
+        )}
+        {hint && <span className="variations-hint variations-about">{hint}</span>}
         {tab === "seeds" && <IconButton icon="shuffle" label="Show different seeds" onClick={() => setBatch((b) => b + 1)} />}
-        {tab === "mutations" && <span className="variations-hint variations-about">Random changes to your knobs. Click one to use it.</span>}
         {tab === "mutations" && (
           <div className="variations-tools">
             <span className="variations-label">Strength</span>
@@ -102,9 +120,6 @@ export function VariationStrip() {
           <button className="link variations-hint" onClick={() => setState({ compare: null })}>
             Close comparison
           </button>
-        )}
-        {tab === "history" && !compare && history.length > 1 && (
-          <span className="variations-hint">{picked ? "Pick another version to compare" : "Shift-click two versions to compare"}</span>
         )}
       </div>
       <div className="variation-row">

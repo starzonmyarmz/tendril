@@ -129,7 +129,7 @@ Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 
 ## Canvas
 
-The artwork sits centered with generous margins on `--paper`, like a matted print, with `--mat-shadow`. Its corners are square, because paper and canvas have square corners. Changing the aspect ratio animates the frame at `--calm`. Right-clicking it, or the margin around it, opens a menu that can show the frame rate in the margin beside the art, never over it. Since it’s asked for, it stays in focus mode.
+The artwork sits centered with generous margins on `--paper`, like a matted print, with `--mat-shadow`. Its corners are square, because paper and canvas have square corners. Example cards are the exception to showing the whole canvas: each is a square crop of the middle, enlarged 1.6 times, so the set lines up whatever the canvas sizes. Changing the aspect ratio animates the frame at `--calm`. Right-clicking it, or the margin around it, opens a menu that can show the frame rate in the margin beside the art, never over it. Since it’s asked for, it stays in focus mode.
 
 ## Blocks
 

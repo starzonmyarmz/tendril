@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { setState } from "../../state/store";
+import { getState, setState } from "../../state/store";
 import { Workspace, type Block } from "../engine/model";
 import { numberKnob } from "../defs/knobs";
 import { hex } from "../defs/shared";
@@ -1082,7 +1082,7 @@ describe("Editor data columns", () => {
   const program = (field: string) =>
     buildWorkspaceJson({ mode: "still", draw: [programBlock("shape_circle", {}, { X: programBlock("data_field", { FIELD: field }, { ROW: programBlock("variables_get", { VAR: "row" }) }) })] });
 
-  afterEach(() => setState({ current: null }));
+  afterEach(() => setState({ current: null, dialog: null }));
 
   test("offers the data's columns, and reads the one chosen", async () => {
     attach([{ high: 4, low: 1 }]);
@@ -1117,6 +1117,16 @@ describe("Editor data columns", () => {
     attach(null);
     load(program("value"));
     expect(screen.getByRole("textbox", { name: "column" })).toHaveValue("value");
+  });
+
+  test("the Data flyout offers to add a data source until the sketch has one", async () => {
+    attach(null);
+    load();
+    await userEvent.click(screen.getByRole("button", { name: "Data" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add data source…" }));
+    expect(getState().dialog).toBe("data");
+    act(() => attach([{ high: 4 }]));
+    expect(screen.queryByRole("button", { name: "Add data source…" })).not.toBeInTheDocument();
   });
 
   test("a data block from the toolbox starts on a column of the data", async () => {
