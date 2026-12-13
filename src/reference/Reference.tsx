@@ -106,7 +106,8 @@ function Entry({ entry, shown }: EntryProps) {
         <code>{entry.example}</code>
       </pre>
       <p className="reference-why">
-        <strong>Why it’s here:</strong> <CodeText>{entry.why}</CodeText>
+        {!entry.deprecated && <strong>Why it’s here: </strong>}
+        <CodeText>{entry.why}</CodeText>
       </p>
     </article>
   );

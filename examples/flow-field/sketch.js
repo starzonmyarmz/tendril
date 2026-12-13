@@ -19,9 +19,9 @@ function draw() {
   noFill();
   strokeWeight(P.weight);
   for (let i = 0; i < P.particles; i++) {
-    let x = rand(width);
-    let y = rand(height);
-    const c = color(pick(P.palette));
+    let x = random(width);
+    let y = random(height);
+    const c = color(random(P.palette));
     c.setAlpha(150);
     stroke(c);
     beginShape();

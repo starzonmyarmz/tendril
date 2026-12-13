@@ -39,6 +39,12 @@ test("explains every function, with an index that links to each", () => {
   }
 });
 
+test("says which functions are deprecated, and what to use instead", () => {
+  render(<Reference />);
+  expect(screen.getByRole("article", { name: "pick" })).toHaveTextContent("pick() is deprecated, and a future version of Tendril will remove it. Use p5.js’s random(list) instead.");
+  expect(screen.getByRole("article", { name: "chance" })).not.toHaveTextContent("deprecated");
+});
+
 test("opens at the function in the address, and follows it when it changes", () => {
   window.location.hash = "osc";
   render(<Reference />);

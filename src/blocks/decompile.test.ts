@@ -39,7 +39,7 @@ describe("hand-written code that blocks generate exactly", () => {
     ["colors", 'function draw() {\n  fill("#ff0000");\n  stroke("#00ff00");\n  strokeWeight(2);\n  noFill();\n  noStroke();\n  background("#112233");\n}\n', ["color_fill", "color_stroke", "color_stroke_weight", "color_no_fill", "color_no_stroke", "canvas_background"]],
     ["transforms", "function draw() {\n  translate(1, 2);\n  scale(2);\n}\n", ["transform_move", "transform_scale"]],
     ["time", "function draw() {\n  circle(time(), phase(), osc(0, 1, 2));\n  circle(frameCount, 1, 2);\n}\n", ["time_seconds", "time_phase", "time_osc", "time_frame"]],
-    ["random", "function draw() {\n  circle(rand(0, 5), 1, 2);\n}\n", ["random_between"]],
+    ["random", "function draw() {\n  circle(random(0, 5), 1, 2);\n}\n", ["random_between"]],
     ["data", "function draw() {\n  circle(data().length, 1, map(2, 0, 1, 0, 100));\n}\n", ["data_count", "data_map"]],
   ])("%s", (_name, code, expected) => {
     expect(typesOf(code)).toEqual(expect.arrayContaining(expected));
@@ -144,7 +144,7 @@ describe("structure", () => {
   });
 
   test("knobs that depend on other knobs become knob blocks with those knobs in them", () => {
-    const code = "const P = knobs({\n  jitter: { min: 0, max: () => P.offset, value: () => P.offset / 2 },\n  offset: { type: \"int\", min: 0, max: 300, value: 200 },\n});\n\nfunction draw() {\n  circle(rand(P.jitter, P.offset), 0, 1);\n}\n";
+    const code = "const P = knobs({\n  jitter: { min: 0, max: () => P.offset, value: () => P.offset / 2 },\n  offset: { type: \"int\", min: 0, max: 300, value: 200 },\n});\n\nfunction draw() {\n  circle(random(P.jitter, P.offset), 0, 1);\n}\n";
     expect(ofType(code, "knob_number").map((b) => b.fields?.NAME)).toEqual(["jitter", "offset"]);
     expect(ofType(code, "knob_get").map((b) => b.fields?.NAME)).toEqual(["offset", "offset", "jitter", "offset"]);
     expect(regenerate(code)).toBe(code);
@@ -182,6 +182,32 @@ describe("structure", () => {
     expect(ofType(code, "knob_color").map((b) => b.fields?.NAME)).toEqual(["ink"]);
     expect(ofType(code, "knob_get").map((b) => b.fields?.NAME)).toEqual(["size"]);
     expect(regenerate(code)).toBe(code.replace("params(", "knobs("));
+  });
+
+  test("older sketches that call rand(), randInt() and pick() still open as blocks, and write random() back", () => {
+    const draw = "  circle(rand(0, 5), randInt(1, width + 1), 2);\n  fill(pick(P.ink));\n  stroke(pick([1, 2, 3, 4]));\n";
+    const code = `const P = knobs({\n  ink: ["#111111", "#222222", "#333333", "#444444", "#555555"],\n});\n\nfunction draw() {\n${draw}}\n`;
+    expect(typesOf(code)).toEqual(expect.arrayContaining(["random_between", "random_int", "color_random_from_palette", "random_pick"]));
+    const next = "  circle(random(0, 5), floor(random(1, width + 1)), 2);\n  fill(random(P.ink));\n  stroke(random([1, 2, 3, 4]));\n";
+    expect(regenerate(code)).toBe(code.replace(draw, next));
+  });
+
+  test("randInt() up to a value that could be negative keeps its 0", () => {
+    const code = "function draw() {\n  circle(randInt(n + 1), 1, 2);\n}\n";
+    expect(typesOf(code)).toContain("random_int");
+    expect(regenerate(code)).toBe(code.replace("randInt(n + 1)", "floor(random(0, n + 1))"));
+  });
+
+  test("an older call that random() might not match stays as it is", () => {
+    const code = 'const LETTERS = "abc";\n\nfunction draw() {\n  fill(pick(LETTERS));\n}\n';
+    expect(typesOf(code)).not.toContain("color_random_from_palette");
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("random() of a number isn't read as a color from a palette", () => {
+    const code = "const P = knobs({\n  size: 10,\n});\n\nfunction draw() {\n  fill(random(9));\n  stroke(random(P.size));\n}\n";
+    expect(typesOf(code)).not.toContain("color_random_from_palette");
+    expect(regenerate(code)).toBe(code);
   });
 
   test("a knobs call that isn't const P = knobs({...}) is plain code", () => {

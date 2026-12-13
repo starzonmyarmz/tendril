@@ -45,7 +45,7 @@ export const P5_CONSTANTS = words(`
 const options = (names: string[], type: string, detail?: string) => names.map((label): Completion => ({ label, type, detail }));
 
 const GLOBALS = [
-  ...RUNTIME_ENTRIES.map(
+  ...RUNTIME_ENTRIES.filter((e) => !e.deprecated).map(
     (entry): Completion => ({ label: entry.name, type: "function", detail: "Tendril", info: () => helpCard({ from: "Tendril", entry }, { link: false }) }),
   ),
   ...options(P5_FUNCTIONS, "function", "p5.js"),

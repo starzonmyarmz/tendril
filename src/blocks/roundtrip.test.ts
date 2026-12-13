@@ -39,7 +39,7 @@ const programs: Array<[string, () => object]> = [
 
 /**
  * Programs that don't come back exactly yet: blocks that add helper functions (data groups, mirror) or name
- * their own variables (grid) aren't read from code, and pick() between equal colors reads as one color.
+ * their own variables (grid) aren't read from code, and random() between equal colors reads as one color.
  */
 const DIFFERENT_CODE = new Set(["your-data lesson end", "mirror-shape lesson end"]);
 const DIFFERENT_BLOCKS = new Set([...DIFFERENT_CODE, "block-split", "tile-maze lesson end"]);

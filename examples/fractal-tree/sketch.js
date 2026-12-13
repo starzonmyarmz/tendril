@@ -35,10 +35,10 @@ function branch(len, level, weight) {
   if (level <= 1) {
     if (chance(P.blossoms)) {
       noStroke();
-      const c = color(pick(P.palette));
+      const c = color(random(P.palette));
       c.setAlpha(200);
       fill(c);
-      circle(rand(-3, 3), rand(-3, 3), rand(4, 11) * (width / 1080));
+      circle(random(-3, 3), random(-3, 3), random(4, 11) * (width / 1080));
     }
     return;
   }
@@ -46,13 +46,13 @@ function branch(len, level, weight) {
   const wind = radians(P.bend) / P.depth;
   for (const side of [-1, 1]) {
     push();
-    rotate(side * spread * (1 + rand(-P.jitter, P.jitter)) + wind);
-    branch(len * P.shrink * (1 + rand(-P.jitter, P.jitter) * 0.4), level - 1, weight * 0.7);
+    rotate(side * spread * (1 + random(-P.jitter, P.jitter)) + wind);
+    branch(len * P.shrink * (1 + random(-P.jitter, P.jitter) * 0.4), level - 1, weight * 0.7);
     pop();
   }
   if (chance(P.jitter * 0.5) && level > 2) {
     push();
-    rotate(rand(-spread, spread) * 0.4 + wind);
+    rotate(random(-spread, spread) * 0.4 + wind);
     branch(len * P.shrink * 0.8, level - 2, weight * 0.6);
     pop();
   }

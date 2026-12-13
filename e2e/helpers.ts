@@ -15,11 +15,11 @@ function setup() {
 
 function draw() {
   background(240);
-  circle(width / 2 + rand(-10, 10), height / 2, P.size * 3);
+  circle(width / 2 + random(-10, 10), height / 2, P.size * 3);
 }
 `;
 
-export const seedKnobsSketch = (page: Page, { random = true } = {}) => seedSketch(page, random ? KNOBS_SKETCH : KNOBS_SKETCH.replace("rand(-10, 10)", "0"));
+export const seedKnobsSketch = (page: Page, { random = true } = {}) => seedSketch(page, random ? KNOBS_SKETCH : KNOBS_SKETCH.replace("random(-10, 10)", "0"));
 
 export async function seedSketch(page: Page, sketchJs: string) {
   const files = {

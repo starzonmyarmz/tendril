@@ -53,7 +53,13 @@ describe("knob names", () => {
 
 describe("other names", () => {
   test("p5.js and Tendril names are suggested while typing a word", () => {
-    expect(suggest("function draw() {\n  ci|\n}")?.names).toEqual(expect.arrayContaining(["circle", "rand", "width", "CENTER"]));
+    expect(suggest("function draw() {\n  ci|\n}")?.names).toEqual(expect.arrayContaining(["circle", "chance", "width", "CENTER"]));
+  });
+
+  test("deprecated names aren't suggested", () => {
+    const { names } = suggest("function draw() {\n  ra|\n}")!;
+    expect(names).toContain("random");
+    for (const name of ["rand", "randInt", "pick"]) expect(names).not.toContain(name);
   });
 
   test("Math functions are suggested after Math", () => {

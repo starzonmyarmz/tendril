@@ -5,8 +5,10 @@ export interface RuntimeEntry {
   /** What it does. Code goes between backticks, here and in `params` and `why`. */
   summary: string;
   params?: [name: string, about: string][];
-  /** Why Tendril adds it when sketches already have p5.js. */
+  /** Why Tendril adds it when sketches already have p5.js. For a deprecated function, says so and what to use instead. */
   why: string;
+  /** Still works, but a future version removes it. */
+  deprecated?: true;
   example: string;
 }
 
@@ -133,31 +135,6 @@ circle(width / 2 + wobble, height / 2, 80);`,
 text(seed(), 40, height - 40);`,
       },
       {
-        name: "rand",
-        signature: "rand(min, max)",
-        summary: "A random number from `min` up to, but not including, `max`.",
-        params: [["min, max", "With one number, it starts at 0. With none, it’s from 0 to 1."]],
-        why: "It’s p5.js’s `random()` under a shorter name, to go with `randInt()`, `pick()` and `chance()`. Both follow the seed, so use whichever you like.",
-        example: "circle(rand(0, width), rand(0, height), 20);",
-      },
-      {
-        name: "randInt",
-        signature: "randInt(min, max)",
-        summary: "A random whole number from `min` up to, but not including, `max`.",
-        params: [["min, max", "With one number, it starts at 0."]],
-        why: "Short for `floor(random(min, max))`.",
-        example: `// 3, 4, 5, 6 or 7
-const sides = randInt(3, 8);`,
-      },
-      {
-        name: "pick",
-        signature: "pick(list)",
-        summary: "One item from a list, at random.",
-        params: [["list", "The items to choose from, such as a palette knob."]],
-        why: "p5.js’s `random(list)` does the same. `pick` says what’s happening.",
-        example: "fill(pick(P.palette));",
-      },
-      {
         name: "chance",
         signature: "chance(amount)",
         summary: "True some of the time, at random.",
@@ -179,6 +156,44 @@ if (chance(0.3)) circle(x, y, 20);`,
         example: `data().forEach((row, i) => {
   rect(i * 20, height, 16, -row.value);
 });`,
+      },
+    ],
+  },
+  {
+    title: "Deprecated",
+    entries: [
+      {
+        name: "rand",
+        signature: "rand(min, max)",
+        summary: "A random number from `min` up to, but not including, `max`.",
+        why: "`rand()` is deprecated, and a future version of Tendril will remove it. Use p5.js’s `random()` instead. It works the same way and gives the same numbers.",
+        deprecated: true,
+        example: `// Before
+circle(rand(0, width), rand(0, height), 20);
+// After
+circle(random(0, width), random(0, height), 20);`,
+      },
+      {
+        name: "randInt",
+        signature: "randInt(min, max)",
+        summary: "A random whole number from `min` up to, but not including, `max`.",
+        why: "`randInt()` is deprecated, and a future version of Tendril will remove it. Use p5.js’s `floor(random(min, max))` instead. It gives the same numbers.",
+        deprecated: true,
+        example: `// Before
+let sides = randInt(3, 8);
+// After
+sides = floor(random(3, 8));`,
+      },
+      {
+        name: "pick",
+        signature: "pick(list)",
+        summary: "One item from a list, at random.",
+        why: "`pick()` is deprecated, and a future version of Tendril will remove it. Use p5.js’s `random(list)` instead. To pick a letter from some text, use `random([...text])`.",
+        deprecated: true,
+        example: `// Before
+fill(pick(P.palette));
+// After
+fill(random(P.palette));`,
       },
     ],
   },

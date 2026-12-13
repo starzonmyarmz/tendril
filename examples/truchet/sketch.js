@@ -21,7 +21,7 @@ function draw() {
 
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < P.columns; i++) {
-      const turn = randInt(4);
+      const turn = floor(random(4));
       const accented = chance(P.accentChance);
       push();
       translate(i * cell + cell / 2, top + j * cell + cell / 2);
