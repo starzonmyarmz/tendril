@@ -3,19 +3,25 @@ import { act, renderHook } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { block, buildWorkspaceJson, ensureBlocks, knob, math, type InputValue } from "../blocks";
 import { Workspace, type BlockState } from "../blocks/engine/model";
-import { setActiveWorkspace } from "../blocks/workspace";
+import { getBlocksUi, setActiveWorkspace, setBlocksUi } from "../blocks/workspace";
 import { backend } from "../lib/backend";
 import { getState, setState } from "../state/store";
 import { back, exitTutorial, next, readProgress, returnToLesson, startTutorial, useRunner } from "./runner";
 import { TUTORIALS, type Tutorial } from "./tutorials";
+import weather from "../../public/sample-data/weather-2025.json?raw";
+
+const written = vi.hoisted(() => ({ files: {} as Record<string, string> }));
 
 vi.mock("../lib/backend", () => ({
   inTauri: false,
   backend: {
     writeSketchFiles: vi.fn(async () => {}),
-    createSketch: vi.fn(async () => "lesson-sketch"),
+    createSketch: vi.fn(async (_title: string, files: Record<string, string>) => {
+      written.files = files;
+      return "lesson-sketch";
+    }),
     listSketches: vi.fn(async () => []),
-    readSketch: vi.fn(async (id: string) => ({ id, path: "", files: { "tendril.json": JSON.stringify({ title: "Lesson" }) } })),
+    readSketch: vi.fn(async (id: string) => ({ id, path: "", files: written.files })),
   },
 }));
 
@@ -30,7 +36,6 @@ function updateSketch(patch: (s: NonNullable<ReturnType<typeof getState>["curren
 
 const setSeed = (seed: number) => updateSketch((c) => ({ meta: { ...c.meta, seed } }));
 const setKnobs = (params: Record<string, number>) => updateSketch((c) => ({ meta: { ...c.meta, params } }));
-const setFile = (name: string, text: string) => updateSketch((c) => ({ files: { ...c.files, [name]: text } }));
 
 function tick(ms: number) {
   act(() => {
@@ -48,7 +53,7 @@ function mountWorkspace(start: object) {
 beforeEach(() => {
   vi.useFakeTimers();
   localStorage.clear();
-  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, text: async () => "/* runtime */" })));
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => ({ ok: true, text: async () => (url.endsWith("weather-2025.json") ? weather : "/* runtime */") })));
   setState({ current: null, library: [], view: "canvas", dialog: null, dialogProps: {} });
 });
 
@@ -101,7 +106,7 @@ describe("the runner", () => {
 
   test("starts idle", () => {
     const { result } = renderHook(() => useRunner());
-    expect(result.current).toEqual({ tutorial: null, step: 0, sketchId: null, satisfied: false });
+    expect(result.current).toEqual({ tutorial: null, step: 0, sketchId: null, satisfied: false, missing: null });
   });
 
   test("starting opens a fresh sketch in the block view on step 0 and saves progress", async () => {
@@ -152,7 +157,7 @@ describe("the runner", () => {
     });
     expect(result.current.step).toBe(3);
     act(() => next());
-    expect(result.current).toEqual({ tutorial: null, step: 0, sketchId: null, satisfied: false });
+    expect(result.current).toEqual({ tutorial: null, step: 0, sketchId: null, satisfied: false, missing: null });
     expect(readProgress()["runner-demo"]).toMatchObject({ done: true, step: 0 });
   });
 
@@ -214,6 +219,30 @@ describe("the runner", () => {
     act(() => setSeed(getState().current!.meta.seed + 1));
     tick(LATER);
     expect(result.current).toMatchObject({ step: 1, satisfied: false });
+  });
+
+  test("a check can say what's still missing, until the step is done", async () => {
+    let answer: boolean | string = false;
+    demo.steps[1].check = () => answer;
+    const edit = () => {
+      act(() => setSeed(getState().current!.meta.seed + 1));
+      tick(SETTLE);
+    };
+    try {
+      const { result } = await begin();
+      act(() => next());
+      expect(result.current.missing).toBeNull();
+
+      answer = "Now add a circle.";
+      edit();
+      expect(result.current).toMatchObject({ satisfied: false, missing: "Now add a circle." });
+
+      answer = true;
+      edit();
+      expect(result.current).toMatchObject({ satisfied: true, missing: null });
+    } finally {
+      demo.steps[1].check = () => checks.passes;
+    }
   });
 
   test("a check that throws counts as not passed", async () => {
@@ -328,26 +357,24 @@ const loopProgram = (opts: { animated?: boolean; loop?: boolean; spin?: InputVal
   });
 };
 
-const dataProgram = (opts: { loop?: boolean; circle?: InputValue[] | null; x?: boolean; y?: boolean; fillInside?: boolean }): object => {
-  const inputs: Record<string, InputValue> = {
-    X: opts.x ? block("data_map", {}, { V: row("n"), A: 0, B: 365, C: 0, D: 1080 }) : 0,
-    Y: opts.y
-      ? block("data_map", {}, { V: block("data_field", { FIELD: "high" }, { ROW: row("row") }), A: -10, B: 35, C: 1000, D: 80 })
-      : 0,
-    SIZE: 14,
-  };
-  const fill = block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: block("data_category", { FIELD: "sky" }, { ROW: row("row") }), PALETTE: palette() }) });
-  const inside = [...(opts.fillInside ? [fill] : []), ...(opts.circle === null ? [] : [circle(inputs)])];
-  return buildWorkspaceJson({
+const column = (name: string) => block("data_field", { FIELD: name }, { ROW: row("row") });
+const scale = (V: InputValue, ...[A, B, C, D]: number[]) => block("data_map", {}, { V, A, B, C, D });
+const warmOnTop = () => scale(column("high"), -0.9, 28.4, 1000, 80);
+const paletteColor = (INDEX: InputValue) => block("color_from_palette", {}, { INDEX, PALETTE: palette() });
+
+/** The weather lesson's program, with whatever the learner has put in the circle, and in a fill above it. */
+const dataProgram = (circleInputs: Record<string, InputValue>, fill?: InputValue) =>
+  buildWorkspaceJson({
     mode: "still",
     draw: [
       paper(),
       block("color_no_stroke"),
-      ...(opts.fillInside ? [] : [block("color_fill", {}, { COLOR: "#1a1917" })]),
-      ...(opts.loop ? [block("data_each_row_numbered", { ROW: "row", I: "n" }, { DO: inside })] : []),
+      ...(fill ? [] : [block("color_fill", {}, { COLOR: "#1a1917" })]),
+      block("data_each_row_numbered", { ROW: "row", I: "n" }, {
+        DO: [...(fill ? [block("color_fill", {}, { COLOR: fill })] : []), circle({ X: 540, Y: 540, SIZE: 200, ...circleInputs })],
+      }),
     ],
   });
-};
 
 const mazeProgram = (opts: { grid?: boolean; inside?: boolean; place?: boolean; turn?: Record<string, InputValue> }): object => {
   const tile = block("transform_saved", {}, {
@@ -385,8 +412,6 @@ const mirrorProgram = (opts: { wander?: boolean; mirror?: "x" | "y" | "xy" }): o
     ],
   });
 };
-
-const WEATHER = JSON.stringify([{ high: 21, sky: "sunny" }]);
 
 interface Solution {
   /** What the learner does on this step; omitted for read-only steps that offer Next. */
@@ -427,12 +452,16 @@ const SOLUTIONS: Record<string, Solution[]> = {
     {},
   ],
   "your-data": [
-    { solve: () => setFile("data.json", WEATHER) },
-    { solve: load(dataProgram({ loop: true, circle: null })) },
-    { solve: load(dataProgram({ loop: true })) },
-    { solve: load(dataProgram({ loop: true, x: true })) },
-    { solve: load(dataProgram({ loop: true, x: true, y: true })) },
-    { solve: load(dataProgram({ loop: true, x: true, y: true, fillInside: true })) },
+    {},
+    { solve: load(dataProgram({})) },
+    { solve: load(dataProgram({ SIZE: column("rain") })) },
+    { solve: load(dataProgram({ SIZE: column("rain"), X: row("n") })) },
+    { solve: load(dataProgram({ SIZE: column("rain"), X: row("n"), Y: column("high") })) },
+    { solve: load(dataProgram({ SIZE: column("rain"), X: row("n"), Y: scale(column("high"), -0.9, 28.4, 0, 1080) })) },
+    { solve: load(dataProgram({ SIZE: column("rain"), X: row("n"), Y: warmOnTop() })) },
+    { solve: load(dataProgram({ SIZE: column("rain"), X: scale(row("n"), 0, 364, 0, 1080), Y: warmOnTop() })) },
+    { solve: load(dataProgram({ Y: warmOnTop() }, paletteColor(0))) },
+    { solve: load(dataProgram({ Y: warmOnTop() }, paletteColor(block("data_category", { FIELD: "sky" }, { ROW: row("row") })))) },
     {},
   ],
   "tile-maze": [
@@ -482,11 +511,76 @@ test("the mirror step needs the shape mirrored left and right", () => {
   expect(passes("y")).toBe(false);
 });
 
+describe("the data lesson", () => {
+  const begin = (opts: { fresh?: boolean } = { fresh: true }) => act(() => startTutorial("your-data", opts));
+
+  test("starts with the weather attached", async () => {
+    await begin();
+    const { files, meta } = getState().current!;
+    expect(JSON.parse(files["data.json"])).toHaveLength(365);
+    expect(meta.dataFile).toBe("weather-2025.json");
+  });
+
+  test("opens the table for the first step and closes it for the next", async () => {
+    setBlocksUi({ openPanel: null });
+    await begin();
+    expect(getBlocksUi().openPanel).toBe("data");
+    act(() => next());
+    expect(getBlocksUi().openPanel).toBeNull();
+    act(() => back());
+    expect(getBlocksUi().openPanel).toBe("data");
+  });
+
+  test("leaves a table someone opened on a later step alone", async () => {
+    await begin();
+    act(() => next());
+    setBlocksUi({ openPanel: "data" });
+    act(() => next());
+    expect(getBlocksUi().openPanel).toBe("data");
+  });
+
+  test("doesn't start when the weather can't be loaded", async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError("offline"));
+    const { result } = renderHook(() => useRunner());
+    await begin();
+    expect(result.current.tutorial).toBeNull();
+    expect(getState().current).toBeNull();
+  });
+
+  test("starts over on a sketch left before it had any data", async () => {
+    vi.mocked(backend.listSketches).mockResolvedValue([{ id: "lesson-sketch" } as never]);
+    await begin();
+    act(() => next());
+    act(() => exitTutorial());
+    setState({ current: null });
+    delete written.files["data.json"];
+
+    const { result } = renderHook(() => useRunner());
+    await begin({});
+    expect(result.current.step).toBe(0);
+    expect(getState().current!.files["data.json"]).toBeTruthy();
+  });
+
+  test("stops when a sketch left without data can't be replaced", async () => {
+    vi.mocked(backend.listSketches).mockResolvedValue([{ id: "lesson-sketch" } as never]);
+    await begin();
+    act(() => next());
+    act(() => exitTutorial());
+    setState({ current: null });
+    delete written.files["data.json"];
+    vi.mocked(fetch).mockRejectedValue(new TypeError("offline"));
+
+    const { result } = renderHook(() => useRunner());
+    await begin({});
+    expect(result.current.tutorial).toBeNull();
+  });
+});
+
 describe("every finished program", () => {
   test.each(TUTORIALS.map((t) => [t.id, t] as const))("%s passes every check of its lesson", (_id, tutorial) => {
     const ws = new Workspace();
     ws.load(tutorial.finished() as never);
-    setState({ current: { id: "x", path: "", files: { "data.json": WEATHER }, meta: { title: "x", seed: 1 } } });
+    setState({ current: { id: "x", path: "", files: { "data.json": weather }, meta: { title: "x", seed: 1 } } });
     for (const step of tutorial.steps) {
       if (step.check) expect(step.check({ ws, state: getState(), startSeed: 0, knobChanged: () => true }), step.title).toBe(true);
     }

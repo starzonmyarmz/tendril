@@ -20,7 +20,7 @@ function nextLabel(last: boolean, waiting: boolean) {
 
 /** The floating lesson card shown while a tutorial runs. */
 export function Coach() {
-  const { tutorial, step, sketchId, satisfied } = useRunner();
+  const { tutorial, step, sketchId, satisfied, missing } = useRunner();
   const currentId = useStore((s) => s.current?.id);
   const view = useStore((s) => s.view);
   const dialog = useStore((s) => s.dialog);
@@ -82,6 +82,7 @@ export function Coach() {
             )}
           </h3>
           <p>{s.body}</p>
+          {missing && <p className="coach-missing">{missing}</p>}
           {s.action === "open-data" && (
             <div>
               <Button icon="data" onClick={openDataPicker}>
