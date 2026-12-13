@@ -29,7 +29,7 @@ type KnobNumber = keyof typeof KNOB_NUMBERS;
 const NUMBER_INPUTS = Object.keys(KNOB_NUMBERS) as KnobNumber[];
 
 /** Blocks that can say a knob's numbers: knobs are worked out once there's a canvas, before anything is drawn. */
-const KNOB_VALUES = new Set(["math_number", "canvas_value", "knob_get", "math_arithmetic", "math_modulo", "math_round", "math_trig", "code_value"]);
+const KNOB_VALUES = new Set(["math_number", "canvas_value", "knob_get", "math_arithmetic", "math_modulo", "math_round", "math_single", "math_constrain", "math_trig", "code_value"]);
 export const fitsInKnob = (types: string[]) => types.every((t) => KNOB_VALUES.has(t));
 
 /** A number knob as saved state. Numbers left out are the ones a new knob starts with. */

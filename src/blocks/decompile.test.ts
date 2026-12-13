@@ -41,6 +41,7 @@ describe("hand-written code that blocks generate exactly", () => {
     ["time", "function draw() {\n  circle(time(), phase(), osc(0, 1, 2));\n  circle(frameCount, 1, 2);\n}\n", ["time_seconds", "time_phase", "time_osc", "time_frame"]],
     ["random", "function draw() {\n  circle(random(0, 5), 1, 2);\n}\n", ["random_between"]],
     ["data", "function draw() {\n  circle(data().length, 1, map(2, 0, 1, 0, 100));\n}\n", ["data_count", "data_map"]],
+    ["math", "function draw() {\n  circle(sqrt(9), abs(x), constrain(x, 0, 10));\n}\n", ["math_single", "math_constrain"]],
   ])("%s", (_name, code, expected) => {
     expect(typesOf(code)).toEqual(expect.arrayContaining(expected));
     expect(regenerate(code)).toBe(code);
@@ -48,6 +49,19 @@ describe("hand-written code that blocks generate exactly", () => {
 
   test("numbers in a block's inputs become number fields", () => {
     expect(ofType("function draw() {\n  circle(10, 20, 30);\n}\n", "math_number").map((b) => b.fields?.NUM)).toEqual([10, 20, 30]);
+  });
+
+  test("a negative number stays a number field", () => {
+    const code = "function draw() {\n  translate(-5, -x);\n}\n";
+    expect(ofType(code, "math_number").map((b) => b.fields?.NUM)).toEqual([-5]);
+    expect(ofType(code, "math_single").map((b) => b.fields?.OP)).toEqual(["NEG"]);
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test.each(["-width / 2", "sqrt(width)", "abs(P.low)", "constrain(width, 0, 100)"])("a knob that starts at %s is a knob block", (value) => {
+    const code = `const P = knobs({\n  low: { type: "int", min: 0, max: 10, value: 5 },\n  x: { min: () => ${value}, max: 2000, value: 1000 },\n});\n\nfunction draw() {\n  circle(P.x, 0, 10);\n}\n`;
+    expect(ofType(code, "knob_number").map((b) => b.fields?.NAME)).toEqual(["low", "x"]);
+    expect(regenerate(code)).toBe(code);
   });
 
   test("a number or a sum used as a color becomes number blocks", () => {

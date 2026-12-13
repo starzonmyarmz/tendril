@@ -287,6 +287,8 @@ class Reader {
     if (knob && this.knobs.has(knob)) return { type: "knob_get", fields: { NAME: knob } };
     for (const t of templates!) {
       if (!t.value || !this.allowed(t.type) || !compatible(t.output, check)) continue;
+      // -5 is a number, not 5 with a minus block around it.
+      if (t.type === "math_single" && typeof literal(n) === "number") continue;
       const b: Bindings = { rows: this.rows, inputs: new Map(), fields: {} };
       if (!unify(t.ast, n, t, b)) continue;
       // random(9) is a number, not an item from a palette.

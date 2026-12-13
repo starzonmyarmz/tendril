@@ -26,6 +26,8 @@ export const mathModule: BlockModule = {
     entry("math_arithmetic", { A: num(1), B: num(1) }),
     entry("math_modulo", { DIVIDEND: num(7), DIVISOR: num(2) }),
     entry("math_round", { NUM: num(3.6) }),
+    entry("math_single", { NUM: num(9) }),
+    entry("math_constrain", { VALUE: num(50), LOW: num(0), HIGH: num(100) }),
     entry("math_trig", { NUM: num(45) }),
     entry("logic_compare", { A: num(1), B: num(2) }),
     entry("logic_operation"),
