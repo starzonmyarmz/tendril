@@ -7,6 +7,7 @@ import { num, type BlockState, type InputState } from "./defs/shared";
 import { validateField } from "./engine/fields";
 import { fieldSpecs, getSpec, inputParts } from "./engine/spec";
 import { Workspace, type Block } from "./engine/model";
+import { DATA_CALL, isAsyncSetup, loadedInto } from "./rows";
 import { fitsInKnob, KNOB_LIST, knobName } from "./defs/knobs";
 
 /*
@@ -49,6 +50,8 @@ interface Template {
 }
 
 interface Bindings {
+  /** What the code reads the data from: the variable it loads data.json into, or `data()`. */
+  rows?: AnyNode;
   inputs: Map<string, AnyNode>;
   fields: Record<string, unknown>;
   /** Statements in place of a body placeholder inside braces, and where the braces end. */
@@ -58,6 +61,7 @@ interface Bindings {
 
 const inputPlaceholder = (name: string) => `__tendril_in_${name}`;
 const BODY_PLACEHOLDER = "__tendril_body";
+const ROWS_PLACEHOLDER = "__tendril_rows";
 const USE_VAR = "__tendril_use";
 const MAX_VARS = 4;
 
@@ -141,7 +145,7 @@ function buildTemplates(): Template[] {
         } catch {
           continue;
         }
-        const gen = generateBlock(ws, block);
+        const gen = generateBlock(ws, block, ROWS_PLACEHOLDER);
         ws.deleteBlock(block);
         if (!gen || gen.definitions || !gen.code.trim()) continue;
         let ast: AnyNode | AnyNode[];
@@ -213,9 +217,10 @@ function unify(t: unknown, a: unknown, tpl: Template | null, b: Bindings): boole
     b.inputs.set(tn.name as string, an);
     return true;
   }
+  if (tpl && b.rows && tn.type === "Identifier" && tn.name === ROWS_PLACEHOLDER) return unify(b.rows, an, null, b);
   if (tpl && tn.type === "Identifier" && tpl.varSlots.has(tn.name as string)) {
     const field = tpl.varSlots.get(tn.name as string)!;
-    if (an.type !== "Identifier") return false;
+    if (an.type !== "Identifier" || (b.rows && unify(b.rows, an, null, b))) return false;
     if (field in b.fields) return b.fields[field] === an.name;
     b.fields[field] = an.name;
     return true;
@@ -260,13 +265,17 @@ class Reader {
   private commentCursor = 0;
   /** Names knobs({ … }) declares: only P.<one of these> is a knob. */
   private knobs = new Set<string>();
+  private rows: AnyNode;
 
   constructor(
     private src: string,
     private comments: Comment[],
     private allowed: (type: string) => boolean,
+    private rowsFrom: string,
     private random: RandomReader,
-  ) {}
+  ) {
+    this.rows = parseExpressionAt(rowsFrom, 0, { ecmaVersion: "latest" }) as AnyNode;
+  }
 
   text(n: { start: number; end: number }) {
     return this.src.slice(n.start, n.end);
@@ -278,7 +287,7 @@ class Reader {
     if (knob && this.knobs.has(knob)) return { type: "knob_get", fields: { NAME: knob } };
     for (const t of templates!) {
       if (!t.value || !this.allowed(t.type) || !compatible(t.output, check)) continue;
-      const b: Bindings = { inputs: new Map(), fields: {} };
+      const b: Bindings = { rows: this.rows, inputs: new Map(), fields: {} };
       if (!unify(t.ast, n, t, b)) continue;
       // random(9) is a number, not an item from a palette.
       if (t.type === "color_random_from_palette" && !this.random.isList((n.arguments as AnyNode[])[0])) continue;
@@ -391,7 +400,7 @@ class Reader {
     for (const t of templates!) {
       if (t.value || !this.allowed(t.type)) continue;
       const list = t.ast as AnyNode[];
-      const b: Bindings = { inputs: new Map(), fields: {} };
+      const b: Bindings = { rows: this.rows, inputs: new Map(), fields: {} };
       if (!t.body || t.body.at < 0) {
         if (i + list.length > nodes.length || !unify(list, nodes.slice(i, i + list.length), t, b)) continue;
         const saved = this.commentCursor;
@@ -404,7 +413,7 @@ class Reader {
       const post = list.slice(t.body.at + 1);
       if (i + pre.length + post.length > nodes.length || !unify(pre, nodes.slice(i, i + pre.length), t, b)) continue;
       for (let j = i + pre.length; j + post.length <= nodes.length; j++) {
-        const tail: Bindings = { inputs: new Map(b.inputs), fields: { ...b.fields } };
+        const tail: Bindings = { rows: this.rows, inputs: new Map(b.inputs), fields: { ...b.fields } };
         if (!unify(post, nodes.slice(j, j + post.length), t, tail)) continue;
         const inner = nodes.slice(i + pre.length, j);
         if (!balanced(inner, pre[0], post[0])) continue;
@@ -420,7 +429,7 @@ class Reader {
 
   /** True when the blocks compile to the same statements. */
   private verify(states: BlockState[], nodes: AnyNode[]) {
-    const code = compileStates(states);
+    const code = compileStates(states, this.rowsFrom);
     if (code == null) return false;
     try {
       const ast = parse(code, { ecmaVersion: "latest" });
@@ -607,9 +616,9 @@ function layout(tops: BlockState[]): object {
   };
 }
 
-function compileStates(states: BlockState[]): string | null {
+function compileStates(states: BlockState[], rowsFrom: string): string | null {
   try {
-    return compileWorkspaceJson(layout([{ type: "code_global", inputs: { DO: { block: chain(states) } } }]));
+    return compileWorkspaceJson(layout([{ type: "code_global", inputs: { DO: { block: chain(states) } } }]), rowsFrom);
   } catch {
     return null;
   }
@@ -623,11 +632,11 @@ function unchain(first: BlockState | undefined): BlockState[] {
 }
 
 const lineOf = (b: BlockState | undefined) => (b?.type === "code_line" && !b.icons ? String(b.fields?.CODE ?? "") : null);
-const functionName = (b: BlockState) => (b.type === "code_function" ? /^function\s+([\w$]+)\s*\(\s*\)$/.exec(String(b.fields?.HEADER ?? "").trim())?.[1] : undefined);
+const functionName = (b: BlockState) => (b.type === "code_function" ? /^(?:async\s+)?function\s+([\w$]+)\s*\(\s*\)$/.exec(String(b.fields?.HEADER ?? "").trim())?.[1] : undefined);
 
 /**
  * The same program as "setup" and "draw" blocks, for code laid out the way those blocks write it:
- * knobs, then `let` for variables, then setup() starting with the canvas size and modes, then draw().
+ * knobs, then `let` for variables, then setup() starting with the data, canvas size and modes, then draw().
  * Null when it isn't. Helpers that blocks add after draw() are left for the blocks to write again.
  */
 function asCanvasProgram(tops: BlockState[]): BlockState[] | null {
@@ -648,7 +657,8 @@ function asCanvasProgram(tops: BlockState[]): BlockState[] | null {
   }
   if (!setup) return null;
 
-  const body = unchain(setup.inputs?.DO?.block);
+  let body = unchain(setup.inputs?.DO?.block);
+  if (loadedInto(lineOf(body[0]) ?? "")) body = body.slice(1);
   const size = /^createCanvas\(\.\.\.canvasSize\((\d+), (\d+)\)\);$/.exec(lineOf(body[0]) ?? "");
   if (!size || lineOf(body[1]) !== "angleMode(DEGREES);" || lineOf(body[2]) !== "rectMode(CENTER);") return null;
   let rest = body.slice(3);
@@ -698,6 +708,17 @@ export function codeError(code: string): CodeError | null {
   }
 }
 
+/** The variable the sketch's setup() loads data.json into. */
+function loadedRows(ast: Program, code: string) {
+  const text = (n: AnyNode) => code.slice(n.start, n.end);
+  const setup = (ast.body as AnyNode[]).find((n) => n.type === "FunctionDeclaration" && isAsyncSetup(text(n)));
+  for (const n of setup ? ((setup.body as AnyNode).body as AnyNode[]) : []) {
+    const name = loadedInto(text(n));
+    if (name) return name;
+  }
+  return null;
+}
+
 /**
  * Workspace JSON (what blocks.json holds) for a sketch.js. Compiling it gives back code that runs the same.
  * Throws when the code doesn't parse: check `codeError` first.
@@ -714,16 +735,18 @@ export function decompile(code: string): object {
   const allowed = (type: string) => (degrees || !ANGLE_TYPES.has(type)) && (centered || !CENTER_TYPES.has(type));
   const knobsNamed = structuredClone(ast);
   for (const n of knobsNamed.body as AnyNode[]) if (isKnobsDeclaration(n)) (((n.declarations as AnyNode[])[0].init as AnyNode).callee as AnyNode).name = "knobs";
-  const runsTheSame = (json: object) => {
-    const compiled = parse(compileWorkspaceJson(json), { ecmaVersion: "latest" });
+  const loaded = loadedRows(ast, code);
+  const runsTheSame = (json: object, rowsFrom?: string) => {
+    const compiled = parse(compileWorkspaceJson(json, rowsFrom), { ecmaVersion: "latest" });
     readAsRandom(compiled, random);
     return sameAst(compiled.body, knobsNamed.body);
   };
   for (const blocks of [allowed, (type: string) => allowed(type) && !VARIABLE_TYPES.has(type) && !hasVariableField(type)]) {
     try {
-      const tops = new Reader(code, comments, blocks, random).program(ast);
+      const tops = new Reader(code, comments, blocks, loaded ?? DATA_CALL, random).program(ast);
       const canvas = asCanvasProgram(tops);
-      if (canvas && runsTheSame(layout(canvas))) return layout(canvas);
+      // Older block sketches read data() where the blocks now load it. The next block edit updates them.
+      if (canvas && runsTheSame(layout(canvas), loaded ? undefined : DATA_CALL)) return layout(canvas);
       if (runsTheSame(layout(tops))) return layout(tops);
     } catch (e) {
       console.error(e);

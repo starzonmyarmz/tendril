@@ -152,7 +152,7 @@ if (chance(0.3)) circle(x, y, 20);`,
         name: "data",
         signature: "data()",
         summary: "The rows of the data file you loaded in Tendril, as a list. Each row has a value for each column. Empty if there’s no data.",
-        why: "p5.js’s `loadTable()` makes the sketch wait for a file, and can’t read one when the page is opened from disk. Tendril has the rows ready before `setup()`.",
+        why: "A shortcut for p5.js’s `rows = await loadJSON(\"data.json\")`, which is what blocks write. That needs an `async` `setup()` and a variable to keep the rows in. `data()` works anywhere, with neither.",
         example: `data().forEach((row, i) => {
   rect(i * 20, height, 16, -row.value);
 });`,

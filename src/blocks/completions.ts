@@ -11,9 +11,9 @@ const RUNTIME_ENTRIES = RUNTIME.flatMap((g) => g.entries);
 
 export const TENDRIL_FUNCTIONS = RUNTIME_ENTRIES.map((e) => e.name);
 
-/** The parts of p5.js a sketch is likely to use. Sound, DOM, file loading and browser sensors are left out. */
+/** The parts of p5.js a sketch is likely to use. Sound, DOM, most file loading and browser sensors are left out. */
 export const P5_FUNCTIONS = words(`
-  createCanvas resizeCanvas createGraphics createImage createVector loadImage pixelDensity frameRate noLoop loop isLooping redraw print
+  createCanvas resizeCanvas createGraphics createImage createVector loadImage loadJSON pixelDensity frameRate noLoop loop isLooping redraw print
   background clear fill noFill stroke noStroke strokeWeight strokeCap strokeJoin erase noErase blendMode smooth noSmooth
   color colorMode lerpColor red green blue alpha hue saturation brightness lightness
   circle ellipse rect square line point triangle quad arc bezier spline bezierPoint bezierTangent splinePoint splineTangent splineProperty

@@ -75,7 +75,7 @@ export function VariationStrip() {
           options={[
             ...(random ? [{ value: "seeds" as const, label: "Seeds" }] : []),
             { value: "mutations", label: "Mutations" },
-            { value: "history", label: history.length ? `History · ${history.length}` : "History" },
+            { value: "history", label: history.length ? `History (${history.length})` : "History" },
           ]}
         />
         {tab === "seeds" && <IconButton icon="shuffle" label="Show different seeds" onClick={() => setBatch((b) => b + 1)} />}

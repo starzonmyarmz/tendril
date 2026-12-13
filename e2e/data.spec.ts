@@ -22,7 +22,35 @@ test("a sample dataset turns into a new sketch with the data attached", async ({
   await expect(page.getByRole("textbox", { name: "Sketch title" })).toHaveValue("Your data as a spiral");
   await expect(page.getByRole("button", { name: "Show code" })).toBeVisible();
   await page.getByRole("button", { name: "Show code" }).click();
-  await expect(page.getByRole("region", { name: "Code" })).toContainText("data");
+  await expect(page.getByRole("region", { name: "Code" })).toContainText('rows = await loadJSON("data.json");');
+});
+
+test("data blocks draw the rows they load, and again when a knob moves", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Make something that grows." })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Search actions, sketches and examples" }).fill("sample dataset");
+  await page.getByRole("option", { name: "Try a sample dataset" }).click();
+  await page.getByRole("dialog", { name: "Data" }).getByRole("button", { name: /A year of weather/ }).click();
+  await page.getByRole("dialog", { name: "Data" }).getByRole("button", { name: "Suggest sketches" }).click();
+  await page.getByRole("dialog", { name: "Sketch ideas from your data" }).getByRole("button", { name: /Stripes of/ }).click();
+
+  await page.keyboard.press("ControlOrMeta+1");
+  const canvas = page.locator("iframe").first().contentFrame().locator("canvas");
+  const colors = () =>
+    canvas.evaluate((c: HTMLCanvasElement) => {
+      const at = (x: number, y: number) => c.getContext("2d")!.getImageData(x, y, 1, 1).data.join();
+      const steps = Array.from({ length: 40 }, (_, i) => Math.floor(((i + 0.5) / 40) * c.width));
+      return { middle: new Set(steps.map((x) => at(x, c.height / 2))).size, top: new Set(steps.map((x) => at(x, 4))).size };
+    });
+  await expect.poll(async () => (await colors()).middle).toBeGreaterThan(10);
+  expect((await colors()).top).toBeGreaterThan(10);
+
+  const height = page.getByRole("slider", { name: "Stripe height" });
+  await height.focus();
+  await height.press("Home");
+  await expect.poll(async () => (await colors()).top).toBe(1);
+  expect((await colors()).middle).toBeGreaterThan(10);
 });
 
 test("data added to a sketch opens as a table, and its columns fill the data blocks' menus", async ({ page }) => {

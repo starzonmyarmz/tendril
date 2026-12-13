@@ -237,6 +237,52 @@ describe("structure", () => {
     expect(regenerate(code)).toBe(code);
   });
 
+  describe("reading data.json", () => {
+    const own = (name: string) =>
+      `let ${name};\n\nasync function setup() {\n  ${name} = await loadJSON("data.json");\n  createCanvas(400, 400);\n}\n\nfunction draw() {\n  for (const day of ${name}) {\n    circle(day.x, 0, ${name}.length);\n  }\n}\n`;
+
+    test.each(["rows", "weather"])("loops over the variable setup() loads it into (%s) become data blocks", (name) => {
+      expect(typesOf(own(name))).toEqual(expect.arrayContaining(["data_each_row", "data_count"]));
+      expect(regenerate(own(name))).toBe(own(name));
+    });
+
+    test("a loop over another list stays code", () => {
+      const code = own("rows").replace("of rows)", "of others)");
+      expect(ofType(code, "code_block").map((b) => b.fields?.HEADER)).toEqual(["for (const day of others)"]);
+      expect(regenerate(code)).toBe(code);
+    });
+
+    test("changing the variable stays code", () => {
+      const code = own("rows").replace("  for", "  rows = 5;\n  for");
+      expect(typesOf(code)).not.toContain("variables_set");
+      expect(typesOf(code)).toContain("data_each_row");
+      expect(regenerate(code)).toBe(code);
+    });
+
+    const blocks = (code: string) => compileWorkspaceJson(decompile(code));
+    const loop = { type: "data_each_row", fields: { ROW: "row" } };
+    const written = compileWorkspaceJson({ blocks: { blocks: [{ type: "canvas_setup" }, { type: "canvas_draw", inputs: { DO: { block: loop } } }] } });
+
+    test("code the blocks wrote comes back as setup and draw blocks", () => {
+      expect(written).toContain('let rows;\n\nasync function setup() {\n  rows = await loadJSON("data.json");\n  createCanvas(');
+      expect(typesOf(written)).toEqual(["canvas_setup", "canvas_draw", "data_each_row"]);
+      expect(blocks(written)).toBe(written);
+    });
+
+    test("the blocks keep loading the data when only code reads it", () => {
+      const code = written.replace("of rows)", "of rows.slice(0, 30))");
+      expect(typesOf(code)).toEqual(["canvas_setup", "canvas_draw", "code_block"]);
+      expect(blocks(code)).toBe(code);
+    });
+
+    test("older block sketches that call data() are still setup and draw blocks, and load the data once edited", () => {
+      const old = written.replace("let rows;\n\nasync ", "").replace('  rows = await loadJSON("data.json");\n', "").replace("of rows)", "of data())");
+      expect(old).not.toContain("rows");
+      expect(typesOf(old)).toEqual(["canvas_setup", "canvas_draw", "data_each_row"]);
+      expect(blocks(old)).toBe(written);
+    });
+  });
+
   test("an if / else if / else chain becomes one code block per branch", () => {
     const code = "function draw() {\n  if (x > 1) {\n    x = 2;\n  } else if (x < 0) {\n    x = 3;\n  } else {\n    x = 4;\n  }\n}\n";
     expect(ofType(code, "code_block").map((b) => b.fields?.HEADER)).toEqual(["if (x > 1)", "else if (x < 0)", "else"]);

@@ -12,7 +12,7 @@ export function fieldAccess(row: string, field: string) {
 
 const column = (name: string, prefers: FieldKind[]) => ({ type: "field_column", name: "FIELD", column: name, prefers });
 
-/** Blocks for loaded data (data.json, read with the runtime's `data()`). */
+/** Blocks for loaded data (data.json, see `rows` in generator.ts). */
 export const dataModule: BlockModule = {
   key: "data",
   name: "Data",
@@ -82,20 +82,21 @@ export const dataModule: BlockModule = {
     },
   ],
   generators: {
-    data_each_row: (b, g) => `for (const ${g.loopVar(b, "ROW")} of data()) {\n${g.body(b)}}\n`,
+    data_each_row: (b, g) => `for (const ${g.loopVar(b, "ROW")} of ${g.rows()}) {\n${g.body(b)}}\n`,
     data_field: (b, g) => [fieldAccess(g.value(b, "ROW", Order.MEMBER, "{}"), b.getFieldValue("FIELD") || "value"), Order.MEMBER],
     data_map: (b, g) =>
       [`map(${g.value(b, "V")}, ${g.value(b, "A")}, ${g.value(b, "B", Order.NONE, "1")}, ${g.value(b, "C")}, ${g.value(b, "D", Order.NONE, "1")})`, Order.FUNCTION_CALL],
-    data_count: () => ["data().length", Order.MEMBER],
+    data_count: (_b, g) => [`${g.rows()}.length`, Order.MEMBER],
     data_each_row_numbered: (b, g) => {
       const row = g.loopVar(b, "ROW");
       const i = g.loopVar(b, "I");
-      return `for (let ${i} = 0; ${i} < data().length; ${i}++) {\n${g.INDENT}const ${row} = data()[${i}];\n${g.body(b)}}\n`;
+      const rows = g.rows();
+      return `for (let ${i} = 0; ${i} < ${rows}.length; ${i}++) {\n${g.INDENT}const ${row} = ${rows}[${i}];\n${g.body(b)}}\n`;
     },
     data_category: (b, g) => {
       const fn = g.helper("groupNumber", [
         `function ${g.FUNCTION_NAME_PLACEHOLDER_}(field, value) {`,
-        `  const groups = ${g.FUNCTION_NAME_PLACEHOLDER_}.cache[field] ||= [...new Set(data().map((r) => String(r[field])))];`,
+        `  const groups = ${g.FUNCTION_NAME_PLACEHOLDER_}.cache[field] ||= [...new Set(${g.rows()}.map((r) => String(r[field])))];`,
         "  return max(0, groups.indexOf(String(value)));",
         "}",
         `${g.FUNCTION_NAME_PLACEHOLDER_}.cache = {};`,

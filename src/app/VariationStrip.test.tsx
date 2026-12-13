@@ -71,7 +71,7 @@ describe("VariationStrip", () => {
 
   test("History counts its entries and clicking one restores it", async () => {
     show({ history: entries });
-    await userEvent.click(tab("History · 3"));
+    await userEvent.click(tab("History (3)"));
     expect(thumbs().map(seedOf)).toEqual([101, 102, 103]);
     await userEvent.click(screen.getByRole("button", { name: "Version 2, seed 102" }));
     expect(getState().current!.meta).toMatchObject({ seed: 102, params: { size: 20 } });
@@ -80,7 +80,7 @@ describe("VariationStrip", () => {
 
   test("shift-clicking two history entries opens a comparison, and it can be closed", async () => {
     show({ history: entries });
-    await userEvent.click(tab("History · 3"));
+    await userEvent.click(tab("History (3)"));
     expect(screen.getByText("Shift-click two versions to compare")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Version 3, seed 101" }), { shiftKey: true });
@@ -122,7 +122,7 @@ describe("VariationStrip", () => {
 
   test("without randomness or knobs the strip opens on History", () => {
     show({ history: entries }, {}, "function draw() { circle(50, 50, 20); }");
-    expect(tab("History · 3")).toHaveAttribute("aria-checked", "true");
+    expect(tab("History (3)")).toHaveAttribute("aria-checked", "true");
     expect(thumbs(/^Version /)).toHaveLength(3);
   });
 

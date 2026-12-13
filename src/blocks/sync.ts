@@ -3,6 +3,7 @@ import type { SketchMeta } from "../lib/sketchFormat";
 import { codeError, decompile, type CodeError } from "./decompile";
 import { writeAsRandom } from "./oldRandom";
 import { compileWorkspaceJson } from "./registry";
+import { DATA_CALL } from "./rows";
 
 /** blocks.json contents: the workspace plus the fingerprint of the sketch.js it was saved with. */
 export function blocksFile(state: object, code: string) {
@@ -21,8 +22,11 @@ function readBlocksFile(raw: string | undefined): { state: object; hash?: string
 
 function compilesTo(state: object, code: string) {
   try {
-    const compiled = compileWorkspaceJson(state);
-    return compiled === code || compiled === writeAsRandom(code.replace(/^const P = params\(/m, "const P = knobs("));
+    const current = code.replace(/^const P = params\(/m, "const P = knobs(");
+    return [undefined, DATA_CALL].some((rowsFrom) => {
+      const compiled = compileWorkspaceJson(state, rowsFrom);
+      return compiled === current || compiled === writeAsRandom(current);
+    });
   } catch {
     return false;
   }

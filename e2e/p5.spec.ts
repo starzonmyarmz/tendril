@@ -3,8 +3,8 @@ import { seedSketch } from "./helpers";
 
 const SETUP = "function setup() {\n  createCanvas(...canvasSize(400, 400));\n}\n";
 
-async function open(page: Page, sketchJs: string) {
-  await seedSketch(page, sketchJs);
+async function open(page: Page, sketchJs: string, files?: Record<string, string>) {
+  await seedSketch(page, sketchJs, files);
   await page.goto("/");
 }
 
@@ -51,4 +51,21 @@ test("an exported HTML file draws on its own", async ({ page, context }) => {
   await exported.route("https://sketch.test/", (route) => route.fulfill({ contentType: "text/html", body: html }));
   await exported.goto("https://sketch.test/");
   await expect.poll(() => exported.evaluate(() => [...(document.querySelector("canvas")?.getContext("2d")?.getImageData(5, 5, 1, 1).data ?? [])])).toEqual([0, 0, 200, 255]);
+});
+
+test("exports load the sketch's data", async ({ page, context }) => {
+  const sketch =
+    'let rows;\nasync function setup() {\n  rows = await loadJSON("data.json");\n  createCanvas(...canvasSize(400, 400));\n  noStroke();\n  noLoop();\n}\nfunction draw() {\n  background(255);\n  fill(0, 0, 200);\n  for (const row of rows) circle(row.x, 200, 80);\n}\n';
+  await open(page, sketch, { "data.json": '[{"x":100},{"x":300}]' });
+  const svg = await exportAs(page, /^SVG/, "Save SVG");
+  expect(svg.match(/<(circle|ellipse)/g)).toHaveLength(2);
+
+  await page.reload();
+  const html = await exportAs(page, /Single HTML file/, "Save HTML file");
+  const exported = await context.newPage();
+  await exported.route("https://sketch.test/", (route) => route.fulfill({ contentType: "text/html", body: html }));
+  await exported.goto("https://sketch.test/");
+  await expect
+    .poll(() => exported.evaluate(() => [100, 200, 300].map((x) => document.querySelector("canvas")?.getContext("2d")?.getImageData(x, 200, 1, 1).data[0])))
+    .toEqual([0, 255, 0]);
 });
