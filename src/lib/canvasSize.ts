@@ -1,4 +1,4 @@
-import { codeHash } from "./codeHash";
+import { editSavedBlocks } from "./savedBlocks";
 import { COMMENTS_AND_STRINGS } from "./usesRandomness";
 
 export type CanvasSize = [number, number];
@@ -48,7 +48,7 @@ function rewritten(code: string, { call, at }: WrittenSize, size: CanvasSize) {
 export function withSize(files: Record<string, string>, written: WrittenSize, size: CanvasSize): Record<string, string> {
   const code = files["sketch.js"];
   const next = rewritten(code, written, size);
-  const blocks = resizeBlocks(files["blocks.json"], code, next, (b) => {
+  const blocks = editSavedBlocks(files["blocks.json"], code, next, (b) => {
     if (b.type === "canvas_setup") {
       b.fields = { ...b.fields, W: size[0], H: size[1] };
       return true;
@@ -61,31 +61,4 @@ export function withSize(files: Record<string, string>, written: WrittenSize, si
     return true;
   });
   return { "sketch.js": next, ...(blocks && { "blocks.json": blocks }) };
-}
-
-interface SavedBlock {
-  type?: string;
-  fields?: Record<string, unknown>;
-}
-
-/** Null when the saved blocks don't go with the code, or none of them holds the size. They're then read from the code. */
-function resizeBlocks(raw: string | undefined, code: string, next: string, resize: (b: SavedBlock) => boolean): string | null {
-  if (!raw) return null;
-  let saved: { codeHash?: string };
-  try {
-    saved = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (saved.codeHash && saved.codeHash !== codeHash(code)) return null;
-  let found = false;
-  const visit = (node: unknown) => {
-    if (!node || typeof node !== "object") return;
-    if (resize(node as SavedBlock)) found = true;
-    Object.values(node).forEach(visit);
-  };
-  visit(saved);
-  if (!found) return null;
-  if (saved.codeHash) saved.codeHash = codeHash(next);
-  return JSON.stringify(saved, null, 2) + "\n";
 }
