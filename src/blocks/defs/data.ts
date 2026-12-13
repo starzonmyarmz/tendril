@@ -36,7 +36,7 @@ export const dataModule: BlockModule = {
     },
     {
       type: "data_map",
-      message0: "map %1 from %2 – %3 to %4 – %5",
+      message0: "scale %1 from %2 – %3 to %4 – %5",
       args0: [numberInput("V"), numberInput("A"), numberInput("B"), numberInput("C"), numberInput("D")],
       inputsInline: true,
       output: "Number",
