@@ -158,6 +158,13 @@ body:has(.sidebar.is-collapsed) .coach {
   animation: fade var(--calm) var(--ease);
 }
 
+.coach-missing {
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--hairline);
+  color: var(--ink);
+  animation: fade var(--calm) var(--ease);
+}
+
 .coach-learn {
   display: flex;
   flex-wrap: wrap;

@@ -101,7 +101,7 @@ describe("the runner", () => {
 
   test("starts idle", () => {
     const { result } = renderHook(() => useRunner());
-    expect(result.current).toEqual({ tutorial: null, step: 0, sketchId: null, satisfied: false });
+    expect(result.current).toEqual({ tutorial: null, step: 0, sketchId: null, satisfied: false, missing: null });
   });
 
   test("starting opens a fresh sketch in the block view on step 0 and saves progress", async () => {
@@ -152,7 +152,7 @@ describe("the runner", () => {
     });
     expect(result.current.step).toBe(3);
     act(() => next());
-    expect(result.current).toEqual({ tutorial: null, step: 0, sketchId: null, satisfied: false });
+    expect(result.current).toEqual({ tutorial: null, step: 0, sketchId: null, satisfied: false, missing: null });
     expect(readProgress()["runner-demo"]).toMatchObject({ done: true, step: 0 });
   });
 
@@ -214,6 +214,30 @@ describe("the runner", () => {
     act(() => setSeed(getState().current!.meta.seed + 1));
     tick(LATER);
     expect(result.current).toMatchObject({ step: 1, satisfied: false });
+  });
+
+  test("a check can say what's still missing, until the step is done", async () => {
+    let answer: boolean | string = false;
+    demo.steps[1].check = () => answer;
+    const edit = () => {
+      act(() => setSeed(getState().current!.meta.seed + 1));
+      tick(SETTLE);
+    };
+    try {
+      const { result } = await begin();
+      act(() => next());
+      expect(result.current.missing).toBeNull();
+
+      answer = "Now add a circle.";
+      edit();
+      expect(result.current).toMatchObject({ satisfied: false, missing: "Now add a circle." });
+
+      answer = true;
+      edit();
+      expect(result.current).toMatchObject({ satisfied: true, missing: null });
+    } finally {
+      demo.steps[1].check = () => checks.passes;
+    }
   });
 
   test("a check that throws counts as not passed", async () => {

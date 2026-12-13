@@ -12,6 +12,9 @@ export interface CheckContext {
   knobChanged: () => boolean;
 }
 
+/** True once a step is done. Until then false, or what's still missing when the learner is partway there. */
+export type CheckResult = boolean | string;
+
 export interface TutorialStep {
   title: string;
   body: string;
@@ -21,8 +24,8 @@ export interface TutorialStep {
   action?: "open-data";
   /** Happens in the knobs panel: the panel opens in Edit, and the step carries on in Play. */
   panel?: boolean;
-  /** The step is done once this returns true. Until then its Next button says Skip. */
-  check?: (ctx: CheckContext) => boolean;
+  /** Until this returns true, the step's Next button says Skip. */
+  check?: (ctx: CheckContext) => CheckResult;
 }
 
 export interface Tutorial {

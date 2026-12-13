@@ -4,7 +4,7 @@ import { createStore } from "../state/createStore";
 import { actions, getState, setState, subscribe } from "../state/store";
 import { newSketchFiles, type SketchMeta } from "../lib/sketchFormat";
 import type { KnobValue } from "../../runtime/tendril.d.ts";
-import { TUTORIALS, type Tutorial } from "./tutorials";
+import { TUTORIALS, type CheckResult, type Tutorial } from "./tutorials";
 
 export interface TutorialProgress {
   step: number;
@@ -17,11 +17,13 @@ export interface RunnerState {
   step: number;
   sketchId: string | null;
   satisfied: boolean;
+  /** What the step still needs, once the learner is partway there. */
+  missing: string | null;
 }
 
 const PROGRESS_KEY = "tendril.tutorials";
 
-const runner = createStore<RunnerState>({ tutorial: null, step: 0, sketchId: null, satisfied: false });
+const runner = createStore<RunnerState>({ tutorial: null, step: 0, sketchId: null, satisfied: false, missing: null });
 
 function set(patch: Partial<RunnerState>) {
   runner.set({ ...runner.get(), ...patch });
@@ -73,8 +75,8 @@ function enterStep(step: number) {
   const cur = getState().current;
   startSeed = cur?.meta.seed ?? 0;
   baseline = new Map(Object.entries(cur?.meta.params || {}));
-  set({ step, satisfied: false });
   const { tutorial, sketchId } = runner.get();
+  set({ step, satisfied: false, missing: null });
   if (tutorial?.steps[step]?.panel) setState({ panelOpen: { blocks: true, canvas: true } });
   if (tutorial) saveProgress(tutorial.id, { step, sketchId: sketchId ?? undefined });
   applyHighlight();
@@ -106,18 +108,22 @@ function hasType(ws: Workspace, type: string) {
 }
 
 function evaluate() {
-  const { tutorial, step: index, satisfied } = runner.get();
+  const { tutorial, step: index, satisfied, missing } = runner.get();
   const step = tutorial?.steps[index];
   if (!step?.check || satisfied || !onLessonSketch()) return;
   const ws = getState().view === "blocks" ? getActiveWorkspace() : null;
-  let ok = false;
+  let result: CheckResult = false;
   try {
-    ok = step.check({ ws, state: getState(), startSeed, knobChanged });
+    result = step.check({ ws, state: getState(), startSeed, knobChanged });
   } catch {
-    ok = false;
+    result = false;
   }
-  if (!ok) return;
-  set({ satisfied: true });
+  if (result !== true) {
+    const stillMissing = result || null;
+    if (stillMissing !== missing) set({ missing: stillMissing });
+    return;
+  }
+  set({ satisfied: true, missing: null });
   applyHighlight();
 }
 
@@ -170,7 +176,7 @@ export function back() {
 }
 
 export function exitTutorial() {
-  set({ tutorial: null, step: 0, sketchId: null, satisfied: false });
+  set({ tutorial: null, step: 0, sketchId: null, satisfied: false, missing: null });
   highlightToolboxCategory(null);
   highlightBlocks([]);
 }
@@ -195,7 +201,7 @@ export async function startTutorial(id: string, opts: { fresh?: boolean } = {}) 
   if (!t) return;
   const saved = readProgress()[id];
   if (!opts.fresh && saved && !saved.done && saved.sketchId && getState().library.some((s) => s.id === saved.sketchId)) {
-    set({ tutorial: t, sketchId: saved.sketchId, satisfied: false });
+    set({ tutorial: t, sketchId: saved.sketchId, satisfied: false, missing: null });
     await returnToLesson();
     enterStep(Math.min(saved.step, t.steps.length - 1));
     return;
@@ -207,7 +213,7 @@ export async function startTutorial(id: string, opts: { fresh?: boolean } = {}) 
   };
   const sketchId = await actions.createSketch(t.sketchTitle, files);
   actions.setView("blocks");
-  set({ tutorial: t, sketchId, satisfied: false });
+  set({ tutorial: t, sketchId, satisfied: false, missing: null });
   saveProgress(id, { step: 0, done: false, sketchId });
   enterStep(0);
 }
