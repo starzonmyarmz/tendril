@@ -35,7 +35,7 @@ describe("examples", () => {
 
 describe("hand-written code that blocks generate exactly", () => {
   test.each([
-    ["shapes", "function draw() {\n  circle(10, 20, 30);\n  ellipse(1, 2, 3, 4);\n  line(1, 2, 3, 4);\n  point(1, 2);\n}\n", ["shape_circle", "shape_ellipse", "shape_line", "shape_point"]],
+    ["shapes", "function draw() {\n  circle(10, 20, 30);\n  ellipse(1, 2, 3, 4);\n  line(1, 2, 3, 4);\n  triangle(1, 2, 3, 4, 5, 6);\n  point(1, 2);\n}\n", ["shape_circle", "shape_ellipse", "shape_line", "shape_triangle", "shape_point"]],
     ["colors", 'function draw() {\n  fill("#ff0000");\n  stroke("#00ff00");\n  strokeWeight(2);\n  noFill();\n  noStroke();\n  background("#112233");\n}\n', ["color_fill", "color_stroke", "color_stroke_weight", "color_no_fill", "color_no_stroke", "canvas_background"]],
     ["transforms", "function draw() {\n  translate(1, 2);\n  scale(2);\n}\n", ["transform_move", "transform_scale"]],
     ["time", "function draw() {\n  circle(time(), phase(), osc(0, 1, 2));\n  circle(frameCount, 1, 2);\n}\n", ["time_seconds", "time_phase", "time_osc", "time_frame"]],
@@ -82,6 +82,14 @@ describe("hand-written code that blocks generate exactly", () => {
 
   test("hex strings become swatch fields", () => {
     expect(ofType('function draw() {\n  fill("#ff0000");\n}\n', "color_value").map((b) => b.fields?.COLOR)).toEqual(["#ff0000"]);
+  });
+
+  test("an arc keeps how it's closed, and needs angleMode(DEGREES)", () => {
+    const draw = "function draw() {\n  arc(1, 2, 3, 4, 0, 90);\n  arc(1, 2, 3, 4, 0, 90, PIE);\n  arc(1, 2, 3, 4, 0, 90, CHORD);\n}\n";
+    const code = `angleMode(DEGREES);\n\n${draw}`;
+    expect(ofType(code, "shape_arc").map((b) => b.fields?.MODE)).toEqual(["OPEN_EDGE", "PIE", "CHORD"]);
+    expect(regenerate(code)).toBe(code);
+    expect(typesOf(draw)).not.toContain("shape_arc");
   });
 
   test("a closed custom shape keeps its vertices", () => {

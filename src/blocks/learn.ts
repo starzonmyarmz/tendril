@@ -83,6 +83,12 @@ export const LEARN: Record<string, LearnEntry> = {
   shape_square: { label: "Square", hint: "Draws a square centered at x, y.", links: [ref("square"), L.shapes] },
   shape_line: { label: "Line", hint: "Draws a straight line between two points. Lines use the outline color.", links: [ref("line"), L.shapes] },
   shape_point: { label: "Point", hint: "Draws a single dot. Its size is the outline thickness.", links: [ref("point"), L.shapes] },
+  shape_triangle: { label: "Triangle", hint: "Draws a triangle between three points.", links: [ref("triangle"), L.shapes] },
+  shape_arc: {
+    label: "Arc",
+    hint: "Draws part of an ellipse centered at x, y. Angles go clockwise, and 0 points right. Open outlines only the curve, pie slice goes in to the center, and closed joins the ends with a straight line.",
+    links: [ref("arc"), L.shapes],
+  },
   shape_polygon: {
     label: "Polygon",
     hint: "Draws a regular shape with any number of sides: 3 is a triangle, 6 a hexagon.",

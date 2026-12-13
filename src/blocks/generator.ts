@@ -8,7 +8,7 @@ export { Order };
 export type GenFn = (block: Block, g: TendrilGenerator) => string | [string, number] | null;
 
 const P5_WORDS =
-  "P,setup,draw,width,height,frameCount,mouseX,mouseY,key,fill,stroke,noFill,noStroke,strokeWeight,background,circle,ellipse,rect,square,line,point,arc,triangle,quad,beginShape,endShape,vertex,splineVertex,translate,rotate,scale,push,pop,random,noise,map,lerp,lerpColor,color,red,green,blue,alpha,min,max,abs,floor,ceil,round,sqrt,sin,cos,tan,atan2,dist,constrain,text,image,createCanvas,noLoop,loop,redraw,angleMode,rectMode,randomSeed,noiseSeed,knobs,params,seed,rand,randInt,pick,chance,canvasSize,loopLength,time,phase,loopNoise,osc,ease,data,loadJSON,PI,TWO_PI,HALF_PI,CLOSE,CENTER,DEGREES";
+  "P,setup,draw,width,height,frameCount,mouseX,mouseY,key,fill,stroke,noFill,noStroke,strokeWeight,background,circle,ellipse,rect,square,line,point,arc,triangle,quad,beginShape,endShape,vertex,splineVertex,translate,rotate,scale,push,pop,random,noise,map,lerp,lerpColor,color,red,green,blue,alpha,min,max,abs,floor,ceil,round,sqrt,sin,cos,tan,atan2,dist,constrain,text,image,createCanvas,noLoop,loop,redraw,angleMode,rectMode,randomSeed,noiseSeed,knobs,params,seed,rand,randInt,pick,chance,canvasSize,loopLength,time,phase,loopNoise,osc,ease,data,loadJSON,PI,TWO_PI,HALF_PI,CLOSE,PIE,CHORD,CENTER,DEGREES";
 
 const START = "//@@<";
 const END = "//@@>";

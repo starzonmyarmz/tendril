@@ -48,6 +48,19 @@ const previews: Record<string, Draw> = {
     c.stroke();
   },
   shape_point: (c, s) => dot(c, s / 2, s / 2, 2.5),
+  shape_triangle: (c, s) => {
+    c.beginPath();
+    c.moveTo(s * 0.5, s * 0.2);
+    c.lineTo(s * 0.82, s * 0.76);
+    c.lineTo(s * 0.18, s * 0.76);
+    c.closePath();
+    c.stroke();
+  },
+  shape_arc: (c, s) => {
+    c.beginPath();
+    c.arc(s / 2, s / 2, s * 0.32, 0, Math.PI * 1.5);
+    c.stroke();
+  },
   shape_polygon: (c, s) => {
     c.beginPath();
     for (let k = 0; k <= 6; k++) {

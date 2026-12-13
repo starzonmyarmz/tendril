@@ -20,7 +20,7 @@ type Check = string[] | null;
 
 const IGNORED_KEYS = new Set(["start", "end", "raw", "loc", "range"]);
 const HIDDEN_TYPES = /^(code_|knob_|canvas_setup$|canvas_draw$)/;
-const ANGLE_TYPES = new Set(["transform_rotate", "math_trig"]);
+const ANGLE_TYPES = new Set(["transform_rotate", "math_trig", "shape_arc"]);
 const CENTER_TYPES = new Set(["shape_rect", "shape_square"]);
 const KNOBS_CALLEES = new Set(["knobs", "params"]);
 const MAX_COMBOS = 32;

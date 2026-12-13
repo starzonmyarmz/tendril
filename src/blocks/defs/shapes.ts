@@ -50,6 +50,33 @@ export const shapesModule: BlockModule = {
       style,
     },
     {
+      type: "shape_triangle",
+      message0: "triangle from x %1 y %2 to x %3 y %4 to x %5 y %6",
+      args0: ["X1", "Y1", "X2", "Y2", "X3", "Y3"].map(numberInput),
+      inputsInline: true,
+      ...statement,
+      style,
+    },
+    {
+      type: "shape_arc",
+      message0: "arc at x %1 y %2 width %3 height %4 from %5 to %6 degrees %7",
+      args0: [
+        ...["X", "Y", "W", "H", "START", "STOP"].map(numberInput),
+        {
+          type: "field_dropdown",
+          name: "MODE",
+          options: [
+            ["open", "OPEN_EDGE"],
+            ["pie slice", "PIE"],
+            ["closed", "CHORD"],
+          ],
+        },
+      ],
+      inputsInline: true,
+      ...statement,
+      style,
+    },
+    {
       type: "shape_polygon",
       message0: "polygon with %1 sides at x %2 y %3 radius %4",
       args0: [numberInput("SIDES"), numberInput("X"), numberInput("Y"), numberInput("R")],
@@ -97,6 +124,12 @@ export const shapesModule: BlockModule = {
     shape_rect: (b, g) => `rect(${g.value(b, "X")}, ${g.value(b, "Y")}, ${g.value(b, "W")}, ${g.value(b, "H")});\n`,
     shape_square: (b, g) => `square(${g.value(b, "X")}, ${g.value(b, "Y")}, ${g.value(b, "SIZE")});\n`,
     shape_line: (b, g) => `line(${g.value(b, "X1")}, ${g.value(b, "Y1")}, ${g.value(b, "X2")}, ${g.value(b, "Y2")});\n`,
+    shape_triangle: (b, g) => `triangle(${["X1", "Y1", "X2", "Y2", "X3", "Y3"].map((name) => g.value(b, name)).join(", ")});\n`,
+    shape_arc: (b, g) => {
+      const mode = b.getFieldValue("MODE");
+      const args = ["X", "Y", "W", "H", "START", "STOP"].map((name) => g.value(b, name));
+      return `arc(${[...args, ...(mode === "OPEN_EDGE" ? [] : [mode])].join(", ")});\n`;
+    },
     shape_point: (b, g) => `point(${g.value(b, "X")}, ${g.value(b, "Y")});\n`,
     shape_polygon: (b, g) => {
       const fn = g.helper("polygon", [
@@ -121,6 +154,8 @@ export const shapesModule: BlockModule = {
     entry("shape_rect", { ...xy, W: num(300), H: num(150) }),
     entry("shape_ellipse", { ...xy, W: num(300), H: num(150) }),
     entry("shape_line", { X1: num(100), Y1: num(100), X2: num(500), Y2: num(500) }),
+    entry("shape_triangle", { X1: num(300), Y1: num(100), X2: num(500), Y2: num(450), X3: num(100), Y3: num(450) }),
+    entry("shape_arc", { ...xy, W: num(300), H: num(300), START: num(0), STOP: num(270) }),
     entry("shape_polygon", { SIDES: num(6), ...xy, R: num(150) }),
     entry("shape_point", xy),
     entry("shape_custom"),
