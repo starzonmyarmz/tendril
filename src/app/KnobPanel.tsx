@@ -7,6 +7,7 @@ import { Menu, MenuItem } from "../ui/Menu";
 import { Icon } from "../ui/Icon";
 import { PALETTES } from "./palettes";
 import { sameSize, shownSize, writtenSize, type CanvasSize } from "../lib/canvasSize";
+import { withDefaultPalette } from "../lib/defaultPalette";
 import { clamp, shuffle } from "../lib/math";
 import { usesRandomness } from "../lib/usesRandomness";
 
@@ -212,12 +213,30 @@ function KnobRow({ name, spec, value, animated }: { name: string; spec: KnobSpec
           >
             Reset to default
           </MenuItem>
+          {spec.type === "palette" && <UseAsDefaultItem name={name} colors={value as string[]} initial={spec.value} />}
           <MenuItem icon="learn" onSelect={() => actions.openDialog("learn-knob", { knob: name, type: spec.type })}>
             Learn about {numeric ? "numbers" : spec.type}
           </MenuItem>
         </Menu>
       )}
     </div>
+  );
+}
+
+interface UseAsDefaultItemProps {
+  name: string;
+  colors: string[];
+  initial: string[];
+}
+
+/** Writes a palette's colors into the sketch's code and blocks, as the ones it starts with. */
+function UseAsDefaultItem({ name, colors, initial }: UseAsDefaultItemProps) {
+  const files = useStore((s) => s.current!.files);
+  const changed = colors.join() === initial.join() ? null : withDefaultPalette(files, name, colors);
+  return (
+    <MenuItem disabled={!changed} onSelect={() => void actions.updateFiles(changed!)}>
+      Use as default
+    </MenuItem>
   );
 }
 

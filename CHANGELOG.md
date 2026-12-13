@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Added
+
+- Keep a palette you like as the sketch’s own. In a palette knob’s ⋯ menu, “Use as default” writes its colors into the code and the blocks, so “Reset to default” goes back to them.
+
 ### Changed
 
 - Example pictures are all square now, and zoomed in on the middle of the artwork.

@@ -3,6 +3,8 @@ import { codeHash } from "./codeHash";
 export interface SavedBlock {
   type?: string;
   fields?: Record<string, unknown>;
+  inputs?: Record<string, { block?: SavedBlock }>;
+  next?: { block?: SavedBlock };
 }
 
 /**
