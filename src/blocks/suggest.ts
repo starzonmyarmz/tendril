@@ -1,8 +1,10 @@
 import { parse, type Program } from "acorn";
 import { withoutBackticks } from "../ui/CodeText";
 import { calleeOf, children, isLabel, isNode, nameOf, walk, type AnyNode } from "./ast";
+import { RUNTIME } from "../reference/runtime";
 import { P5_CONSTANTS, P5_FUNCTIONS, P5_VARIABLES, TENDRIL_FUNCTIONS } from "./completions";
 import { codeError, decompile } from "./decompile";
+import { writeAsRandom } from "./oldRandom";
 
 export interface Suggestion {
   /** 1-based line the suggestion is about. */
@@ -66,6 +68,7 @@ const PIXEL_SAFE = set(`
   sin cos tan asin acos atan atan2 degrees radians random randomGaussian noise rand randInt pick chance time phase loopNoise osc ease
   color red green blue alpha hue saturation brightness lightness lerpColor
 `);
+const DEPRECATED = RUNTIME.flatMap((g) => g.entries).filter((e) => e.deprecated);
 const LOOPS = set("ForStatement ForOfStatement ForInStatement WhileStatement DoWhileStatement");
 const BRANCHES = set("IfStatement ConditionalExpression LogicalExpression SwitchStatement");
 const FUNCTIONS = set("FunctionDeclaration FunctionExpression ArrowFunctionExpression");
@@ -343,6 +346,23 @@ function unusedVariables(sketch: Sketch): Draft[] {
   return out;
 }
 
+/** One per function, however often it's called. */
+function deprecatedFunctions(sketch: Sketch): Draft[] {
+  return DEPRECATED.flatMap(({ name, why }) => {
+    let first: AnyNode | null = null;
+    let own = false;
+    walk(sketch.ast, (n, parent) => {
+      if (nameOf(n) !== name || isLabel(n, parent)) return;
+      if (parent?.type === "CallExpression" && parent.callee === n) first ??= parent;
+      else own = true;
+    });
+    if (!first || own) return [];
+    const code = writeAsRandom(sketch.code, name);
+    const fix = code === sketch.code ? undefined : { label: "Use `random()`", code };
+    return [{ node: first, message: why, fix }];
+  });
+}
+
 function longAssignments(sketch: Sketch): Draft[] {
   const out: Draft[] = [];
   walk(sketch.ast, (n) => {
@@ -492,7 +512,7 @@ function readSketch(code: string): Sketch | null {
   return { code, ast: root, functions, uses, still };
 }
 
-const RULES = [redrawsTheSame, newCanvasEachFrame, pixelsInLoop, unusedKnobs, unusedVariables, longAssignments, repeatedLines];
+const RULES = [deprecatedFunctions, redrawsTheSame, newCanvasEachFrame, pixelsInLoop, unusedKnobs, unusedVariables, longAssignments, repeatedLines];
 
 /**
  * Ways to make a sketch's code shorter or faster, in the order they come up in it, up to MAX_SUGGESTIONS. The rules are fixed and run

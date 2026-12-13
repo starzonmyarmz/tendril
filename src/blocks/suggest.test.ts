@@ -181,3 +181,23 @@ describe("long assignments", () => {
     expect(about(code("*"), "shorter")).toEqual([]);
   });
 });
+
+describe("deprecated functions", () => {
+  test("each gets one suggestion, with p5.js's version of every call", () => {
+    const code = sketch("  circle(rand(5), rand(9), randInt(2, 8));\n");
+    expect(about(code, "deprecated").map((s) => s.message.split(" ")[0])).toEqual(["`rand()`", "`randInt()`"]);
+    expect(fixed(code, "`rand()` is deprecated")).toBe(code.replaceAll("rand(", "random("));
+    expect(fixed(code, "`randInt()` is deprecated")).toBe(code.replace("randInt(2, 8)", "floor(random(2, 8))"));
+  });
+
+  test("a call that random() might not match is left to the person", () => {
+    const [found] = about(sketch("  text(pick(word), 0, 0);\n", { top: 'const word = "abc";\n\n' }), "`pick()` is deprecated");
+    expect(found.line).toBe(8);
+    expect(found.fix).toBeUndefined();
+    expect(found.message).toContain("`random([...text])`");
+  });
+
+  test("the sketch's own function with one of their names is fine", () => {
+    expect(about(`${sketch("  pick(3);\n")}\nfunction pick(n) {\n  circle(n, n, n);\n}\n`, "deprecated")).toEqual([]);
+  });
+});

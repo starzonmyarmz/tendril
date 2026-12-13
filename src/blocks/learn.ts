@@ -123,14 +123,14 @@ export const LEARN: Record<string, LearnEntry> = {
   },
   controls_if: { label: "If", hint: "Runs the blocks inside only when the condition is true.", links: [L.conditionals] },
 
-  random_between: { label: "Random number", hint: "A random number between two values. Changes with the seed.", links: [ref("random"), L.random, L.nocRandom, own("rand")] },
-  random_int: { label: "Random whole number", hint: "A random whole number, including both ends.", links: [ref("random"), L.random, own("randInt")] },
+  random_between: { label: "Random number", hint: "A random number between two values. Changes with the seed.", links: [ref("random"), L.random, L.nocRandom] },
+  random_int: { label: "Random whole number", hint: "A random whole number, including both ends.", links: [ref("random"), L.random] },
   random_noise: {
     label: "Noise",
     hint: "Smooth randomness: nearby points get similar values between 0 and 1. Smaller zoom is smoother.",
     links: [L.perlin, L.noiseVsRandom, L.nocRandom, ref("noise")],
   },
-  random_pick: { label: "Pick one", hint: "Picks one of the values at random.", links: [ref("random"), L.random, own("pick")] },
+  random_pick: { label: "Pick one", hint: "Picks one of the values at random.", links: [ref("random"), L.random] },
   random_chance: { label: "Chance", hint: "True some percent of the time, like a weighted coin flip.", links: [ref("random"), L.nocRandom, own("chance")] },
 
   color_value: { label: "Color", hint: "A color. Click the swatch to choose another.", links: [ref("color"), L.color] },
@@ -145,7 +145,7 @@ export const LEARN: Record<string, LearnEntry> = {
     links: [L.color, ref("color")],
   },
   color_palette: { label: "Palette", hint: "Five colors to pick from. Click a swatch to change it.", links: [L.color] },
-  color_random_from_palette: { label: "Random palette color", hint: "Picks a random color from a palette.", links: [ref("random"), L.color, own("pick")] },
+  color_random_from_palette: { label: "Random palette color", hint: "Picks a random color from a palette.", links: [ref("random"), L.color] },
   color_lerp: { label: "Mix colors", hint: "Blends two colors. 0 is the first color, 1 is the second.", links: [ref("lerpColor"), L.color] },
   color_alpha: { label: "See-through color", hint: "Makes a color partly see-through. 0% is invisible, 100% is solid.", links: [ref("color"), L.color] },
 

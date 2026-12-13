@@ -6,7 +6,7 @@
  *                         a value that depends on the canvas or another knob is a function:
  *                         max: () => width, max: () => P.size
  *   seed()                the current seed
- *   rand(a, b) randInt(a, b) pick(list) chance(p)   seeded randomness
+ *   chance(p)             true some of the time, 0..1. p5's random() and noise() follow the seed too
  *   canvasSize(w, h)      default size, which Tendril can override
  *   loopLength(seconds)   make the sketch a seamless loop
  *   time() phase()        seconds since start, and 0..1 through the loop
@@ -14,6 +14,9 @@
  *   osc(min, max, period) oscillate between two values
  *   ease(name, t)         easing curves: linear, inOut, in, out, inOutCubic, sine
  *   data()                the loaded data file (an array of records)
+ *
+ * Deprecated, and removed in a future version: rand(a, b), randInt(a, b) and pick(list).
+ * Use p5's random(a, b), floor(random(a, b)) and random(list).
  *
  * In Tendril, Help > tendril.js Reference explains each one, with examples.
  *
@@ -321,6 +324,18 @@
 
   function seed() {
     return state.seed;
+  }
+
+  /** Says once in the console that a function is going away. Tendril's code panel says so itself. */
+  function deprecated(fn, notice) {
+    var warned = hosted;
+    return function () {
+      if (!warned) {
+        warned = true;
+        console.warn(notice);
+      }
+      return fn.apply(this, arguments);
+    };
   }
 
   function rand(a, b) {
@@ -883,9 +898,9 @@
     knobs: knobs,
     params: knobs,
     seed: seed,
-    rand: rand,
-    randInt: randInt,
-    pick: pick,
+    rand: deprecated(rand, "rand() is deprecated, and a future version of tendril.js will remove it. Use random() instead."),
+    randInt: deprecated(randInt, "randInt() is deprecated, and a future version of tendril.js will remove it. Use floor(random(min, max)) instead."),
+    pick: deprecated(pick, "pick() is deprecated, and a future version of tendril.js will remove it. Use random(list) instead."),
     chance: chance,
     time: time,
     phase: phase,
