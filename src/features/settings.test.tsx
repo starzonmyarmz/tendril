@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { allCommands } from "../app/commands";
 import { dialogs } from "../app/registry";
 import { getBlocksUi, setBlocksUi } from "../blocks/workspace";
+import { invoke } from "../lib/backend";
 import { setPreferredEditor } from "../export/editors";
 import { getState, setState } from "../state/store";
 import { openSettings } from "./settings";
@@ -16,7 +17,7 @@ vi.mock("../lib/backend", () => ({
   get inTauri() {
     return env.tauri;
   },
-  invoke: vi.fn(),
+  invoke: vi.fn(async (command: string) => (command === "saved_theme" ? "dark" : null)),
   backend: {},
 }));
 vi.mock("../export/editors", () => ({
@@ -34,7 +35,7 @@ beforeEach(() => {
   env.tauri = true;
   env.editors = [];
   setBlocksUi({ showInfo: true });
-  setState({ dialog: null, welcomeOpen: false });
+  setState({ dialog: null, welcomeOpen: false, toasts: [] });
 });
 
 describe("settings", () => {
@@ -63,6 +64,23 @@ describe("settings", () => {
     env.editors = [ZED];
     showSettings();
     expect(screen.queryByRole("combobox", { name: "Code editor" })).not.toBeInTheDocument();
+  });
+
+  test("the theme starts as the saved one and changes when you pick another", async () => {
+    showSettings();
+    expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
+    await userEvent.click(screen.getByRole("radio", { name: "Light" }));
+    expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
+    expect(invoke).toHaveBeenLastCalledWith("set_theme", { theme: "light" });
+    await userEvent.click(screen.getByRole("radio", { name: "System" }));
+    expect(invoke).toHaveBeenLastCalledWith("set_theme", { theme: null });
+  });
+
+  test("says when the theme couldn't be saved", async () => {
+    vi.mocked(invoke).mockRejectedValueOnce("disk full");
+    showSettings();
+    await userEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(getState().toasts).toEqual([expect.objectContaining({ message: "Couldn’t save the theme: disk full", tone: "error" })]);
   });
 
   test("the switch turns automatic update checks on and off", async () => {

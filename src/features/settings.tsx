@@ -4,10 +4,21 @@ import { modKey, registerCommands } from "../app/commands";
 import { setBlocksUi, useBlocksUi } from "../blocks/workspace";
 import { setPreferredEditor, useEditors, usePreferredEditor } from "../export/editors";
 import { inTauri } from "../lib/backend";
-import { actions, getState } from "../state/store";
-import { Dialog, Select, Toggle } from "../ui/controls";
+import { setTheme, useTheme, type Theme } from "../lib/theme";
+import { actions, errorMessage, getState, toast } from "../state/store";
+import { Dialog, Segmented, Select, Toggle } from "../ui/controls";
 import { setAutoCheck, useAutoCheck } from "./updates";
 import "./settings.css";
+
+const THEMES: { value: Theme; label: string }[] = [
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
+
+function pickTheme(theme: Theme) {
+  setTheme(theme).catch((e) => toast(`Couldn’t save the theme: ${errorMessage(e)}`, "error"));
+}
 
 export function openSettings() {
   const { dialog, welcomeOpen } = getState();
@@ -37,6 +48,7 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
   const editors = useEditors();
   const editor = usePreferredEditor();
   const autoCheck = useAutoCheck();
+  const theme = useTheme();
   return (
     <Dialog title="Settings" onClose={onClose} width={420}>
       <div className="settings">
@@ -55,6 +67,11 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
           </Setting>
         )}
         {inTauri && (
+          <Setting label="Theme" hint="System matches your computer.">
+            <Segmented label="Theme" value={theme} options={THEMES} onChange={pickTheme} />
+          </Setting>
+        )}
+        {inTauri && (
           <Setting label="Check for updates automatically" hint="Once a day at most, when Tendril opens.">
             <Toggle label="Check for updates automatically" checked={autoCheck} onChange={setAutoCheck} />
           </Setting>
@@ -67,5 +84,5 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
 registerDialog("settings", SettingsDialog);
 
 registerCommands("settings", () => [
-  { id: "settings", title: "Settings", group: "Tendril", shortcut: `${modKey},`, keywords: "preferences options", run: openSettings },
+  { id: "settings", title: "Settings", group: "Tendril", shortcut: `${modKey},`, keywords: "preferences options theme dark light appearance editor", run: openSettings },
 ]);

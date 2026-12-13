@@ -2,6 +2,7 @@ mod editors;
 mod export;
 mod library;
 mod menu;
+mod theme;
 mod watch;
 
 pub fn run() {
@@ -14,6 +15,10 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .manage(export::VideoSessions::default())
         .manage(watch::SketchWatch::default())
+        .setup(|app| {
+            theme::restore(app.handle());
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             library::library_dir,
             library::list_sketches,
@@ -36,6 +41,8 @@ pub fn run() {
             editors::open_in_editor,
             watch::watch_sketch,
             menu::open_reference,
+            theme::saved_theme,
+            theme::set_theme,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tendril");

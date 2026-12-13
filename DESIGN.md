@@ -17,7 +17,7 @@ Avoid: gradients and glow, glassmorphism, neon "AI" styling, Scratch candy color
 
 ## Color
 
-Follow the system appearance. Light mode is warm paper with ink text; dark mode is soft charcoal, never pure black. Every color token has a light and a dark value, except `--scrim`, which is the same in both.
+Follow the system appearance, unless someone picks light or dark in Settings. That sets the native theme, which `prefers-color-scheme` follows, so CSS needs only the media query. Light mode is warm paper with ink text; dark mode is soft charcoal, never pure black. Every color token has a light and a dark value, except `--scrim`, which is the same in both.
 
 Write every UI color as `oklch()`, so lightness and chroma can be compared and tuned directly. Neutrals share hue 85 (warm) with chroma under 0.015. Mix colors with `color-mix(in oklab, …)`, not `in oklch`: mixing a tint with a near-gray neutral in OKLCH interpolates the hue angle and drifts through unrelated hues (blue turns teal on its way to paper). Artwork colors inside sketches stay hex, since p5 reads them.
 
