@@ -43,7 +43,10 @@ test("a press outside closes a dialog, and one inside doesn't", async ({ page })
   await openRename(page);
   const dialog = dialogNamed(page, "Rename sketch");
   const box = (await dialog.boundingBox())!;
-  await page.mouse.click(box.x + box.width / 2, box.y + 0.5);
+  await dialog.evaluate((el) => {
+    const { left, top, width } = el.getBoundingClientRect();
+    el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: left + width / 2, clientY: top + 0.5 }));
+  });
   await dialog.getByRole("heading", { name: "Rename sketch" }).click();
   await expect(dialog).toBeVisible();
   await page.mouse.click(box.x - 20, box.y + 20);
