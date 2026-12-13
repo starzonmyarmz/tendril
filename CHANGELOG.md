@@ -4,6 +4,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-13
+
 ### Added
 
 - A switch knob block, for a knob that’s on or off. Drop its name on an `if` block to choose whether part of the sketch is drawn. Knobs written as `true` or `false` in the code show up as switch knobs when the code is read into blocks.
