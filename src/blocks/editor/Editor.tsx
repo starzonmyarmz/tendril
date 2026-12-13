@@ -103,7 +103,8 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
 
   useLayoutEffect(() => {
     const p = pendingLoad.current;
-    if (!p) return;
+    // StrictMode runs this again before the loaded stacks are drawn, when they have no height yet.
+    if (!p || !ws.getTopBlocks().every((b) => stackEl(b.id))) return;
     pendingLoad.current = null;
     if ("unplaced" in p) {
       settle(p.unplaced);
@@ -115,7 +116,7 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
       ws.clearUndo();
     }
     scrollToContent();
-  }, [ws, version, arrangeInColumn, scrollToContent, settle]);
+  }, [ws, version, arrangeInColumn, scrollToContent, settle, stackEl]);
 
   useLayoutEffect(() => {
     ws.disableOrphans = true;

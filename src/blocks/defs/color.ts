@@ -24,6 +24,33 @@ export const colorModule: BlockModule = {
     { type: "color_no_stroke", message0: "no outline", ...statement, style },
     { type: "color_stroke_weight", message0: "outline thickness %1", args0: [numberInput("W")], ...statement, style },
     {
+      type: "color_blend",
+      message0: "blend colors by %1",
+      args0: [
+        {
+          type: "field_dropdown",
+          name: "MODE",
+          options: [
+            ["multiply", "MULTIPLY"],
+            ["screen", "SCREEN"],
+            ["add", "ADD"],
+            ["overlay", "OVERLAY"],
+            ["soft light", "SOFT_LIGHT"],
+            ["hard light", "HARD_LIGHT"],
+            ["darkest", "DARKEST"],
+            ["lightest", "LIGHTEST"],
+            ["difference", "DIFFERENCE"],
+            ["exclusion", "EXCLUSION"],
+            ["dodge", "DODGE"],
+            ["burn", "BURN"],
+            ["covering", "BLEND"],
+          ],
+        },
+      ],
+      ...statement,
+      style,
+    },
+    {
       type: "color_from_palette",
       message0: "color number %1 of %2",
       args0: [numberInput("INDEX"), paletteInput("PALETTE")],
@@ -64,6 +91,10 @@ export const colorModule: BlockModule = {
     color_no_fill: () => "noFill();\n",
     color_no_stroke: () => "noStroke();\n",
     color_stroke_weight: (b, g) => `strokeWeight(${g.value(b, "W", Order.NONE, "1")});\n`,
+    color_blend: (b, g) => {
+      g.usesBlend = true;
+      return `blendMode(${b.getFieldValue("MODE")});\n`;
+    },
     color_from_palette: (b, g) => {
       const pal = g.value(b, "PALETTE", Order.MEMBER, '["#1a1917"]');
       const index = g.value(b, "INDEX", Order.NONE, "0");
@@ -97,6 +128,7 @@ export const colorModule: BlockModule = {
     entry("color_no_fill"),
     entry("color_no_stroke"),
     entry("color_stroke_weight", { W: num(2) }),
+    entry("color_blend"),
     entry("color_value"),
     entry("color_from_palette", { INDEX: num(0), PALETTE: palette }),
     entry("color_random_from_palette", { PALETTE: palette }),

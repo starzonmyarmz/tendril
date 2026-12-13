@@ -48,6 +48,19 @@ const previews: Record<string, Draw> = {
     c.stroke();
   },
   shape_point: (c, s) => dot(c, s / 2, s / 2, 2.5),
+  shape_triangle: (c, s) => {
+    c.beginPath();
+    c.moveTo(s * 0.5, s * 0.2);
+    c.lineTo(s * 0.82, s * 0.76);
+    c.lineTo(s * 0.18, s * 0.76);
+    c.closePath();
+    c.stroke();
+  },
+  shape_arc: (c, s) => {
+    c.beginPath();
+    c.arc(s / 2, s / 2, s * 0.32, 0, Math.PI * 1.5);
+    c.stroke();
+  },
   shape_polygon: (c, s) => {
     c.beginPath();
     for (let k = 0; k <= 6; k++) {
@@ -169,6 +182,14 @@ const previews: Record<string, Draw> = {
       c.fillStyle = `rgb(${Math.round(29 + (230 - 29) * t)} ${Math.round(53 + (57 - 53) * t)} ${Math.round(87 + (70 - 87) * t)})`;
       c.fillRect(s * 0.1 + i * s * 0.1, s * 0.35, s * 0.1, s * 0.3);
     }
+  },
+  color_blend: (c, s) => {
+    c.globalCompositeOperation = "multiply";
+    c.fillStyle = PALETTE[2];
+    dot(c, s * 0.38, s / 2, s * 0.24);
+    c.fillStyle = PALETTE[1];
+    dot(c, s * 0.62, s / 2, s * 0.24);
+    c.globalCompositeOperation = "source-over";
   },
   color_alpha: (c, s) => {
     c.globalAlpha = 0.45;

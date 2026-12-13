@@ -40,6 +40,8 @@ describe("scaleExample", () => {
     ["a group number", read("data_category", "sky"), "1 → 10.8"],
     ["the length of a list", read("data_list_length", "tags"), "0 → 0"],
     ["math", block("math_arithmetic", { OP: "MULTIPLY" }, { A: v("n"), B: 50 }), "50 → 540"],
+    ["a constrain with its ends swapped, as p5 does", block("math_constrain", {}, { VALUE: 50, LOW: 100, HIGH: 0 }), "100 → 1,080"],
+    ["a distance", block("math_distance", {}, { X1: 0, Y1: 0, X2: 30, Y2: 40 }), "50 → 540"],
     ["the number of rows", block("data_count"), "3 → 32.4"],
   ])("works out %s", (_, value, text) => {
     expect(example(eachRow(circleAt(scale(value))), 1)).toBe(text);
