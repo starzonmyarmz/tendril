@@ -1,4 +1,5 @@
-import { parse, parseExpressionAt, type Comment, type Node, type Program } from "acorn";
+import { parse, parseExpressionAt, type Comment, type Program } from "acorn";
+import type { AnyNode } from "./ast";
 import { compileWorkspaceJson, ensureBlocks, generateBlock, MODULES } from "./registry";
 import { chain } from "./programs";
 import { num, type BlockState, type InputState } from "./defs/shared";
@@ -13,7 +14,6 @@ import { fitsInKnob, KNOB_LIST, knobName } from "./defs/knobs";
  * compiling it back and comparing syntax trees, so the blocks always run the same code as the file.
  */
 
-type AnyNode = Node & Record<string, unknown>;
 type Check = string[] | null;
 
 const IGNORED_KEYS = new Set(["start", "end", "raw", "loc", "range"]);

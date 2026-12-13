@@ -1,9 +1,8 @@
-import { parse, type Node, type Program } from "acorn";
+import { parse, type Program } from "acorn";
 import { withoutBackticks } from "../ui/CodeText";
+import { calleeOf, children, isLabel, isNode, nameOf, walk, type AnyNode } from "./ast";
 import { P5_CONSTANTS, P5_FUNCTIONS, P5_VARIABLES, TENDRIL_FUNCTIONS } from "./completions";
 import { codeError, decompile } from "./decompile";
-
-type AnyNode = Node & Record<string, unknown>;
 
 export interface Suggestion {
   /** 1-based line the suggestion is about. */
@@ -76,25 +75,8 @@ const INDEX_NAMES = ["i", "j", "k", "n", "m"];
 const MAX_GROUP = 8;
 const MAX_SUGGESTIONS = 10;
 
-const isNode = (v: unknown): v is AnyNode => !!v && typeof v === "object" && typeof (v as AnyNode).type === "string";
-const children = (n: AnyNode): AnyNode[] => Object.values(n).flatMap((v) => (Array.isArray(v) ? v.filter(isNode) : isNode(v) ? [v] : []));
-
-function walk(n: AnyNode, visit: (n: AnyNode, parent: AnyNode | null) => void, parent: AnyNode | null = null) {
-  visit(n, parent);
-  for (const c of children(n)) walk(c, visit, n);
-}
-
-const nameOf = (n: unknown) => (isNode(n) && n.type === "Identifier" ? (n.name as string) : null);
-const calleeOf = (n: unknown) => (isNode(n) && n.type === "CallExpression" ? nameOf(n.callee) : null);
 const callIn = (statement: AnyNode) => (statement.type === "ExpressionStatement" ? calleeOf(statement.expression) : null);
 const statementsOf = (fn: AnyNode) => (fn.body as AnyNode).body as AnyNode[];
-
-/** True for a name that only labels a property, such as size in P.size or { size: 1 }. */
-function isLabel(n: AnyNode, parent: AnyNode | null) {
-  if (!parent || parent.computed) return false;
-  if (parent.type === "MemberExpression") return parent.property === n;
-  return (parent.type === "Property" || parent.type === "MethodDefinition") && parent.key === n && parent.value !== n;
-}
 
 function only(n: AnyNode, types: Set<string>): boolean {
   let ok = true;
