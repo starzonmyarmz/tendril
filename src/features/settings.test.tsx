@@ -42,7 +42,6 @@ describe("settings", () => {
   test("the switch turns block info on and off", async () => {
     showSettings();
     const toggle = screen.getByRole("switch", { name: "Show block info" });
-    expect(toggle).toHaveFocus();
     expect(toggle).toBeChecked();
     await userEvent.click(toggle);
     expect(toggle).not.toBeChecked();
@@ -68,7 +67,9 @@ describe("settings", () => {
 
   test("the theme starts as the saved one and changes when you pick another", async () => {
     showSettings();
-    expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
+    const dark = screen.getByRole("radio", { name: "Dark" });
+    expect(dark).toBeChecked();
+    expect(dark).toHaveFocus();
     await userEvent.click(screen.getByRole("radio", { name: "Light" }));
     expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
     expect(invoke).toHaveBeenLastCalledWith("set_theme", { theme: "light" });
@@ -97,7 +98,9 @@ describe("settings", () => {
   test("the browser only has what works there", () => {
     env.tauri = false;
     showSettings();
-    expect(screen.getAllByRole("switch")).toEqual([screen.getByRole("switch", { name: "Show block info" })]);
+    const toggle = screen.getByRole("switch", { name: "Show block info" });
+    expect(screen.getAllByRole("switch")).toEqual([toggle]);
+    expect(toggle).toHaveFocus();
   });
 
   test("the command palette opens it", () => {
