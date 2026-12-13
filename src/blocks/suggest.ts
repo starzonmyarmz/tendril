@@ -34,6 +34,8 @@ interface Sketch {
   /** How many times each name is used, not counting property names. */
   uses: Map<string, number>;
   still: boolean;
+  /** Functions without a declaration, such as callbacks and methods. Calls to them can't be followed. */
+  loose: AnyNode[];
 }
 
 const set = (text: string) => new Set(text.trim().split(/\s+/));
@@ -195,7 +197,7 @@ function drawsTheSame(sketch: Sketch, setup: AnyNode, draw: AnyNode) {
   for (const s of sketch.ast.body as AnyNode[]) {
     if (s.type === "FunctionDeclaration") {
       if (s.async || s.generator) return false;
-      if (/^(mouse|key|touch|window|device|double)[A-Z]/.test(nameOf(s.id)!)) return false;
+      if (INPUT_HANDLER.test(nameOf(s.id)!)) return false;
       continue;
     }
     if (s.type !== "VariableDeclaration") return false;
@@ -485,6 +487,290 @@ function repeatedLines(sketch: Sketch): Draft[] {
   return out;
 }
 
+// ---------- the same each time a loop runs ----------
+
+/** Styles that only matter to what's drawn after them. colorMode() and angleMode() also change what other calls give. */
+const MOVABLE = set("fill noFill stroke noStroke strokeWeight strokeCap strokeJoin tint noTint rectMode ellipseMode imageMode textAlign textSize");
+const STYLE_FREE = new Set([...PIXEL_SAFE, ...MOVABLE, ...set("colorMode angleMode push pop translate rotate rotateX rotateY rotateZ scale shearX shearY background clear print seed randomSeed noLoop loopLength")]);
+const STEADY = new Set([...PIXEL_SAFE, "seed"].filter((n) => !RANDOM.has(n) && !n.endsWith("Pixels")));
+const UNSTEADY = set("colorMode angleMode noiseSeed noiseDetail createCanvas resizeCanvas loopLength");
+const JUMPS = set("BreakStatement ContinueStatement ReturnStatement");
+const INPUT_HANDLER = /^(mouse|key|touch|window|device|double)[A-Z]/;
+
+const bodyOf = (n: AnyNode) => n.body as AnyNode;
+const callsIn = (statements: AnyNode[], sketch: Sketch) => callsFrom({ type: "FunctionDeclaration", body: { type: "BlockStatement", body: statements } } as unknown as AnyNode, sketch);
+
+function some(n: AnyNode, test: (n: AnyNode, parent: AnyNode | null) => boolean) {
+  let found = false;
+  walk(n, (x, parent) => {
+    found ||= test(x, parent);
+  });
+  return found;
+}
+
+function rootOf(n: AnyNode): AnyNode {
+  return n.type === "MemberExpression" ? rootOf(n.object as AnyNode) : n;
+}
+
+/** Whether something could set a style or draw where callsFrom() doesn't see it. */
+function drawsOutOfSight(sketch: Sketch) {
+  return (
+    sketch.loose.some((f) => some(f, (n) => !!calleeOf(n) && !PIXEL_SAFE.has(calleeOf(n)!))) ||
+    some(sketch.ast, (n, parent) => sketch.functions.has(nameOf(n) ?? "") && !isLabel(n, parent) && parent?.type !== "FunctionDeclaration" && !(parent?.type === "CallExpression" && parent.callee === n))
+  );
+}
+
+/** What comes first in `statements`: something drawn with the `style` from before them, or a new value for it. */
+function firstUse(statements: AnyNode[], style: string, sketch: Sketch): "used" | "set" | null {
+  let depth = 0;
+  /** The push() depth at which the style was last set, while that still holds. */
+  let setAt: number | null = null;
+  for (const { name, conditional, loop } of callsIn(statements, sketch)) {
+    const sure = !conditional && !loop;
+    if (name === "push") depth++;
+    else if (name === "pop") {
+      if (depth === 0) return sure ? "set" : "used";
+      depth--;
+      if (setAt !== null && setAt > depth) setAt = null;
+    } else if (STYLES[name] === style) {
+      if (!sure) continue;
+      if (depth === 0) return "set";
+      setAt ??= depth;
+    } else if (setAt === null && !STYLE_FREE.has(name) && !sketch.functions.has(name)) return "used";
+  }
+  return null;
+}
+
+/** Whether a style still set when `loop` ends could show in anything drawn later, in this frame or the next. */
+function staysVisible(loop: AnyNode, ancestors: AnyNode[], style: string, sketch: Sketch) {
+  let before: AnyNode[] = [];
+  let child = loop;
+  for (const parent of [...ancestors].reverse()) {
+    if (parent.type === "BlockStatement") {
+      const list = parent.body as AnyNode[];
+      const at = list.indexOf(child);
+      const after = list.slice(at + 1);
+      if (after.some((s) => some(s, (n) => JUMPS.has(n.type)))) return true;
+      const next = firstUse(after, style, sketch);
+      if (next) return next === "used";
+      before = [...list.slice(0, at), ...before];
+    } else if (LOOPS.has(parent.type)) {
+      if (firstUse(before, style, sketch) === "used") return true;
+    } else if (parent.type === "FunctionDeclaration") {
+      if ([...sketch.functions.keys()].some((name) => INPUT_HANDLER.test(name))) return true;
+      const draw = sketch.functions.get("draw");
+      if (parent === draw) return firstUse(before, style, sketch) === "used";
+      return parent !== sketch.functions.get("setup") || (!!draw && firstUse(statementsOf(draw), style, sketch) === "used");
+    } else if (parent.type !== "IfStatement") return true;
+    child = parent;
+  }
+  return true;
+}
+
+function surelyRuns(loop: AnyNode, sketch: Sketch) {
+  if (loop.type === "DoWhileStatement") return true;
+  if (loop.type === "ForOfStatement") return (loop.right as AnyNode).type === "ArrayExpression" && ((loop.right as AnyNode).elements as AnyNode[]).some((e) => e && e.type !== "SpreadElement");
+  const init = loop.init as AnyNode | null | undefined;
+  const test = loop.test as AnyNode | null | undefined;
+  if (loop.type !== "ForStatement" || init?.type !== "VariableDeclaration" || test?.type !== "BinaryExpression") return false;
+  const counter = (init.declarations as AnyNode[]).find((d) => nameOf(d.id) === nameOf(test.left));
+  const from = numberIn(counter?.init);
+  const limit = test.right as AnyNode;
+  if (!nameOf(test.left) || from === null) return false;
+  if (test.operator !== "<" && test.operator !== "<=") return false;
+  if (["width", "height"].includes(nameOf(limit) ?? "")) return from <= 0;
+  let lowest = numberIn(limit);
+  if (limit.type === "MemberExpression" && !limit.computed) {
+    const knob = propertyOf(knobSchemas(sketch.ast).get(nameOf(limit.object) ?? "")?.schema, nameOf(limit.property) ?? "");
+    lowest = numberIn(propertyOf(knob, "min"));
+  }
+  return lowest !== null && (test.operator === "<" ? from < lowest : from <= lowest);
+}
+
+/** The names a loop declares or might change, or null when it can't be sure what it changes. */
+function changedIn(loop: AnyNode, calls: Call[], sketch: Sketch) {
+  if (calls.some(({ name }) => !KNOWN.has(name) && !sketch.functions.has(name))) return null;
+  const out = new Set<string>();
+  const addAll = (n: AnyNode) =>
+    walk(n, (x) => {
+      if (nameOf(x)) out.add(nameOf(x)!);
+    });
+  const called = calls.flatMap(({ name }) => sketch.functions.get(name) ?? []);
+  let sure = true;
+  for (const region of new Set([loop, ...called, ...sketch.loose])) {
+    walk(region, (n) => {
+      if (/^(Await|Yield)/.test(n.type) || UNSTEADY.has(calleeOf(n) ?? "")) sure = false;
+      if (region === loop && n.type === "VariableDeclarator") addAll(n.id as AnyNode);
+      if (region === loop && FUNCTIONS.has(n.type)) (n.params as AnyNode[]).forEach(addAll);
+      const target = n.type === "AssignmentExpression" ? n.left : n.type === "UpdateExpression" ? n.argument : /^For(Of|In)/.test(n.type) ? n.left : null;
+      if (isNode(target) && target.type !== "VariableDeclaration") addAll(target.type === "MemberExpression" ? rootOf(target) : target);
+      const callee = n.type === "CallExpression" ? (n.callee as AnyNode) : null;
+      if (callee?.type !== "MemberExpression") return;
+      // A color can be changed through another name for it, with c.setAlpha() and the like.
+      if (callee.computed || /^set[A-Z]/.test(nameOf(callee.property) ?? "")) sure = false;
+      if (nameOf(rootOf(callee))) out.add(nameOf(rootOf(callee))!);
+    });
+  }
+  out.delete("Math");
+  return sure ? out : null;
+}
+
+function isSteady(n: AnyNode, changed: Set<string>, sketch: Sketch): boolean {
+  const steady = (x: unknown) => isSteady(x as AnyNode, changed, sketch);
+  switch (n.type) {
+    case "Literal":
+    case "TemplateElement":
+      return true;
+    case "Identifier":
+      return !changed.has(nameOf(n)!) && nameOf(n) !== "pixels";
+    case "UnaryExpression":
+      return n.operator !== "delete" && steady(n.argument);
+    case "TemplateLiteral":
+    case "BinaryExpression":
+    case "LogicalExpression":
+    case "ConditionalExpression":
+      return children(n).every(steady);
+    case "MemberExpression": {
+      const object = n.object as AnyNode;
+      if (nameOf(object) === "Math") return !n.computed;
+      const root = nameOf(rootOf(n));
+      if (!root || !knobSchemas(sketch.ast).has(root)) return false;
+      return steady(object) && (!n.computed || steady(n.property));
+    }
+    case "CallExpression": {
+      const callee = n.callee as AnyNode;
+      const onMath = callee.type === "MemberExpression" && nameOf(callee.object) === "Math" && !callee.computed && nameOf(callee.property) !== "random";
+      const known = STEADY.has(nameOf(callee) ?? "") && !sketch.functions.has(nameOf(callee)!);
+      return (onMath || known) && (n.arguments as AnyNode[]).every(steady);
+    }
+    default:
+      return false;
+  }
+}
+
+function unchangingLines(loop: AnyNode, ancestors: AnyNode[], sketch: Sketch, hidden: boolean) {
+  const body = bodyOf(loop);
+  if (body.type !== "BlockStatement" || !["BlockStatement", "Program"].includes(ancestors.at(-1)?.type ?? "")) return [];
+  const calls = callsIn([loop], sketch);
+  const changed = changedIn(loop, calls, sketch);
+  if (!changed) return [];
+
+  const list = body.body as AnyNode[];
+  const count = (name: string) => calls.filter((c) => c.name === name).length;
+  const usesIn = (name: string) => {
+    let uses = 0;
+    walk(loop, (n, parent) => {
+      if (nameOf(n) === name && !isLabel(n, parent)) uses++;
+    });
+    return uses;
+  };
+  const assigned = (name: string) => some(loop, (n) => (n.type === "AssignmentExpression" && some(n.left as AnyNode, (x) => nameOf(x) === name)) || (n.type === "UpdateExpression" && nameOf(rootOf(n.argument as AnyNode)) === name));
+
+  const out: AnyNode[] = [];
+  let depth = 0;
+  let undrawn = !hidden && count("push") === count("pop");
+  let jumped = false;
+
+  const styleCanMove = (s: AnyNode, at: number) => {
+    const name = callIn(s)!;
+    const style = STYLES[name];
+    if (!undrawn || !MOVABLE.has(name) || calls.filter((c) => STYLES[c.name] === style).length !== 1) return false;
+    if (name === "textSize" && (count("textFont") || count("textLeading"))) return false;
+    if (!((s.expression as AnyNode).arguments as AnyNode[]).every((a) => isSteady(a, changed, sketch))) return false;
+    let level = depth;
+    let restored = false;
+    for (const c of callsIn(list.slice(at + 1), sketch)) {
+      if (c.name === "push") level++;
+      else if (c.name === "pop") restored ||= --level < depth;
+      else if (restored && !STYLE_FREE.has(c.name) && !sketch.functions.has(c.name)) return false;
+    }
+    return (depth === 0 && !jumped && surelyRuns(loop, sketch)) || !staysVisible(loop, ancestors, style, sketch);
+  };
+
+  list.forEach((s, at) => {
+    if (s.type === "VariableDeclaration" && s.kind !== "var" && (s.declarations as AnyNode[]).length === 1) {
+      const [d] = s.declarations as AnyNode[];
+      const name = nameOf(d.id);
+      const uses = name ? usesIn(name) : 0;
+      if (name && d.init && uses > 1 && uses === sketch.uses.get(name) && !assigned(name) && isSteady(d.init as AnyNode, changed, sketch)) {
+        out.push(s);
+        changed.delete(name);
+      }
+    } else if (callIn(s) && styleCanMove(s, at)) out.push(s);
+    for (const c of callsIn([s], sketch)) {
+      if (c.name === "push") depth++;
+      else if (c.name === "pop") depth--;
+      else if (!STYLE_FREE.has(c.name) && !sketch.functions.has(c.name)) undrawn = false;
+      if (depth < 0) undrawn = false;
+    }
+    jumped ||= some(s, (n) => JUMPS.has(n.type));
+  });
+  return out.length < list.length ? out : [];
+}
+
+/** Moves whole lines to just before the loop, or gives null when they share a line or have a comment above them. */
+function moveBefore(code: string, loop: AnyNode, lines: AnyNode[]) {
+  const startOf = (n: AnyNode) => code.lastIndexOf("\n", n.start - 1) + 1;
+  const loopStart = startOf(loop);
+  if (code.slice(loopStart, loop.start).trim()) return null;
+  let next = code;
+  const moved: string[] = [];
+  for (const n of [...lines].reverse()) {
+    const start = startOf(n);
+    const end = code.indexOf("\n", n.end);
+    const above = code.slice(0, start).trimEnd().split("\n").at(-1)!;
+    if (end < 0 || code.slice(n.start, n.end).includes("\n") || code.slice(start, n.start).trim()) return null;
+    if (!/^[ \t]*(\/\/.*)?$/.test(code.slice(n.end, end)) || /^\s*\/\/|\*\/\s*$/.test(above)) return null;
+    next = replace(next, start, end + 1, "");
+    moved.unshift(`${indentAt(code, loop.start)}${code.slice(n.start, end).trimEnd()}\n`);
+  }
+  const bodyStart = bodyOf(loop).start + 1;
+  if (lines[0] === (bodyOf(loop).body as AnyNode[])[0]) next = next.slice(0, bodyStart) + next.slice(bodyStart).replace(/^[ \t]*\n(?:[ \t]*\n)+/, "\n");
+  return replace(next, loopStart, loopStart, moved.join(""));
+}
+
+function loopsIn(ast: AnyNode) {
+  const out: Array<{ loop: AnyNode; ancestors: AnyNode[] }> = [];
+  const go = (n: AnyNode, ancestors: AnyNode[]) => {
+    if (LOOPS.has(n.type)) out.push({ loop: n, ancestors });
+    for (const c of children(n)) go(c, [...ancestors, n]);
+  };
+  go(ast, []);
+  return out;
+}
+
+function moveFurther(code: string, outer: AnyNode | undefined, texts: Set<string>, hidden: boolean): string {
+  if (!outer || !LOOPS.has(outer.type)) return code;
+  const sketch = readSketch(code);
+  const found = sketch && loopsIn(sketch.ast).find(({ loop }) => loop.start === outer.start);
+  if (!found) return code;
+  const lines = unchangingLines(found.loop, found.ancestors, sketch, hidden).filter((n) => texts.has(code.slice(n.start, n.end)));
+  const next = lines.length ? moveBefore(code, found.loop, lines) : null;
+  return next === null ? code : moveFurther(next, found.ancestors.at(-2), texts, hidden);
+}
+
+function sameEachTime(sketch: Sketch): Draft[] {
+  const loops = loopsIn(sketch.ast);
+  if (!loops.length) return [];
+  const hidden = drawsOutOfSight(sketch);
+  return loops.flatMap(({ loop, ancestors }) => {
+    const lines = unchangingLines(loop, ancestors, sketch, hidden);
+    if (!lines.length) return [];
+    const moved = moveBefore(sketch.code, loop, lines);
+    const texts = new Set(lines.map((n) => sketch.code.slice(n.start, n.end)));
+    const fix = moved === null ? undefined : { label: "Move before the loop", code: moveFurther(moved, ancestors.at(-2), texts, hidden) };
+    return [{ node: lines[0], message: sameMessage(lines), fix }];
+  });
+}
+
+function sameMessage(lines: AnyNode[]) {
+  if (lines.length > 1) return `${lines.length} lines in this loop do the same thing each time it runs, so they can go before it.`;
+  const [line] = lines;
+  const call = callIn(line);
+  if (call) return `\`${call}()\` does the same thing each time the loop runs, so it can go before the loop.`;
+  return `\`${nameOf((line.declarations as AnyNode[])[0].id)}\` is the same each time the loop runs, so it can be set before the loop.`;
+}
+
 // ---------- checking ----------
 
 /** How many blocks hold code as text, or null when the sketch doesn't read as setup and draw blocks. */
@@ -503,16 +789,18 @@ function readSketch(code: string): Sketch | null {
   const root = ast as unknown as AnyNode;
   const functions = withFunctions(root.body as AnyNode[], new Map());
   const uses = new Map<string, number>();
+  const loose: AnyNode[] = [];
   walk(root, (n, parent) => {
+    if (n.type === "FunctionExpression" || n.type === "ArrowFunctionExpression") loose.push(n);
     const name = nameOf(n);
     if (name && !isLabel(n, parent)) uses.set(name, (uses.get(name) ?? 0) + 1);
   });
   const setup = functions.get("setup");
-  const still = !!setup && callsFrom(setup, { code, ast: root, functions, uses, still: false }).some((c) => c.name === "noLoop");
-  return { code, ast: root, functions, uses, still };
+  const still = !!setup && callsFrom(setup, { code, ast: root, functions, uses, still: false, loose }).some((c) => c.name === "noLoop");
+  return { code, ast: root, functions, uses, still, loose };
 }
 
-const RULES = [deprecatedFunctions, redrawsTheSame, newCanvasEachFrame, pixelsInLoop, unusedKnobs, unusedVariables, longAssignments, repeatedLines];
+const RULES = [deprecatedFunctions, redrawsTheSame, newCanvasEachFrame, pixelsInLoop, unusedKnobs, unusedVariables, longAssignments, repeatedLines, sameEachTime];
 
 /**
  * Ways to make a sketch's code shorter or faster, in the order they come up in it, up to MAX_SUGGESTIONS. The rules are fixed and run

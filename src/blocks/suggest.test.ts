@@ -139,6 +139,124 @@ describe("slow calls", () => {
   });
 });
 
+/** Every shape a sketch draws over three frames, with the styles it's drawn in. Knobs take their default, or `P`. */
+function painted(code: string, P?: object) {
+  const shapes: string[] = [];
+  let styles: Record<string, string> = {};
+  const saved: Array<typeof styles> = [];
+  const env: Record<string, unknown> = { width: 100, height: 100, canvasSize: () => [100, 100], knobs: (o: Record<string, { value?: unknown }>) => P ?? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.value ?? v])) };
+  for (const name of [...P5_CONSTANTS, "mouseX"]) env[name] = name;
+  for (const name of P5_FUNCTIONS) env[name] ??= () => undefined;
+  for (const name of ["circle", "square", "text"]) env[name] = (...args: unknown[]) => void shapes.push(JSON.stringify([name, args, Object.entries(styles).sort()]));
+  for (const name of ["fill", "stroke", "strokeWeight", "textSize"]) env[name] = (...args: unknown[]) => void (styles = { ...styles, [name]: JSON.stringify(args) });
+  env.noStroke = () => void (styles = { ...styles, stroke: "none" });
+  env.noFill = () => void (styles = { ...styles, fill: "none" });
+  env.push = () => void saved.push(styles);
+  env.pop = () => void (styles = saved.pop()!);
+  env.noise = (x: number) => x / 2;
+  const { setup, draw } = new Function(...Object.keys(env), `${code}\nreturn { setup, draw };`)(...Object.values(env)) as Record<string, () => void>;
+  setup();
+  for (let frame = 0; frame < 3; frame++) draw();
+  return shapes;
+}
+
+describe("code that does the same each time a loop runs", () => {
+  const SAME = "each time";
+  const top = 'const P = knobs({\n  count: { min: 1, max: 9, value: 4 },\n  dots: { min: 0, max: 9, value: 4 },\n  ink: "#112233",\n});\n\n';
+  const loop = (body: string, head = "let i = 0; i < P.count; i++") => `  for (${head}) {\n${body}  }\n`;
+  const CIRCLE = "    circle(i, i, 5);\n";
+
+  test("styles move before the loop, in a sketch made of blocks too", () => {
+    const code = blockSketch(loop(`    noStroke();\n    fill(P.ink); // dark\n${CIRCLE}`), { top });
+    const next = fixed(code, SAME)!;
+    expect(about(code, SAME)[0].message).toBe("2 lines in this loop do the same thing each time it runs, so they can go before it.");
+    expect(next).toContain(`  noStroke();\n  fill(P.ink); // dark\n  for (let i = 0; i < P.count; i++) {\n${CIRCLE}  }\n`);
+    expect(painted(next)).toEqual(painted(code));
+    expect(about(next, SAME)).toEqual([]);
+  });
+
+  test("a variable moves along with the variables and styles that use it", () => {
+    const code = sketch(loop(`    const r = width / 10;\n    const d = max(r, 3) * 2;\n    strokeWeight(d);\n    circle(i * d, i, d);\n`), { top });
+    const next = fixed(code, SAME)!;
+    expect(next).toContain("  strokeWeight(d);\n  for (");
+    expect(painted(next)).toEqual(painted(code));
+  });
+
+  test("one line is named in the message", () => {
+    expect(about(sketch(loop(`    noStroke();\n${CIRCLE}`), { top }), SAME)[0].message).toBe("`noStroke()` does the same thing each time the loop runs, so it can go before the loop.");
+    expect(about(sketch(loop("    const r = width / 10;\n    circle(i, i, r);\n"), { top }), SAME)[0].message).toBe("`r` is the same each time the loop runs, so it can be set before the loop.");
+  });
+
+  test("a line in a grid moves out of both loops at once", () => {
+    const code = sketch("  for (let y = 0; y < 3; y++) {\n    for (let x = 0; x < 3; x++) {\n      fill(P.ink);\n      circle(x, y, 5);\n    }\n  }\n", { top });
+    const next = fixed(code, SAME)!;
+    expect(next).toContain("  fill(P.ink);\n  for (let y");
+    expect(painted(next)).toEqual(painted(code));
+  });
+
+  test("a line that changes with the outer loop only leaves the inner one", () => {
+    const code = sketch("  for (let y = 0; y < 3; y++) {\n    for (let x = 0; x < 3; x++) {\n      fill(y * 9);\n      circle(x, y, 5);\n    }\n  }\n");
+    const next = fixed(code, SAME)!;
+    expect(next).toContain("    fill(y * 9);\n    for (let x");
+    expect(painted(next)).toEqual(painted(code));
+  });
+
+  test("a style inside push() and pop() moves when nothing later is drawn with it", () => {
+    const body = "    push();\n    translate(i, 0);\n    fill(P.ink);\n    circle(0, 0, 5);\n    pop();\n";
+    const code = sketch(`  background(255);\n${loop(body)}`, { top });
+    expect(painted(fixed(code, SAME)!)).toEqual(painted(code));
+    expect(about(sketch(`${loop(body)}  fill(0);\n  square(1, 1, 5);\n`, { top }), SAME)).toHaveLength(1);
+    expect(about(sketch(`${loop(body)}  square(1, 1, 5);\n`, { top }), SAME)).toEqual([]);
+    expect(about(sketch(`  square(1, 1, 5);\n${loop(body)}`, { top }), SAME)).toEqual([]);
+    expect(about(sketch(loop(`${body}    square(i, 1, 5);\n`), { top }), SAME)).toEqual([]);
+  });
+
+  test("a loop that might not run keeps a style that would show in what's drawn after it", () => {
+    const dots = loop(`    fill(P.ink);\n${CIRCLE}`, "let i = 0; i < P.dots; i++");
+    expect(about(sketch(`${dots}  square(1, 1, 5);\n`, { top }), SAME)).toEqual([]);
+    const code = sketch(`  fill(0);\n  square(1, 1, 5);\n${dots}`, { top });
+    const none = { count: 1, dots: 0, ink: "#112233" };
+    expect(painted(fixed(code, SAME)!, none)).toEqual(painted(code, none));
+  });
+
+  test("blank lines the move didn't make are kept", () => {
+    const code = sketch(loop(`\n\n    translate(i, 0);\n    noStroke();\n${CIRCLE}`), { top });
+    expect(fixed(code, SAME)).toContain("i++) {\n\n\n    translate(i, 0);\n    circle");
+  });
+
+  test("a comment above the line leaves the move to the person", () => {
+    const [found] = about(sketch(loop(`    // no outlines\n    noStroke();\n${CIRCLE}`), { top }), SAME);
+    expect(found).toBeDefined();
+    expect(found.fix).toBeUndefined();
+  });
+
+  test.each([
+    ["uses the counter", `    fill(i);\n${CIRCLE}`],
+    ["is random", `    fill(random(255));\n${CIRCLE}`],
+    ["is random through a variable", "    const r = random(9);\n    circle(i, i, r);\n"],
+    ["changes back and forth", `    fill(0);\n${CIRCLE}    fill(255);\n    square(i, i, 2);\n`],
+    ["comes after something drawn", `${CIRCLE}    fill(P.ink);\n`],
+    ["starts over each time", "    let x = 0;\n    x += i;\n    circle(x, i, 5);\n"],
+    ["makes a new list each time", "    const list = [];\n    list.push(i);\n    circle(list.length, i, 5);\n"],
+    ["uses something the loop changes", `    fill(shade);\n    shade += 5;\n${CIRCLE}`],
+    ["uses something a helper changes", `    fill(shade);\n    darken();\n${CIRCLE}`],
+    ["uses a color the loop fades", `    fill(ink);\n    ink.setAlpha(i);\n${CIRCLE}`],
+    ["comes after a variable whose value draws something", `    const h = bar(i);\n    fill(P.ink);\n    circle(i, i, h);\n`],
+    ["competes with a helper's style", `    fill(P.ink);\n${CIRCLE}    red();\n`],
+    ["only happens sometimes", `    if (i > 2) fill(P.ink);\n${CIRCLE}`],
+    ["has a name used elsewhere", "    const size = 5;\n    circle(i, i, size);\n  }\n  for (let k = 0; k < 2; k++) {\n    const size = k;\n    square(k, k, size);\n"],
+    ["is all the loop does", "    noStroke();\n"],
+  ])("a line stays when it %s", (_, body) => {
+    const helpers = "let shade = 0;\nlet ink;\n\nfunction darken() {\n  shade += 5;\n}\n\nfunction red() {\n  fill(255, 0, 0);\n}\n\nfunction bar(n) {\n  square(n, n, 5);\n  return n;\n}\n\n";
+    expect(about(sketch(loop(body), { top: top + helpers }), SAME)).toEqual([]);
+  });
+
+  test("styles stay when a callback or method might draw", () => {
+    const code = sketch(loop(`    fill(P.ink);\n    dot.show();\n${CIRCLE}`), { top: `${top}const dot = {\n  show() {\n    circle(1, 1, 1);\n  },\n};\n\n` });
+    expect(about(code, SAME)).toEqual([]);
+  });
+});
+
 describe("leftovers", () => {
   const top = "const P = knobs({\n  size: 5,\n  gap: 3, // space between\n});\n\n";
 

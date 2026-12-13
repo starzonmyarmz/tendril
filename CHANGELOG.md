@@ -12,6 +12,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - A blend mode block, under Color, for how shapes mix with what’s under them, such as multiply, screen or add.
 - A distance block, under Numbers, for how far apart two points are. In a grid, it can make shapes smaller the farther they are from the center.
 - Square root, absolute value and constrain blocks, under Numbers. Suggested sketches already used them, but the toolbox didn’t have them. They write p5.js’s `sqrt()`, `abs()` and `constrain()`, and those are read back into blocks.
+- The code panel points out lines in a loop that do the same thing each time it runs, such as a `fill()` that never changes color or a size that’s always the same. Use the suggestion to move them before the loop. It’s only offered when the picture stays the same.
 
 ### Changed
 
