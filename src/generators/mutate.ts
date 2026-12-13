@@ -42,11 +42,34 @@ export function mutateValues(schema: KnobSchema, values: KnobValues, strength: n
   return out;
 }
 
+const TRIES = 40;
+
+/**
+ * One mutation per strength, each different from `values` and from the others. A try that changes nothing new is
+ * repeated a little stronger. Gives fewer when the knobs don't have enough settings to go round.
+ */
+export function distinctMutations(schema: KnobSchema, values: KnobValues, strengths: number[], rng: () => number = Math.random): KnobValues[] {
+  const seen = new Set([JSON.stringify(values)]);
+  const out: KnobValues[] = [];
+  for (const strength of strengths) {
+    for (let i = 0; i < TRIES; i++) {
+      const next = mutateValues(schema, values, Math.min(1, strength * 1.2 ** i), rng);
+      const key = JSON.stringify(next);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(next);
+      break;
+    }
+  }
+  return out;
+}
+
 export function mutateCurrent(wild = false) {
   const s = getState();
   if (!s.current) return;
   const strength = wild ? WILD_STRENGTH : mutateSettings.strength;
-  actions.setKnobs(mutateValues(s.schema, currentKnobs(), strength));
+  const [values] = distinctMutations(s.schema, currentKnobs(), [strength]);
+  if (values) actions.setKnobs(values);
   if (wild) actions.setSeed(newSeed(), { record: false });
   actions.recordHistory();
 }

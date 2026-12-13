@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { KnobSchema } from "../../runtime/tendril.d.ts";
-import { canMutate, mutateValues } from "./mutate";
+import { canMutate, distinctMutations, mutateValues } from "./mutate";
 
 function seeded(seed: number) {
   let s = seed;
@@ -56,5 +56,32 @@ describe("canMutate", () => {
   test("goes by the palette's current colors", () => {
     expect(canMutate(palette)).toBe(true);
     expect(canMutate(palette, { palette: ["#111111", "#111111"] })).toBe(false);
+  });
+});
+
+describe("distinctMutations", () => {
+  const strengths = [0.05, 0.05, 0.1, 0.1, 0.15, 0.15, 0.2, 0.2];
+
+  test.each<[string, KnobSchema]>([
+    ["a palette", { palette: { type: "palette", value: ["#111111", "#222222", "#333333", "#444444", "#555555"], label: "Palette" } }],
+    ["a range with big steps", { size: { type: "range", min: 0, max: 100, step: 10, value: 50, label: "Size" } }],
+    ["several knobs", schema],
+  ])("gives a different mutation for every strength with %s", (_, s) => {
+    const base = mutateValues(s, {}, 0);
+    for (let seed = 1; seed <= 20; seed++) {
+      const all = [base, ...distinctMutations(s, base, strengths, seeded(seed))].map((v) => JSON.stringify(v));
+      expect(all).toHaveLength(9);
+      expect(new Set(all).size).toBe(9);
+    }
+  });
+
+  test("gives fewer when the knobs have too few settings", () => {
+    const on: KnobSchema = { on: { type: "bool", value: false, label: "On" } };
+    expect(distinctMutations(on, { on: false }, strengths, seeded(1))).toEqual([{ on: true }]);
+  });
+
+  test("gives none when no knob can change", () => {
+    const paper: KnobSchema = { paper: { type: "color", value: "#ffffff", label: "Paper" } };
+    expect(distinctMutations(paper, { paper: "#ffffff" }, strengths)).toEqual([]);
   });
 });

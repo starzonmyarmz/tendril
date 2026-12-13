@@ -7,7 +7,7 @@ import { useThumbnail } from "../sketch/useThumbnail";
 import { newSeed, type HistoryEntry, type Sketch } from "../lib/sketchFormat";
 import { IconButton, Segmented, Slider } from "../ui/controls";
 import { usesRandomness } from "../lib/usesRandomness";
-import { canMutate, mutateSettings, mutateValues } from "../generators/mutate";
+import { canMutate, distinctMutations, mutateSettings } from "../generators/mutate";
 
 const COUNT = 8;
 
@@ -45,12 +45,10 @@ export function VariationStrip() {
   const remutate = useCallback(() => {
     const s = getState();
     if (!s.current) return;
-    const base = currentKnobs();
+    const { seed } = s.current.meta;
+    const strengths = Array.from({ length: COUNT }, (_, i) => Math.max(0.05, mutateSettings.strength * (1 + i * 0.25)));
     setMutations(
-      Array.from({ length: COUNT }, (_, i) => ({
-        seed: i % 2 === 1 ? newSeed() : s.current!.meta.seed,
-        params: mutateValues(s.schema, base, Math.max(0.05, mutateSettings.strength * (1 + i * 0.25))),
-      })),
+      distinctMutations(s.schema, currentKnobs(), strengths).map((params, i) => ({ seed: i % 2 === 1 ? newSeed() : seed, params })),
     );
   }, []);
 
