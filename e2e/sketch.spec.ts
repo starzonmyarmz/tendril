@@ -143,3 +143,18 @@ test("example pictures fill their squares, whatever the canvas size", async ({ p
     expect(art.height).toBeGreaterThan(frame.height);
   }
 });
+
+test("blocks read from code open in a column, without overlapping", async ({ page }) => {
+  await seedSketch(
+    page,
+    "function setup() {\n  createCanvas(...canvasSize(400, 400));\n  angleMode(DEGREES);\n  rectMode(CENTER);\n  noLoop();\n}\n\nfunction draw() {\n  background(240);\n}\n",
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Knobs", exact: true }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const workspace = page.getByRole("region", { name: "Block workspace" });
+  const setup = (await workspace.getByRole("group", { name: "setup canvas × as" }).boundingBox())!;
+  const draw = (await workspace.getByRole("group", { name: "draw", exact: true }).boundingBox())!;
+
+  expect(draw.y).toBeGreaterThanOrEqual(setup.y + setup.height);
+});
