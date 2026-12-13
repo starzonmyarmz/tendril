@@ -1,3 +1,5 @@
+import Papa from "papaparse";
+
 export type FieldKind = "number" | "category" | "date" | "text" | "boolean" | "lat" | "lon" | "array" | "object";
 
 export interface FieldInfo {
@@ -34,51 +36,16 @@ export interface LoadedData {
 }
 
 export function parseCsv(text: string): Record<string, unknown>[] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let quoted = false;
-  const delimiter = detectDelimiter(text);
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"') {
-        if (text[i + 1] === '"') {
-          field += '"';
-          i++;
-        } else quoted = false;
-      } else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === delimiter) {
-      row.push(field);
-      field = "";
-    } else if (c === "\n" || c === "\r") {
-      if (c === "\r" && text[i + 1] === "\n") i++;
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
-    } else field += c;
-  }
-  if (field !== "" || row.length) {
-    row.push(field);
-    rows.push(row);
-  }
-  const nonEmpty = rows.filter((r) => r.some((v) => v.trim() !== ""));
-  if (!nonEmpty.length) return [];
-  const header = nonEmpty[0].map((h, i) => h.trim() || `column${i + 1}`);
-  return nonEmpty.slice(1).map((r) => {
-    const rec: Record<string, unknown> = {};
-    header.forEach((h, i) => (rec[h] = coerce(r[i] ?? "")));
-    return rec;
+  // Papa Parse expects one kind of line ending, and takes the first line as the header even when it's blank.
+  const fromHeader = text.replace(/\r\n?/g, "\n").replace(/^[\s,;|]*\n/, "");
+  const { data, meta } = Papa.parse<Record<string, string>>(fromHeader, {
+    header: true,
+    newline: "\n",
+    skipEmptyLines: "greedy",
+    transformHeader: (h, i) => h.trim() || `column${i + 1}`,
   });
-}
-
-function detectDelimiter(text: string) {
-  const firstLine = text.slice(0, text.indexOf("\n") >>> 0 || text.length);
-  const counts = [",", ";", "\t"].map((d) => [d, firstLine.split(d).length] as const);
-  counts.sort((a, b) => b[1] - a[1]);
-  return counts[0][0];
+  const header = meta.fields ?? [];
+  return data.map((row) => Object.fromEntries(header.map((h) => [h, coerce(Object.hasOwn(row, h) ? row[h] : "")])));
 }
 
 function coerce(v: string): unknown {

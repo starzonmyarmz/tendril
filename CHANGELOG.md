@@ -40,6 +40,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Show data works in sketches whose data came from a CSV or TSV file. Before, it listed one long, garbled field.
 - Mutations only shows when a sketch has a knob it can change. Before, a sketch with nothing but color knobs, like the start of the “Bring your own data” lesson, showed eight copies of the same picture. Mutate and Wild mutate in the command palette are also hidden when they can’t change anything.
 - Every mutation is different. Before, sketches with few knobs, or just a palette, mostly got copies of the picture they already had.
+- CSV files with a stray quote in a value, such as `5" pipe`, keep all their rows. Columns that share a name are all kept too, and headers can contain commas or semicolons when they’re in quotes. Files separated by `|` work as well.
 
 ## [1.3.0] - 2026-12-12
 
