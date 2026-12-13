@@ -50,6 +50,7 @@ describe("VariationStrip", () => {
   test("starts on eight candidate seeds and picking one sets the sketch's seed", async () => {
     show();
     expect(tab("Seeds")).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText("The same sketch with different random numbers.")).toBeInTheDocument();
     expect(thumbs()).toHaveLength(8);
     const pick = thumbs()[3];
     await userEvent.click(pick);
@@ -85,10 +86,10 @@ describe("VariationStrip", () => {
   test("shift-clicking two history entries opens a comparison, and it can be closed", async () => {
     show({ history: entries });
     await userEvent.click(tab("History (3)"));
-    expect(screen.getByText("Shift-click two versions to compare")).toBeInTheDocument();
+    expect(screen.getByText("Seeds and knob settings you’ve tried. Shift-click two to compare.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Version 3, seed 101" }), { shiftKey: true });
-    expect(screen.getByText("Pick another version to compare")).toBeInTheDocument();
+    expect(screen.getByText("Pick another version to compare.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Version 1, seed 103" }), { shiftKey: true });
     expect(getState().compare).toEqual([entries[0], entries[2]]);
     expect(getState().current!.meta.seed).toBe(7);
@@ -120,7 +121,7 @@ describe("VariationStrip", () => {
     expect(thumbs().map((t) => t.title)).toEqual(["Mutation 1", "Mutation 2", "Mutation 3", "Mutation 4", "Mutation 5", "Mutation 6", "Mutation 7", "Mutation 8"]);
     for (const t of thumbs()) expect(t).not.toHaveAttribute("aria-pressed");
     expect(screen.getByRole("slider", { name: "Mutation strength" })).toBeInTheDocument();
-    expect(screen.getByText("Random changes to your knobs. Click one to use it.")).toBeInTheDocument();
+    expect(screen.getByText("Random changes to your knobs.")).toBeInTheDocument();
     await userEvent.click(thumbs()[0]);
     const meta = getState().current!.meta;
     expect(meta.history).toHaveLength(1);
@@ -141,10 +142,12 @@ describe("VariationStrip", () => {
     expect(getState().current!.meta.history!.map((h) => h.seed)).toEqual(getState().current!.meta.history!.map(() => 7));
   });
 
-  test("without randomness or knobs the strip opens on History", () => {
-    show({ history: entries }, {}, "function draw() { circle(50, 50, 20); }");
-    expect(tab("History (3)")).toHaveAttribute("aria-checked", "true");
-    expect(thumbs(/^Version /)).toHaveLength(3);
+  test("without randomness or knobs the strip is only History, under a heading instead of a lone tab", () => {
+    show({ history: entries.slice(0, 1) }, {}, "function draw() { circle(50, 50, 20); }");
+    expect(screen.getByRole("heading", { name: "History (1)" })).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.getByText("Seeds and knob settings you’ve tried.")).toBeInTheDocument();
+    expect(thumbs(/^Version /)).toHaveLength(1);
   });
 
   test.each([
@@ -153,5 +156,6 @@ describe("VariationStrip", () => {
   ])("without randomness, %s or history there is no strip", (_, s) => {
     show({}, s, "function draw() { circle(50, 50, 20); }");
     expect(screen.queryByRole("radiogroup", { name: "Variations" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^History/ })).not.toBeInTheDocument();
   });
 });
