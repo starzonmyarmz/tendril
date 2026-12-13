@@ -2,6 +2,7 @@ import type { Block, Workspace } from "../blocks/engine/model";
 import { block, buildWorkspaceJson, knob, LEARN, math, type LearnLink } from "../blocks";
 import type { AppState } from "../state/store";
 import { blocksOf, hasBlock, inputContains, isInside, numberIn, within } from "./checks";
+import { circleForEveryRow, circleReads, circleUsesRowNumber, coloredBySky, fillsFromPalette, heightScaled, warmDaysOnTop, yearFillsWidth } from "./dataChecks";
 
 export interface CheckContext {
   ws: Workspace | null;
@@ -24,6 +25,8 @@ export interface TutorialStep {
   action?: "open-data";
   /** Happens in the knobs panel: the panel opens in Edit, and the step carries on in Play. */
   panel?: boolean;
+  /** Opens the sketch's data under the blocks. The next step closes it, to leave room for dragging. */
+  table?: boolean;
   /** Until this returns true, the step's Next button says Skip. */
   check?: (ctx: CheckContext) => CheckResult;
 }
@@ -37,7 +40,7 @@ export interface Tutorial {
   start: () => object;
   /** The program a learner ends with, drawn as the lesson's picture. */
   finished: () => object;
-  /** A file in public/sample-data that the finished program draws from. */
+  /** A file in public/sample-data. The lesson's sketch starts with it, and the finished program draws from it. */
   sampleData?: string;
   steps: TutorialStep[];
 }
@@ -318,23 +321,13 @@ const makeItLoop: Tutorial = {
   ],
 };
 
-function dataFields(state: AppState): string[] {
-  try {
-    const rows = JSON.parse(state.current?.files["data.json"] || "[]") as Record<string, unknown>[];
-    return Object.keys(rows[0] || {});
-  } catch {
-    return [];
-  }
-}
-
-const LOOPS = ["data_each_row_numbered", "data_each_row"];
-const inRowLoop = (b: Block) => LOOPS.some((t) => within(b, t));
+const rowValue = (type: string, column: string) => block(type, { FIELD: column }, { ROW: block("variables_get", { VAR: "row" }) });
 
 const yourData: Tutorial = {
   id: "your-data",
   title: "Bring your own data",
-  summary: "Load a dataset, draw one dot per row and place each dot with “scale … from … to …”.",
-  minutes: 10,
+  summary: "Turn a year of weather into a picture, one circle per day, then swap in data of your own.",
+  minutes: 12,
   sketchTitle: "My first data piece",
   sampleData: "weather-2025.json",
   finished: () =>
@@ -345,16 +338,11 @@ const yourData: Tutorial = {
         block("color_no_stroke"),
         block("data_each_row_numbered", { ROW: "row", I: "n" }, {
           DO: [
-            block("color_fill", {}, {
-              COLOR: block("color_from_palette", {}, {
-                INDEX: block("data_category", { FIELD: "sky" }, { ROW: block("variables_get", { VAR: "row" }) }),
-                PALETTE: palette(),
-              }),
-            }),
+            block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: rowValue("data_category", "sky"), PALETTE: palette() }) }),
             block("shape_circle", {}, {
-              X: block("data_map", {}, { V: block("variables_get", { VAR: "n" }), A: 0, B: 365, C: 0, D: 1080 }),
-              Y: block("data_map", {}, { V: block("data_field", { FIELD: "high" }, { ROW: block("variables_get", { VAR: "row" }) }), A: -10, B: 35, C: 1000, D: 80 }),
-              SIZE: 14,
+              X: block("data_map", {}, { V: block("variables_get", { VAR: "n" }), A: 0, B: 364, C: 0, D: 1080 }),
+              Y: block("data_map", {}, { V: rowValue("data_field", "high"), A: -0.9, B: 28.4, C: 1000, D: 80 }),
+              SIZE: rowValue("data_field", "rain"),
             }),
           ],
         }),
@@ -367,58 +355,72 @@ const yourData: Tutorial = {
     }),
   steps: [
     {
-      title: "Load some data",
-      body: "Click Open data, pick “A year of weather”, then choose Use with this sketch. The data opens as a table under the blocks, where each row is one day.",
-      action: "open-data",
-      check: ({ state }) => (state.current?.files["data.json"]?.length ?? 0) > 2,
+      title: "One row is one day",
+      body: "The table under the blocks holds a year of weather. Each row is one day, and each column is something measured that day: the high, the low, the rain and the sky. The next step hides the table to make room, and Show data brings it back.",
+      table: true,
     },
     {
-      title: "Repeat for every row",
-      body: "Open Data in the toolbox and drag “for each row number n in the data” into draw, under “fill with”. Whatever goes inside runs once per row: 365 times for a year of weather.",
+      title: "A circle for every day",
+      body: "Open Data in the toolbox and drag “for each row number n in the data” into draw, under “fill with”. Then drag a circle from Shapes into its gap. That draws 365 circles, but they’re stacked up, so they look like one.",
       highlight: { category: "data", block: "data_each_row_numbered" },
       learn: learn("data_each_row"),
-      check: ({ ws }) => LOOPS.some((t) => hasBlock(ws, t)),
+      check: ({ ws }) => circleForEveryRow(ws),
     },
     {
-      title: "One dot per row",
-      body: "Drag a circle from Shapes into the for each block and set its size to 14. All the dots land in the middle for now.",
-      highlight: { category: "shapes", block: "shape_circle" },
-      check: ({ ws }) => blocksOf(ws, "shape_circle").some(inRowLoop),
+      title: "Size from the rain",
+      body: "Drop “high of row” from Data onto the circle’s size, where it says 200. Then click high and choose rain. Each circle is now as wide as that day’s rain, so the stack shrinks to the wettest day.",
+      highlight: { category: "data", block: "shape_circle" },
+      learn: learn("data_field"),
+      check: ({ ws }) => circleReads(ws, "SIZE", "rain"),
     },
     {
-      title: "Spread them out",
-      body: "Drop “scale … from … to …” from Data onto the circle’s x, then put “n” from Variables in its first slot. The from numbers fill in with the first and last row, 0 – 364. Leave the to numbers at 0 – 1080. Day 0 lands on the left, the last day on the right.",
-      highlight: { category: "data", block: "data_map" },
-      learn: learn("data_map", 1),
-      check: ({ ws }) =>
-        blocksOf(ws, "shape_circle").some((c) => inRowLoop(c) && inputContains(c, "X", "data_map") && inputContains(c, "X", "variables_get")),
+      title: "Spread out the days",
+      body: "n is the row’s number, from 0 to 364. Drop “n” from Variables onto the circle’s x. Each day moves one pixel further right, so the year fills the left third of the canvas. Dry days have size 0, so they leave gaps.",
+      highlight: { category: "variables", block: "shape_circle" },
+      check: ({ ws }) => circleUsesRowNumber(ws),
     },
     {
       title: "Height from temperature",
-      body: "Drop another “scale … from … to …” onto the circle’s y, then put “high of row” from Data in its first slot. The from numbers fill in with the coldest and warmest day. Scale to 1000 – 80, so warm days float up.",
-      highlight: { category: "data", block: "data_field" },
-      check: ({ ws, state }) => {
-        const fields = dataFields(state);
-        return blocksOf(ws, "shape_circle").some(
-          (c) =>
-            inRowLoop(c) &&
-            inputContains(c, "Y", "data_map") &&
-            blocksOf(ws, "data_field").some((f) => fields.includes(f.getFieldValue("FIELD")) && within(f, "shape_circle")),
-        );
-      },
+      body: "Drop “high of row” from Data onto the circle’s y. The days bunch up at the top, because the highs only go from -0.9 to 28.4 and the canvas is 1080 tall.",
+      highlight: { category: "data", block: "shape_circle" },
+      check: ({ ws }) => circleReads(ws, "Y", "high"),
+    },
+    {
+      title: "Scale it to fit",
+      body: "Drop “scale … from … to …” from Data onto the circle’s y. “high of row” pops out, above draw: drag it into the scale block’s first slot. The from numbers fill in with the coldest and warmest day, and the to numbers stretch them over the whole canvas.",
+      highlight: { category: "data", block: "data_map" },
+      learn: learn("data_map"),
+      check: ({ ws }) => heightScaled(ws),
+    },
+    {
+      title: "Put warm days on top",
+      body: "The warm summer days are at the bottom, because y counts down from the top of the canvas. Change the to numbers to 1000 – 80. The coldest day now lands near the bottom and the warmest near the top.",
+      highlight: { block: "data_map" },
+      learn: learn("data_map", 1),
+      check: ({ ws }) => warmDaysOnTop(ws),
+    },
+    {
+      title: "Use the whole width",
+      body: "The days need the same help going across. Drop another scale block onto the circle’s x, then drag “n” from above draw into its first slot. The first row lands on the left edge and the last on the right.",
+      highlight: { category: "data", block: "shape_circle" },
+      check: ({ ws }) => yearFillsWidth(ws),
+    },
+    {
+      title: "Pick from a palette",
+      body: "Drag “fill with” into the “for each” block, above the circle, so it runs for every day. Then drop “color number 0 of palette” from Color onto its swatch. Every circle takes the first color.",
+      highlight: { category: "color", block: "color_fill" },
+      check: ({ ws }) => fillsFromPalette(ws),
     },
     {
       title: "Color by the sky",
-      body: "Move “fill with” into the for each block, above the circle. Drop “color number of palette” from Color onto its swatch, then “group number of sky of row” from Data onto the number. Each kind of sky gets its own color.",
-      highlight: { category: "data", block: "data_category" },
-      check: ({ ws }) =>
-        blocksOf(ws, "color_fill").some(
-          (f) => inRowLoop(f) && (inputContains(f, "COLOR", "data_category") || inputContains(f, "COLOR", "data_field") || inputContains(f, "COLOR", "data_map")),
-        ),
+      body: "Drop “group number of sky of row” from Data onto the 0. It counts each kind of sky: the first is 0, the next 1, and so on. Every kind gets its own color.",
+      highlight: { category: "data", block: "color_from_palette" },
+      check: ({ ws }) => coloredBySky(ws),
     },
     {
-      title: "A year in dots",
-      body: "Every dot is one day. Make the dots bigger, change the palette, or open the command palette and choose Suggest sketches from data for more ideas.",
+      title: "Now bring your own",
+      body: "That’s a year of rain. To put your own data in its place, click Open data, choose a CSV or JSON file, then Use with this sketch. Where a block says its column isn’t in the data, click the name and choose one of yours.",
+      action: "open-data",
     },
   ],
 };

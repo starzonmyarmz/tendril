@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { newBlankSketch } from "./helpers";
 
 test("a sample dataset turns into a new sketch with the data attached", async ({ page }) => {
   await page.goto("/");
@@ -56,11 +57,7 @@ test("data blocks draw the rows they load, and again when a knob moves", async (
 });
 
 test("data added to a sketch opens as a table, and its columns fill the data blocks' menus", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Make something that grows." })).toBeVisible();
-  await page.keyboard.press("ControlOrMeta+k");
-  await page.getByRole("combobox", { name: "Search actions, sketches and examples" }).fill("Bring your own data");
-  await page.getByRole("option", { name: /Bring your own data/ }).first().click();
+  await newBlankSketch(page);
 
   const toolbox = page.getByRole("navigation", { name: "Blocks" });
   await toolbox.getByRole("button", { name: "Data" }).click();

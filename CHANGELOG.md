@@ -6,6 +6,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ### Changed
 
+- The “Bring your own data” lesson starts with a year of weather already loaded and its table open. Each step adds one idea you can see on the canvas, from stacked circles to a colored year, so there’s a reason to scale before you do it. Your own file comes last.
+- In that lesson, a step you’ve started says what’s still missing, such as a block outside “for each” or a range that puts days off the canvas, and it’s only done once the picture is right.
 - Example pictures are all square now, and zoomed in on the middle of the artwork.
 - Seeds and History say what they show, as Mutations does. A sketch with only History shows it under a heading, not as a single tab.
 - To add data to a sketch, open Data in the toolbox and choose “Add data source…”. It replaces the Add data button under the blocks.

@@ -1,5 +1,7 @@
 import type { Workspace, WorkspaceEvent } from "../blocks/engine/model";
 import { categoryOf, compileWorkspaceJson, highlightBlocks, highlightToolboxCategory, onActiveWorkspace, getActiveWorkspace } from "../blocks";
+import { getBlocksUi, setBlocksUi } from "../blocks/workspace";
+import { loadSample, tidyRecords } from "../data/store";
 import { createStore } from "../state/createStore";
 import { actions, getState, setState, subscribe } from "../state/store";
 import { newSketchFiles, type SketchMeta } from "../lib/sketchFormat";
@@ -75,9 +77,11 @@ function enterStep(step: number) {
   const cur = getState().current;
   startSeed = cur?.meta.seed ?? 0;
   baseline = new Map(Object.entries(cur?.meta.params || {}));
-  const { tutorial, sketchId } = runner.get();
+  const { tutorial, sketchId, step: left } = runner.get();
   set({ step, satisfied: false, missing: null });
   if (tutorial?.steps[step]?.panel) setState({ panelOpen: { blocks: true, canvas: true } });
+  if (tutorial?.steps[step]?.table) setBlocksUi({ openPanel: "data" });
+  else if (tutorial?.steps[left]?.table && getBlocksUi().openPanel === "data") setBlocksUi({ openPanel: null });
   if (tutorial) saveProgress(tutorial.id, { step, sketchId: sketchId ?? undefined });
   applyHighlight();
   evaluate();
@@ -203,14 +207,21 @@ export async function startTutorial(id: string, opts: { fresh?: boolean } = {}) 
   if (!opts.fresh && saved && !saved.done && saved.sketchId && getState().library.some((s) => s.id === saved.sketchId)) {
     set({ tutorial: t, sketchId: saved.sketchId, satisfied: false, missing: null });
     await returnToLesson();
-    enterStep(Math.min(saved.step, t.steps.length - 1));
-    return;
+    // A sketch from when the data lesson began by loading the data can be without any.
+    if (!t.sampleData || getState().current?.files["data.json"]) {
+      enterStep(Math.min(saved.step, t.steps.length - 1));
+      return;
+    }
+    exitTutorial();
   }
+  const data = t.sampleData ? await loadSample(t.sampleData) : null;
+  if (t.sampleData && !data) return;
   const json = t.start();
-  const files = {
-    ...newSketchFiles(t.sketchTitle, compileWorkspaceJson(json)),
+  const files: Record<string, string> = {
+    ...newSketchFiles(t.sketchTitle, compileWorkspaceJson(json), data ? { dataFile: data.fileName } : {}),
     "blocks.json": JSON.stringify(json, null, 2) + "\n",
   };
+  if (data) files["data.json"] = JSON.stringify(tidyRecords(data.records));
   const sketchId = await actions.createSketch(t.sketchTitle, files);
   actions.setView("blocks");
   set({ tutorial: t, sketchId, satisfied: false, missing: null });
