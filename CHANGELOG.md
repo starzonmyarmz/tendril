@@ -12,6 +12,11 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - The bar above the code is quieter: it no longer names `sketch.js` or says that clicking a line finds its block, which still works.
 - The web page of a new or exported sketch has comments that say what each script is for.
 
+### Fixed
+
+- Dialogs keep the keyboard to themselves. Tab no longer reaches the controls behind an open dialog, and closing it puts you back where you were.
+- Pressing a message’s button, such as Undo, while a dialog is open no longer closes the dialog.
+
 ## [1.4.0] - 2026-12-13
 
 ### Added
