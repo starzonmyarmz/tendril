@@ -1,13 +1,14 @@
 import { builtinGenerators } from "./engine/builtins";
 import { CodeGenerator, Order } from "./engine/codegen";
 import type { Block, Workspace } from "./engine/model";
+import { DATA_CALL, ROWS } from "./rows";
 
 export { Order };
 
 export type GenFn = (block: Block, g: TendrilGenerator) => string | [string, number] | null;
 
 const P5_WORDS =
-  "P,setup,draw,width,height,frameCount,mouseX,mouseY,key,fill,stroke,noFill,noStroke,strokeWeight,background,circle,ellipse,rect,square,line,point,arc,triangle,quad,beginShape,endShape,vertex,splineVertex,translate,rotate,scale,push,pop,random,noise,map,lerp,lerpColor,color,red,green,blue,alpha,min,max,abs,floor,ceil,round,sqrt,sin,cos,tan,atan2,dist,constrain,text,image,createCanvas,noLoop,loop,redraw,angleMode,rectMode,randomSeed,noiseSeed,knobs,params,seed,rand,randInt,pick,chance,canvasSize,loopLength,time,phase,loopNoise,osc,ease,data,PI,TWO_PI,HALF_PI,CLOSE,CENTER,DEGREES";
+  "P,setup,draw,width,height,frameCount,mouseX,mouseY,key,fill,stroke,noFill,noStroke,strokeWeight,background,circle,ellipse,rect,square,line,point,arc,triangle,quad,beginShape,endShape,vertex,splineVertex,translate,rotate,scale,push,pop,random,noise,map,lerp,lerpColor,color,red,green,blue,alpha,min,max,abs,floor,ceil,round,sqrt,sin,cos,tan,atan2,dist,constrain,text,image,createCanvas,noLoop,loop,redraw,angleMode,rectMode,randomSeed,noiseSeed,knobs,params,seed,rand,randInt,pick,chance,canvasSize,loopLength,time,phase,loopNoise,osc,ease,data,loadJSON,PI,TWO_PI,HALF_PI,CLOSE,CENTER,DEGREES";
 
 const START = "//@@<";
 const END = "//@@>";
@@ -21,6 +22,8 @@ export class TendrilGenerator extends CodeGenerator {
   usesTime = false;
   assignedVars = new Set<string>();
   loopVars = new Set<string>();
+  /** What the data is read from. Null until a block reads it, unless the code around the blocks settles it. */
+  rowsFrom: string | null = null;
 
   constructor() {
     super("Tendril");
@@ -36,6 +39,7 @@ export class TendrilGenerator extends CodeGenerator {
     this.usesTime = false;
     this.assignedVars = new Set();
     this.loopVars = new Set();
+    this.rowsFrom = null;
   }
 
   override scrub_(block: Block, code: string, thisOnly?: boolean): string {
@@ -70,6 +74,22 @@ export class TendrilGenerator extends CodeGenerator {
 
   distinct(name: string) {
     return this.nameDB_!.getDistinctName(name, "VARIABLE");
+  }
+
+  /** Code for the list of rows: a variable the sketch loads them into, or `data()`. */
+  rows() {
+    return (this.rowsFrom ??= this.distinct(ROWS));
+  }
+
+  /** Settles what the data is read from, and keeps other variables off its name. */
+  readRowsFrom(source: string) {
+    this.rowsFrom = source;
+    if (source !== DATA_CALL) this.distinct(source);
+  }
+
+  /** The variable setup() has to load the data into, if a block reads it. */
+  rowsToLoad() {
+    return this.rowsFrom === DATA_CALL ? null : this.rowsFrom;
   }
 
   /** Adds a helper function (like polygon) once, and returns its name. */

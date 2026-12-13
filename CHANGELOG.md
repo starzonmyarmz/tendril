@@ -11,12 +11,14 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - See your data while you work. In Edit, Show data opens a table of its rows under the blocks, in place of the code, with each column’s name, kind and range. The file’s name stays in the bar, and a sketch without data has Add data there instead.
 - Data blocks list the columns of your data in a menu, so there’s no name to type. A new one starts on a column that suits it, and one whose column isn’t in the data says so.
 - Choose which code editor the code panel opens, in Settings. Before, it was the last one you used. Opening a sketch in another editor from the command palette no longer changes it.
-- Choose a light or dark theme in Settings, or keep matching your computer.
+- Choose a light or dark theme in Settings, or keep matching your computer. It’s the first setting in the list.
+- `loadJSON("data.json")` works in your code, as it does in p5.js, including in a sketch you open straight from its folder.
 - Turn off the daily check for updates in Settings. “Check for Updates…” in the menu still works.
 
 ### Changed
 
 - Blocks and the example sketches now use p5.js’s own `random()` for random numbers, whole numbers and picking from a list, so what you learn here works in any p5.js sketch. Every seed still draws the same picture.
+- Data blocks write p5.js code: `rows = await loadJSON("data.json")` in `setup()`, then `rows` wherever the data is used. Before, they called `data()`, which only Tendril has. Sketches that call `data()` still work, and one made of blocks changes over the next time you edit its blocks.
 - The × in the canvas block and the ÷ in the remainder block are larger, so they’re easier to read.
 - The canvas size in Play and in the setup block are now the same size, so changing one changes the other. Before, a size picked in Play was kept apart from the code, and the setup block’s size did nothing. Sketches with a size picked that way look the same, and the next size you choose goes into the code. A sketch that works out its size in code, such as `canvasSize(W, H)`, still has “As the sketch sets it”.
 - Mutations says that its pictures are random changes to your knobs, so they don’t look like changes you made.

@@ -229,11 +229,13 @@ export function Segmented<T extends string>({
   options,
   onChange,
   label,
+  autoFocus,
 }: {
   value: T;
   options: { value: T; label: ReactNode; title?: string }[];
   onChange: (v: T) => void;
   label: string;
+  autoFocus?: boolean;
 }) {
   return (
     <div className="segmented" role="radiogroup" aria-label={label}>
@@ -243,6 +245,7 @@ export function Segmented<T extends string>({
           type="button"
           role="radio"
           aria-checked={o.value === value}
+          autoFocus={autoFocus && o.value === value}
           title={o.title}
           className={clsx(o.value === value && "is-active")}
           onClick={() => onChange(o.value)}

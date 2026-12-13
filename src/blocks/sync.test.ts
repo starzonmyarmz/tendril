@@ -31,6 +31,13 @@ describe("workspaceFor", () => {
     expect(workspaceFor(files, meta)).toEqual({ state, source: "legacy" });
   });
 
+  test("uses unfingerprinted blocks whose code still calls data()", () => {
+    const count = { blocks: { blocks: [{ type: "canvas_draw", inputs: { DO: { block: { type: "shape_circle", inputs: { X: { block: { type: "data_count" } } } } } } }] } };
+    const files = { "sketch.js": compileWorkspaceJson(count, "data()"), "blocks.json": JSON.stringify(count) };
+    expect(files["sketch.js"]).toContain("circle(data().length,");
+    expect(workspaceFor(files, meta)).toEqual({ state: count, source: "legacy" });
+  });
+
   test("uses unfingerprinted blocks whose code still says rand()", () => {
     const random = { blocks: { blocks: [{ type: "canvas_draw", inputs: { DO: { block: { type: "shape_point", inputs: { X: { block: { type: "random_between" } } } } } } }] } };
     const now = compileWorkspaceJson(random);

@@ -14,6 +14,7 @@
  *   osc(min, max, period) oscillate between two values
  *   ease(name, t)         easing curves: linear, inOut, in, out, inOutCubic, sine
  *   data()                the loaded data file (an array of records)
+ *                         p5's own loadJSON("data.json") gives the same rows
  *
  * Deprecated, and removed in a future version: rand(a, b), randInt(a, b) and pick(list).
  * Use p5's random(a, b), floor(random(a, b)) and random(list).
@@ -401,6 +402,11 @@
     return [];
   }
 
+  /** In the app there's no data.json to fetch, so one that's missing is answered too, with no rows. */
+  function answersLoad(path) {
+    return /^(\.\/)?data\.json$/.test(path) && (hosted || state.data !== undefined || window.TENDRIL_DATA !== undefined);
+  }
+
   // ---------- p5 integration ----------
 
   function reseed() {
@@ -559,6 +565,13 @@
         var out = resizeCanvas.apply(this, arguments);
         computeKnobs();
         return out;
+      };
+    });
+    // A page opened from disk can't fetch data.json. Like p5, this gives a new copy each time, since setup() re-runs.
+    replaceGlobal("loadJSON", function (loadJSON) {
+      return function (path, onLoad) {
+        if (!answersLoad(path)) return loadJSON.apply(this, arguments);
+        return Promise.resolve(JSON.parse(JSON.stringify(data()))).then(onLoad);
       };
     });
     // After an error in the sketch's own lines, setup and draw only fail because of it.

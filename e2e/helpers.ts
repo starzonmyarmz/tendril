@@ -21,8 +21,9 @@ function draw() {
 
 export const seedKnobsSketch = (page: Page, { random = true } = {}) => seedSketch(page, random ? KNOBS_SKETCH : KNOBS_SKETCH.replace("random(-10, 10)", "0"));
 
-export async function seedSketch(page: Page, sketchJs: string) {
+export async function seedSketch(page: Page, sketchJs: string, more: Record<string, string> = {}) {
   const files = {
+    ...more,
     "sketch.js": sketchJs,
     "tendril.json": JSON.stringify({ title: "Knobs", seed: 7 }),
   };

@@ -939,6 +939,53 @@ describe("data", () => {
   });
 });
 
+describe("loadJSON", () => {
+  const loader = (opts: LoadOptions = {}) => {
+    const fetched = vi.fn(async () => "fetched");
+    const t = load({ p5: true, ...opts, extra: { loadJSON: fetched } });
+    t.hooks.presetup.call({ noLoop: vi.fn(), randomSeed: vi.fn(), noiseSeed: vi.fn() });
+    return { ...t, fetched };
+  };
+
+  test.each(["data.json", "./data.json"])("gives the sketch's data for %s without fetching it", async (path) => {
+    const { win, fetched } = loader({ init: { data: [{ a: 1 }] } });
+    await expect(win.loadJSON(path)).resolves.toEqual([{ a: 1 }]);
+    expect(fetched).not.toHaveBeenCalled();
+  });
+
+  test("reads data.js on a page outside the app", async () => {
+    const { win, fetched } = loader({ hosted: false });
+    win.TENDRIL_DATA = [{ b: 2 }];
+    await expect(win.loadJSON("data.json")).resolves.toEqual([{ b: 2 }]);
+    expect(fetched).not.toHaveBeenCalled();
+  });
+
+  test("gives a fresh copy each time, so setup can change the rows and run again", async () => {
+    const { win } = loader({ init: { data: [{ a: 1 }] } });
+    const rows = await win.loadJSON("data.json");
+    rows[0].a = 2;
+    rows.push({ a: 3 });
+    await expect(win.loadJSON("data.json")).resolves.toEqual([{ a: 1 }]);
+  });
+
+  test("passes the rows to a callback and gives back what it returns, like p5", async () => {
+    const { win } = loader({ init: { data: [1, 2] } });
+    await expect(win.loadJSON("data.json", (rows: number[]) => rows.length)).resolves.toBe(2);
+  });
+
+  test("gives no rows in the app when the sketch has no data", async () => {
+    await expect(loader().win.loadJSON("data.json")).resolves.toEqual([]);
+  });
+
+  test("leaves other files, and a data.json only the server has, to p5", async () => {
+    const onLoad = () => undefined;
+    const inApp = loader({ init: { data: [1] } });
+    await expect(inApp.win.loadJSON("other/data.json", onLoad)).resolves.toBe("fetched");
+    expect(inApp.fetched).toHaveBeenCalledExactlyOnceWith("other/data.json", onLoad);
+    await expect(loader({ hosted: false }).win.loadJSON("data.json")).resolves.toBe("fetched");
+  });
+});
+
 describe("time, phase and looping", () => {
   test("time starts at the host's time or 0", () => {
     expect(load().win.time()).toBe(0);

@@ -52,8 +52,13 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="Settings" onClose={onClose} width={420}>
       <div className="settings">
+        {inTauri && (
+          <Setting label="Theme" hint="System matches your computer.">
+            <Segmented label="Theme" value={theme} options={THEMES} autoFocus onChange={pickTheme} />
+          </Setting>
+        )}
         <Setting label="Show block info" hint="Select a block to see what it does and where to learn more.">
-          <Toggle label="Show block info" checked={showInfo} autoFocus onChange={(v) => setBlocksUi({ showInfo: v })} />
+          <Toggle label="Show block info" checked={showInfo} autoFocus={!inTauri} onChange={(v) => setBlocksUi({ showInfo: v })} />
         </Setting>
         {editors.length > 1 && (
           <Setting label="Code editor" hint="The app that opens a sketch’s folder from the code panel.">
@@ -64,11 +69,6 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
                 </option>
               ))}
             </Select>
-          </Setting>
-        )}
-        {inTauri && (
-          <Setting label="Theme" hint="System matches your computer.">
-            <Segmented label="Theme" value={theme} options={THEMES} onChange={pickTheme} />
           </Setting>
         )}
         {inTauri && (
