@@ -4,6 +4,14 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Changed
+
+- Example pictures are all square now, and zoomed in on the middle of the artwork.
+- Seeds and History say what they show, as Mutations does. A sketch with only History shows it under a heading, not as a single tab.
+- To add data to a sketch, open Data in the toolbox and choose “Add data source…”. It replaces the Add data button under the blocks.
+- The bar above the code is quieter: it no longer names `sketch.js` or says that clicking a line finds its block, which still works.
+- The web page of a new or exported sketch has comments that say what each script is for.
+
 ### Fixed
 
 - CSV files separated by semicolons can use decimal commas, so `1,5` is read as 1.5. Before, it became 15. That makes `1,200` 1.2, but if the file also has numbers such as `1.5` or `1,200.50`, its commas still separate thousands and `1,200` is 1200.

@@ -176,7 +176,7 @@ function useExampleSketch(slug: string): Sketch | null {
 function ExampleCard({ example }: { example: ExampleInfo }) {
   const sketch = useExampleSketch(example.slug);
   const [ref, onScreen] = useOnScreen<HTMLButtonElement>();
-  const url = useThumbnail(onScreen ? sketch : null, sketch?.meta.seed ?? 0, sketch?.meta.params, 320);
+  const url = useThumbnail(onScreen ? sketch : null, sketch?.meta.seed ?? 0, sketch?.meta.params, 640);
   return (
     <button ref={ref} className="example-card" onClick={() => actions.openExample(example.slug)} title={example.description}>
       <span className="example-thumb">{url ? <img src={url} alt="" /> : <span className="thumb-loading" />}</span>
