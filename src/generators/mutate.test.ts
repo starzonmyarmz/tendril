@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { KnobSchema } from "../../runtime/tendril.d.ts";
-import { mutateValues } from "./mutate";
+import { canMutate, mutateValues } from "./mutate";
 
 function seeded(seed: number) {
   let s = seed;
@@ -33,5 +33,28 @@ describe("mutateValues", () => {
 
   test("falls back to the schema default for missing values", () => {
     expect(mutateValues(schema, {}, 0, seeded(2))).toEqual({ size: 0.5, count: 5, mode: "a" });
+  });
+});
+
+describe("canMutate", () => {
+  const paper: KnobSchema = { paper: { type: "color", value: "#ffffff", label: "Paper" } };
+  const palette: KnobSchema = { palette: { type: "palette", value: ["#111111", "#222222"], label: "Palette" } };
+
+  test("needs a knob that mutations change", () => {
+    expect(canMutate({})).toBe(false);
+    expect(canMutate(paper)).toBe(false);
+    expect(canMutate({ ...paper, ...schema })).toBe(true);
+    expect(canMutate({ on: { type: "bool", value: false, label: "On" } })).toBe(true);
+  });
+
+  test("ignores knobs with only one possible value", () => {
+    expect(canMutate({ size: { type: "range", min: 5, max: 5, step: 1, value: 5, label: "Size" } })).toBe(false);
+    expect(canMutate({ size: { type: "range", min: 0, max: 1, step: 5, value: 0, label: "Size" } })).toBe(false);
+    expect(canMutate({ mode: { type: "choice", options: ["a"], value: "a", label: "Mode" } })).toBe(false);
+  });
+
+  test("goes by the palette's current colors", () => {
+    expect(canMutate(palette)).toBe(true);
+    expect(canMutate(palette, { palette: ["#111111", "#111111"] })).toBe(false);
   });
 });

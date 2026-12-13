@@ -7,15 +7,16 @@ import { useThumbnail } from "../sketch/useThumbnail";
 import { newSeed, type HistoryEntry, type Sketch } from "../lib/sketchFormat";
 import { IconButton, Segmented, Slider } from "../ui/controls";
 import { usesRandomness } from "../lib/usesRandomness";
-import { mutateSettings, mutateValues } from "../generators/mutate";
+import { canMutate, mutateSettings, mutateValues } from "../generators/mutate";
 
 const COUNT = 8;
 
 type Tab = "seeds" | "mutations" | "history";
 
-function shownTab(chosen: Tab, random: boolean, hasKnobs: boolean): Tab {
-  if (random || chosen !== "seeds") return chosen;
-  return hasKnobs ? "mutations" : "history";
+function shownTab(chosen: Tab, random: boolean, mutable: boolean): Tab {
+  if (chosen === "seeds" && !random) return mutable ? "mutations" : "history";
+  if (chosen === "mutations" && !mutable) return random ? "seeds" : "history";
+  return chosen;
 }
 
 interface Candidate {
@@ -35,9 +36,9 @@ export function VariationStrip() {
   const [mutations, setMutations] = useState<Candidate[]>([]);
   const [picked, setPicked] = useState<HistoryEntry | null>(null);
   const history = current.meta.history || [];
-  const hasKnobs = Object.keys(schema).length > 0;
+  const mutable = canMutate(schema, current.meta.params);
   const random = usesRandomness(current.files["sketch.js"]);
-  const tab = shownTab(chosenTab, random, hasKnobs);
+  const tab = shownTab(chosenTab, random, mutable);
 
   const seeds = useMemo<Candidate[]>(() => Array.from({ length: COUNT }, () => ({ seed: newSeed() })), [batch, current.id]);
 
@@ -54,8 +55,8 @@ export function VariationStrip() {
   }, []);
 
   useEffect(() => {
-    if (tab === "mutations" && ready && hasKnobs) remutate();
-  }, [tab, ready, hasKnobs, current.id, remutate]);
+    if (tab === "mutations" && ready) remutate();
+  }, [tab, ready, current.id, remutate]);
 
   function adopt(c: Candidate) {
     actions.restoreHistory({ seed: c.seed, params: c.params || {}, at: Date.now() });
@@ -63,7 +64,7 @@ export function VariationStrip() {
     if (tab === "mutations") remutate();
   }
 
-  if (!random && !hasKnobs && history.length === 0) return null;
+  if (!random && !mutable && history.length === 0) return null;
 
   return (
     <div className="variations">
@@ -74,12 +75,12 @@ export function VariationStrip() {
           onChange={setTab}
           options={[
             ...(random ? [{ value: "seeds" as const, label: "Seeds" }] : []),
-            { value: "mutations", label: "Mutations" },
+            ...(mutable ? [{ value: "mutations" as const, label: "Mutations" }] : []),
             { value: "history", label: history.length ? `History · ${history.length}` : "History" },
           ]}
         />
         {tab === "seeds" && <IconButton icon="shuffle" label="Show different seeds" onClick={() => setBatch((b) => b + 1)} />}
-        {tab === "mutations" && hasKnobs && (
+        {tab === "mutations" && (
           <div className="variations-tools">
             <span className="variations-label">Strength</span>
             <Slider
@@ -118,9 +119,6 @@ export function VariationStrip() {
               onClick={() => actions.setSeed(c.seed)}
             />
           ))}
-        {tab === "mutations" && !hasKnobs && (
-          <p className="variations-empty">Mutations nudge a sketch’s knobs. This sketch doesn’t have any yet.</p>
-        )}
         {tab === "mutations" &&
           mutations.map((c, i) => (
             <VariationThumb key={`${c.seed}-${i}`} label={`Mutation ${i + 1}`} sketch={current} candidate={c} onClick={() => adopt(c)} />

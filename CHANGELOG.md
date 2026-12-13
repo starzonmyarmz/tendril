@@ -35,6 +35,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Cutting or deleting a block no longer leaves its outline behind.
 - The focus ring around a picture of a seed, mutation or version is no longer cut off.
 - Show data works in sketches whose data came from a CSV or TSV file. Before, it listed one long, garbled field.
+- Mutations only shows when a sketch has a knob it can change. Before, a sketch with nothing but color knobs, like the start of the “Bring your own data” lesson, showed eight copies of the same picture. Mutate and Wild mutate in the command palette are also hidden when they can’t change anything.
 
 ## [1.3.0] - 2026-12-12
 

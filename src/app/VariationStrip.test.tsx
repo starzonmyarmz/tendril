@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { KnobSchema } from "../../runtime/tendril.d.ts";
@@ -13,6 +13,10 @@ const live = vi.fn();
 
 const schema: KnobSchema = {
   size: { type: "range", min: 0, max: 100, step: 1, value: 10, label: "Size" },
+};
+
+const colorOnly: KnobSchema = {
+  paper: { type: "color", value: "#f4f2ee", label: "Paper" },
 };
 
 const entries: HistoryEntry[] = [
@@ -93,11 +97,21 @@ describe("VariationStrip", () => {
     expect(getState().compare).toBeNull();
   });
 
-  test("Mutations explains itself when the sketch has no knobs", async () => {
-    show({}, {});
+  test.each([
+    ["no knobs", {}],
+    ["only color knobs", colorOnly],
+  ])("there is no Mutations tab with %s", (_, s) => {
+    show({}, s);
+    expect(tab("Seeds")).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByRole("radio", { name: "Mutations" })).not.toBeInTheDocument();
+  });
+
+  test("the strip goes back to Seeds when the last knob Mutations can change is removed", async () => {
+    show();
     await userEvent.click(tab("Mutations"));
-    expect(screen.getByText(/Mutations nudge a sketch’s knobs/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^(Seed|Mutation|Version) / })).not.toBeInTheDocument();
+    act(() => setState({ schema: colorOnly }));
+    expect(tab("Seeds")).toHaveAttribute("aria-checked", "true");
+    expect(thumbs(/^Seed /)).toHaveLength(8);
   });
 
   test("Mutations offers eight variations and adopting one records it in history", async () => {
@@ -126,8 +140,11 @@ describe("VariationStrip", () => {
     expect(thumbs(/^Version /)).toHaveLength(3);
   });
 
-  test("without randomness, knobs or history there is no strip", () => {
-    show({}, {}, "function draw() { circle(50, 50, 20); }");
+  test.each([
+    ["knobs", {}],
+    ["knobs to mutate", colorOnly],
+  ])("without randomness, %s or history there is no strip", (_, s) => {
+    show({}, s, "function draw() { circle(50, 50, 20); }");
     expect(screen.queryByRole("radiogroup", { name: "Variations" })).not.toBeInTheDocument();
   });
 });
