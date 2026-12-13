@@ -12,6 +12,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Data blocks list the columns of your data in a menu, so there’s no name to type. A new one starts on a column that suits it, and one whose column isn’t in the data says so.
 - Choose which code editor the code panel opens, in Settings. Before, it was the last one you used. Opening a sketch in another editor from the command palette no longer changes it.
 - Choose a light or dark theme in Settings, or keep matching your computer.
+- `loadJSON("data.json")` works in your code, as it does in p5.js, including in a sketch you open straight from its folder.
 - Turn off the daily check for updates in Settings. “Check for Updates…” in the menu still works.
 
 ### Changed
