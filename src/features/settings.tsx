@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import { registerDialog } from "../app/registry";
 import { modKey, registerCommands } from "../app/commands";
 import { setBlocksUi, useBlocksUi } from "../blocks/workspace";
+import { setPreferredEditor, useEditors, usePreferredEditor } from "../export/editors";
 import { actions, getState } from "../state/store";
-import { Dialog, Toggle } from "../ui/controls";
+import { Dialog, Select, Toggle } from "../ui/controls";
 import "./settings.css";
 
 export function openSettings() {
@@ -10,16 +12,45 @@ export function openSettings() {
   if (!dialog && !welcomeOpen) actions.openDialog("settings");
 }
 
+interface SettingProps {
+  label: string;
+  hint: string;
+  children: ReactNode;
+}
+
+function Setting({ label, hint, children }: SettingProps) {
+  return (
+    <div className="setting">
+      <div>
+        <p>{label}</p>
+        <p className="setting-hint">{hint}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
 function SettingsDialog({ onClose }: { onClose: () => void }) {
   const showInfo = useBlocksUi((u) => u.showInfo);
+  const editors = useEditors();
+  const editor = usePreferredEditor();
   return (
     <Dialog title="Settings" onClose={onClose} width={420}>
-      <div className="setting">
-        <div>
-          <p>Show block info</p>
-          <p className="setting-hint">Select a block to see what it does and where to learn more.</p>
-        </div>
-        <Toggle label="Show block info" checked={showInfo} autoFocus onChange={(v) => setBlocksUi({ showInfo: v })} />
+      <div className="settings">
+        <Setting label="Show block info" hint="Select a block to see what it does and where to learn more.">
+          <Toggle label="Show block info" checked={showInfo} autoFocus onChange={(v) => setBlocksUi({ showInfo: v })} />
+        </Setting>
+        {editors.length > 1 && (
+          <Setting label="Code editor" hint="The app that opens a sketch’s folder from the code panel.">
+            <Select aria-label="Code editor" value={editor?.id} onChange={(e) => setPreferredEditor(e.target.value)}>
+              {editors.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.name}
+                </option>
+              ))}
+            </Select>
+          </Setting>
+        )}
       </div>
     </Dialog>
   );

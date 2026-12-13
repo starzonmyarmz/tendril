@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { invoke, inTauri } from "../lib/backend";
+import { createStore } from "../state/createStore";
 import { errorMessage, getState, toast } from "../state/store";
 
 export interface Editor {
@@ -9,6 +10,8 @@ export interface Editor {
 
 const PREF_KEY = "tendril.editor";
 
+const preference = createStore(localStorage.getItem(PREF_KEY));
+
 let editorsPromise: Promise<Editor[]> | null = null;
 
 export function listEditors(): Promise<Editor[]> {
@@ -17,32 +20,33 @@ export function listEditors(): Promise<Editor[]> {
   return editorsPromise;
 }
 
-/** Installed editors, with the one used last first. */
 export function useEditors() {
   const [editors, setEditors] = useState<Editor[]>([]);
   useEffect(() => {
-    listEditors().then((list) => setEditors(sortByPreference(list)));
+    listEditors().then(setEditors);
   }, []);
   return editors;
 }
 
-function sortByPreference(list: Editor[]) {
-  const pref = localStorage.getItem(PREF_KEY);
-  return [...list].sort((a, b) => Number(b.id === pref) - Number(a.id === pref));
+/** The editor chosen in Settings, or the first one installed. */
+export function usePreferredEditor(): Editor | undefined {
+  const editors = useEditors();
+  const id = preference.use();
+  return editors.find((e) => e.id === id) ?? editors[0];
 }
 
-export async function openInEditor(editor?: Editor) {
+export function setPreferredEditor(id: string) {
+  localStorage.setItem(PREF_KEY, id);
+  preference.set(id);
+}
+
+export async function openInEditor(editor: Editor) {
   const cur = getState().current;
   if (!cur) return;
   try {
-    const opened = await invoke<string>("open_in_editor", { id: cur.id, editor: editor?.id ?? localStorage.getItem(PREF_KEY) });
+    const opened = await invoke<string>("open_in_editor", { id: cur.id, editor: editor.id });
     if (opened === "folder") toast("No code editor was found, so the sketch folder opened instead.");
-    else localStorage.setItem(PREF_KEY, opened);
   } catch (e) {
     toast(errorMessage(e), "error");
   }
-}
-
-export async function preferredEditor(): Promise<Editor | null> {
-  return sortByPreference(await listEditors())[0] ?? null;
 }

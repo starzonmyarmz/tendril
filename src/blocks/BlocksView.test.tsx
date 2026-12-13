@@ -17,7 +17,7 @@ import { getActiveWorkspace, getEditorState, setBlocksUi, setEditorState } from 
 vi.mock("../lib/backend", () => ({ inTauri: false, invoke: vi.fn(), backend: { writeSketchFiles: vi.fn(async () => {}) } }));
 vi.mock("../app/Stage", () => ({ Stage: () => null }));
 vi.mock("../export", () => ({ revealCurrentSketch: vi.fn() }));
-vi.mock("../export/editors", () => ({ useEditors: () => [], openInEditor: vi.fn() }));
+vi.mock("../export/editors", () => ({ usePreferredEditor: () => undefined, openInEditor: vi.fn() }));
 const runner = vi.hoisted(() => ({ current: { tutorial: null as { id: string } | null, sketchId: null as string | null } }));
 vi.mock("../tutorials/runner", () => ({ useRunner: () => runner.current }));
 

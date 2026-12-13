@@ -8,6 +8,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 - A reference for the functions Tendril adds to your sketches, such as `osc()`, `phase()` and `pick()`: what each one does, why it’s there and an example. It’s in the Help menu and the command palette, and opens in its own window. Blocks that use one link to it.
 - Point at a name in the code to see whether it comes from Tendril or p5.js, with a link to its reference. Suggestions while you type say which it is too.
+- Choose which code editor the code panel opens, in Settings. Before, it was the last one you used. Opening a sketch in another editor from the command palette no longer changes it.
 
 ### Changed
 

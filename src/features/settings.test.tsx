@@ -4,20 +4,35 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { allCommands } from "../app/commands";
 import { dialogs } from "../app/registry";
 import { getBlocksUi, setBlocksUi } from "../blocks/workspace";
+import { setPreferredEditor } from "../export/editors";
 import { getState, setState } from "../state/store";
 import { openSettings } from "./settings";
 
+const ZED = { id: "zed", name: "Zed" };
+const VSCODE = { id: "vscode", name: "VS Code" };
+const env = vi.hoisted(() => ({ editors: [] as Array<{ id: string; name: string }> }));
+
 vi.mock("../lib/backend", () => ({ inTauri: false, invoke: vi.fn(), backend: {} }));
+vi.mock("../export/editors", () => ({
+  useEditors: () => env.editors,
+  usePreferredEditor: () => env.editors[0],
+  setPreferredEditor: vi.fn(),
+}));
+
+function showSettings() {
+  const Settings = dialogs.settings;
+  render(<Settings onClose={() => {}} props={{}} />);
+}
 
 beforeEach(() => {
+  env.editors = [];
   setBlocksUi({ showInfo: true });
   setState({ dialog: null, welcomeOpen: false });
 });
 
 describe("settings", () => {
   test("the switch turns block info on and off", async () => {
-    const Settings = dialogs.settings;
-    render(<Settings onClose={() => {}} props={{}} />);
+    showSettings();
     const toggle = screen.getByRole("switch", { name: "Show block info" });
     expect(toggle).toHaveFocus();
     expect(toggle).toBeChecked();
@@ -26,6 +41,21 @@ describe("settings", () => {
     expect(getBlocksUi().showInfo).toBe(false);
     await userEvent.click(toggle);
     expect(getBlocksUi().showInfo).toBe(true);
+  });
+
+  test("the menu picks the code editor", async () => {
+    env.editors = [ZED, VSCODE];
+    showSettings();
+    const menu = screen.getByRole("combobox", { name: "Code editor" });
+    expect(menu).toHaveValue("zed");
+    await userEvent.selectOptions(menu, "VS Code");
+    expect(setPreferredEditor).toHaveBeenCalledWith("vscode");
+  });
+
+  test("there's no code editor menu without a choice to make", () => {
+    env.editors = [ZED];
+    showSettings();
+    expect(screen.queryByRole("combobox", { name: "Code editor" })).not.toBeInTheDocument();
   });
 
   test("the command palette opens it", () => {

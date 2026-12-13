@@ -5,7 +5,7 @@ import type { CodeError } from "./decompile";
 import { inTauri } from "../lib/backend";
 import { Button } from "../ui/controls";
 import { revealCurrentSketch } from "../export";
-import { openInEditor, useEditors } from "../export/editors";
+import { openInEditor, usePreferredEditor } from "../export/editors";
 import { CodeEditor, type CodeEditorHandle, type LineMarks } from "./CodeEditor";
 import { SuggestionList } from "./SuggestionList";
 import { suggest, type Suggestion } from "./suggest";
@@ -49,7 +49,7 @@ function summary(error: CodeError | null, codeParts: number, readOnly: boolean, 
  * Lines of the selected or hovered block are lit; lines no block can show are tinted.
  */
 export function CodePanel({ code, lineMap, codeBlockIds, error, revealError, onErrorRevealed, readOnly, litIds, onPickBlock, onCommit, onUndo, open, onToggle }: CodePanelProps) {
-  const editor = useEditors()[0];
+  const editor = usePreferredEditor();
   const codeEditor = useRef<CodeEditorHandle>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const suggestions = useMemo(() => (open && !readOnly && !error ? suggest(code) : []), [open, readOnly, error, code]);
