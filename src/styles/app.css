@@ -1496,18 +1496,26 @@ body[data-resizing] {
 
 /* ---------- dialogs and toasts ---------- */
 
-.dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--layer-dialog);
-  display: grid;
-  place-items: start center;
-  padding-block-start: 12vh;
-  background: var(--scrim);
-  animation: fade var(--calm) var(--ease);
+/* Moves with inset, not translate, which would make the toasts inside a dialog fixed to it instead of the window. */
+@keyframes dialog-rise {
+  from {
+    opacity: 0;
+    inset-block-start: var(--space-1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes dialog-rise {
+    from {
+      opacity: 0;
+    }
+  }
 }
 
 .dialog {
+  inset: 0;
+  margin: 12vh auto auto;
+  padding: 0;
   max-width: calc(100vw - 48px);
   max-height: 76vh;
   display: flex;
@@ -1515,9 +1523,15 @@ body[data-resizing] {
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-l);
   background: var(--paper-raised);
+  color: var(--ink);
   box-shadow: var(--mat-shadow);
-  animation: rise var(--calm) var(--ease);
+  animation: dialog-rise var(--calm) var(--ease);
   overflow: hidden;
+
+  &::backdrop {
+    background: var(--scrim);
+    animation: fade var(--calm) var(--ease);
+  }
 }
 
 .dialog-head {

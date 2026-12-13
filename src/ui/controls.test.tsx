@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { getState } from "../state/store";
-import { NumberField, Slider } from "./controls";
+import { Dialog, NumberField, Slider } from "./controls";
 
 test("an interrupted slider drag commits where it got to and stops following the pointer", () => {
   const onChange = vi.fn();
@@ -41,4 +41,22 @@ test("pressing a number edits it, unless the press is interrupted", () => {
   fireEvent.pointerDown(screen.getByRole("button", { name: "Size: 10" }));
   fireEvent.pointerUp(window);
   expect(screen.getByRole("textbox", { name: "Size" })).toHaveValue("10");
+});
+
+test("Escape closes only the top dialog", () => {
+  const lower = vi.fn();
+  const upper = vi.fn();
+  render(
+    <>
+      <Dialog title="Lower" onClose={lower}>
+        <p>Lower</p>
+      </Dialog>
+      <Dialog title="Upper" onClose={upper}>
+        <p>Upper</p>
+      </Dialog>
+    </>,
+  );
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(upper).toHaveBeenCalledOnce();
+  expect(lower).not.toHaveBeenCalled();
 });

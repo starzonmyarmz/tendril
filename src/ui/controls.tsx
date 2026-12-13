@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject, type SelectHTMLAttributes } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject, type SelectHTMLAttributes } from "react";
 import clsx from "clsx";
 import { Icon } from "./Icon";
 import { clamp } from "../lib/math";
+import { createStore } from "../state/createStore";
 import { setState } from "../state/store";
 import { trackPointer } from "./trackPointer";
 
@@ -277,18 +278,63 @@ export function useDismiss(open: boolean, onClose: () => void, ref: RefObject<HT
   }, [open, onClose, ref, button]);
 }
 
-export function Dialog({ title, onClose, children, width = 520 }: { title: string; onClose: () => void; children: ReactNode; width?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useDismiss(true, onClose, ref);
+interface DialogProps {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  width?: number;
+}
+
+/** The top one is last. */
+export const openDialogs = createStore<HTMLDialogElement[]>([]);
+
+export function Dialog({ title, onClose, children, width = 520 }: DialogProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+
+  // The content waits for showModal(), because autoFocus does nothing in a closed dialog.
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    openDialogs.set([...openDialogs.get(), dialog]);
+    setOpen(true);
+    return () => {
+      openDialogs.set(openDialogs.get().filter((d) => d !== dialog));
+      dialog.close();
+    };
+  }, []);
+
+  // Not the cancel event: browsers let a second Escape close the dialog even when the first was prevented.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || openDialogs.get().at(-1) !== ref.current) return;
+      e.preventDefault();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   return (
-    <div className="dialog-backdrop">
-      <div ref={ref} className="dialog" role="dialog" aria-modal="true" aria-label={title} style={{ width }}>
-        <header className="dialog-head">
-          <h2>{title}</h2>
-          <IconButton icon="close" label="Close" onClick={onClose} />
-        </header>
-        <div className="dialog-body">{children}</div>
-      </div>
-    </div>
+    <dialog
+      ref={ref}
+      className="dialog"
+      aria-label={title}
+      style={{ width }}
+      onPointerDown={(e) => {
+        if (e.target === e.currentTarget && !isInside(e, e.currentTarget)) onClose();
+      }}
+    >
+      <header className="dialog-head">
+        <h2>{title}</h2>
+        <IconButton icon="close" label="Close" onClick={onClose} />
+      </header>
+      {open && <div className="dialog-body">{children}</div>}
+    </dialog>
   );
+}
+
+function isInside({ clientX, clientY }: { clientX: number; clientY: number }, el: Element) {
+  const r = el.getBoundingClientRect();
+  return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
 }

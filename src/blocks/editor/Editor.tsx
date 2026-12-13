@@ -311,7 +311,8 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
           prompt={prompt}
           onDone={(v) => {
             prompt.resolve(v);
-            setPrompt(null);
+            // The editor is inert, and can’t take focus, until the prompt is gone.
+            flushSync(() => setPrompt(null));
             rootRef.current?.focus({ preventScroll: true });
           }}
         />

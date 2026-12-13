@@ -16,6 +16,7 @@ import { BrowseView } from "./BrowseView";
 import { setBlocksUi } from "../blocks/workspace";
 import { usesRandomness } from "../lib/usesRandomness";
 import { CommandPalette } from "../palette/CommandPalette";
+import { openDialogs } from "../ui/controls";
 import { hasSeenWelcome, Welcome, WelcomeError } from "../welcome/Welcome";
 import "../features";
 import { openSettings } from "../features/settings";
@@ -77,6 +78,7 @@ export function App() {
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        if (openDialogs.get().length) return;
         setState((s) => ({ paletteOpen: !s.paletteOpen }));
         return;
       }
