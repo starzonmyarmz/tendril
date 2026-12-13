@@ -2,7 +2,7 @@ import { clamp } from "../../lib/math";
 import { fmt, Order, type TendrilGenerator } from "../generator";
 import { styleFor } from "../theme";
 import type { Block, BlockState, Workspace, WorkspaceState } from "../engine/model";
-import { doInput, entry, num, numberInput, paletteCode, paletteSwatches, statement, type BlockModule } from "./shared";
+import { doInput, entry, num, numberInput, paletteCode, paletteSwatches, statement, type BlockModule, type ToolboxBlock } from "./shared";
 
 const style = styleFor("knobs");
 
@@ -36,6 +36,24 @@ export const fitsInKnob = (types: string[]) => types.every((t) => KNOB_VALUES.ha
 export function numberKnob(name: string, numbers: Partial<Record<KnobNumber, number>> = {}) {
   const all = { ...KNOB_NUMBERS, ...numbers };
   return entry("knob_number", { VALUE: num(all.VALUE), MIN: num(all.MIN), MAX: num(all.MAX) }, { NAME: name });
+}
+
+/** What the toolbox's number knob can be, most common first. It's the first one whose name is free. */
+const NUMBER_KNOBS = [
+  numberKnob("count", { VALUE: 12, MIN: 1, MAX: 60 }),
+  numberKnob("size"),
+  numberKnob("spacing", { VALUE: 40, MIN: 5, MAX: 150 }),
+  numberKnob("weight", { VALUE: 2, MIN: 1, MAX: 20 }),
+  numberKnob("angle", { VALUE: 45, MIN: 0, MAX: 360 }),
+  numberKnob("margin", { VALUE: 60, MIN: 0, MAX: 200 }),
+  numberKnob("amount", { VALUE: 50, MIN: 0, MAX: 100 }),
+];
+
+/** A knob block from the toolbox, named so it doesn't clash with the sketch's knobs. */
+export function freeKnob(ws: Workspace, item: ToolboxBlock): ToolboxBlock {
+  const taken = new Set(knobNames(ws));
+  const free = item.type === "knob_number" && NUMBER_KNOBS.find((k) => !taken.has(String(k.fields?.NAME)));
+  return free || { ...item, fields: { ...item.fields, NAME: uniqueKnobName(ws, String(item.fields?.NAME)) } };
 }
 
 /** A knob number as code: the number itself, or a function when it depends on the canvas or another knob. */
@@ -109,8 +127,7 @@ export const knobsModule: BlockModule = {
     },
   },
   toolbox: [
-    numberKnob("size"),
-    numberKnob("count", { VALUE: 12, MIN: 1, MAX: 60 }),
+    NUMBER_KNOBS[0],
     { kind: "block", type: "knob_color", fields: { NAME: "ink" } },
     { kind: "block", type: "knob_palette", fields: { NAME: "palette" } },
   ],

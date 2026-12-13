@@ -7,7 +7,7 @@ import { numberKnob } from "../defs/knobs";
 import { hex } from "../defs/shared";
 import { block as programBlock, buildWorkspaceJson, starterWorkspace } from "../programs";
 import { ensureBlocks } from "../registry";
-import { getEditorState, setEditorState } from "../workspace";
+import { addBlockOfType, getEditorState, setEditorState } from "../workspace";
 import { testHooks } from "./BlockView";
 import { Editor } from "./Editor";
 
@@ -483,12 +483,19 @@ describe("Editor knobs", () => {
   test("flyout knobs are named so they don't clash with the sketch's knobs", async () => {
     load();
     await userEvent.click(screen.getByRole("button", { name: "Knobs" }));
-    const names = flyout()
-      .getAllByRole("textbox", { name: "knob" })
-      .map((t) => (t as HTMLInputElement).value);
-    expect(names).toEqual(expect.arrayContaining(["size", "count2"]));
-    expect(names).not.toContain("count");
+    const [name, value, ...others] = flyout().getAllByRole("textbox", { name: "knob" });
+    expect(name).toHaveValue("size");
+    expect(value).toHaveValue("80");
+    expect(others).toEqual([]);
     expect(flyout().getByRole("textbox", { name: "palette knob" })).toHaveValue("palette2");
+  });
+
+  test("number knobs added by a command take the same names as the flyout's", () => {
+    load(program());
+    act(() => {
+      for (let i = 0; i < 3; i++) addBlockOfType(ws, "knob_number");
+    });
+    expect(knobList()).toEqual(["knob_number:count", "knob_number:size", "knob_number:spacing"]);
   });
 
   test("a knob dragged from the flyout goes into the knobs block, never the draw stack", async () => {

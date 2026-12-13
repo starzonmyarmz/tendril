@@ -10,6 +10,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Seeds and History say what they show, as Mutations does. A sketch with only History shows it under a heading, not as a single tab.
 - To add data to a sketch, open Data in the toolbox and choose “Add data source…”. It replaces the Add data button under the blocks.
 - The bar above the code is quieter: it no longer names `sketch.js` or says that clicking a line finds its block, which still works.
+- The Knobs toolbox has one number knob instead of two. It starts as `count`, and if your sketch already has one, it becomes `size`, `spacing` or another common name, with a range to match.
 - The web page of a new or exported sketch has comments that say what each script is for.
 
 ### Fixed
