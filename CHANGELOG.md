@@ -16,6 +16,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 - Dialogs keep the keyboard to themselves. Tab no longer reaches the controls behind an open dialog, and closing it puts you back where you were.
 - Pressing a message’s button, such as Undo, while a dialog is open no longer closes the dialog.
+- CSV files separated by semicolons can use decimal commas, so `1,5` is read as 1.5. Before, it became 15. That makes `1,200` 1.2, but if the file also has numbers such as `1.5` or `1,200.50`, its commas still separate thousands and `1,200` is 1200.
 
 ## [1.4.0] - 2026-12-13
 
