@@ -130,6 +130,26 @@ describe("KnobPanel", () => {
     expect(params()!.colors).toHaveLength(3);
   });
 
+  const paletteSketch = (colors: string[]) => `const P = knobs({ colors: ${JSON.stringify(colors)} });`;
+  const START = ["#111111", "#222222", "#333333"];
+
+  test("a palette can become the one the code starts with", async () => {
+    const picked = ["#333333", "#111111", "#222222"];
+    show({ params: { colors: picked } }, schema, paletteSketch(START));
+    await userEvent.click(screen.getByRole("button", { name: "More for Colors" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Use as default" }));
+    expect(getState().current!.files["sketch.js"]).toBe(paletteSketch(picked));
+  });
+
+  test.each([
+    ["the palette is already the default", START, paletteSketch(START)],
+    ["the code works its colors out", ["#333333", "#111111", "#222222"], "const P = knobs({ colors: COLORS });"],
+  ])("Use as default is off when %s", async (_name, colors, code) => {
+    show({ params: { colors } }, schema, code);
+    await userEvent.click(screen.getByRole("button", { name: "More for Colors" }));
+    expect(screen.getByRole("menuitem", { name: "Use as default" })).toBeDisabled();
+  });
+
   const sized = (size: string) => `function setup() { createCanvas(...canvasSize(${size})); }`;
 
   test("the canvas size menu shows the size in the code and rewrites it", async () => {

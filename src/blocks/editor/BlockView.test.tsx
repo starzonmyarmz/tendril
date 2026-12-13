@@ -2,6 +2,8 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useSyncExternalStore } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { getState, setState } from "../../state/store";
+import { paletteColors } from "../defs/shared";
 import { Workspace, type Block, type BlockState } from "../engine/model";
 import { block } from "../programs";
 import { ensureBlocks } from "../registry";
@@ -227,6 +229,51 @@ describe("BlockView variable field", () => {
     expect(promptName).toHaveBeenCalledWith("Rename “a”", "a");
     await vi.waitFor(() => expect(top.getFieldValue("VAR")).toBe("total"));
     expect(other.getFieldValue("VAR")).toBe("total");
+  });
+});
+
+describe("BlockView palette knob", () => {
+  const CITRUS = ["#264653", "#2a9d8f", "#e9c46a", "#f4a261", "#e76f51"];
+  const RISO = ["#ff48b0", "#0078bf", "#ffe800", "#00a95c", "#f4f2ee"];
+  const knob = block("knob_palette", { NAME: "palette", ...Object.fromEntries(CITRUS.map((c, i) => [`C${i + 1}`, c])) });
+  const pick = async (name: string) => {
+    await userEvent.click(screen.getByRole("button", { name: "Choose a palette" }));
+    await userEvent.click(screen.getByRole("menuitem", { name }));
+  };
+
+  beforeEach(() => {
+    setState({
+      current: { id: "sketch", path: "", files: {}, meta: { title: "Sketch", seed: 1, params: { palette: RISO } } },
+      schema: { palette: { type: "palette", value: CITRUS, label: "Palette" } },
+    });
+  });
+
+  test("is picked as a whole, in one undo step", async () => {
+    const top = show(knob);
+    ws.clearUndo();
+    expect(screen.queryByLabelText("palette knob", { selector: "input[type=color]" })).not.toBeInTheDocument();
+    await pick("Riso");
+    expect(paletteColors(top)).toEqual(RISO);
+    ws.undo();
+    expect(ws.getAllBlocks().map(paletteColors)).toEqual([CITRUS]);
+  });
+
+  test("picking the block's own colors still brings them back in the panel", async () => {
+    show(knob);
+    await pick("Citrus");
+    expect(getState().current!.meta.params).toEqual({ palette: CITRUS });
+  });
+
+  test("undoing a pick before it's saved leaves the panel as it was", async () => {
+    show(knob);
+    await pick("Harbor");
+    ws.undo();
+    expect(getState().current!.meta.params).toEqual({ palette: RISO });
+  });
+
+  test("can't be picked in the flyout", () => {
+    show(knob, { readOnly: true });
+    expect(screen.getByRole("button", { name: "Choose a palette" })).toBeDisabled();
   });
 });
 

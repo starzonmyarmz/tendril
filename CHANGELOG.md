@@ -7,11 +7,13 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Added
 
 - A switch knob block, for a knob that’s on or off. Drop its name on an `if` block to choose whether part of the sketch is drawn. Knobs written as `true` or `false` in the code show up as switch knobs when the code is read into blocks.
+- Keep a palette you like as the sketch’s own. In a palette knob’s ⋯ menu, “Use as default” writes its colors into the code and the blocks, so “Reset to default” goes back to them.
 
 ### Changed
 
 - The “Bring your own data” lesson starts with a year of weather already loaded and its table open. Each step adds one idea you can see on the canvas, from stacked circles to a colored year, so there’s a reason to scale before you do it. Your own file comes last.
 - In that lesson, a step you’ve started says what’s still missing, such as a block outside “for each” or a range that puts days off the canvas, and it’s only done once the picture is right.
+- The palette knob block shows its colors as one strip. Click it to choose a whole palette, which the knob panel then shows too. To change single colors, use the panel, then “Use as default” to keep them in the block.
 - Example pictures are all square now, and zoomed in on the middle of the artwork.
 - Seeds and History say what they show, as Mutations does. A sketch with only History shows it under a heading, not as a single tab.
 - To add data to a sketch, open Data in the toolbox and choose “Add data source…”. It replaces the Add data button under the blocks.
