@@ -19,6 +19,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Blocks and the example sketches now use p5.js’s own `random()` for random numbers, whole numbers and picking from a list, so what you learn here works in any p5.js sketch. Every seed still draws the same picture.
 - The × in the canvas block and the ÷ in the remainder block are larger, so they’re easier to read.
 - The canvas size in Play and in the setup block are now the same size, so changing one changes the other. Before, a size picked in Play was kept apart from the code, and the setup block’s size did nothing. Sketches with a size picked that way look the same, and the next size you choose goes into the code. A sketch that works out its size in code, such as `canvasSize(W, H)`, still has “As the sketch sets it”.
+- Mutations says that its pictures are random changes to your knobs, so they don’t look like changes you made.
 - The “Make it loop” lesson asks for one thing per step, and names blocks the way they look in the toolbox.
 - “Show data” in the command palette opens the new table, and so does adding data to a sketch. To swap the data for another file, choose Change data… above the table.
 - In the “Bring your own data” lesson, the main button after picking data is Use with this sketch. Before, it was Suggest sketches, which opens a new sketch away from the lesson.

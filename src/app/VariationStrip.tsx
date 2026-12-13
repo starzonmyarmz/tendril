@@ -79,6 +79,7 @@ export function VariationStrip() {
           ]}
         />
         {tab === "seeds" && <IconButton icon="shuffle" label="Show different seeds" onClick={() => setBatch((b) => b + 1)} />}
+        {tab === "mutations" && <span className="variations-hint variations-about">Random changes to your knobs. Click one to use it.</span>}
         {tab === "mutations" && (
           <div className="variations-tools">
             <span className="variations-label">Strength</span>

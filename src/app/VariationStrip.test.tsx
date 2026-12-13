@@ -120,6 +120,7 @@ describe("VariationStrip", () => {
     expect(thumbs().map((t) => t.title)).toEqual(["Mutation 1", "Mutation 2", "Mutation 3", "Mutation 4", "Mutation 5", "Mutation 6", "Mutation 7", "Mutation 8"]);
     for (const t of thumbs()) expect(t).not.toHaveAttribute("aria-pressed");
     expect(screen.getByRole("slider", { name: "Mutation strength" })).toBeInTheDocument();
+    expect(screen.getByText("Random changes to your knobs. Click one to use it.")).toBeInTheDocument();
     await userEvent.click(thumbs()[0]);
     const meta = getState().current!.meta;
     expect(meta.history).toHaveLength(1);
