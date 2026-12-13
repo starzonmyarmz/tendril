@@ -21,6 +21,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Data blocks write p5.js code: `rows = await loadJSON("data.json")` in `setup()`, then `rows` wherever the data is used. Before, they called `data()`, which only Tendril has. Sketches that call `data()` still work, and one made of blocks changes over the next time you edit its blocks.
 - The × in the canvas block and the ÷ in the remainder block are larger, so they’re easier to read.
 - The canvas size in Play and in the setup block are now the same size, so changing one changes the other. Before, a size picked in Play was kept apart from the code, and the setup block’s size did nothing. Sketches with a size picked that way look the same, and the next size you choose goes into the code. A sketch that works out its size in code, such as `canvasSize(W, H)`, still has “As the sketch sets it”.
+- Mutations says that its pictures are random changes to your knobs, so they don’t look like changes you made.
 - The “Make it loop” lesson asks for one thing per step, and names blocks the way they look in the toolbox.
 - “Show data” in the command palette opens the new table, and so does adding data to a sketch. To swap the data for another file, choose Change data… above the table.
 - In the “Bring your own data” lesson, the main button after picking data is Use with this sketch. Before, it was Suggest sketches, which opens a new sketch away from the lesson.
@@ -37,6 +38,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Cutting or deleting a block no longer leaves its outline behind.
 - The focus ring around a picture of a seed, mutation or version is no longer cut off.
 - Show data works in sketches whose data came from a CSV or TSV file. Before, it listed one long, garbled field.
+- Mutations only shows when a sketch has a knob it can change. Before, a sketch with nothing but color knobs, like the start of the “Bring your own data” lesson, showed eight copies of the same picture. Mutate and Wild mutate in the command palette are also hidden when they can’t change anything.
+- Every mutation is different. Before, sketches with few knobs, or just a palette, mostly got copies of the picture they already had.
 
 ## [1.3.0] - 2026-12-12
 

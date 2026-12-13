@@ -1042,6 +1042,7 @@ body[data-resizing] {
 }
 
 .variations {
+  container-type: inline-size;
   border-block-start: 1px solid var(--hairline);
   padding: var(--space-2) var(--space-4) var(--space-3);
 }
@@ -1069,6 +1070,25 @@ body[data-resizing] {
 .variations-hint {
   font-size: var(--text-xs);
   color: var(--ink-3);
+}
+
+.variations-about {
+  margin-inline-end: auto;
+}
+
+@container (width < 740px) {
+  .variations-head {
+    flex-wrap: wrap;
+  }
+
+  .variations-about {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .variations-tools .slider {
+    width: 80px;
+  }
 }
 
 .variation-row {
