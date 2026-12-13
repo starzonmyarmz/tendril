@@ -10,6 +10,9 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Point at a name in the code to see whether it comes from Tendril or p5.js, with a link to its reference. Suggestions while you type say which it is too.
 - See your data while you work. In Edit, Show data opens a table of its rows under the blocks, in place of the code, with each column’s name, kind and range. The file’s name stays in the bar, and a sketch without data has Add data there instead.
 - Data blocks list the columns of your data in a menu, so there’s no name to type. A new one starts on a column that suits it, and one whose column isn’t in the data says so.
+- Choose which code editor the code panel opens, in Settings. Before, it was the last one you used. Opening a sketch in another editor from the command palette no longer changes it.
+- Choose a light or dark theme in Settings, or keep matching your computer.
+- Turn off the daily check for updates in Settings. “Check for Updates…” in the menu still works.
 
 ### Changed
 

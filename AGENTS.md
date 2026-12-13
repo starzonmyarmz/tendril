@@ -51,6 +51,7 @@ What was learned the hard way. Add to this list whenever something breaks in a w
 - A tag's GitHub Actions cache can't be read by the next tag, only `main`'s can. So `warm-release-cache.yml` builds the release caches on `main` and `release.yml` only reads them: their `shared-key`s, matrix and toolchain setup must match.
 - The Playwright container image in `check.yml` must match `@playwright/test` in `package-lock.json`.
 - The sketch library lives in `~/Documents/Tendril/Sketches/`, not in the app's data folder, so it doesn't depend on the bundle ID. Front-end state such as the last open sketch and lesson progress is in the webview's localStorage, which does.
+- The theme is saved by `src-tauri/src/theme.rs`, not in localStorage, because it has to be applied before the page loads or the window flashes the other theme.
 - The app icon is generated, not drawn: `src/ui/tendril.ts` builds the tendril's outline, which the About window and welcome screen also animate. To change it, edit that file, run `node scripts/make-icon.ts`, then `npx tauri icon src-tauri/icons/icon.svg -o src-tauri/icons`. A test fails if `icon.svg` drifts from the module.
 
 ## Conventions

@@ -17,7 +17,7 @@ vi.mock("../lib/backend", () => ({
   backend: {},
 }));
 vi.mock("../export", () => ({ revealCurrentSketch: vi.fn() }));
-vi.mock("../export/editors", () => ({ useEditors: () => env.editors, openInEditor: vi.fn() }));
+vi.mock("../export/editors", () => ({ usePreferredEditor: () => env.editors[0], openInEditor: vi.fn() }));
 
 const { revealCurrentSketch } = await import("../export");
 const { openInEditor } = await import("../export/editors");
