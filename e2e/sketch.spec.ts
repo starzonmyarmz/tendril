@@ -128,3 +128,18 @@ function draw() {
   await page.waitForTimeout(2000);
   expect(await picture.getAttribute("src")).toBe(before);
 });
+
+test("example pictures fill their squares, whatever the canvas size", async ({ page }) => {
+  await page.goto("/");
+  for (const name of [/^Flow Field/, /^Packed Circles/]) {
+    const card = page.getByRole("button", { name });
+    await card.scrollIntoViewIfNeeded();
+    const image = card.locator("img");
+    await expect(image).toBeVisible();
+    const art = (await image.boundingBox())!;
+    const frame = (await image.locator("..").boundingBox())!;
+    expect(frame.width / frame.height).toBeCloseTo(1, 1);
+    expect(art.width).toBeGreaterThan(frame.width);
+    expect(art.height).toBeGreaterThan(frame.height);
+  }
+});

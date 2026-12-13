@@ -5,7 +5,7 @@ import type { CodeError } from "./decompile";
 import { inTauri } from "../lib/backend";
 import { DataTable } from "../data/DataTable";
 import type { LoadedData } from "../data/schema";
-import { openDataDialog, openDataPicker } from "../data/store";
+import { openDataDialog } from "../data/store";
 import { Button } from "../ui/controls";
 import { revealCurrentSketch } from "../export";
 import { openInEditor, usePreferredEditor } from "../export/editors";
@@ -45,8 +45,7 @@ function summary(error: CodeError | null, codeParts: number, readOnly: boolean, 
   if (error) return "Fix 1 error to update the blocks.";
   if (codeParts === 1) return "1 part has no matching block, so you edit it as text. It still runs.";
   if (codeParts > 1) return `${codeParts} parts have no matching block, so you edit them as text. They still run.`;
-  if (!open) return null;
-  return readOnly ? "Read-only during a lesson. Click a line to find its block." : "Click a line to find its block.";
+  return open && readOnly ? "Read-only during a lesson." : null;
 }
 
 /**
@@ -93,8 +92,7 @@ export function CodePanel({ code, lineMap, codeBlockIds, error, revealError, onE
         <Button variant="ghost" icon="code" aria-pressed={open} onClick={() => onOpenPanel(open ? null : "code")}>
           {open ? "Hide code" : "Show code"}
         </Button>
-        {open && <span className="mono">sketch.js</span>}
-        {data ? (
+        {data && (
           <>
             <Button variant="ghost" icon="data" aria-pressed={openPanel === "data"} onClick={() => onOpenPanel(openPanel === "data" ? null : "data")}>
               {openPanel === "data" ? "Hide data" : "Show data"}
@@ -103,10 +101,6 @@ export function CodePanel({ code, lineMap, codeBlockIds, error, revealError, onE
               {data.fileName}
             </span>
           </>
-        ) : (
-          <Button variant="ghost" icon="data" onClick={openDataPicker}>
-            Add data
-          </Button>
         )}
         {note && <span className={clsx("code-view-note", error ? "is-error" : "dim")}>{note}</span>}
         {suggestions.length > 0 && (

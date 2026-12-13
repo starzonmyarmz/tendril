@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { dependencies } from "../../package.json";
-import { frameSource, indexHtml, newSketchFiles, P5_VERSIONS, p5Version, withDataScript, withKnownP5 } from "./sketchFormat";
+import { frameSource, indexHtml, newSketchFiles, P5_VERSIONS, p5Version, SCRIPT_NOTES, withDataScript, withKnownP5 } from "./sketchFormat";
 
 test("P5_VERSIONS are the ones package.json installs, the newest as p5 and the rest under names like p5-2.4.0", () => {
   const installed = Object.entries(dependencies).filter(([name]) => /^p5(-\d|$)/.test(name));
@@ -32,6 +32,15 @@ describe("a sketch's p5.js", () => {
     expect(p5Version(page, versions)).toBe("2.9.0");
     expect(withKnownP5(page, versions)).toBe(page);
   });
+});
+
+test("a sketch's page says what each script is for, and loads them in the order they need", () => {
+  const page = indexHtml("Rings", { data: true, init: "start()" });
+  const order = [SCRIPT_NOTES.p5, "/lib/p5.min.js", SCRIPT_NOTES.init, "start()", SCRIPT_NOTES.runtime, '"tendril.js"', SCRIPT_NOTES.data, '"data.js"', SCRIPT_NOTES.sketch, '"sketch.js"'].map((s) => page.indexOf(s));
+  expect(order).not.toContain(-1);
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  expect(indexHtml("Rings")).not.toContain(SCRIPT_NOTES.init);
+  expect(indexHtml("Rings")).not.toContain(SCRIPT_NOTES.data);
 });
 
 describe("loading data.js", () => {
