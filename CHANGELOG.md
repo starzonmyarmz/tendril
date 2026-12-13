@@ -37,6 +37,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Cutting or deleting a block no longer leaves its outline behind.
 - The focus ring around a picture of a seed, mutation or version is no longer cut off.
 - Show data works in sketches whose data came from a CSV or TSV file. Before, it listed one long, garbled field.
+- CSV files with a stray quote in a value, such as `5" pipe`, keep all their rows. Columns that share a name are all kept too, and headers can contain commas or semicolons when they’re in quotes. Files separated by `|` work as well.
 
 ## [1.3.0] - 2026-12-12
 

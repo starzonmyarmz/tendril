@@ -7,9 +7,24 @@ describe("parseCsv", () => {
     expect(parseCsv(text)).toEqual([{ name: "Smith, Jo", note: 'said "hi"' }]);
   });
 
-  test("detects semicolon and tab delimiters", () => {
+  test("reads files that mix line endings", () => {
+    const rows = [
+      { a: 1, b: 2 },
+      { a: 3, b: 4 },
+    ];
+    expect(parseCsv("a,b\r\n1,2\n3,4\n")).toEqual(rows);
+    expect(parseCsv("a,b\n1,2\r3,4\n")).toEqual(rows);
+  });
+
+  test("detects semicolon, tab and pipe delimiters", () => {
     expect(parseCsv("a;b\n1;2\n")).toEqual([{ a: 1, b: 2 }]);
     expect(parseCsv("a\tb\n1\t2\n")).toEqual([{ a: 1, b: 2 }]);
+    expect(parseCsv("a|b\n1|2\n")).toEqual([{ a: 1, b: 2 }]);
+  });
+
+  test("reads headers named like an object's built-in properties", () => {
+    expect(parseCsv("a,constructor\n1\n")).toEqual([{ a: 1, constructor: null }]);
+    expect(parseCsv("a,__proto__\n1,2\n")[0].a).toBe(1);
   });
 
   test("coerces numbers, thousands separators, booleans and blanks", () => {
@@ -18,6 +33,38 @@ describe("parseCsv", () => {
 
   test("names blank headers and skips blank rows", () => {
     expect(parseCsv("a,\n1,2\n,\n")).toEqual([{ a: 1, column2: 2 }]);
+    expect(parseCsv("\n,\na,b\n1,2\n")).toEqual([{ a: 1, b: 2 }]);
+  });
+
+  test("keeps a quote in the middle of a field, and the rows after it", () => {
+    expect(parseCsv('size,item\n5" pipe,a\n6,b\n')).toEqual([
+      { size: '5" pipe', item: "a" },
+      { size: 6, item: "b" },
+    ]);
+  });
+
+  test("ignores delimiters inside a quoted header", () => {
+    expect(parseCsv('"a;b;c",d\n1,2\n')).toEqual([{ "a;b;c": 1, d: 2 }]);
+  });
+
+  test("keeps every column when headers repeat", () => {
+    expect(parseCsv("x,x\n1,2\n")).toEqual([{ x: 1, x_1: 2 }]);
+  });
+
+  test("fills in short rows and drops values past the last header", () => {
+    expect(parseCsv("a,b\n1\n1,2,3\n")).toEqual([
+      { a: 1, b: null },
+      { a: 1, b: 2 },
+    ]);
+  });
+
+  test("reads a single column", () => {
+    expect(parseCsv("a\n1\n2\n")).toEqual([{ a: 1 }, { a: 2 }]);
+  });
+
+  test("returns nothing for empty text or a header alone", () => {
+    expect(parseCsv("")).toEqual([]);
+    expect(parseCsv("a,b\n")).toEqual([]);
   });
 });
 
