@@ -6,7 +6,7 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { allCommands } from "../app/commands";
 import { dialogs } from "../app/registry";
 import { getState, setState } from "../state/store";
-import { checkForUpdates } from "./updates";
+import { checkForUpdates, setAutoCheck } from "./updates";
 
 const env = vi.hoisted(() => ({ tauri: true }));
 
@@ -37,6 +37,7 @@ function openDialog(update: Update) {
 beforeEach(() => {
   env.tauri = true;
   localStorage.clear();
+  setAutoCheck(true);
   onClose.mockClear();
   mockedCheck.mockReset().mockResolvedValue(null);
   vi.mocked(relaunch).mockReset().mockResolvedValue(undefined);
@@ -59,6 +60,12 @@ describe("checking at launch", () => {
     localStorage.setItem("tendril.lastUpdateCheck", String(Date.now() - 25 * HOUR_MS));
     await checkForUpdates({ quiet: true });
     expect(mockedCheck).toHaveBeenCalledTimes(2);
+  });
+
+  test("doesn't check when that's turned off in Settings", async () => {
+    setAutoCheck(false);
+    await checkForUpdates({ quiet: true });
+    expect(mockedCheck).not.toHaveBeenCalled();
   });
 
   test("stays silent when up to date, offline, or the version was turned down", async () => {
@@ -103,6 +110,12 @@ describe("Check for updates command", () => {
   test("says when Tendril is up to date", async () => {
     await run();
     expect(getState().toasts.map((t) => t.message)).toEqual(["Tendril is up to date"]);
+  });
+
+  test("works with automatic checks turned off", async () => {
+    setAutoCheck(false);
+    await run();
+    expect(mockedCheck).toHaveBeenCalledOnce();
   });
 
   test("offers a version that was turned down at launch", async () => {

@@ -4,15 +4,26 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { registerDialog } from "../app/registry";
 import { registerCommands } from "../app/commands";
 import { inTauri } from "../lib/backend";
+import { createStore } from "../state/createStore";
 import { actions, errorMessage, getState, toast } from "../state/store";
 import { Button, Dialog } from "../ui/controls";
 
 const LAST_CHECK_KEY = "tendril.lastUpdateCheck";
 const DISMISSED_KEY = "tendril.dismissedUpdate";
+const AUTO_CHECK_KEY = "tendril.autoUpdateCheck";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+const autoCheck = createStore(localStorage.getItem(AUTO_CHECK_KEY) !== "0");
+
+export const useAutoCheck = () => autoCheck.use();
+
+export function setAutoCheck(on: boolean) {
+  localStorage.setItem(AUTO_CHECK_KEY, on ? "1" : "0");
+  autoCheck.set(on);
+}
+
 export async function checkForUpdates({ quiet }: { quiet: boolean }) {
-  if (quiet && (busy() || Date.now() - Number(localStorage.getItem(LAST_CHECK_KEY)) < DAY_MS)) return;
+  if (quiet && (!autoCheck.get() || busy() || Date.now() - Number(localStorage.getItem(LAST_CHECK_KEY)) < DAY_MS)) return;
   let update: Update | null;
   try {
     update = await check();

@@ -3,8 +3,10 @@ import { registerDialog } from "../app/registry";
 import { modKey, registerCommands } from "../app/commands";
 import { setBlocksUi, useBlocksUi } from "../blocks/workspace";
 import { setPreferredEditor, useEditors, usePreferredEditor } from "../export/editors";
+import { inTauri } from "../lib/backend";
 import { actions, getState } from "../state/store";
 import { Dialog, Select, Toggle } from "../ui/controls";
+import { setAutoCheck, useAutoCheck } from "./updates";
 import "./settings.css";
 
 export function openSettings() {
@@ -34,6 +36,7 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
   const showInfo = useBlocksUi((u) => u.showInfo);
   const editors = useEditors();
   const editor = usePreferredEditor();
+  const autoCheck = useAutoCheck();
   return (
     <Dialog title="Settings" onClose={onClose} width={420}>
       <div className="settings">
@@ -49,6 +52,11 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
                 </option>
               ))}
             </Select>
+          </Setting>
+        )}
+        {inTauri && (
+          <Setting label="Check for updates automatically" hint="Once a day at most, when Tendril opens.">
+            <Toggle label="Check for updates automatically" checked={autoCheck} onChange={setAutoCheck} />
           </Setting>
         )}
       </div>

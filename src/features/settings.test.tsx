@@ -10,9 +10,15 @@ import { openSettings } from "./settings";
 
 const ZED = { id: "zed", name: "Zed" };
 const VSCODE = { id: "vscode", name: "VS Code" };
-const env = vi.hoisted(() => ({ editors: [] as Array<{ id: string; name: string }> }));
+const env = vi.hoisted(() => ({ tauri: true, editors: [] as Array<{ id: string; name: string }> }));
 
-vi.mock("../lib/backend", () => ({ inTauri: false, invoke: vi.fn(), backend: {} }));
+vi.mock("../lib/backend", () => ({
+  get inTauri() {
+    return env.tauri;
+  },
+  invoke: vi.fn(),
+  backend: {},
+}));
 vi.mock("../export/editors", () => ({
   useEditors: () => env.editors,
   usePreferredEditor: () => env.editors[0],
@@ -25,6 +31,7 @@ function showSettings() {
 }
 
 beforeEach(() => {
+  env.tauri = true;
   env.editors = [];
   setBlocksUi({ showInfo: true });
   setState({ dialog: null, welcomeOpen: false });
@@ -56,6 +63,23 @@ describe("settings", () => {
     env.editors = [ZED];
     showSettings();
     expect(screen.queryByRole("combobox", { name: "Code editor" })).not.toBeInTheDocument();
+  });
+
+  test("the switch turns automatic update checks on and off", async () => {
+    showSettings();
+    const toggle = screen.getByRole("switch", { name: "Check for updates automatically" });
+    expect(toggle).toBeChecked();
+    await userEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
+    expect(localStorage.getItem("tendril.autoUpdateCheck")).toBe("0");
+    await userEvent.click(toggle);
+    expect(localStorage.getItem("tendril.autoUpdateCheck")).toBe("1");
+  });
+
+  test("the browser only has what works there", () => {
+    env.tauri = false;
+    showSettings();
+    expect(screen.getAllByRole("switch")).toEqual([screen.getByRole("switch", { name: "Show block info" })]);
   });
 
   test("the command palette opens it", () => {
