@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { setState, toast } from "../state/store";
+import { Dialog } from "../ui/controls";
 import { Toasts } from "./Toasts";
 
 beforeEach(() => {
@@ -58,5 +59,23 @@ describe("Toasts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(undo).toHaveBeenCalledOnce();
     expect(screen.queryByText("Hidden")).not.toBeInTheDocument();
+  });
+
+  test("messages move into an open dialog, and back out when it closes", () => {
+    const app = (open: boolean) => (
+      <>
+        {open && (
+          <Dialog title="Export" onClose={() => {}}>
+            <p>Export</p>
+          </Dialog>
+        )}
+        <Toasts />
+      </>
+    );
+    const { rerender } = render(app(true));
+    act(() => toast("Saved"));
+    expect(screen.getByRole("dialog", { name: "Export" })).toContainElement(screen.getByText("Saved"));
+    rerender(app(false));
+    expect(screen.getByText("Saved")).toBeInTheDocument();
   });
 });
