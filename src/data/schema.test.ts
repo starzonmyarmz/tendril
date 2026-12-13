@@ -31,6 +31,51 @@ describe("parseCsv", () => {
     expect(parseCsv('n,big,flag,empty\n-1.5e3,"1,200",TRUE,\n')).toEqual([{ n: -1500, big: 1200, flag: true, empty: null }]);
   });
 
+  describe("numbers in semicolon-separated files", () => {
+    const column = (...values: string[]) => parseCsv(`name;n\n${values.map((v) => `x;${v}`).join("\n")}\n`).map((r) => r.n);
+
+    test("reads commas as decimals", () => {
+      expect(column("1,5", "-0,25", "2,5e3", "7")).toEqual([1.5, -0.25, 2500, 7]);
+      expect(parseCsv("a;b\n1,5;2,5\n3,5;4,5\n")).toEqual([
+        { a: 1.5, b: 2.5 },
+        { a: 3.5, b: 4.5 },
+      ]);
+    });
+
+    test("reads 1,200 as a decimal when nothing else in the file settles it", () => {
+      expect(column("1,200", "3")).toEqual([1.2, 3]);
+    });
+
+    test.each([
+      ["1.5", 1.5],
+      ["1,200.50", 1200.5],
+      ["1,200,000", 1200000],
+    ])("keeps commas as thousands separators when the file has %s", (value, number) => {
+      expect(column("1,200", value)).toEqual([1200, number]);
+    });
+
+    test("doesn't take a list such as 1,2,3 as a sign of thousands separators", () => {
+      expect(column("1,200", "1,2,3")[0]).toBe(1.2);
+      expect(column("1,5", "1.200", "1,2,3").slice(0, 2)).toEqual([1.5, 1200]);
+    });
+
+    test("reads dots as thousands separators beside decimal commas", () => {
+      expect(column("1.200,50", "1.200", "1.200.000")).toEqual([1200.5, 1200, 1200000]);
+    });
+
+    test("keeps dots as decimals when no number has a decimal comma", () => {
+      expect(column("52.520", "13.405")).toEqual([52.52, 13.405]);
+    });
+
+    test("reads each number as written when the file mixes both", () => {
+      expect(column("1,5", "1.5")).toEqual([1.5, 1.5]);
+    });
+  });
+
+  test("keeps commas as thousands separators in tab-separated files", () => {
+    expect(parseCsv("a\tb\n1,200\t2\n")).toEqual([{ a: 1200, b: 2 }]);
+  });
+
   test("names blank headers and skips blank rows", () => {
     expect(parseCsv("a,\n1,2\n,\n")).toEqual([{ a: 1, column2: 2 }]);
     expect(parseCsv("\n,\na,b\n1,2\n")).toEqual([{ a: 1, b: 2 }]);

@@ -45,15 +45,42 @@ export function parseCsv(text: string): Record<string, unknown>[] {
     transformHeader: (h, i) => h.trim() || `column${i + 1}`,
   });
   const header = meta.fields ?? [];
-  return data.map((row) => Object.fromEntries(header.map((h) => [h, coerce(Object.hasOwn(row, h) ? row[h] : "")])));
+  const rows = data.map((row) => header.map((h) => (Object.hasOwn(row, h) ? row[h].trim() : "")));
+  const toNumber = meta.delimiter === ";" ? semicolonFileNumbers(rows.flat()) : plainNumber;
+  return rows.map((row) => Object.fromEntries(row.map((v, i) => [header[i], coerce(v, toNumber)])));
 }
 
-function coerce(v: string): unknown {
-  const t = v.trim();
-  if (t === "") return null;
-  if (/^(true|false)$/i.test(t)) return t.toLowerCase() === "true";
-  if (/^-?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(t.replace(/,/g, ""))) return Number(t.replace(/,/g, ""));
-  return t;
+type ToNumber = (v: string) => number | null;
+
+const COMMA_DECIMAL = /^-?(\d+|[1-9]\d{0,2}(\.\d{3})+),\d+([eE][-+]?\d+)?$/;
+const DOT_DECIMAL = /^-?(\d+|[1-9]\d{0,2}(,\d{3})+)\.\d+([eE][-+]?\d+)?$/;
+const COMMA_THOUSANDS = /^-?[1-9]\d{0,2}(,\d{3})+$/;
+const DOT_THOUSANDS = /^-?[1-9]\d{0,2}(\.\d{3})+$/;
+
+function plainNumber(v: string): number | null {
+  const digits = v.replace(/,/g, "");
+  return /^-?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(digits) ? Number(digits) : null;
+}
+
+function commaDecimalNumber(v: string): number | null {
+  return plainNumber(v.replace(/\./g, "").replace(",", "."));
+}
+
+/** `1,200` and `1.200` can each be read two ways, so the file's unambiguous numbers decide. */
+function semicolonFileNumbers(values: string[]): ToNumber {
+  const commaIsDecimal = values.some((v) => COMMA_DECIMAL.test(v) && !COMMA_THOUSANDS.test(v));
+  const commaIsThousands = values.some(
+    (v) => (DOT_DECIMAL.test(v) && !DOT_THOUSANDS.test(v)) || (COMMA_THOUSANDS.test(v) && !COMMA_DECIMAL.test(v)),
+  );
+  if (commaIsThousands && !commaIsDecimal) return plainNumber;
+  const dotGroups = commaIsDecimal && !commaIsThousands;
+  return (v) => (COMMA_DECIMAL.test(v) || (dotGroups && DOT_THOUSANDS.test(v)) ? commaDecimalNumber(v) : plainNumber(v));
+}
+
+function coerce(v: string, toNumber: ToNumber): unknown {
+  if (v === "") return null;
+  if (/^(true|false)$/i.test(v)) return v.toLowerCase() === "true";
+  return toNumber(v) ?? v;
 }
 
 /** Parse a JSON or CSV file into records and infer a schema. */
