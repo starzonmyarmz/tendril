@@ -20,7 +20,7 @@ type Check = string[] | null;
 
 const IGNORED_KEYS = new Set(["start", "end", "raw", "loc", "range"]);
 const HIDDEN_TYPES = /^(code_|knob_|canvas_setup$|canvas_draw$)/;
-const ANGLE_TYPES = new Set(["transform_rotate", "math_trig"]);
+const ANGLE_TYPES = new Set(["transform_rotate", "math_trig", "shape_arc"]);
 const CENTER_TYPES = new Set(["shape_rect", "shape_square"]);
 const KNOBS_CALLEES = new Set(["knobs", "params"]);
 const MAX_COMBOS = 32;
@@ -287,6 +287,8 @@ class Reader {
     if (knob && this.knobs.has(knob)) return { type: "knob_get", fields: { NAME: knob } };
     for (const t of templates!) {
       if (!t.value || !this.allowed(t.type) || !compatible(t.output, check)) continue;
+      // -5 is a number, not 5 with a minus block around it.
+      if (t.type === "math_single" && typeof literal(n) === "number") continue;
       const b: Bindings = { rows: this.rows, inputs: new Map(), fields: {} };
       if (!unify(t.ast, n, t, b)) continue;
       // random(9) is a number, not an item from a palette.
@@ -676,6 +678,7 @@ function asCanvasProgram(tops: BlockState[]): BlockState[] | null {
 
   let drawBody = unchain(draw?.inputs?.DO?.block);
   if (!still && lineOf(drawBody[0]) === "randomSeed(seed());") drawBody = drawBody.slice(1);
+  if (drawBody[0]?.type === "color_blend" && !drawBody[0].icons && drawBody[0].fields?.MODE === "BLEND") drawBody = drawBody.slice(1);
   out.push(hat("canvas_draw", draw, drawBody));
   return out;
 }
@@ -744,10 +747,14 @@ export function decompile(code: string): object {
   };
   for (const blocks of [allowed, (type: string) => allowed(type) && !VARIABLE_TYPES.has(type) && !hasVariableField(type)]) {
     try {
-      const tops = new Reader(code, comments, blocks, loaded ?? DATA_CALL, random).program(ast);
-      const canvas = asCanvasProgram(tops);
-      // Older block sketches read data() where the blocks now load it. The next block edit updates them.
-      if (canvas && runsTheSame(layout(canvas), loaded ? undefined : DATA_CALL)) return layout(canvas);
+      const read = (types: typeof blocks) => new Reader(code, comments, types, loaded ?? DATA_CALL, random).program(ast);
+      const tops = read(blocks);
+      // Blend blocks make draw() start with a reset. Code that doesn't keeps its blend modes as text.
+      for (const way of /\bblendMode\b/.test(code) ? [tops, read((type) => blocks(type) && type !== "color_blend")] : [tops]) {
+        const canvas = asCanvasProgram(way);
+        // Older block sketches read data() where the blocks now load it. The next block edit updates them.
+        if (canvas && runsTheSame(layout(canvas), loaded ? undefined : DATA_CALL)) return layout(canvas);
+      }
       if (runsTheSame(layout(tops))) return layout(tops);
     } catch (e) {
       console.error(e);

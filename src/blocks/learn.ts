@@ -83,6 +83,12 @@ export const LEARN: Record<string, LearnEntry> = {
   shape_square: { label: "Square", hint: "Draws a square centered at x, y.", links: [ref("square"), L.shapes] },
   shape_line: { label: "Line", hint: "Draws a straight line between two points. Lines use the outline color.", links: [ref("line"), L.shapes] },
   shape_point: { label: "Point", hint: "Draws a single dot. Its size is the outline thickness.", links: [ref("point"), L.shapes] },
+  shape_triangle: { label: "Triangle", hint: "Draws a triangle between three points.", links: [ref("triangle"), L.shapes] },
+  shape_arc: {
+    label: "Arc",
+    hint: "Draws part of an ellipse centered at x, y. Angles go clockwise, and 0 points right. Open outlines only the curve, pie slice goes in to the center, and closed joins the ends with a straight line.",
+    links: [ref("arc"), L.shapes],
+  },
   shape_polygon: {
     label: "Polygon",
     hint: "Draws a regular shape with any number of sides: 3 is a triangle, 6 a hexagon.",
@@ -139,6 +145,11 @@ export const LEARN: Record<string, LearnEntry> = {
   color_no_fill: { label: "No fill", hint: "Shapes after this are see-through inside.", links: [ref("noFill")] },
   color_no_stroke: { label: "No outline", hint: "Shapes after this have no outline.", links: [ref("noStroke")] },
   color_stroke_weight: { label: "Outline thickness", hint: "How thick outlines, lines and points are, in pixels.", links: [ref("strokeWeight")] },
+  color_blend: {
+    label: "Blend mode",
+    hint: "How the shapes that come after it mix with what’s under them. Multiply darkens where they overlap, screen and add lighten, and covering goes back to normal. Put it after the background, inside draw. In an animation written as code, put covering before the background, or each frame mixes with the last.",
+    links: [ref("blendMode"), L.color],
+  },
   color_from_palette: {
     label: "Palette color",
     hint: "Takes a color from a palette by number. Numbers wrap around, so any number works.",
@@ -198,6 +209,9 @@ export const LEARN: Record<string, LearnEntry> = {
   math_arithmetic: { label: "Math", hint: "Adds, subtracts, multiplies or divides two numbers.", links: [L.variables] },
   math_trig: { label: "Sine and cosine", hint: "Wave functions, in degrees. Great for circles and swinging motion.", links: [L.sine, L.polar, ref("sin")] },
   math_round: { label: "Round", hint: "Rounds a number to a whole number.", links: [ref("round")] },
+  math_single: { label: "Square root and absolute", hint: "The square root of a number, or its absolute value: its distance from 0, so -5 gives 5. The menu has a few more.", links: [ref("sqrt"), ref("abs")] },
+  math_constrain: { label: "Constrain", hint: "Keeps a number between a low and a high value. Anything past an end becomes that end.", links: [ref("constrain")] },
+  math_distance: { label: "Distance", hint: "How far apart two points are, in pixels. In a grid, use it to size or color each cell by how far it is from the center.", links: [ref("dist")] },
   math_modulo: { label: "Remainder", hint: "What’s left over after dividing. Useful for every-other patterns.", links: [L.conditionals] },
   logic_compare: { label: "Compare", hint: "Checks whether two values are equal, bigger or smaller.", links: [L.conditionals] },
   logic_operation: { label: "And / or", hint: "Combines two true-or-false checks.", links: [L.conditionals] },

@@ -225,8 +225,8 @@ const single: GenFn<G> = (b, g) => {
   }
   const arg = op === "SIN" || op === "COS" || op === "TAN" ? g.valueToCode(b, "NUM", Order.DIVISION) || "0" : g.valueToCode(b, "NUM", Order.NONE) || "0";
   const call: Record<string, string> = {
-    ABS: `Math.abs(${arg})`,
-    ROOT: `Math.sqrt(${arg})`,
+    ABS: `abs(${arg})`,
+    ROOT: `sqrt(${arg})`,
     LN: `Math.log(${arg})`,
     EXP: `Math.exp(${arg})`,
     POW10: `Math.pow(10,${arg})`,
@@ -248,7 +248,7 @@ const single: GenFn<G> = (b, g) => {
   throw new Error(`Unknown math operator: ${op}`);
 };
 
-/** JavaScript for the general-purpose blocks, matching what Blockly generated. */
+/** JavaScript for the general-purpose blocks, matching what Blockly generated except where p5 has the function. */
 export const builtinGenerators: Record<string, GenFn<G>> = {
   controls_if: (b, g) => {
     let n = 0;
@@ -306,7 +306,7 @@ export const builtinGenerators: Record<string, GenFn<G>> = {
     const v = g.valueToCode(b, "VALUE", Order.NONE) || "0";
     const lo = g.valueToCode(b, "LOW", Order.NONE) || "0";
     const hi = g.valueToCode(b, "HIGH", Order.NONE) || "Infinity";
-    return [`Math.min(Math.max(${v}, ${lo}), ${hi})`, Order.FUNCTION_CALL];
+    return [`constrain(${v}, ${lo}, ${hi})`, Order.FUNCTION_CALL];
   },
   math_change: (b, g) => {
     const d = g.valueToCode(b, "DELTA", Order.ADDITION) || "0";

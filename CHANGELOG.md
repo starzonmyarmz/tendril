@@ -8,6 +8,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 - A switch knob block, for a knob that’s on or off. Drop its name on an `if` block to choose whether part of the sketch is drawn. Knobs written as `true` or `false` in the code show up as switch knobs when the code is read into blocks.
 - Keep a palette you like as the sketch’s own. In a palette knob’s ⋯ menu, “Use as default” writes its colors into the code and the blocks, so “Reset to default” goes back to them.
+- Triangle and arc blocks. An arc can be open, a pie slice, or closed with a straight line.
+- A blend mode block, under Color, for how shapes mix with what’s under them, such as multiply, screen or add.
+- A distance block, under Numbers, for how far apart two points are. In a grid, it can make shapes smaller the farther they are from the center.
+- Square root, absolute value and constrain blocks, under Numbers. Suggested sketches already used them, but the toolbox didn’t have them. They write p5.js’s `sqrt()`, `abs()` and `constrain()`, and those are read back into blocks.
 - The code panel points out lines in a loop that do the same thing each time it runs, such as a `fill()` that never changes color or a size that’s always the same. Use the suggestion to move them before the loop. It’s only offered when the picture stays the same.
 
 ### Changed

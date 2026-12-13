@@ -92,7 +92,9 @@ function valueOf(block: Block | null, scope: ExampleScope): unknown {
     case "math_modulo":
       return numbers(["DIVIDEND", "DIVISOR"], (a, b) => a % b);
     case "math_constrain":
-      return numbers(["VALUE", "LOW", "HIGH"], (v, low, high) => Math.min(Math.max(v, low), high));
+      return numbers(["VALUE", "LOW", "HIGH"], (v, low, high) => Math.max(Math.min(v, high), low));
+    case "math_distance":
+      return numbers(["X1", "Y1", "X2", "Y2"], (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1));
     case "canvas_value": {
       const { width, height } = scope;
       const size = { width, height, cx: width / 2, cy: height / 2 }[field("WHICH")];
