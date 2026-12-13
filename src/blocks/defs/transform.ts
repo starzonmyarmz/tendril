@@ -58,7 +58,7 @@ export const transformModule: BlockModule = {
         `push();\ntranslate(width / 2, height / 2);\nscale(${fx}, ${fy});\ntranslate(-width / 2, -height / 2);\n` +
         g.body(b).replace(/^ {2}/gm, "") +
         "pop();\n";
-      const pre = seeded ? `const ${seedVar} = rand(100000);\n` : "";
+      const pre = seeded ? `const ${seedVar} = random(100000);\n` : "";
       if (axis === "xy") {
         return `${pre}for (const ${fx} of [1, -1]) {\n${g.indent(`for (const ${fy} of [1, -1]) {\n${g.indent(inner)}}\n`)}}\n`;
       }

@@ -10,13 +10,13 @@ const code = (page: Page) => page.getByRole("region", { name: "Code" });
 const workspace = (page: Page) => page.getByRole("region", { name: "Block workspace" });
 
 test("editing a number in a block rewrites sketch.js", async ({ page }) => {
-  await expect(code(page)).toContainText("rand(0.3, 0.95)");
+  await expect(code(page)).toContainText("random(0.3, 0.95)");
 
   const low = workspace(page).getByRole("textbox", { name: "random between" });
   await low.fill("0.5");
   await low.press("Enter");
 
-  await expect(code(page)).toContainText("rand(0.5, 0.95)");
+  await expect(code(page)).toContainText("random(0.5, 0.95)");
 });
 
 test("the keyboard switches between Play and Edit, keeping a number still being typed", async ({ page }) => {
@@ -27,7 +27,7 @@ test("the keyboard switches between Play and Edit, keeping a number still being 
   await expect(mode.getByRole("button", { name: "Play" })).toHaveAttribute("aria-current", "page");
   await page.keyboard.press("ControlOrMeta+2");
   await expect(mode.getByRole("button", { name: "Edit" })).toHaveAttribute("aria-current", "page");
-  await expect(code(page)).toContainText("rand(0.5, 0.95)");
+  await expect(code(page)).toContainText("random(0.5, 0.95)");
 });
 
 test("a field starts three characters wide and grows with what's typed", async ({ page }) => {

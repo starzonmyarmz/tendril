@@ -21,15 +21,15 @@ function draw() {
   const circles = [];
 
   for (let i = 0; i < P.attempts; i++) {
-    const x = rand(m, width - m);
-    const y = rand(m, height - m);
+    const x = random(m, width - m);
+    const y = random(m, height - m);
     let r = min(P.maxRadius * s, x - m, width - m - x, y - m, height - m - y);
     for (const c of circles) {
       const d = dist(x, y, c.x, c.y) - c.r - P.gap * s;
       if (d < r) r = d;
       if (r < P.minRadius * s) break;
     }
-    if (r >= P.minRadius * s) circles.push({ x, y, r, color: pick(P.palette) });
+    if (r >= P.minRadius * s) circles.push({ x, y, r, color: random(P.palette) });
   }
 
   noStroke();

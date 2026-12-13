@@ -767,6 +767,25 @@ describe("seeded randomness", () => {
   });
 });
 
+describe("deprecated functions", () => {
+  test("say so once each in the browser's console, and still work", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { win } = load({ hosted: false });
+    for (let i = 0; i < 3; i++) expect(["a", "b"]).toContain(win.pick(["a", "b"]));
+    win.randInt(4);
+    win.chance(0.5);
+    expect(warn.mock.calls.map(([text]) => text.split(" ")[0])).toEqual(["pick()", "randInt()"]);
+    warn.mockRestore();
+  });
+
+  test("stay quiet in Tendril, which says so itself", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    load().win.rand(4);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});
+
 describe("pick and chance edges", () => {
   const withRandom = (value: number) => load({ extra: { random: (a?: number) => (a === undefined ? value : value * a) } }).win;
 

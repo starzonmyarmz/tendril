@@ -18,11 +18,11 @@ const STILL = "`noLoop()` in `setup()`";
 const about = (code: string, text: string) => suggest(code).filter((s) => s.message.includes(text));
 const fixed = (code: string, text: string) => about(code, text)[0]?.fix?.code;
 
-/** Every call a sketch makes over three frames. rand() counts up, so using one more or one less shows. */
+/** Every call a sketch makes over three frames. random() counts up, so using one more or one less shows. */
 function drawn(code: string) {
   const calls: string[] = [];
   let next = 0;
-  const env: Record<string, unknown> = { width: 100, height: 100, knobs: (o: object) => o, canvasSize: (w: number, h: number) => [w, h], rand: () => ++next };
+  const env: Record<string, unknown> = { width: 100, height: 100, knobs: (o: object) => o, canvasSize: (w: number, h: number) => [w, h], random: () => ++next };
   for (const name of P5_CONSTANTS) env[name] = name;
   for (const name of [...P5_FUNCTIONS, ...TENDRIL_FUNCTIONS]) env[name] ??= (...args: unknown[]) => void calls.push(`${name}(${JSON.stringify(args)})`);
   const { setup, draw } = new Function(...Object.keys(env), `${code}\nreturn { setup, draw };`)(...Object.values(env)) as Record<string, () => void>;
@@ -62,7 +62,7 @@ describe("repeated lines", () => {
   });
 
   test("can come in groups, count down, and sit inside sums", () => {
-    const code = blockSketch([0, 1, 2].map((k) => `  fill(P.palette[${k}]);\n  circle(width - ${k * 10}, ${5 - k * 5} * 2, rand(3));\n`).join(""), {
+    const code = blockSketch([0, 1, 2].map((k) => `  fill(P.palette[${k}]);\n  circle(width - ${k * 10}, ${5 - k * 5} * 2, random(3));\n`).join(""), {
       top: 'const P = knobs({\n  palette: ["#111111", "#222222", "#333333"],\n});\n\n',
     });
     const next = fixed(code, "follow a pattern")!;
@@ -71,7 +71,7 @@ describe("repeated lines", () => {
   });
 
   test("take a counter the sketch doesn't use", () => {
-    expect(fixed(sketch(`  const i = rand(3);\n${dots}  circle(i, i, i);\n`), "follow a pattern")).toContain("for (let j = 0;");
+    expect(fixed(sketch(`  const i = random(3);\n${dots}  circle(i, i, i);\n`), "follow a pattern")).toContain("for (let j = 0;");
   });
 
   test.each([
@@ -99,8 +99,8 @@ describe("a still picture that keeps redrawing", () => {
   });
 
   test("can use randomness when draw() starts from the seed", () => {
-    expect(about(sketch("  randomSeed(seed());\n  background(255);\n  circle(rand(9), 5, 5);\n"), STILL)).toHaveLength(1);
-    expect(about(sketch("  background(255);\n  circle(rand(9), 5, 5);\n"), STILL)).toEqual([]);
+    expect(about(sketch("  randomSeed(seed());\n  background(255);\n  circle(random(9), 5, 5);\n"), STILL)).toHaveLength(1);
+    expect(about(sketch("  background(255);\n  circle(random(9), 5, 5);\n"), STILL)).toEqual([]);
   });
 
   test.each([
@@ -154,7 +154,7 @@ describe("leftovers", () => {
 
   test.each([
     ["another knob's range", "  circle(P.size, time(), 5);\n", top.replace("size: 5", "size: { min: 0, max: () => P.gap, value: 1 }")],
-    ["a name worked out while it runs", "  circle(P[pick(names)], time(), 5);\n", top],
+    ["a name worked out while it runs", "  circle(P[random(names)], time(), 5);\n", top],
     ["the knobs being passed along", "  dots(P);\n", top],
   ])("a knob is in use through %s", (_, draw, knobs) => {
     expect(about(sketch(draw, { top: knobs }), "Nothing uses the knob")).toEqual([]);
@@ -162,7 +162,7 @@ describe("leftovers", () => {
 
   test("an unused variable can be removed, but not one that uses up a random number", () => {
     expect(fixed(sketch("  const a = width / 2;\n  circle(time(), 5, 5);\n"), "variable `a`")).not.toContain("const a");
-    expect(about(sketch("  const a = rand(5);\n  circle(rand(9), 5, 5);\n"), "variable `a`")).toEqual([]);
+    expect(about(sketch("  const a = random(5);\n  circle(random(9), 5, 5);\n"), "variable `a`")).toEqual([]);
   });
 });
 
@@ -179,5 +179,25 @@ describe("long assignments", () => {
     const code = (op: string) => blockSketch(`  x = x ${op} 2;\n  circle(x, 5, 5);\n`, { top: "let x;\n\n" });
     expect(about(code("+"), "shorter")).toHaveLength(1);
     expect(about(code("*"), "shorter")).toEqual([]);
+  });
+});
+
+describe("deprecated functions", () => {
+  test("each gets one suggestion, with p5.js's version of every call", () => {
+    const code = sketch("  circle(rand(5), rand(9), randInt(2, 8));\n");
+    expect(about(code, "deprecated").map((s) => s.message.split(" ")[0])).toEqual(["`rand()`", "`randInt()`"]);
+    expect(fixed(code, "`rand()` is deprecated")).toBe(code.replaceAll("rand(", "random("));
+    expect(fixed(code, "`randInt()` is deprecated")).toBe(code.replace("randInt(2, 8)", "floor(random(2, 8))"));
+  });
+
+  test("a call that random() might not match is left to the person", () => {
+    const [found] = about(sketch("  text(pick(word), 0, 0);\n", { top: 'const word = "abc";\n\n' }), "`pick()` is deprecated");
+    expect(found.line).toBe(8);
+    expect(found.fix).toBeUndefined();
+    expect(found.message).toContain("`random([...text])`");
+  });
+
+  test("the sketch's own function with one of their names is fine", () => {
+    expect(about(`${sketch("  pick(3);\n")}\nfunction pick(n) {\n  circle(n, n, n);\n}\n`, "deprecated")).toEqual([]);
   });
 });

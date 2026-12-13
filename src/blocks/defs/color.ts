@@ -72,7 +72,7 @@ export const colorModule: BlockModule = {
     },
     color_random_from_palette: (b, g) => {
       g.usesRandom = true;
-      return [`pick(${g.value(b, "PALETTE", Order.NONE, '["#1a1917"]')})`, Order.FUNCTION_CALL];
+      return [`random(${g.value(b, "PALETTE", Order.NONE, '["#1a1917"]')})`, Order.FUNCTION_CALL];
     },
     color_lerp: (b, g) => [
       `lerpColor(color(${g.value(b, "A", Order.NONE, '"#1a1917"')}), color(${g.value(b, "B", Order.NONE, '"#f4f2ee"')}), ${g.value(b, "T", Order.NONE, "0.5")})`,

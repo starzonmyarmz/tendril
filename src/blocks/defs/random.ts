@@ -52,13 +52,13 @@ export const randomModule: BlockModule = {
   generators: {
     random_between: (b, g) => {
       g.usesRandom = true;
-      return [`rand(${g.value(b, "A")}, ${g.value(b, "B", Order.NONE, "1")})`, Order.FUNCTION_CALL];
+      return [`random(${g.value(b, "A")}, ${g.value(b, "B", Order.NONE, "1")})`, Order.FUNCTION_CALL];
     },
     random_int: (b, g) => {
       g.usesRandom = true;
       const hi = g.value(b, "B", Order.ADDITION, "10");
       const lit = numberLiteral(hi);
-      return [`randInt(${g.value(b, "A")}, ${lit == null ? `${hi} + 1` : fmt(lit + 1)})`, Order.FUNCTION_CALL];
+      return [`floor(random(${g.value(b, "A")}, ${lit == null ? `${hi} + 1` : fmt(lit + 1)}))`, Order.FUNCTION_CALL];
     },
     random_noise: (b, g) => {
       const zoom = g.value(b, "ZOOM", Order.MULTIPLICATION, "0.01");
@@ -69,7 +69,7 @@ export const randomModule: BlockModule = {
     random_pick: (b, g) => {
       g.usesRandom = true;
       const items = ["A", "B", "C", "D"].map((n) => g.valueToCode(b, n, Order.NONE)).filter(Boolean);
-      return [`pick([${items.join(", ")}])`, Order.FUNCTION_CALL];
+      return [`random([${items.join(", ")}])`, Order.FUNCTION_CALL];
     },
     random_chance: (b, g) => {
       g.usesRandom = true;

@@ -1,4 +1,6 @@
-import { parse, parseExpressionAt, type Comment, type Node, type Program } from "acorn";
+import { parse, parseExpressionAt, type Comment, type Program } from "acorn";
+import type { AnyNode } from "./ast";
+import { randomReader, readAsRandom, type RandomReader } from "./oldRandom";
 import { compileWorkspaceJson, ensureBlocks, generateBlock, MODULES } from "./registry";
 import { chain } from "./programs";
 import { num, type BlockState, type InputState } from "./defs/shared";
@@ -14,7 +16,6 @@ import { fitsInKnob, KNOB_LIST, knobName } from "./defs/knobs";
  * compiling it back and comparing syntax trees, so the blocks always run the same code as the file.
  */
 
-type AnyNode = Node & Record<string, unknown>;
 type Check = string[] | null;
 
 const IGNORED_KEYS = new Set(["start", "end", "raw", "loc", "range"]);
@@ -271,6 +272,7 @@ class Reader {
     private comments: Comment[],
     private allowed: (type: string) => boolean,
     private rowsFrom: string,
+    private random: RandomReader,
   ) {
     this.rows = parseExpressionAt(rowsFrom, 0, { ecmaVersion: "latest" }) as AnyNode;
   }
@@ -287,6 +289,8 @@ class Reader {
       if (!t.value || !this.allowed(t.type) || !compatible(t.output, check)) continue;
       const b: Bindings = { rows: this.rows, inputs: new Map(), fields: {} };
       if (!unify(t.ast, n, t, b)) continue;
+      // random(9) is a number, not an item from a palette.
+      if (t.type === "color_random_from_palette" && !this.random.isList((n.arguments as AnyNode[])[0])) continue;
       return this.fromTemplate(t, b, []);
     }
     return { type: "code_value", fields: { CODE: this.oneLine(n) ?? this.text(n) } };
@@ -428,7 +432,9 @@ class Reader {
     const code = compileStates(states, this.rowsFrom);
     if (code == null) return false;
     try {
-      let body = parse(code, { ecmaVersion: "latest" }).body as AnyNode[];
+      const ast = parse(code, { ecmaVersion: "latest" });
+      readAsRandom(ast, this.random);
+      let body = ast.body as AnyNode[];
       if (body[0] && isKnobsDeclaration(body[0])) body = body.slice(1);
       if (body[0] && isVariableList(body[0]) && body.length === nodes.length + 1) body = body.slice(1);
       return sameAst(body, nodes);
@@ -722,16 +728,22 @@ export function decompile(code: string): object {
   templates ??= buildTemplates();
   const comments: Comment[] = [];
   const ast = parse(code, { ecmaVersion: "latest", sourceType: "script", onComment: comments });
+  const random = randomReader(ast);
+  readAsRandom(ast, random);
   const degrees = /angleMode\(\s*DEGREES\s*\)/.test(code);
   const centered = /rectMode\(\s*CENTER\s*\)/.test(code);
   const allowed = (type: string) => (degrees || !ANGLE_TYPES.has(type)) && (centered || !CENTER_TYPES.has(type));
   const knobsNamed = structuredClone(ast);
   for (const n of knobsNamed.body as AnyNode[]) if (isKnobsDeclaration(n)) (((n.declarations as AnyNode[])[0].init as AnyNode).callee as AnyNode).name = "knobs";
   const loaded = loadedRows(ast, code);
-  const runsTheSame = (json: object, rowsFrom?: string) => sameAst(parse(compileWorkspaceJson(json, rowsFrom), { ecmaVersion: "latest" }).body, knobsNamed.body);
+  const runsTheSame = (json: object, rowsFrom?: string) => {
+    const compiled = parse(compileWorkspaceJson(json, rowsFrom), { ecmaVersion: "latest" });
+    readAsRandom(compiled, random);
+    return sameAst(compiled.body, knobsNamed.body);
+  };
   for (const blocks of [allowed, (type: string) => allowed(type) && !VARIABLE_TYPES.has(type) && !hasVariableField(type)]) {
     try {
-      const tops = new Reader(code, comments, blocks, loaded ?? DATA_CALL).program(ast);
+      const tops = new Reader(code, comments, blocks, loaded ?? DATA_CALL, random).program(ast);
       const canvas = asCanvasProgram(tops);
       // Older block sketches read data() where the blocks now load it. The next block edit updates them.
       if (canvas && runsTheSame(layout(canvas), loaded ? undefined : DATA_CALL)) return layout(canvas);

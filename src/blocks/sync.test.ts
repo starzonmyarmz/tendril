@@ -38,6 +38,14 @@ describe("workspaceFor", () => {
     expect(workspaceFor(files, meta)).toEqual({ state: count, source: "legacy" });
   });
 
+  test("uses unfingerprinted blocks whose code still says rand()", () => {
+    const random = { blocks: { blocks: [{ type: "canvas_draw", inputs: { DO: { block: { type: "shape_point", inputs: { X: { block: { type: "random_between" } } } } } } }] } };
+    const now = compileWorkspaceJson(random);
+    expect(now).toContain("point(random(");
+    const files = { "sketch.js": now.replace("random(", "rand("), "blocks.json": JSON.stringify(random) };
+    expect(workspaceFor(files, meta)).toEqual({ state: random, source: "legacy" });
+  });
+
   test("uses unfingerprinted blocks from sketches saved as block sketches", () => {
     const files = { "sketch.js": "// edited by hand\n", "blocks.json": JSON.stringify(state) };
     expect(workspaceFor(files, { ...meta, kind: "blocks" }).source).toBe("legacy");
