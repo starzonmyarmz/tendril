@@ -125,6 +125,7 @@ Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 - **Code help:** pointing at a name in the code panel opens a card, styled like a Menu, that says whether Tendril or p5.js adds it and links to its reference. For Tendril’s own functions it also says what they do and why they’re there. It closes as soon as you type.
 - **Sketch suggestions:** ways to simplify a sketch or make it faster. The code panel’s bar shows only how many there are; clicking the count lists them above the code. Never mark them in the code or open the list unasked.
 - **Data table:** the rows a sketch draws from, under the blocks in place of the code. It’s numbered from 0, like the code, and shows values unrounded in mono, with numbers aligned right. Each column’s kind and range sit under its name in `--ink-3`. One row is always picked, filled with `--wash-strong`: the first until someone clicks another or moves with the arrow keys. Blocks show their examples for it.
+- **Lesson card:** one step of a lesson: what to do, then Back and Next, which says Skip until the step is done. When the learner is partway there, what’s still missing follows the step’s text, below a hairline and in `--ink`.
 - **Divider:** draggable hairline between panels; remembers its position.
 
 ## Canvas

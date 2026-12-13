@@ -136,6 +136,17 @@ describe("structure", () => {
     expect(regenerate(code)).toBe(code);
   });
 
+  test("true and false knobs become switch knobs, and an if that reads one holds its block", () => {
+    const code = "const P = knobs({\n  outline: true,\n  wavy: false,\n});\n\nfunction draw() {\n  if (P.outline) {\n    circle(1, 2, 3);\n  }\n}\n";
+    expect(ofType(code, "knob_switch").map((b) => b.fields)).toEqual([
+      { NAME: "outline", ON: "TRUE" },
+      { NAME: "wavy", ON: "FALSE" },
+    ]);
+    expect(ofType(code, "controls_if")[0]).toMatchObject({ inputs: { IF0: { block: { type: "knob_get", fields: { NAME: "outline" } } } } });
+    expect(typesOf(code)).not.toContain("code_line");
+    expect(regenerate(code)).toBe(code);
+  });
+
   test("knobs that depend on the canvas become knob blocks with canvas blocks in them", () => {
     const code = "const P = knobs({\n  x: { min: 0, max: () => width, value: () => width / 2 },\n  y: { min: 0, max: () => height - 40, value: 10 },\n});\n\nfunction draw() {\n  circle(P.x, P.y, 1);\n}\n";
     expect(ofType(code, "knob_number").map((b) => b.fields?.NAME)).toEqual(["x", "y"]);

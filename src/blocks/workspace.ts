@@ -3,7 +3,7 @@ import { sketchData } from "../data/store";
 import { withColumns } from "./columns";
 import { codeError } from "./decompile";
 import { blockCatalog } from "./registry";
-import { addToKnobList, KNOB_DECLARATIONS, uniqueKnobName } from "./defs/knobs";
+import { addToKnobList, freeKnob, KNOB_DECLARATIONS, uniqueKnobName } from "./defs/knobs";
 import type { Block, BlockState, Workspace } from "./engine/model";
 import { createStore } from "../state/createStore";
 
@@ -145,8 +145,9 @@ function isDrawHat(b: Block) {
 
 /** Adds a block of `type` (with its toolbox defaults, or `initial`), attaching statements to the end of the draw stack. Returns the new block. */
 export function addBlockOfType(ws: Workspace, type: string, initial?: BlockState) {
-  const item = blockCatalog().find((b) => b.type === type);
-  const state = initial ?? withColumns<BlockState>(item ? { type, inputs: item.entry.inputs, fields: item.entry.fields } : { type }, sketchData()?.schema.fields ?? []);
+  const listed = blockCatalog().find((b) => b.type === type)?.entry;
+  const entry = listed && KNOB_DECLARATIONS.has(type) ? freeKnob(ws, listed) : listed;
+  const state = initial ?? withColumns<BlockState>({ type, inputs: entry?.inputs, fields: entry?.fields }, sketchData()?.schema.fields ?? []);
   return ws.transact(() => {
     const spot = view?.freeSpot() ?? { x: 40, y: 40 };
     const created = ws.append({ ...state, x: spot.x, y: spot.y });

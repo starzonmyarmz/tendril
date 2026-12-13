@@ -189,6 +189,7 @@ export const LEARN: Record<string, LearnEntry> = {
     hint: "A number you can tweak in the knobs panel. Whole numbers make a whole-number knob, except from 0 to 1, which takes decimals: multiply by it to use part of something. Drop width or height from Canvas on a number to follow the canvas size, or another knob to follow that knob. Goes in the knobs block.",
     links: [ref("createSlider"), L.variables],
   },
+  knob_switch: { label: "Switch knob", hint: "An on/off switch in the knobs panel. Drop its name on an if block to choose whether part of the sketch is drawn. Goes in the knobs block.", links: [L.conditionals] },
   knob_color: { label: "Color knob", hint: "A color you can change in the knobs panel. Goes in the knobs block.", links: [L.color] },
   knob_palette: { label: "Palette knob", hint: "The colors a sketch starts with. Click them to choose a palette, or change single colors in the knobs panel. Goes in the knobs block.", links: [L.color] },
   knob_get: { label: "Knob", hint: "The knob’s current value. Drop it anywhere that takes a value.", links: [L.variables] },

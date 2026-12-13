@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { LEARN } from "../blocks";
+import { block, ensureBlocks, LEARN } from "../blocks";
+import { Workspace } from "../blocks/engine/model";
+import { setActiveWorkspace } from "../blocks/workspace";
 import { setLoadedData } from "../data/store";
 import { getState, setState } from "../state/store";
 import { withoutBackticks } from "../ui/CodeText";
@@ -19,6 +21,8 @@ vi.mock("../lib/backend", () => ({
   },
 }));
 
+ensureBlocks();
+
 const first = TUTORIALS.find((t) => t.id === "first-piece")!;
 const data = TUTORIALS.find((t) => t.id === "your-data")!;
 
@@ -34,12 +38,13 @@ async function pressNext(times: number) {
 
 beforeEach(() => {
   localStorage.clear();
-  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, text: async () => "/* runtime */" })));
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => ({ ok: true, text: async () => (url.endsWith(".json") ? '[{"high":1}]' : "/* runtime */") })));
   setState({ current: null, library: [], view: "canvas", dialog: null, dialogProps: {} });
 });
 
 afterEach(() => {
   exitTutorial();
+  act(() => setActiveWorkspace(null));
   vi.restoreAllMocks();
 });
 
@@ -154,30 +159,42 @@ describe("Coach", () => {
   test("a data step has an Open data button that opens the data dialog on its picker", async () => {
     setLoadedData(null);
     await begin("your-data");
-    expect(screen.getByRole("heading", { name: data.steps[0].title })).toBeInTheDocument();
+    await pressNext(data.steps.length - 1);
     await userEvent.click(screen.getByRole("button", { name: "Open data" }));
     expect(getState().dialog).toBe("data");
   });
 
-  test("a step is done once the learner does what it asks", async () => {
+  test("says what a step still needs, until it's done", async () => {
     await begin("your-data");
-    expect(screen.queryByRole("img", { name: "Done" })).not.toBeInTheDocument();
+    await pressNext(1);
+    const ws = new Workspace();
+    ws.load(data.start() as never);
+    act(() => setActiveWorkspace(ws));
+    const loop = () => ws.getAllBlocks().find((b) => b.type === "data_each_row_numbered")!;
+    const draw = ws.getAllBlocks().find((b) => b.type === "canvas_draw")!;
+
+    act(() => ws.attachInput(draw, "DO", ws.append(block("data_each_row_numbered", { ROW: "row", I: "n" }))));
+    expect(await screen.findByText("“for each” is in place. Now drag a circle from Shapes into its gap.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Skip" })).toBeInTheDocument();
 
-    setState((s) => ({ current: { ...s.current!, files: { ...s.current!.files, "data.json": '[{"a":1}]' } } }));
+    act(() => ws.attachInput(loop(), "DO", ws.append(block("shape_circle"))));
     expect(await screen.findByLabelText("Done")).toBeInTheDocument();
+    expect(screen.queryByText(/^“for each” is in place/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
   });
 
   test("a finished step stays until Next is clicked", async () => {
-    await begin("your-data");
+    await begin("first-piece");
+    const step = first.steps.findIndex((s) => s.title === "Try another seed");
+    await pressNext(step);
+    setState((s) => ({ current: { ...s.current!, meta: { ...s.current!.meta, seed: s.current!.meta.seed + 1 } } }));
+    await screen.findByLabelText("Done");
     vi.useFakeTimers();
     try {
-      setState((s) => ({ current: { ...s.current!, files: { ...s.current!.files, "data.json": '[{"a":1}]' } } }));
       act(() => vi.advanceTimersByTime(5000));
-      expect(screen.getByText(`1 / ${data.steps.length}`)).toBeInTheDocument();
+      expect(screen.getByText(`${step + 1} / ${first.steps.length}`)).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
-      expect(screen.getByRole("heading", { name: data.steps[1].title })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: first.steps[step + 1].title })).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
