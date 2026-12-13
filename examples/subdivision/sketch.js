@@ -28,8 +28,8 @@ function divide(x, y, w, h, level, s) {
     block(x, y, w, h, s);
     return;
   }
-  const t = rand(P.balance, 1 - P.balance);
-  if (w > h * rand(0.7, 1.3)) {
+  const t = random(P.balance, 1 - P.balance);
+  if (w > h * random(0.7, 1.3)) {
     divide(x, y, w * t, h, level - 1, s);
     divide(x + w * t, y, w * (1 - t), h, level - 1, s);
   } else {
@@ -45,15 +45,15 @@ function block(x, y, w, h, s) {
   w -= g * 2;
   h -= g * 2;
   if (w <= 0 || h <= 0) return;
-  const base = pick(P.palette);
+  const base = random(P.palette);
   noStroke();
   fill(base);
   rect(x, y, w, h);
   if (chance(P.plainChance) || P.details === "None") return;
 
   const others = P.palette.filter((c) => c !== base);
-  const ink = others.length ? pick(others) : P.background;
-  const kind = P.details === "Mixed" ? pick(["Lines", "Dots", "Circle"]) : P.details;
+  const ink = others.length ? random(others) : P.background;
+  const kind = P.details === "Mixed" ? random(["Lines", "Dots", "Circle"]) : P.details;
   const step = 9 * s;
   if (kind === "Lines") {
     stroke(ink);

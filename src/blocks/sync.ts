@@ -1,6 +1,7 @@
 import { codeHash } from "../lib/codeHash";
 import type { SketchMeta } from "../lib/sketchFormat";
 import { codeError, decompile, type CodeError } from "./decompile";
+import { writeAsRandom } from "./oldRandom";
 import { compileWorkspaceJson } from "./registry";
 
 /** blocks.json contents: the workspace plus the fingerprint of the sketch.js it was saved with. */
@@ -21,7 +22,7 @@ function readBlocksFile(raw: string | undefined): { state: object; hash?: string
 function compilesTo(state: object, code: string) {
   try {
     const compiled = compileWorkspaceJson(state);
-    return compiled === code || compiled === code.replace(/^const P = params\(/m, "const P = knobs(");
+    return compiled === code || compiled === writeAsRandom(code.replace(/^const P = params\(/m, "const P = knobs("));
   } catch {
     return false;
   }

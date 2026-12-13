@@ -24,7 +24,7 @@ function draw() {
 `;
 
 test("a knob's range follows another knob while it's dragged, and gives back the value someone set", async ({ page }) => {
-  await seedSketch(page, rosette("{ min: 0, max: () => P.offset, value: 0 }", "rand(P.jitter, P.offset)"));
+  await seedSketch(page, rosette("{ min: 0, max: () => P.offset, value: 0 }", "random(P.jitter, P.offset)"));
   await page.goto("/");
   await page.getByRole("button", { name: "Knobs", exact: true }).click();
   const jitter = page.getByRole("slider", { name: "Jitter" });
@@ -62,7 +62,7 @@ test("another knob on its own in a knob says how to write it", async ({ page }) 
 });
 
 test("a 0 to 1 knob that starts at 1 moves by decimals", async ({ page }) => {
-  await seedSketch(page, rosette("{ min: 0, max: 1, value: 1 }", "rand(0, P.jitter) * P.offset"));
+  await seedSketch(page, rosette("{ min: 0, max: 1, value: 1 }", "random(0, P.jitter) * P.offset"));
   await page.goto("/");
   await page.getByRole("button", { name: "Knobs", exact: true }).click();
   await page.getByRole("button", { name: /^Jitter: 1/ }).click();

@@ -27,7 +27,7 @@ function draw() {
       }
       return;
     }
-    fill(pick(["#f2efe6", "#f2efe6", pick(P.palette)]));
+    fill(random(["#f2efe6", "#f2efe6", random(P.palette)]));
     rect(x, y, w, h);
   }
   split(width / 2, height / 2, width, height, P.depth);

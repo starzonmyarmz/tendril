@@ -17,7 +17,7 @@ const schema: KnobSchema = {
   colors: { type: "palette", value: ["#111111", "#222222", "#333333"], label: "Colors" },
 };
 
-const RANDOM_SKETCH = "function draw() { circle(rand(0, width), 50, 20); }";
+const RANDOM_SKETCH = "function draw() { circle(random(0, width), 50, 20); }";
 
 function show(meta: Partial<SketchMeta> = {}, s: KnobSchema = schema, sketchJs = RANDOM_SKETCH) {
   setState({

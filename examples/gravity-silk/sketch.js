@@ -22,14 +22,14 @@ function draw() {
   const s = width / 1080;
   const wells = [];
   for (let i = 0; i < P.attractors; i++) {
-    wells.push({ x: rand(0.25, 0.75) * width, y: rand(0.25, 0.75) * height, m: rand(0.6, 1.4) });
+    wells.push({ x: random(0.25, 0.75) * width, y: random(0.25, 0.75) * height, m: random(0.6, 1.4) });
   }
   noFill();
   strokeWeight(P.weight * s);
 
   for (let i = 0; i < P.particles; i++) {
     const a = (i / P.particles) * TWO_PI;
-    const r = min(width, height) * rand(0.42, 0.48);
+    const r = min(width, height) * random(0.42, 0.48);
     let x = width / 2 + r * cos(a);
     let y = height / 2 + r * sin(a);
     let vx = -sin(a) * P.launch * s;

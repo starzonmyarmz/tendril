@@ -21,7 +21,7 @@ const entries: HistoryEntry[] = [
   { seed: 103, params: { size: 30 }, at: 1 },
 ];
 
-const RANDOM_SKETCH = "function draw() { circle(rand(0, width), 50, 20); }";
+const RANDOM_SKETCH = "function draw() { circle(random(0, width), 50, 20); }";
 
 function show(meta: Partial<SketchMeta> = {}, s: KnobSchema = schema, sketchJs = RANDOM_SKETCH) {
   setState({

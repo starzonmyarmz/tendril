@@ -14,9 +14,9 @@ let freq;
 function setup() {
   createCanvas(...canvasSize(1080, 1080));
   loopLength(P.seconds);
-  const a = pick([2, 3, 4]);
-  const b = a + pick([0, 1, 1, 2]);
-  freq = [a, b, b, a].map((f) => f + rand(-1, 1) * P.detune);
+  const a = random([2, 3, 4]);
+  const b = a + random([0, 1, 1, 2]);
+  freq = [a, b, b, a].map((f) => f + random(-1, 1) * P.detune);
 }
 
 function draw() {
