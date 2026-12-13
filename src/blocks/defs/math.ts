@@ -1,16 +1,27 @@
 import { Order } from "../generator";
-import { entry, num, type BlockModule } from "./shared";
+import { styleFor } from "../theme";
+import { canvasValue, entry, num, numberInput, type BlockModule } from "./shared";
 
-/** Blockly's built-in number and logic blocks, with p5-flavored code. */
+/** Blockly's built-in number and logic blocks, with p5-flavored code, and p5's own. */
 export const mathModule: BlockModule = {
   key: "math",
   name: "Numbers",
-  blocks: [],
+  blocks: [
+    {
+      type: "math_distance",
+      message0: "distance from x %1 y %2 to x %3 y %4",
+      args0: ["X1", "Y1", "X2", "Y2"].map(numberInput),
+      inputsInline: true,
+      output: "Number",
+      style: styleFor("math"),
+    },
+  ],
   generators: {
     math_trig: (b, g) => {
       const fn = String(b.getFieldValue("OP")).toLowerCase();
       return [`${fn}(${g.value(b, "NUM")})`, Order.FUNCTION_CALL];
     },
+    math_distance: (b, g) => [`dist(${["X1", "Y1", "X2", "Y2"].map((name) => g.value(b, name)).join(", ")})`, Order.FUNCTION_CALL],
     math_change: (b, g) => {
       const v = g.varName(b, "VAR");
       g.assignedVars.add(b.getFieldValue("VAR"));
@@ -28,6 +39,7 @@ export const mathModule: BlockModule = {
     entry("math_round", { NUM: num(3.6) }),
     entry("math_single", { NUM: num(9) }),
     entry("math_constrain", { VALUE: num(50), LOW: num(0), HIGH: num(100) }),
+    entry("math_distance", { X1: num(0), Y1: num(0), X2: canvasValue("cx"), Y2: canvasValue("cy") }),
     entry("math_trig", { NUM: num(45) }),
     entry("logic_compare", { A: num(1), B: num(2) }),
     entry("logic_operation"),
