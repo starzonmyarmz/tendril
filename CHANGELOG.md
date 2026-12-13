@@ -4,12 +4,17 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Added
+
+- A switch knob block, for a knob that’s on or off. Drop its name on an `if` block to choose whether part of the sketch is drawn. Knobs written as `true` or `false` in the code show up as switch knobs when the code is read into blocks.
+
 ### Changed
 
 - Example pictures are all square now, and zoomed in on the middle of the artwork.
 - Seeds and History say what they show, as Mutations does. A sketch with only History shows it under a heading, not as a single tab.
 - To add data to a sketch, open Data in the toolbox and choose “Add data source…”. It replaces the Add data button under the blocks.
 - The bar above the code is quieter: it no longer names `sketch.js` or says that clicking a line finds its block, which still works.
+- The Knobs toolbox has one number knob instead of two. It starts as `count`, and if your sketch already has one, it becomes `size`, `spacing` or another common name, with a range to match.
 - The web page of a new or exported sketch has comments that say what each script is for.
 
 ### Fixed

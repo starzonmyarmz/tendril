@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { openDataPicker, useSketchData } from "../../data/store";
 import { Button } from "../../ui/controls";
 import { withColumns } from "../columns";
-import { addToKnobList, KNOB_DECLARATIONS, knobList, knobName, knobNames, numberKnob, uniqueKnobName } from "../defs/knobs";
+import { addToKnobList, freeKnob, KNOB_DECLARATIONS, knobList, knobName, knobNames, numberKnob } from "../defs/knobs";
 import type { ToolboxBlock } from "../defs/shared";
 import { Workspace, type Block, type BlockState } from "../engine/model";
 import { getSpec } from "../engine/spec";
@@ -30,10 +30,7 @@ function variableItems(ws: Workspace): ToolboxItem[] {
 /** The knob blocks, named so they don't clash with the sketch's knobs, then a block for each knob. */
 function knobItems(ws: Workspace, items: ToolboxItem[]): ToolboxItem[] {
   const names = knobNames(ws);
-  const declarations = items.map((item) => {
-    if (item.kind !== "block" || !KNOB_DECLARATIONS.has(item.type)) return item;
-    return { ...item, fields: { ...item.fields, NAME: uniqueKnobName(ws, String(item.fields?.NAME)) } };
-  });
+  const declarations = items.map((item) => (item.kind === "block" && KNOB_DECLARATIONS.has(item.type) ? freeKnob(ws, item) : item));
   if (!names.length) return declarations;
   return [...declarations, { kind: "sep" }, ...names.map((name): ToolboxBlock => ({ kind: "block", type: "knob_get", fields: { NAME: name } }))];
 }

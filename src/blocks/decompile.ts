@@ -555,7 +555,8 @@ function knobBlock(p: AnyNode, text: string, read: (n: AnyNode) => BlockState): 
       inputs[k.toUpperCase()] = number;
     }
     if (Object.keys(inputs).length === 3) state = { type: "knob_number", fields: { NAME: name }, inputs };
-  } else if (typeof literal(v) === "string") state = { type: "knob_color", fields: { NAME: name, COLOR: literal(v) } };
+  } else if (typeof literal(v) === "boolean") state = { type: "knob_switch", fields: { NAME: name, ON: literal(v) ? "TRUE" : "FALSE" } };
+  else if (typeof literal(v) === "string") state = { type: "knob_color", fields: { NAME: name, COLOR: literal(v) } };
   else if (v.type === "ArrayExpression") {
     const colors = (v.elements as AnyNode[]).map((e) => literal(e));
     if (colors.length === 5 && colors.every((c) => typeof c === "string")) state = { type: "knob_palette", fields: { NAME: name, ...Object.fromEntries(colors.map((c, i) => [`C${i + 1}`, c])) } };

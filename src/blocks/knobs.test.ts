@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { block, chain } from "./programs";
 import { compileWorkspaceJson, ensureBlocks, upgradeState } from "./registry";
 import { Workspace, type BlockState } from "./engine/model";
-import { knobNames, numberKnob, wouldLoop } from "./defs/knobs";
+import { freeKnob, knobNames, numberKnob, wouldLoop } from "./defs/knobs";
 
 ensureBlocks();
 
@@ -128,6 +128,30 @@ describe("number knobs", () => {
 
   test("a value outside the range is moved into it", () => {
     expect(compileWorkspaceJson(list(numberKnob("a", { VALUE: 500 })))).toContain('a: { type: "int", min: 10, max: 200, value: 200 },');
+  });
+});
+
+describe("a new number knob", () => {
+  const named = (...names: string[]) => {
+    const ws = new Workspace();
+    if (names.length) ws.load(state({ type: "knob_list", x: 0, y: 0, inputs: { DO: { block: chain(names.map((n) => numberKnob(n))) } } }));
+    return ws;
+  };
+  const next = (...names: string[]) => freeKnob(named(...names), numberKnob("count"));
+
+  test("is a count, or the most common name that's free", () => {
+    expect(next().fields?.NAME).toBe("count");
+    expect(next("size").fields?.NAME).toBe("count");
+    expect(next("count").fields?.NAME).toBe("size");
+    expect(next("count", "size").fields?.NAME).toBe("spacing");
+  });
+
+  test("has numbers that suit its name", () => {
+    expect(next("count", "size", "spacing", "weight")).toEqual(numberKnob("angle", { VALUE: 45, MIN: 0, MAX: 360 }));
+  });
+
+  test("gets a number once every name is taken", () => {
+    expect(next("count", "size", "spacing", "weight", "angle", "margin", "amount").fields?.NAME).toBe("count2");
   });
 });
 
