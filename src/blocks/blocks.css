@@ -926,6 +926,22 @@
   }
 }
 
+.fld-palette {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--field-h);
+  padding-inline: var(--space-2) var(--space-1);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-m);
+  background: var(--paper-raised);
+  color: var(--ink-2);
+
+  &:hover:not(:disabled) {
+    border-color: color-mix(in oklab, var(--ink) 50%, transparent);
+  }
+}
+
 /* ---------- flyout, prompts ---------- */
 
 .flyout {

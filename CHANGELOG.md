@@ -10,6 +10,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ### Changed
 
+- The palette knob block shows its colors as one strip. Click it to choose a whole palette, which the knob panel then shows too. To change single colors, use the panel, then “Use as default” to keep them in the block.
 - Example pictures are all square now, and zoomed in on the middle of the artwork.
 - Seeds and History say what they show, as Mutations does. A sketch with only History shows it under a heading, not as a single tab.
 - To add data to a sketch, open Data in the toolbox and choose “Add data source…”. It replaces the Add data button under the blocks.

@@ -48,5 +48,6 @@ export const variable = (name: string, v: string) => ({ type: "field_variable", 
 
 /** The five swatch fields of a palette block, C1–C5. */
 export const paletteSwatches = ["#1d3557", "#457b9d", "#a8dadc", "#e63946", "#f1faee"].map((color, i) => ({ type: "field_swatch", name: `C${i + 1}`, color }));
+export const paletteColors = (b: Block) => paletteSwatches.map((f) => String(b.getFieldValue(f.name)));
 /** A palette block's colors as an array literal. */
-export const paletteCode = (b: Block) => `[${paletteSwatches.map((f) => JSON.stringify(b.getFieldValue(f.name))).join(", ")}]`;
+export const paletteCode = (b: Block) => `[${paletteColors(b).map((c) => JSON.stringify(c)).join(", ")}]`;

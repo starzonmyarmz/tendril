@@ -11,6 +11,7 @@ import { scaleExample } from "../example";
 import { setEditorState, useEditorState } from "../workspace";
 import { useBlockCtx, useRedrawOn } from "./BlockCtx";
 import { FieldView } from "./fields";
+import { PaletteField } from "./PaletteField";
 import { inputKey } from "./shared";
 
 /** Lets tests hear about each block drawn. */
@@ -146,8 +147,10 @@ function RowView({ block, row, first, fallbackLabel }: RowViewProps) {
     <div className="blk-row">
       {row.map((p, i) => {
         if (p.kind === "label") nearest = p.text;
+        if (block.type === "knob_palette" && p.kind === "field" && p.field.kind === "swatch") return null;
         return <PartView key={i} block={block} part={p} label={nearest || fallbackLabel} />;
       })}
+      {first && block.type === "knob_palette" && <PaletteField block={block} />}
       {first && block.type === "data_map" && !ctx.readOnly && <ScaleExample scale={block} />}
       {first && block.comment && (
         <button type="button" className="blk-comment" title={block.comment} aria-label="Edit comment" onClick={() => ctx.editComment(block)}>
