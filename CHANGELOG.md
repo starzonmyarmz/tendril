@@ -17,6 +17,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ### Changed
 
+- Data blocks write p5.js code: `rows = await loadJSON("data.json")` in `setup()`, then `rows` wherever the data is used. Before, they called `data()`, which only Tendril has. Sketches that call `data()` still work, and one made of blocks changes over the next time you edit its blocks.
 - The × in the canvas block and the ÷ in the remainder block are larger, so they’re easier to read.
 - The canvas size in Play and in the setup block are now the same size, so changing one changes the other. Before, a size picked in Play was kept apart from the code, and the setup block’s size did nothing. Sketches with a size picked that way look the same, and the next size you choose goes into the code. A sketch that works out its size in code, such as `canvasSize(W, H)`, still has “As the sketch sets it”.
 - The “Make it loop” lesson asks for one thing per step, and names blocks the way they look in the toolbox.

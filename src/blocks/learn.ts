@@ -163,10 +163,10 @@ export const LEARN: Record<string, LearnEntry> = {
     links: [ref("push"), ref("pop"), L.transforms],
   },
 
-  data_each_row: { label: "For each row", hint: "Repeats once for every row of the loaded data.", links: [L.loops, ref("loadTable"), own("data")] },
-  data_field: { label: "Row field", hint: "One value from a row, by its column name.", links: [ref("loadTable")] },
+  data_each_row: { label: "For each row", hint: "Repeats once for every row of the loaded data.", links: [L.loops, ref("loadJSON")] },
+  data_field: { label: "Row field", hint: "One value from a row, by its column name.", links: [ref("loadJSON")] },
   data_map: { label: "Map range", hint: "Converts a number from one range to another, like 0–100 to 0–width.", links: [ref("map"), L.map] },
-  data_count: { label: "Number of rows", hint: "How many rows the loaded data has.", links: [ref("loadTable"), own("data")] },
+  data_count: { label: "Number of rows", hint: "How many rows the loaded data has.", links: [ref("loadJSON")] },
 
   time_seconds: { label: "Seconds", hint: "Seconds since the animation started.", links: [ref("millis"), L.sine, own("time")] },
   time_phase: {

@@ -17,6 +17,7 @@ import { KNOB_LIST, knobsModule, upgradeKnobs } from "./defs/knobs";
 import { mathModule } from "./defs/math";
 import { dataModule } from "./defs/data";
 import { codeModule } from "./defs/code";
+import { DATA_CALL, isAsyncSetup, loadedInto, loadLine, ROWS, usesUndeclared } from "./rows";
 
 /** Toolbox order. Add a module here to add a category. */
 export const MODULES: BlockModule[] = [
@@ -109,11 +110,15 @@ export function upgradeState(json: WorkspaceState): WorkspaceState {
 const DEFAULT_SIZE = 1080;
 const VARIABLE_BLOCKS = new Set(["variables_get", "variables_set", "math_change"]);
 
-/** Compiles a workspace into a readable p5 sketch that uses the Tendril runtime. */
-export function compileWorkspace(ws: Workspace): CompileResult {
+/**
+ * Compiles a workspace into a readable p5 sketch that uses the Tendril runtime. With `rowsFrom`, blocks
+ * read the data from that variable or `data()`, and no code is added to load it.
+ */
+export function compileWorkspace(ws: Workspace, rowsFrom?: string): CompileResult {
   ensureBlocks();
   const g = generator;
   g.init(ws);
+  if (rowsFrom) g.readRowsFrom(rowsFrom);
   const tops = ws.getTopBlocks(true).filter((b) => b.isEnabled());
   if (tops.some((b) => CODE_HATS.has(b.type))) return compileProgram(ws, tops);
   const setupHat = tops.find((b) => b.type === "canvas_setup");
@@ -131,6 +136,9 @@ export function compileWorkspace(ws: Workspace): CompileResult {
   const globals = globalVars(ws);
   const knobs = [...g.knobs];
   const readsKnobs = g.knobReads.length > 0;
+  const ownLines = ["knobs({", knobsBody, "});", globals.length ? `let ${globals.join(", ")};` : "", "function setup() {", setupBody, "}", "function draw() {", drawBody, "}"].join("\n");
+  const load = rowsFrom ? null : (g.rowsToLoad() ?? (usesUndeclared(ownLines, ROWS) ? ROWS : null));
+  if (load) globals.unshift(load);
   const usesRandom = g.usesRandom;
   g.finish("");
 
@@ -145,7 +153,7 @@ export function compileWorkspace(ws: Workspace): CompileResult {
   } else if (readsKnobs) raw.push("const P = knobs({", "});", "");
   if (globals.length) raw.push(`let ${globals.join(", ")};`, "");
 
-  const setupLines = ["function setup() {", `  createCanvas(...canvasSize(${w}, ${h}));`, "  angleMode(DEGREES);", "  rectMode(CENTER);"];
+  const setupLines = [...(load ? ["async function setup() {", `  ${loadLine(load)}`] : ["function setup() {"]), `  createCanvas(...canvasSize(${w}, ${h}));`, "  angleMode(DEGREES);", "  rectMode(CENTER);"];
   if (!animated) setupLines.push("  noLoop();");
   else if (!setupBody.includes("loopLength(")) setupLines.push("  loopLength(6);");
   setupLines.push(...trimBody(setupBody), "}");
@@ -181,10 +189,12 @@ const CODE_HATS = new Set(["code_function", "code_global"]);
 
 /**
  * Compiles a workspace read from hand-written code: its hats are functions, top-level code and the knobs
- * block, laid out in order, with nothing added.
+ * block, laid out in order, with nothing added. Data blocks read the variable its setup() loads data.json
+ * into, or `data()` when it loads none.
  */
 function compileProgram(ws: Workspace, tops: Block[]): CompileResult {
   const g = generator;
+  if (!g.rowsFrom) g.readRowsFrom(loadedRows(tops) ?? DATA_CALL);
   const pieces = tops
     .filter((b) => CODE_HATS.has(b.type) || b.type === KNOB_LIST)
     .map((b) => {
@@ -212,6 +222,17 @@ function compileProgram(ws: Workspace, tops: Block[]): CompileResult {
   return { code: code.replace(/\n{3,}/g, "\n\n").trimEnd() + "\n", lines, knobs, animated: !/\bnoLoop\(/.test(code) };
 }
 
+function loadedRows(tops: Block[]) {
+  for (const hat of tops) {
+    if (hat.type !== "code_function" || !isAsyncSetup(String(hat.getFieldValue("HEADER")))) continue;
+    for (let b = hat.getInputTargetBlock("DO"); b; b = b.getNextBlock()) {
+      const name = b.type === "code_line" && b.isEnabled() && loadedInto(String(b.getFieldValue("CODE")));
+      if (name) return name;
+    }
+  }
+  return null;
+}
+
 function commentLines(b: Block) {
   const comment = b.getCommentText();
   return comment ? comment.split("\n").map((l) => `// ${l}`) : [];
@@ -223,11 +244,12 @@ function trimBody(body: string) {
 }
 
 /** Generates one block on its own (no next blocks). Null when its generator throws. */
-export function generateBlock(ws: Workspace, block: Block): { code: string; value: boolean; definitions: number } | null {
+export function generateBlock(ws: Workspace, block: Block, rowsFrom?: string): { code: string; value: boolean; definitions: number } | null {
   ensureBlocks();
   const g = generator;
   try {
     g.init(ws);
+    if (rowsFrom) g.readRowsFrom(rowsFrom);
     const out = g.blockToCode(block, true);
     const definitions = g.takeDefinitions().length;
     g.finish("");
@@ -239,13 +261,13 @@ export function generateBlock(ws: Workspace, block: Block): { code: string; valu
 }
 
 /** Compiles serialized workspace JSON (the contents of blocks.json) without a visible editor. */
-export function compileWorkspaceJson(json: object | string): string {
-  return compileWorkspaceJsonDetailed(json).code;
+export function compileWorkspaceJson(json: object | string, rowsFrom?: string): string {
+  return compileWorkspaceJsonDetailed(json, rowsFrom).code;
 }
 
-export function compileWorkspaceJsonDetailed(json: object | string): CompileResult {
+export function compileWorkspaceJsonDetailed(json: object | string, rowsFrom?: string): CompileResult {
   ensureBlocks();
   const ws = new Workspace();
   ws.load((typeof json === "string" ? JSON.parse(json) : json) as WorkspaceState);
-  return compileWorkspace(ws);
+  return compileWorkspace(ws, rowsFrom);
 }
