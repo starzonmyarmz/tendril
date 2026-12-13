@@ -127,6 +127,7 @@ export function compileWorkspace(ws: Workspace, rowsFrom?: string): CompileResul
 
   const knobsBody = knobsHat ? g.body(knobsHat) : "";
   const drawBody = drawHat ? g.body(drawHat) : "";
+  const drawBlends = g.usesBlend;
   const setupBody = setupHat ? g.body(setupHat) : "";
   const w = setupHat ? Number(setupHat.getFieldValue("W")) || DEFAULT_SIZE : DEFAULT_SIZE;
   const h = setupHat ? Number(setupHat.getFieldValue("H")) || DEFAULT_SIZE : DEFAULT_SIZE;
@@ -162,6 +163,8 @@ export function compileWorkspace(ws: Workspace, rowsFrom?: string): CompileResul
 
   const drawLines = ["function draw() {"];
   if (animated && usesRandom) drawLines.push("  randomSeed(seed());");
+  // p5 keeps the blend mode for the next frame, where it would mix the background with this one.
+  if (drawBlends) drawLines.push("  blendMode(BLEND);");
   drawLines.push(...trimBody(drawBody), "}");
   mark(drawHat, drawLines);
 

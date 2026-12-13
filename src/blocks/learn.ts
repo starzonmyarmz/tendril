@@ -145,6 +145,11 @@ export const LEARN: Record<string, LearnEntry> = {
   color_no_fill: { label: "No fill", hint: "Shapes after this are see-through inside.", links: [ref("noFill")] },
   color_no_stroke: { label: "No outline", hint: "Shapes after this have no outline.", links: [ref("noStroke")] },
   color_stroke_weight: { label: "Outline thickness", hint: "How thick outlines, lines and points are, in pixels.", links: [ref("strokeWeight")] },
+  color_blend: {
+    label: "Blend mode",
+    hint: "How the shapes that come after it mix with what’s under them. Multiply darkens where they overlap, screen and add lighten, and covering goes back to normal. Put it after the background, inside draw. In an animation written as code, put covering before the background, or each frame mixes with the last.",
+    links: [ref("blendMode"), L.color],
+  },
   color_from_palette: {
     label: "Palette color",
     hint: "Takes a color from a palette by number. Numbers wrap around, so any number works.",

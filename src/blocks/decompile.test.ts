@@ -36,7 +36,7 @@ describe("examples", () => {
 describe("hand-written code that blocks generate exactly", () => {
   test.each([
     ["shapes", "function draw() {\n  circle(10, 20, 30);\n  ellipse(1, 2, 3, 4);\n  line(1, 2, 3, 4);\n  triangle(1, 2, 3, 4, 5, 6);\n  point(1, 2);\n}\n", ["shape_circle", "shape_ellipse", "shape_line", "shape_triangle", "shape_point"]],
-    ["colors", 'function draw() {\n  fill("#ff0000");\n  stroke("#00ff00");\n  strokeWeight(2);\n  noFill();\n  noStroke();\n  background("#112233");\n}\n', ["color_fill", "color_stroke", "color_stroke_weight", "color_no_fill", "color_no_stroke", "canvas_background"]],
+    ["colors", 'function draw() {\n  fill("#ff0000");\n  stroke("#00ff00");\n  strokeWeight(2);\n  noFill();\n  noStroke();\n  background("#112233");\n  blendMode(MULTIPLY);\n}\n', ["color_blend", "color_fill", "color_stroke", "color_stroke_weight", "color_no_fill", "color_no_stroke", "canvas_background"]],
     ["transforms", "function draw() {\n  translate(1, 2);\n  scale(2);\n}\n", ["transform_move", "transform_scale"]],
     ["time", "function draw() {\n  circle(time(), phase(), osc(0, 1, 2));\n  circle(frameCount, 1, 2);\n}\n", ["time_seconds", "time_phase", "time_osc", "time_frame"]],
     ["random", "function draw() {\n  circle(random(0, 5), 1, 2);\n}\n", ["random_between"]],
@@ -437,6 +437,46 @@ describe("code that doesn't parse", () => {
 
   test("reports no error for code that parses", () => {
     expect(codeError("circle(1, 2, 3);\n")).toBeNull();
+  });
+});
+
+describe("blend modes", () => {
+  const sketch = (mode: "still" | "animated", blends: string[]) => {
+    const body = ["", ...blends].reduceRight<object | undefined>(
+      (next, blend) => ({ ...(blend === "" ? { type: "color_no_stroke" } : { type: "color_blend", fields: { MODE: blend } }), ...(next ? { next: { block: next } } : {}) }),
+      undefined,
+    );
+    return compileWorkspaceJson({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          { type: "canvas_setup", x: 0, y: 0, fields: { W: 1080, H: 1080, MODE: mode } },
+          { type: "canvas_draw", x: 0, y: 400, inputs: { DO: { block: body } } },
+        ],
+      },
+    });
+  };
+
+  test.each(["still", "animated"] as const)("a %s sketch starts each frame without one, and reads back into setup and draw blocks", (mode) => {
+    const code = sketch(mode, ["MULTIPLY"]);
+    expect(code).toContain("function draw() {\n  blendMode(BLEND);\n  noStroke();\n  blendMode(MULTIPLY);\n}");
+    expect(typesOf(code)).toContain("canvas_draw");
+    expect(ofType(code, "color_blend").map((b) => b.fields?.MODE)).toEqual(["MULTIPLY"]);
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("a sketch that doesn't blend has no blend mode", () => {
+    expect(sketch("still", [])).not.toContain("blendMode");
+  });
+
+  test.each([
+    ["no reset", "  noStroke();\n  blendMode(MULTIPLY);\n"],
+    ["only the reset", "  blendMode(BLEND);\n  noStroke();\n"],
+    ["a comment on the reset", "  // Start fresh\n  blendMode(BLEND);\n  noStroke();\n  blendMode(MULTIPLY);\n"],
+  ])("code with %s stays as it is, in setup and draw blocks", (_name, body) => {
+    const code = sketch("still", []).replace("  noStroke();\n", body);
+    expect(typesOf(code)).toContain("canvas_draw");
+    expect(regenerate(code)).toBe(code);
   });
 });
 

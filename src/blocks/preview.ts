@@ -183,6 +183,14 @@ const previews: Record<string, Draw> = {
       c.fillRect(s * 0.1 + i * s * 0.1, s * 0.35, s * 0.1, s * 0.3);
     }
   },
+  color_blend: (c, s) => {
+    c.globalCompositeOperation = "multiply";
+    c.fillStyle = PALETTE[2];
+    dot(c, s * 0.38, s / 2, s * 0.24);
+    c.fillStyle = PALETTE[1];
+    dot(c, s * 0.62, s / 2, s * 0.24);
+    c.globalCompositeOperation = "source-over";
+  },
   color_alpha: (c, s) => {
     c.globalAlpha = 0.45;
     dot(c, s * 0.4, s * 0.45, s * 0.22);
