@@ -5,7 +5,7 @@ import { actions, useStore } from "../state/store";
 import { IconButton, NumberField, Segmented, Select, Slider, Toggle } from "../ui/controls";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Icon } from "../ui/Icon";
-import { PALETTES } from "./palettes";
+import { PaletteMenu } from "./PaletteMenu";
 import { sameSize, shownSize, writtenSize, type CanvasSize } from "../lib/canvasSize";
 import { withDefaultPalette } from "../lib/defaultPalette";
 import { clamp, shuffle } from "../lib/math";
@@ -274,21 +274,11 @@ function PaletteEditor({ name, value, label }: { name: string; value: string[]; 
         <IconButton ref={button} icon="chevronDown" label="Choose a palette" onClick={() => setOpen((o) => !o)} />
       </div>
       {open && (
-        <Menu label="Palettes" className="palette-menu" button={button} onClose={() => setOpen(false)}>
-          {PALETTES.map((p) => (
-            <MenuItem
-              key={p.name}
-              onSelect={() => actions.setKnobs({ [name]: p.colors.slice(0, Math.max(2, colors.length || p.colors.length)) }, { record: true })}
-            >
-              <span className="palette-preview">
-                {p.colors.map((c) => (
-                  <span key={c} style={{ background: c }} />
-                ))}
-              </span>
-              {p.name}
-            </MenuItem>
-          ))}
-        </Menu>
+        <PaletteMenu
+          button={button}
+          onPick={(picked) => actions.setKnobs({ [name]: picked.slice(0, Math.max(2, colors.length || picked.length)) }, { record: true })}
+          onClose={() => setOpen(false)}
+        />
       )}
     </div>
   );
