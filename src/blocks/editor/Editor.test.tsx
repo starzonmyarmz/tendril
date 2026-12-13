@@ -470,7 +470,7 @@ describe("Editor knobs", () => {
     await userEvent.click(screen.getByRole("button", { name: "Knobs" }));
     await newKnob("dot size");
     expect(knobList()).toEqual(["knob_number:dotSize"]);
-    expect(flyout().getAllByRole("combobox").map((c) => (c as HTMLSelectElement).value)).toEqual(["dotSize"]);
+    expect(flyout().getByDisplayValue("dotSize")).toBeInTheDocument();
   });
 
   test("New knob… with a name that's taken adds nothing", async () => {
@@ -557,6 +557,22 @@ describe("Editor knobs", () => {
     expect(color.shadow ? [] : [color.type]).toEqual(dropped);
   });
 
+  test.each([
+    ["a switch knob can be dropped on an if", "outline", ["knob_get"]],
+    ["a number knob can't", "shade", []],
+  ])("%s", async (_name, name, dropped) => {
+    const list = { type: "knob_list", x: 0, y: 0, inputs: { DO: { block: { type: "knob_switch", fields: { NAME: "outline" }, next: { block: numberKnob("shade") } } } } };
+    const draw = { type: "canvas_draw", x: 0, y: 200, inputs: { DO: { block: { type: "controls_if" } } } };
+    load({ blocks: { languageVersion: 0, blocks: [list, draw] } });
+    await userEvent.click(screen.getByRole("button", { name: "Knobs" }));
+    const item = flyout().getAllByRole("button").find((b) => within(b).queryAllByRole("combobox").some((c) => (c as HTMLSelectElement).value === name))!;
+    fireEvent.pointerDown(item, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 1, clientY: 1 });
+    fireEvent.pointerUp(window, { clientX: 1, clientY: 1 });
+    const condition = ofType("controls_if")[0].getInputTargetBlock("IF0");
+    expect(condition ? [condition.type] : []).toEqual(dropped);
+  });
+
   test("a variable can be dropped on an outline's color", async () => {
     const draw = { type: "canvas_draw", x: 0, y: 0, inputs: { DO: { block: { type: "color_stroke", inputs: { COLOR: hex("#1a1917") } } } } };
     load({ blocks: { languageVersion: 0, blocks: [draw] }, variables: [{ name: "tone", id: "tone" }] });
@@ -594,7 +610,7 @@ describe("Editor knobs", () => {
     };
     load({ blocks: { languageVersion: 0, blocks: [list, draw] } });
     await userEvent.click(screen.getByRole("button", { name: "Knobs" }));
-    const ink = flyout().getAllByRole("button").find((b) => within(b).queryByRole("combobox"))!;
+    const ink = flyout().getAllByRole("button").find((b) => (within(b).queryByRole("combobox") as HTMLSelectElement | null)?.value === "ink")!;
     fireEvent.pointerDown(ink, { button: 0, clientX: 10, clientY: 10 });
     fireEvent.pointerMove(window, { clientX: 1, clientY: 1 });
     fireEvent.pointerUp(window, { clientX: 1, clientY: 1 });
