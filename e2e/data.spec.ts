@@ -62,7 +62,9 @@ test("data added to a sketch opens as a table, and its columns fill the data blo
   await page.getByRole("combobox", { name: "Search actions, sketches and examples" }).fill("Bring your own data");
   await page.getByRole("option", { name: /Bring your own data/ }).first().click();
 
-  await page.getByRole("button", { name: "Add data" }).click();
+  const toolbox = page.getByRole("navigation", { name: "Blocks" });
+  await toolbox.getByRole("button", { name: "Data" }).click();
+  await page.getByRole("button", { name: "Add data source…" }).click();
   const dialog = page.getByRole("dialog", { name: "Data" });
   await dialog.getByRole("button", { name: /Big cities/ }).click();
   await dialog.getByRole("button", { name: "Use with this sketch" }).click();
@@ -71,7 +73,7 @@ test("data added to a sketch opens as a table, and its columns fill the data blo
   await expect(rows.getByRole("columnheader", { name: /^city/ })).toBeVisible();
   await expect(rows.getByRole("row", { name: /^0 Tokyo/ })).toBeVisible();
 
-  await page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Data" }).click();
+  await expect(page.getByRole("button", { name: "Add data source…" })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Data" }).getByRole("combobox", { name: "column", includeHidden: true }).nth(1)).toHaveValue("continent");
 });
 

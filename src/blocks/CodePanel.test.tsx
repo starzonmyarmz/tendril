@@ -83,7 +83,6 @@ describe("CodePanel", () => {
     show();
     expect(screen.getByRole("region", { name: "Code" })).toHaveTextContent("circle(1, 2, P.size);");
     expect(editor().state.doc.toString()).toBe(code);
-    expect(screen.getByText("sketch.js", { selector: ".mono" })).toBeInTheDocument();
   });
 
   test("clicking a line picks the innermost block that made it", () => {
@@ -169,7 +168,7 @@ describe("CodePanel", () => {
   test("is read-only in a lesson", () => {
     show({ readOnly: true, codeBlockIds: new Set() });
     expect(editor().state.readOnly).toBe(true);
-    expect(screen.getByText("Read-only during a lesson. Click a line to find its block.")).toBeInTheDocument();
+    expect(screen.getByText("Read-only during a lesson.")).toBeInTheDocument();
   });
 
   test("has no folder or editor buttons outside the desktop app", () => {
@@ -188,18 +187,15 @@ describe("CodePanel", () => {
     expect(openInEditor).toHaveBeenCalledWith(env.editors[0]);
   });
 
-  test("closed, the bar only offers to show the code or add data", async () => {
+  test("closed, the bar only offers to show the code", async () => {
     env.tauri = true;
     env.editors = [{ id: "code", name: "VS Code" }];
     const onOpenPanel = vi.fn();
     show({ openPanel: null, onOpenPanel });
     expect(screen.queryByRole("region", { name: "Code" })).not.toBeInTheDocument();
-    expect(screen.queryByText("sketch.js")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Open folder" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "Show code" }));
     expect(onOpenPanel).toHaveBeenCalledExactlyOnceWith("code");
-    expect(screen.getByRole("button", { name: "Add data" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Show data" })).not.toBeInTheDocument();
   });
 
   describe("with data", () => {

@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import clsx from "clsx";
-import { useSketchData } from "../../data/store";
+import { openDataPicker, useSketchData } from "../../data/store";
 import { Button } from "../../ui/controls";
 import { withColumns } from "../columns";
 import { addToKnobList, KNOB_DECLARATIONS, knobList, knobName, knobNames, numberKnob, uniqueKnobName } from "../defs/knobs";
@@ -122,6 +122,11 @@ export function Flyout({ ref, category, onPress, onAdd, onClose }: FlyoutProps) 
           {category.knobs && (
             <Button className="flyout-button" onClick={() => void newKnob()}>
               New knob…
+            </Button>
+          )}
+          {category.key === "data" && !data && (
+            <Button className="flyout-button" onClick={openDataPicker}>
+              Add data source…
             </Button>
           )}
           {entries.map(({ key, item, block, state, disabled }) => {
