@@ -772,6 +772,16 @@
   }
 }
 
+.blk-example {
+  max-width: 32ch;
+  padding-inline: var(--space-1);
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .blk-comment {
   display: inline-grid;
   color: var(--ink-3);

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { sketchData } from "../../data/store";
 import { trackPointer } from "../../ui/trackPointer";
 import { ensureKnobList, fitsInKnob, KNOB_DECLARATIONS, KNOB_LIST, knobOutput, uniqueKnobName, wouldLoop } from "../defs/knobs";
 import { canConnect, type Block, type BlockState, type Workspace } from "../engine/model";
+import { fillScaleRange } from "../example";
 import { setEditorState } from "../workspace";
 import { nearestGap, nearestSlot, type Box, type Gap } from "./dropTargets";
 import { SINGLETONS, lastInStack, splitInputKey } from "./shared";
@@ -208,8 +210,11 @@ export function useBlockDrag(ws: Workspace, { canvasRef, worldRef, view, toWorld
       if (!loose) ws.changed();
       else if (d.overTrash) ws.deleteBlock(block);
       else if (t?.kind === "next") ws.attachNext(t.block, block);
-      else if (t?.kind === "stmt" || t?.kind === "value") ws.attachInput(t.block, t.name, block);
-      else if (t?.kind === "above") {
+      else if (t?.kind === "stmt") ws.attachInput(t.block, t.name, block);
+      else if (t?.kind === "value") {
+        ws.attachInput(t.block, t.name, block);
+        fillScaleRange(block, sketchData());
+      } else if (t?.kind === "above") {
         block.x = t.block.x;
         block.y = Math.round(t.block.y - d.height);
         ws.attachNext(lastInStack(block), t.block);

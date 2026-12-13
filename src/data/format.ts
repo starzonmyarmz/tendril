@@ -4,7 +4,7 @@ function shortDate(iso: string | undefined) {
   return iso ? iso.slice(0, 10) : "";
 }
 
-function formatNum(n: number) {
+export function formatNum(n: number) {
   return Math.abs(n) >= 1000 ? Math.round(n).toLocaleString() : String(Number(n.toPrecision(4)));
 }
 

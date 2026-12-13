@@ -217,7 +217,19 @@
     text-align: end;
   }
 
-  tbody tr:hover {
-    background: var(--wash);
+  tbody tr {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--wash);
+    }
+
+    &.is-picked {
+      background: var(--wash-strong);
+
+      th {
+        color: var(--ink);
+      }
+    }
   }
 }

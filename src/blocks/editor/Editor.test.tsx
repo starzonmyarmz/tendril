@@ -901,6 +901,45 @@ describe("Editor dragging", () => {
     expect(ws.getTopBlocks()).toHaveLength(0);
   });
 
+  describe("a column onto a scale block", () => {
+    const rows = [{ high: -0.4, rain: 3 }, { high: 35, rain: 0 }];
+    const field = { type: "data_field", fields: { FIELD: "high" }, inputs: { ROW: { block: { type: "variables_get", fields: { VAR: { name: "row" } } } } } };
+    const column = () => screen.getAllByRole("group", { name: "of" })[0];
+    const from = () => ["A", "B"].map((name) => ofType("data_map")[0].getInputTargetBlock(name)!.getFieldValue("NUM"));
+
+    beforeEach(() => {
+      setState({ current: { id: "sketch", path: "", files: { "data.json": JSON.stringify(rows) }, meta: { title: "Sketch", seed: 1 } } });
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+        if (this.getAttribute("data-value")?.endsWith(":V")) return new DOMRect(400, 100, 40, 26);
+        return this.matches("[data-stack]") ? new DOMRect(100, 400, 100, 30) : new DOMRect(0, 0, 0, 0);
+      });
+      const circle = programBlock("shape_circle", {}, { X: programBlock("data_map", {}, { V: 50, A: 0, B: 100, C: 0, D: 1080 }), Y: 0, SIZE: 9 });
+      const loop = programBlock("data_each_row", { ROW: "row" }, { DO: [circle] });
+      load({ blocks: { languageVersion: 0, blocks: [loop, { ...field, x: 100, y: 400 }] } });
+      return () => {
+        vi.restoreAllMocks();
+        setState({ current: null });
+      };
+    });
+
+    test("fills in the range it scales from, as one undo step, and shows an example", () => {
+      expect(screen.getByText("50 → 540")).toBeInTheDocument();
+      dragTo(column(), [5, 5], [405, 105]);
+      expect(ofType("data_map")[0].getInputTargetBlock("V")?.type).toBe("data_field");
+      expect(from()).toEqual([-0.4, 35]);
+      expect(screen.getByText("-0.4 → 0")).toBeInTheDocument();
+      act(() => ws.undo());
+      expect(from()).toEqual([0, 100]);
+    });
+
+    test("choosing another column fills in its range", async () => {
+      dragTo(column(), [5, 5], [405, 105]);
+      await userEvent.selectOptions(screen.getByRole("combobox", { name: "column" }), "rain");
+      expect(from()).toEqual([0, 3]);
+      expect(screen.getByText("3 → 1,080")).toBeInTheDocument();
+    });
+  });
+
   describe("dropping near another block", () => {
     const boxes: Record<string, [number, number, number, number]> = {
       canvas_draw: [400, 100, 200, 120],

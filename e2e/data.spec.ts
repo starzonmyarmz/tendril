@@ -35,7 +35,9 @@ test("data blocks draw the rows they load, and again when a knob moves", async (
   await page.getByRole("dialog", { name: "Data" }).getByRole("button", { name: "Suggest sketches" }).click();
   await page.getByRole("dialog", { name: "Sketch ideas from your data" }).getByRole("button", { name: /Stripes of/ }).click();
 
+  await expect(page.getByRole("textbox", { name: "Sketch title" })).toHaveValue("Stripes of high");
   await page.keyboard.press("ControlOrMeta+1");
+  await expect(page.getByRole("navigation", { name: "Mode" }).getByRole("button", { name: "Play" })).toHaveAttribute("aria-current", "page");
   const canvas = page.locator("iframe").first().contentFrame().locator("canvas");
   const colors = () =>
     canvas.evaluate((c: HTMLCanvasElement) => {
@@ -71,4 +73,32 @@ test("data added to a sketch opens as a table, and its columns fill the data blo
 
   await page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Data" }).click();
   await expect(page.getByRole("group", { name: "Data" }).getByRole("combobox", { name: "column", includeHidden: true }).nth(1)).toHaveValue("continent");
+});
+
+test("a scale block shows what it does to the row picked in the data table", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Make something that grows." })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Search actions, sketches and examples" }).fill("sample dataset");
+  await page.getByRole("option", { name: "Try a sample dataset" }).click();
+  await page.getByRole("dialog", { name: "Data" }).getByRole("button", { name: /A year of weather/ }).click();
+  await page.getByRole("dialog", { name: "Data" }).getByRole("button", { name: "Suggest sketches" }).click();
+  await page.getByRole("dialog", { name: "Sketch ideas from your data" }).getByRole("button", { name: /Your data as a spiral/ }).click();
+
+  await page.getByRole("button", { name: "Show data" }).click();
+  const blocks = page.getByRole("region", { name: "Block workspace" });
+  await expect(blocks.getByText(/^-0\.4 → /)).toBeAttached();
+  await page.getByRole("region", { name: "Data" }).getByRole("row", { name: /^3 / }).click();
+  await expect(blocks.getByText(/^2\.2 → /)).toBeAttached();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("region", { name: "Data" }).getByRole("button", { pressed: true })).toHaveText("4");
+  await expect(blocks.getByText(/^2\.5 → /)).toBeAttached();
+
+  const table = page.getByRole("region", { name: "Data" });
+  const box = async (name: RegExp, role: "row" | "columnheader") => (await table.getByRole(role, { name }).boundingBox())!;
+  await table.getByRole("row", { name: /^40 / }).click();
+  for (let i = 0; i < 30; i++) await page.keyboard.press("ArrowUp");
+  await expect(table.getByRole("button", { pressed: true })).toHaveText("10");
+  const header = await box(/^high/, "columnheader");
+  expect((await box(/^10 /, "row")).y).toBeGreaterThanOrEqual(header.y + header.height - 1);
 });

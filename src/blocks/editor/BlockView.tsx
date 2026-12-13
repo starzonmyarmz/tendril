@@ -1,9 +1,13 @@
 import { memo } from "react";
 import clsx from "clsx";
+import { usePickedRow } from "../../data/pickedRow";
+import { useSketchData } from "../../data/store";
+import { currentKnobs, useStore } from "../../state/store";
 import { Icon } from "../../ui/Icon";
 import type { FieldSpec } from "../engine/fields";
 import type { Block } from "../engine/model";
 import { rowsOf, type Part } from "../engine/spec";
+import { scaleExample } from "../example";
 import { setEditorState, useEditorState } from "../workspace";
 import { useBlockCtx, useRedrawOn } from "./BlockCtx";
 import { FieldView } from "./fields";
@@ -144,6 +148,7 @@ function RowView({ block, row, first, fallbackLabel }: RowViewProps) {
         if (p.kind === "label") nearest = p.text;
         return <PartView key={i} block={block} part={p} label={nearest || fallbackLabel} />;
       })}
+      {first && block.type === "data_map" && !ctx.readOnly && <ScaleExample scale={block} />}
       {first && block.comment && (
         <button type="button" className="blk-comment" title={block.comment} aria-label="Edit comment" onClick={() => ctx.editComment(block)}>
           <Icon name="note" size={16} />
@@ -177,6 +182,29 @@ function PartView({ block, part, label }: PartViewProps) {
     case "statement":
       return null;
   }
+}
+
+interface ScaleExampleProps {
+  scale: Block;
+}
+
+/** What a scale block does to its value in the row picked in the data table. */
+function ScaleExample({ scale }: ScaleExampleProps) {
+  const data = useSketchData();
+  const row = usePickedRow(data);
+  const width = useStore((s) => s.runtime.width);
+  const height = useStore((s) => s.runtime.height);
+  useStore((s) => s.current?.meta.params);
+  useStore((s) => s.schema);
+  const example = () => scaleExample(scale, { records: data?.records ?? [], row, width, height, knobs: currentKnobs() });
+  useRedrawOn(scale.workspace, () => example() ?? "");
+  const text = example();
+  if (!text) return null;
+  return (
+    <span className="blk-example mono" title={data ? `An example, from row ${row} of the data` : "An example"}>
+      {text}
+    </span>
+  );
 }
 
 interface IfControlsProps {

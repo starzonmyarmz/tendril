@@ -122,7 +122,7 @@ Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 - **Code suggestions:** the list under the cursor in the code panel looks like a Menu, set in mono. The part of a name already typed is `--ink`, the rest `--ink-2`, and where it comes from (Tendril or p5.js) follows in `--ink-3`.
 - **Code help:** pointing at a name in the code panel opens a card, styled like a Menu, that says whether Tendril or p5.js adds it and links to its reference. For Tendril’s own functions it also says what they do and why they’re there. It closes as soon as you type.
 - **Sketch suggestions:** ways to simplify a sketch or make it faster. The code panel’s bar shows only how many there are; clicking the count lists them above the code. Never mark them in the code or open the list unasked.
-- **Data table:** the rows a sketch draws from, under the blocks in place of the code. It’s numbered from 0, like the code, and shows values unrounded in mono, with numbers aligned right. Each column’s kind and range sit under its name in `--ink-3`.
+- **Data table:** the rows a sketch draws from, under the blocks in place of the code. It’s numbered from 0, like the code, and shows values unrounded in mono, with numbers aligned right. Each column’s kind and range sit under its name in `--ink-3`. One row is always picked, filled with `--wash-strong`: the first until someone clicks another or moves with the arrow keys. Blocks show their examples for it.
 - **Divider:** draggable hairline between panels; remembers its position.
 
 ## Canvas
@@ -134,6 +134,8 @@ The artwork sits centered with generous margins on `--paper`, like a matted prin
 Flat, rounded blocks set in `--font-ui`, so they look like part of the app, not like Scratch. What you’d also find in the code is in `--font-mono`: numbers, code, and the names of variables, knobs and data fields. Labels and menus of phrases, like “a still image”, stay in `--font-ui`. Spacing inside blocks follows the same scale as the rest of the app.
 
 Inside a value block, a field or nested block sits `--space-1` from every edge it touches; a text label gets `--space-2`, since text needs more room than a boxed field. Every block uses `--radius-l`, which is `--radius-m` (the fields) plus that `--space-1` inset, so a value block’s corners run parallel to its fields’, and no block is rounder than the block it sits in. Where blocks stack, the left corners that touch are square, so a stack reads as one piece. Blocks in a stack sit 3px apart, the same as the space around them in a C-block’s mouth. The inner corners of a mouth are `--radius-m`, and the block corners that meet them are `--radius-xs`. Exactly parallel curves would need 2px (`--radius-m` less the mouth’s 1px edge and 3px of space), but that reads as square, so it’s 1px rounder.
+
+A scale block ends with an example of what it does to the picked row of the data, like `-0.4 → 803.7`, in mono and `--ink-2` with no box, since it can’t be edited. When the value can’t be told without running the sketch, like a random number, there’s no example.
 
 Each category has a dusty tint. A block’s fill is the tint mixed 13% into `--paper-raised` (20% in dark mode) and its edge 55% (60%); the toolbox dot is the tint itself.
 

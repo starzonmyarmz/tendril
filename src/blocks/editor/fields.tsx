@@ -1,17 +1,21 @@
 import { useRef, useState } from "react";
 import clsx from "clsx";
-import { useSketchData } from "../../data/store";
+import { sketchData, useSketchData } from "../../data/store";
 import { Select } from "../../ui/controls";
 import { knobNames, knobOutput, wouldLoop } from "../defs/knobs";
 import { placesIn, stepNumber, type FieldSpec } from "../engine/fields";
 import type { Block, Workspace } from "../engine/model";
+import { fillScaleRange } from "../example";
 import { useBlockCtx, useRedrawOn } from "./BlockCtx";
 
 const NEW_VARIABLE = "\0new";
 const RENAME_VARIABLE = "\0rename";
 
 function commit(ws: Workspace, block: Block, name: string, value: unknown) {
-  ws.transact(() => block.setFieldValue(name, value), `field:${block.id}:${name}`);
+  ws.transact(() => {
+    block.setFieldValue(name, value);
+    if (block.fieldSpec(name)?.kind === "column") fillScaleRange(block, sketchData());
+  }, `field:${block.id}:${name}`);
 }
 
 interface FieldViewProps {
