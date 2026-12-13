@@ -3,12 +3,16 @@ import clsx from "clsx";
 import type { CompileResult } from "./generator";
 import type { CodeError } from "./decompile";
 import { inTauri } from "../lib/backend";
+import { DataTable } from "../data/DataTable";
+import type { LoadedData } from "../data/schema";
+import { openDataDialog, openDataPicker } from "../data/store";
 import { Button } from "../ui/controls";
 import { revealCurrentSketch } from "../export";
 import { openInEditor, usePreferredEditor } from "../export/editors";
 import { CodeEditor, type CodeEditorHandle, type LineMarks } from "./CodeEditor";
 import { SuggestionList } from "./SuggestionList";
 import { suggest, type Suggestion } from "./suggest";
+import type { BlocksPanel } from "./workspace";
 
 interface CodePanelProps {
   /** sketch.js as written. */
@@ -25,8 +29,9 @@ interface CodePanelProps {
   onPickBlock: (id: string) => void;
   onCommit: (text: string) => void;
   onUndo: (redo: boolean) => void;
-  open: boolean;
-  onToggle: () => void;
+  data: LoadedData | null;
+  openPanel: BlocksPanel | null;
+  onOpenPanel: (panel: BlocksPanel | null) => void;
 }
 
 /** Runs of consecutive lines in `lines`. */
@@ -45,10 +50,11 @@ function summary(error: CodeError | null, codeParts: number, readOnly: boolean, 
 }
 
 /**
- * A bar along the bottom of the blocks that opens into sketch.js, editable unless in a lesson.
+ * A bar along the bottom of the blocks that opens into sketch.js, editable unless in a lesson, or the sketch's data.
  * Lines of the selected or hovered block are lit; lines no block can show are tinted.
  */
-export function CodePanel({ code, lineMap, codeBlockIds, error, revealError, onErrorRevealed, readOnly, litIds, onPickBlock, onCommit, onUndo, open, onToggle }: CodePanelProps) {
+export function CodePanel({ code, lineMap, codeBlockIds, error, revealError, onErrorRevealed, readOnly, litIds, onPickBlock, onCommit, onUndo, data, openPanel, onOpenPanel }: CodePanelProps) {
+  const open = openPanel === "code";
   const editor = usePreferredEditor();
   const codeEditor = useRef<CodeEditorHandle>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -82,12 +88,26 @@ export function CodePanel({ code, lineMap, codeBlockIds, error, revealError, onE
   const note = summary(error, countRuns(codeBlockLines), readOnly, open);
 
   return (
-    <div className={clsx("blocks-code", open && "is-open")}>
+    <div className={clsx("blocks-code", openPanel && "is-open")}>
       <header className="code-view-head">
-        <Button variant="ghost" icon="code" aria-pressed={open} onClick={onToggle}>
+        <Button variant="ghost" icon="code" aria-pressed={open} onClick={() => onOpenPanel(open ? null : "code")}>
           {open ? "Hide code" : "Show code"}
         </Button>
         {open && <span className="mono">sketch.js</span>}
+        {data ? (
+          <>
+            <Button variant="ghost" icon="data" aria-pressed={openPanel === "data"} onClick={() => onOpenPanel(openPanel === "data" ? null : "data")}>
+              {openPanel === "data" ? "Hide data" : "Show data"}
+            </Button>
+            <span className="code-view-file mono" title={data.fileName}>
+              {data.fileName}
+            </span>
+          </>
+        ) : (
+          <Button variant="ghost" icon="data" onClick={openDataPicker}>
+            Add data
+          </Button>
+        )}
         {note && <span className={clsx("code-view-note", error ? "is-error" : "dim")}>{note}</span>}
         {suggestions.length > 0 && (
           <Button variant="ghost" aria-expanded={showSuggestions} onClick={() => setShowSuggestions(!showSuggestions)}>
@@ -106,7 +126,15 @@ export function CodePanel({ code, lineMap, codeBlockIds, error, revealError, onE
             )}
           </span>
         )}
+        {openPanel === "data" && (
+          <span className="code-view-actions">
+            <Button variant="ghost" onClick={() => openDataDialog()}>
+              Change data…
+            </Button>
+          </span>
+        )}
       </header>
+      {openPanel === "data" && data && <DataTable key={data.fileName} data={data} />}
       {open && (
         <section className="blocks-code-body" aria-label="Code">
           {showSuggestions && suggestions.length > 0 && (

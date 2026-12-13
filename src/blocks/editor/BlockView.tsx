@@ -57,6 +57,7 @@ const FIELD_NOUNS: Record<FieldSpec["kind"], string> = {
   swatch: "color",
   variable: "variable",
   knob: "knob",
+  column: "column",
 };
 
 /** A label that is only a math symbol, like the × between a width and a height. */

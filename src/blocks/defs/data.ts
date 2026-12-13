@@ -1,3 +1,4 @@
+import type { FieldKind } from "../../data/schema";
 import { Order } from "../generator";
 import { styleFor } from "../theme";
 import { doInput, entry, num, numberInput, statement, variable, varGet, type BlockModule } from "./shared";
@@ -8,6 +9,8 @@ const style = styleFor("data");
 export function fieldAccess(row: string, field: string) {
   return /^[A-Za-z_$][\w$]*$/.test(field) ? `${row}.${field}` : `${row}[${JSON.stringify(field)}]`;
 }
+
+const column = (name: string, prefers: FieldKind[]) => ({ type: "field_column", name: "FIELD", column: name, prefers });
 
 /** Blocks for loaded data (data.json, read with the runtime's `data()`). */
 export const dataModule: BlockModule = {
@@ -26,7 +29,7 @@ export const dataModule: BlockModule = {
     {
       type: "data_field",
       message0: "%1 of %2",
-      args0: [{ type: "field_input", name: "FIELD", text: "value" }, { type: "input_value", name: "ROW" }],
+      args0: [column("value", ["number", "lat", "lon", "category", "date", "text", "boolean", "array", "object"]), { type: "input_value", name: "ROW" }],
       inputsInline: true,
       output: null,
       style,
@@ -53,7 +56,7 @@ export const dataModule: BlockModule = {
     {
       type: "data_category",
       message0: "group number of %1 of %2",
-      args0: [{ type: "field_input", name: "FIELD", text: "group" }, { type: "input_value", name: "ROW" }],
+      args0: [column("group", ["category", "boolean"]), { type: "input_value", name: "ROW" }],
       inputsInline: true,
       output: "Number",
       tooltip: "Turns a word like a city’s continent into a number: the first group is 0, the next 1, and so on.",
@@ -62,7 +65,7 @@ export const dataModule: BlockModule = {
     {
       type: "data_days",
       message0: "date %1 of %2 in days",
-      args0: [{ type: "field_input", name: "FIELD", text: "date" }, { type: "input_value", name: "ROW" }],
+      args0: [column("date", ["date"]), { type: "input_value", name: "ROW" }],
       inputsInline: true,
       output: "Number",
       tooltip: "Turns a date into a number of days, so it can be mapped to a position.",
@@ -71,7 +74,7 @@ export const dataModule: BlockModule = {
     {
       type: "data_list_length",
       message0: "number of items in %1 of %2",
-      args0: [{ type: "field_input", name: "FIELD", text: "items" }, { type: "input_value", name: "ROW" }],
+      args0: [column("items", ["array"]), { type: "input_value", name: "ROW" }],
       inputsInline: true,
       output: "Number",
       tooltip: "How many items a list in a row holds.",

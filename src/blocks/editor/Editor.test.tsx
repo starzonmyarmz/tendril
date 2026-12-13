@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { setState } from "../../state/store";
 import { Workspace, type Block } from "../engine/model";
 import { numberKnob } from "../defs/knobs";
 import { hex } from "../defs/shared";
-import { buildWorkspaceJson, starterWorkspace } from "../programs";
+import { block as programBlock, buildWorkspaceJson, starterWorkspace } from "../programs";
 import { ensureBlocks } from "../registry";
 import { getEditorState, setEditorState } from "../workspace";
 import { testHooks } from "./BlockView";
@@ -1033,5 +1034,59 @@ describe("Editor canvas", () => {
     fireEvent.wheel(workspace(), { deltaX: 100, deltaY: 200 });
     await userEvent.keyboard("{Control>}v{/Control}");
     expect(selectedBlock()).toMatchObject({ type: "color_no_stroke", x: 124, y: 224 });
+  });
+});
+
+describe("Editor data columns", () => {
+  const attach = (rows: object[] | null) =>
+    setState({ current: { id: "sketch", path: "", files: rows ? { "data.json": JSON.stringify(rows) } : {}, meta: { title: "Sketch", seed: 1 } } });
+  const program = (field: string) =>
+    buildWorkspaceJson({ mode: "still", draw: [programBlock("shape_circle", {}, { X: programBlock("data_field", { FIELD: field }, { ROW: programBlock("variables_get", { VAR: "row" }) }) })] });
+
+  afterEach(() => setState({ current: null }));
+
+  test("offers the data's columns, and reads the one chosen", async () => {
+    attach([{ high: 4, low: 1 }]);
+    load(program("high"));
+    const column = screen.getByRole("combobox", { name: "column" });
+    expect(within(column).getAllByRole("option").map((o) => o.textContent)).toEqual(["high", "low"]);
+    expect(column).toBeValid();
+    await userEvent.selectOptions(column, "low");
+    expect(ofType("data_field")[0].getFieldValue("FIELD")).toBe("low");
+  });
+
+  test("says when the column isn't in the data, until the data has it", () => {
+    attach([{ high: 4 }]);
+    load(program("hihg"));
+    const column = screen.getByRole("combobox", { name: "column" });
+    expect(column).toHaveDisplayValue("hihg (not in the data)");
+    expect(column).toBeInvalid();
+    act(() => attach([{ hihg: 4 }]));
+    expect(column).toHaveDisplayValue("hihg");
+    expect(column).toBeValid();
+  });
+
+  test("asks for a column when its name was cleared", () => {
+    attach([{ high: 4 }]);
+    load(program(""));
+    const column = screen.getByRole("combobox", { name: "column" });
+    expect(column).toHaveDisplayValue("Choose a column");
+    expect(column).toBeInvalid();
+  });
+
+  test("without data, the name is typed", () => {
+    attach(null);
+    load(program("value"));
+    expect(screen.getByRole("textbox", { name: "column" })).toHaveValue("value");
+  });
+
+  test("a data block from the toolbox starts on a column of the data", async () => {
+    attach([{ city: "Oslo", visits: 3 }]);
+    load();
+    await userEvent.click(screen.getByRole("button", { name: "Data" }));
+    const [field] = within(screen.getByRole("group", { name: "Data" })).getAllByRole("button", { name: "of" });
+    field.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(ofType("data_field")[0].getFieldValue("FIELD")).toBe("visits");
   });
 });

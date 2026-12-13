@@ -1335,6 +1335,7 @@ body[data-resizing] {
   white-space: nowrap;
 }
 
+.code-view-file,
 .code-view-note {
   min-width: 0;
   overflow: hidden;

@@ -1,3 +1,4 @@
+import type { FieldKind } from "../../data/schema";
 import { clamp } from "../../lib/math";
 
 /** Editable values on a block. Values are stored the way blocks.json saves them. */
@@ -8,7 +9,9 @@ export type FieldSpec =
   | { kind: "checkbox"; name: string; default: "TRUE" | "FALSE" }
   | { kind: "swatch"; name: string; default: string }
   | { kind: "variable"; name: string; default: string }
-  | { kind: "knob"; name: string; default: string };
+  | { kind: "knob"; name: string; default: string }
+  /** A column of the sketch's data. `prefers` lists the kinds of column to start on, best first. */
+  | { kind: "column"; name: string; default: string; prefers: FieldKind[] };
 
 type RawArg = Record<string, unknown> & { type: string; name?: string };
 
@@ -56,6 +59,8 @@ export function parseField(arg: RawArg): FieldSpec | null {
       return { kind: "variable", name, default: String(arg.variable ?? "item") };
     case "field_knob":
       return { kind: "knob", name, default: String(arg.knob ?? "") };
+    case "field_column":
+      return { kind: "column", name, default: String(arg.column ?? ""), prefers: (arg.prefers as FieldKind[]) ?? [] };
     default:
       return null;
   }
@@ -97,6 +102,8 @@ export function validateField(spec: FieldSpec, raw: unknown): unknown {
       if (places !== null) n = Number(n.toFixed(places));
       return n;
     }
+    case "column":
+      return String(raw ?? "");
     case "dropdown":
       return spec.options.some((o) => o[1] === raw) ? raw : null;
     case "checkbox":

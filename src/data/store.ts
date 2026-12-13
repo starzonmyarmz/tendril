@@ -1,9 +1,9 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { createStore } from "../state/createStore";
-import { actions, errorMessage, getState, toast } from "../state/store";
+import { actions, errorMessage, getState, toast, useStore } from "../state/store";
 import { backend, inTauri } from "../lib/backend";
 import { indexHtml, newSketchFiles, p5Version, serializeMeta } from "../lib/sketchFormat";
-import { loadDataText, type LoadedData } from "./schema";
+import { describeRows, loadDataText, type LoadedData } from "./schema";
 import type { Suggestion } from "./suggest";
 
 export interface SampleDataset {
@@ -28,13 +28,38 @@ export function useLoadedData() {
   return loaded.use();
 }
 
-/** The data attached to the open sketch, read back from data.json. */
+let lastRead: { text: string; fileName: string; data: LoadedData | null } | null = null;
+
+/** The data attached to the open sketch, read back from data.json. The same object until the data changes. */
 export function sketchData(): LoadedData | null {
   const cur = getState().current;
   const text = cur?.files["data.json"];
   if (!cur || !text) return null;
+  const fileName = cur.meta.dataFile || "data.json";
+  if (lastRead?.text !== text || lastRead.fileName !== fileName) lastRead = { text, fileName, data: readBack(fileName, text) };
+  return lastRead.data;
+}
+
+export function useSketchData() {
+  return useStore(sketchData);
+}
+
+/** Opens the data dialog, starting from the open sketch's data when it has some. */
+export function openDataDialog(step?: "suggest") {
+  const fromSketch = sketchData();
+  if (fromSketch) setLoadedData(fromSketch);
+  actions.openDialog("data", step ? { step } : {});
+}
+
+/** Opens the data dialog where it asks for a file or a sample. */
+export function openDataPicker() {
+  setLoadedData(null);
+  actions.openDialog("data");
+}
+
+function readBack(fileName: string, text: string): LoadedData | null {
   try {
-    return loadDataText(cur.meta.dataFile || "data.json", text);
+    return describeRows(fileName, JSON.parse(text)) ?? { ...loadDataText("data.json", text), fileName };
   } catch {
     return null;
   }

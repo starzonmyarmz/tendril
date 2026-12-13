@@ -110,7 +110,7 @@ function buildTemplates(): Template[] {
           const sentinel = NUMBER_SENTINELS.find((n) => accepts(n) && !slots.some((s) => s.sentinel === n));
           if (sentinel == null) unsupported = true;
           else slots.push({ field: f.name, sentinel, slot: { field: f.name, kind: "number", accepts: (v) => typeof v === "number" && accepts(v) } });
-        } else if (f.kind === "text" || f.kind === "swatch") {
+        } else if (f.kind === "text" || f.kind === "swatch" || f.kind === "column") {
           const accepts = (v: unknown) => validateField(f, v) === v;
           const n = ++stringSentinel;
           const sentinel = [`#${String(n).padStart(6, "0")}`, `tdl${n}`].find(accepts);
