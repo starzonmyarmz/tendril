@@ -201,8 +201,8 @@ export const LEARN: Record<string, LearnEntry> = {
     links: [ref("createSlider"), L.variables],
   },
   knob_switch: { label: "Switch knob", hint: "An on/off switch in the knobs panel. Drop its name on an if block to choose whether part of the sketch is drawn. Goes in the knobs block.", links: [L.conditionals] },
-  knob_color: { label: "Color knob", hint: "A color you can change in the knobs panel. Goes in the knobs block.", links: [L.color] },
-  knob_palette: { label: "Palette knob", hint: "The colors a sketch starts with. Click them to choose a palette, or change single colors in the knobs panel. Goes in the knobs block.", links: [L.color] },
+  knob_color: { label: "Color knob", hint: "A color you can change in the knobs panel. Goes in the knobs block. Drop it on a color to use it there too.", links: [L.color] },
+  knob_palette: { label: "Palette knob", hint: "The colors a sketch starts with. Click them to choose a palette, or change single colors in the knobs panel. Goes in the knobs block. Drop it on another block’s palette to use it there too.", links: [L.color] },
   knob_get: { label: "Knob", hint: "The knob’s current value. Drop it anywhere that takes a value.", links: [L.variables] },
 
   math_number: { label: "Number", hint: "A number.", links: [L.variables] },

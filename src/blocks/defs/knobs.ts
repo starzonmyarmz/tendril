@@ -196,6 +196,9 @@ export function wouldLoop(ws: Workspace, at: Block, name: string): boolean {
 
 const KNOB_TYPES: Record<string, string> = { knob_number: "Number", knob_switch: "Boolean", knob_color: "Color", knob_palette: "Palette" };
 
+/** What the knob that a block of `type` declares can be used as (null when it doesn't declare one). */
+export const declaredOutput = (type: string): string[] | null => (KNOB_TYPES[type] ? [KNOB_TYPES[type]] : null);
+
 /** What a knob's block can be used as, from the knob block that declares it (null when there isn't one). */
 export function knobOutput(ws: Workspace, name: string): string[] | null {
   for (let b = knobList(ws)?.getInputTargetBlock("DO") ?? null; b; b = b.next) {
