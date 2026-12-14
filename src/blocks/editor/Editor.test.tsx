@@ -37,7 +37,7 @@ const selectedBlock = (): Block | null => ws.getBlockById(getEditorState().selec
 
 beforeEach(() => {
   ensureBlocks();
-  setEditorState({ selectedId: null, openCategory: null, highlightedIds: [], highlightedCategory: null });
+  setEditorState({ selectedId: null, openCategory: null, highlightedIds: [], highlightedCategory: null, highlightedPick: null });
 });
 
 /** The types of the blocks redrawn while `fn` runs. */
@@ -389,6 +389,28 @@ describe("Editor toolbox", () => {
     expect(within(flyoutRepeat).queryByText("Drop blocks here")).not.toBeInTheDocument();
   });
 
+  test("outlines the block a lesson points at, told apart by its fields", async () => {
+    load();
+    act(() => {
+      ws.ensureVariable("n");
+      ws.ensureVariable("row");
+      ws.changed();
+      setEditorState({ highlightedPick: { type: "variables_get", fields: { VAR: "n" } } });
+    });
+    const outlined = (category: string) =>
+      within(screen.getByRole("group", { name: category }))
+        .getAllByRole("button")
+        .filter((b) => b.classList.contains("is-highlighted"));
+    await userEvent.click(screen.getByRole("button", { name: "Variables" }));
+    expect(outlined("Variables")).toHaveLength(1);
+    expect(within(outlined("Variables")[0]).getByDisplayValue("n")).toBeInTheDocument();
+    act(() => setEditorState({ highlightedPick: { type: "shape_circle" } }));
+    expect(outlined("Variables")).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Shapes" }));
+    expect(outlined("Shapes")).toHaveLength(1);
+    expect(outlined("Shapes")[0]).toHaveAccessibleName(CIRCLE);
+  });
+
   test("only one flyout is open at a time", async () => {
     load();
     await userEvent.click(screen.getByRole("button", { name: "Shapes" }));
@@ -471,6 +493,19 @@ describe("Editor knobs", () => {
     await newKnob("dot size");
     expect(knobList()).toEqual(["knob_number:dotSize"]);
     expect(flyout().getByDisplayValue("dotSize")).toBeInTheDocument();
+  });
+
+  test("outlines New knob… until there's a knob for a lesson to point at, whatever its name", async () => {
+    load(buildWorkspaceJson({ draw: [programBlock("canvas_background", {}, { COLOR: programBlock("knob_color", { NAME: "paper", COLOR: "#f4f2ee" }) })] }));
+    act(() => setEditorState({ highlightedPick: { type: "knob_get", not: { NAME: "paper" } } }));
+    await userEvent.click(screen.getByRole("button", { name: "Knobs" }));
+    const button = () => screen.getByRole("button", { name: "New knob…" });
+    expect(button()).toHaveClass("is-highlighted");
+    await newKnob("radius");
+    expect(button()).not.toHaveClass("is-highlighted");
+    const outlined = flyout().getAllByRole("button").filter((b) => b.classList.contains("is-highlighted"));
+    expect(outlined).toHaveLength(1);
+    expect(within(outlined[0]).getByDisplayValue("radius")).toBeInTheDocument();
   });
 
   test("New knob… with a name that's taken adds nothing", async () => {

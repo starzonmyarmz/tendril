@@ -141,6 +141,14 @@ body:has(.sidebar.is-collapsed) .coach {
   padding: var(--space-3);
   -webkit-user-select: text;
   user-select: text;
+
+  :is(strong, code) {
+    color: var(--ink);
+  }
+
+  strong {
+    font-weight: var(--weight-strong);
+  }
 }
 
 .coach-title {

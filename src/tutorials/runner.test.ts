@@ -3,7 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { block, buildWorkspaceJson, ensureBlocks, knob, math, type InputValue } from "../blocks";
 import { Workspace, type BlockState } from "../blocks/engine/model";
-import { getBlocksUi, setActiveWorkspace, setBlocksUi } from "../blocks/workspace";
+import { getBlocksUi, getEditorState, setActiveWorkspace, setBlocksUi } from "../blocks/workspace";
 import { backend } from "../lib/backend";
 import { getState, setState } from "../state/store";
 import { back, exitTutorial, next, readProgress, returnToLesson, startTutorial, useRunner } from "./runner";
@@ -587,6 +587,57 @@ describe("every finished program", () => {
   });
 });
 
+describe("the block to pick", () => {
+  const pointedAt = () => [getEditorState().highlightedCategory, getEditorState().highlightedPick?.type ?? null];
+  const add = (ws: Workspace, ...blocks: BlockState[]) =>
+    act(() =>
+      ws.transact(() => {
+        for (const b of blocks) ws.append(b);
+      }),
+    );
+  const reach = async (id: string, title: string) => {
+    const tutorial = TUTORIALS.find((t) => t.id === id)!;
+    await act(() => startTutorial(id, { fresh: true }));
+    const ws = mountWorkspace(tutorial.start());
+    act(() => {
+      for (let i = 0; tutorial.steps[i].title !== title; i++) next();
+    });
+    return ws;
+  };
+
+  test("moves to the next block once one is dragged out, wherever it lands", async () => {
+    const ws = await reach("your-data", "A circle for every day");
+    expect(pointedAt()).toEqual(["data", "data_each_row_numbered"]);
+    add(ws, block("data_each_row_numbered", { ROW: "row", I: "n" }));
+    expect(pointedAt()).toEqual(["shapes", "shape_circle"]);
+    add(ws, circle());
+    expect(pointedAt()).toEqual([null, null]);
+  });
+
+  test("tells blocks of one type apart by their fields", async () => {
+    const ws = await reach("tile-maze", "Move to each cell");
+    expect(getEditorState().highlightedPick?.fields).toEqual({ VAR: "x" });
+    add(ws, row("x"));
+    expect(getEditorState().highlightedPick?.fields).toEqual({ VAR: "y" });
+  });
+
+  test("comes back when the block is deleted", async () => {
+    const ws = await reach("first-piece", "Add a repeat");
+    add(ws, block("repeat_grid"));
+    expect(pointedAt()).toEqual(["repeat", "repeat_times"]);
+    add(ws, block("repeat_times", { VAR: "i" }));
+    expect(pointedAt()).toEqual([null, null]);
+    act(() => ws.transact(() => ws.deleteBlock(ws.getAllBlocks(false).find((b) => b.type === "repeat_times")!, true)));
+    expect(pointedAt()).toEqual(["repeat", "repeat_times"]);
+  });
+
+  test("isn't pointed at after leaving the lesson", async () => {
+    await reach("first-piece", "Add a repeat");
+    act(() => exitTutorial());
+    expect(pointedAt()).toEqual([null, null]);
+  });
+});
+
 describe("every tutorial can be completed", () => {
   test.each(TUTORIALS.map((t) => [t.id, t] as const))("%s", async (id, tutorial) => {
     const solutions = SOLUTIONS[id];
@@ -605,6 +656,8 @@ describe("every tutorial can be completed", () => {
         act(() => next());
         continue;
       }
+      const { pick } = step.highlight ?? {};
+      if (pick) expect(getEditorState().highlightedPick, `step ${i + 1} "${step.title}" points at its first block`).toBe(pick[0]);
       solutions[i].solve!(ws);
       tick(SETTLE);
       expect(result.current.satisfied, `step ${i + 1} "${step.title}" is satisfied by its solution`).toBe(true);
