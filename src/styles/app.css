@@ -745,14 +745,8 @@ body[data-resizing] {
   }
 }
 
-.app.is-focus .titlebar {
+.app.is-focus .titlebar:not(:hover, :has(:focus-visible)) {
   opacity: 0;
-  pointer-events: none;
-
-  &:hover {
-    opacity: 1;
-    pointer-events: auto;
-  }
 }
 
 /* ---------- sidebar ---------- */

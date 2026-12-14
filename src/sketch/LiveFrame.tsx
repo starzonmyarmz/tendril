@@ -3,6 +3,8 @@ import { frameSource } from "../lib/sketchFormat";
 import { buildSrcdoc } from "./srcdoc";
 import { sketchInit } from "./sketchInit";
 import { FrameController, onFrameMessage, uid } from "./bridge";
+import { forwardKeys } from "./forwardKeys";
+import { usesKeyboard } from "../lib/usesKeyboard";
 import { actions, getState, registerLiveSender, setState, useStore } from "../state/store";
 
 export const liveController: { current: FrameController | null } = { current: null };
@@ -118,6 +120,7 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
       className={className}
       title={current.meta.title}
       srcDoc={srcdoc}
+      onLoad={(e) => forwardKeys(e.currentTarget, () => usesKeyboard(getState().current?.files["sketch.js"]))}
       sandbox="allow-scripts allow-same-origin"
     />
   );

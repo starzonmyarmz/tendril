@@ -7,7 +7,7 @@ Tokens live in `src/styles/tokens.css`. CSS uses them for every color, font size
 ## Principles
 
 - **The art is the only color.** Chrome is paper and ink. The only hues are the muted block category tints, code highlighting, and `--danger`.
-- **Quiet by default.** Panels collapse, focus mode hides everything but the art, and controls dim while a slider drags so you watch the canvas.
+- **Quiet by default.** Panels collapse, focus mode hides everything but the art until you point at the title bar, and controls dim while a slider drags so you watch the canvas.
 - **Less but better.** Fewer controls, fewer icons, one weight of line. Power features go in the command palette, not on toolbars.
 - **Platform-neutral.** One custom design on Mac, Windows and Linux, with cheap native touches where they exist (inset traffic lights, standard shortcuts per platform).
 
