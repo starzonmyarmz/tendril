@@ -6,7 +6,7 @@
  *   it as blocks.json together with `compileWorkspaceJson(json)` as sketch.js. sketch.js is the source of
  *   truth: blocks.json that doesn't compile to it is ignored and the blocks are read from the code.
  * - Live editor: `getActiveWorkspace()`, `onActiveWorkspace(fn)`, `withWorkspace(fn)`, `addBlockOfType(ws, type)`.
- * - Tutorials: `highlightToolboxCategory(id, { open })` and `highlightBlocks(ids)`.
+ * - Tutorials: `highlightToolboxCategory(id, { open })`, `highlightToolboxBlock(pick)` and `highlightBlocks(ids)`.
  * - New categories: add a `BlockModule` (see defs/shared.ts) to `MODULES` in registry.ts.
  */
 import { compileWorkspaceJson, blockCatalog } from "./registry";
@@ -29,9 +29,12 @@ export {
   withWorkspace,
   addBlockOfType,
   highlightToolboxCategory,
+  highlightToolboxBlock,
   highlightBlocks,
   getBlocksUi,
   setBlocksUi,
+  matchesPick,
+  type BlockPick,
 } from "./workspace";
 export { LEARN, type LearnEntry, type LearnLink } from "./learn";
 export type { CompileResult } from "./generator";

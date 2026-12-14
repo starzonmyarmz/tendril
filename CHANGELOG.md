@@ -10,6 +10,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ### Changed
 
+- Lessons point out the block to pick, not only its category: open the category and the block has the same flashing outline. Once you’ve dragged it out, the outline moves on to the next block the step needs.
+- Names stand out in the lesson’s text: blocks are bold, and columns, variables and knobs look like code.
 - “Pick one of” holds any number of values. Drop a value in the empty slot at the end and another slot appears. To take a value out, drag it by its edge, or select it and press Delete.
 - The palette block in Color shows its colors as one strip, like the palette knob. Click it to choose a whole palette. To use your own colors, drop a palette knob on it and change them in the knob panel. Colors you’ve already set stay as they are.
 - The round block writes p5.js’s `round()`, `ceil()` and `floor()`. Typed by hand, those are read into round blocks too, and so are `Math.round()`, `Math.ceil()` and `Math.floor()`, as before.

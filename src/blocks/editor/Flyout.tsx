@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import clsx from "clsx";
 import { openDataPicker, useSketchData } from "../../data/store";
 import { Button } from "../../ui/controls";
@@ -8,7 +8,7 @@ import type { ToolboxBlock } from "../defs/shared";
 import { Workspace, type Block, type BlockState } from "../engine/model";
 import { getSpec } from "../engine/spec";
 import type { ToolboxCategory } from "../registry";
-import { revealBlock } from "../workspace";
+import { matchesPick, revealBlock, useEditorState, type BlockPick } from "../workspace";
 import { BlockCtx, useBlockCtx, type BlockContext } from "./BlockCtx";
 import { BlockView, blockLabel } from "./BlockView";
 import { SINGLETONS } from "./shared";
@@ -39,6 +39,10 @@ function itemsFor(ws: Workspace, category: ToolboxCategory): ToolboxItem[] {
   if (category.variables) return variableItems(ws);
   if (category.knobs) return knobItems(ws, category.items);
   return category.items;
+}
+
+function isPicked(state: BlockState, pick: BlockPick | null) {
+  return !!pick && matchesPick(pick, state.type, (name) => state.fields?.[name]);
 }
 
 interface FlyoutProps {
@@ -76,6 +80,13 @@ export function Flyout({ ref, category, onPress, onAdd, onClose }: FlyoutProps) 
     });
   }, [category, ws, version, data]);
 
+  const pick = useEditorState((s) => s.highlightedPick);
+  const needsKnob = pick?.type === "knob_get" && !entries.some((e) => e.state && isPicked(e.state, pick));
+  const innerRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    innerRef.current?.querySelector(".is-highlighted")?.scrollIntoView({ block: "nearest" });
+  }, [category, pick, needsKnob]);
+
   const newVariable = async () => {
     const name = await ctx.promptName("New variable", "");
     if (!name?.trim()) return;
@@ -109,7 +120,7 @@ export function Flyout({ ref, category, onPress, onAdd, onClose }: FlyoutProps) 
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => e.key === "Escape" && onClose()}
     >
-      <div className="flyout-inner">
+      <div ref={innerRef} className="flyout-inner">
         <BlockCtx.Provider value={flyoutCtx}>
           {category.variables && (
             <Button className="flyout-button" onClick={() => void newVariable()}>
@@ -117,7 +128,7 @@ export function Flyout({ ref, category, onPress, onAdd, onClose }: FlyoutProps) 
             </Button>
           )}
           {category.knobs && (
-            <Button className="flyout-button" onClick={() => void newKnob()}>
+            <Button className={clsx("flyout-button", { "is-highlighted": needsKnob })} onClick={() => void newKnob()}>
               New knob…
             </Button>
           )}
@@ -133,7 +144,7 @@ export function Flyout({ ref, category, onPress, onAdd, onClose }: FlyoutProps) 
             return (
               <div
                 key={key}
-                className={clsx("flyout-item", { "is-unavailable": disabled })}
+                className={clsx("flyout-item", { "is-unavailable": disabled, "is-highlighted": isPicked(state, pick) })}
                 title={disabled ? "There can only be one of these." : block.spec.tooltip}
                 role="button"
                 tabIndex={0}

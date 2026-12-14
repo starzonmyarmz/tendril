@@ -78,14 +78,31 @@ export function useBlocksUi<T>(select: (u: BlocksUi) => T) {
 
 // ---------- editor state shared with the editor component ----------
 
+/** A block in the toolbox: its type, and the fields that tell it from others of that type, such as a variable's name. */
+export interface BlockPick {
+  type: string;
+  fields?: Record<string, string>;
+  /** Field values that rule a block out. */
+  not?: Record<string, string>;
+}
+
+export function matchesPick({ type, fields = {}, not = {} }: BlockPick, blockType: string, fieldValue: (name: string) => unknown) {
+  return (
+    type === blockType &&
+    Object.entries(fields).every(([name, value]) => fieldValue(name) === value) &&
+    Object.entries(not).every(([name, value]) => fieldValue(name) !== value)
+  );
+}
+
 export interface EditorState {
   selectedId: string | null;
   highlightedIds: string[];
   highlightedCategory: string | null;
+  highlightedPick: BlockPick | null;
   openCategory: string | null;
 }
 
-const editorStore = createStore<EditorState>({ selectedId: null, highlightedIds: [], highlightedCategory: null, openCategory: null });
+const editorStore = createStore<EditorState>({ selectedId: null, highlightedIds: [], highlightedCategory: null, highlightedPick: null, openCategory: null });
 
 export function getEditorState() {
   return editorStore.get();
@@ -181,6 +198,11 @@ export function highlightToolboxCategory(id: string | null, opts: { open?: boole
 
 export function getHighlightedCategory() {
   return getEditorState().highlightedCategory;
+}
+
+/** Highlights a block in the toolbox, seen once its category is open (pass null to clear). */
+export function highlightToolboxBlock(pick: BlockPick | null) {
+  setEditorState({ highlightedPick: pick });
 }
 
 /** Highlights blocks in the workspace by id (pass [] to clear). */

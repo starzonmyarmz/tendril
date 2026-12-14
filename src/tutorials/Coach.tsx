@@ -8,6 +8,7 @@ import { Button, IconButton } from "../ui/controls";
 import { Icon } from "../ui/Icon";
 import { openDataPicker } from "../data/store";
 import { back, exitTutorial, next, returnToLesson, useRunner } from "./runner";
+import { LessonText } from "./LessonText";
 import { placeCard, type Box, type Spot } from "./placement";
 
 const COACH_WIDTH = 320;
@@ -81,8 +82,14 @@ export function Coach() {
               </span>
             )}
           </h3>
-          <p>{s.body}</p>
-          {missing && <p className="coach-missing">{missing}</p>}
+          <p>
+            <LessonText>{s.body}</LessonText>
+          </p>
+          {missing && (
+            <p className="coach-missing">
+              <LessonText>{missing}</LessonText>
+            </p>
+          )}
           {s.action === "open-data" && (
             <div>
               <Button icon="data" onClick={openDataPicker}>
@@ -114,6 +121,7 @@ export function Coach() {
 
 const OBSTACLES: [string, number][] = [
   [".blk.is-lit", 20],
+  [".flyout .is-highlighted", 20],
   [".variations", 8],
   [".playback", 8],
   [".flyout", 6],
