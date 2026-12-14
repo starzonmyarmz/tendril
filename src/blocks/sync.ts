@@ -1,4 +1,5 @@
 import { codeHash } from "../lib/codeHash";
+import { jsonFile } from "../lib/jsonFile";
 import type { SketchMeta } from "../lib/sketchFormat";
 import { codeError, decompile, mistakesRadians, type CodeError } from "./decompile";
 import { writeAsRandom } from "./oldRandom";
@@ -7,7 +8,7 @@ import { DATA_CALL } from "./rows";
 
 /** blocks.json contents: the workspace plus the fingerprint of the sketch.js it was saved with. */
 export function blocksFile(state: object, code: string) {
-  return JSON.stringify({ ...state, codeHash: codeHash(code) }, null, 2) + "\n";
+  return jsonFile({ ...state, codeHash: codeHash(code) });
 }
 
 function readBlocksFile(raw: string | undefined): { state: object; hash?: string } | null {

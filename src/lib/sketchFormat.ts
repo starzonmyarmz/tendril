@@ -1,4 +1,5 @@
 import type { KnobAnimation, KnobValues } from "../../runtime/tendril.d.ts";
+import { jsonFile } from "./jsonFile";
 
 export interface HistoryEntry {
   seed: number;
@@ -144,7 +145,7 @@ export function parseMeta(raw: string | undefined, fallbackTitle: string): Sketc
 }
 
 export function serializeMeta(meta: SketchMeta) {
-  return JSON.stringify(meta, null, 2) + "\n";
+  return jsonFile(meta);
 }
 
 export function newSketchFiles(title: string, sketchJs: string, meta: Partial<SketchMeta> = {}): Record<string, string> {

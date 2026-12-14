@@ -4,6 +4,7 @@ import { getBlocksUi, setBlocksUi } from "../blocks/workspace";
 import { loadSample, tidyRecords } from "../data/store";
 import { createStore } from "../state/createStore";
 import { actions, getState, setState, subscribe } from "../state/store";
+import { jsonFile } from "../lib/jsonFile";
 import { sameValue } from "../lib/sameValue";
 import { newSketchFiles, type SketchMeta } from "../lib/sketchFormat";
 import type { KnobValue } from "../../runtime/tendril.d.ts";
@@ -236,7 +237,7 @@ export async function startTutorial(id: string, opts: { fresh?: boolean } = {}) 
   const json = t.start();
   const files: Record<string, string> = {
     ...newSketchFiles(t.sketchTitle, compileWorkspaceJson(json), data ? { dataFile: data.fileName } : {}),
-    "blocks.json": JSON.stringify(json, null, 2) + "\n",
+    "blocks.json": jsonFile(json),
   };
   if (data) files["data.json"] = JSON.stringify(tidyRecords(data.records));
   const sketchId = await actions.createSketch(t.sketchTitle, files);

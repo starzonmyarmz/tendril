@@ -2,6 +2,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { createStore } from "../state/createStore";
 import { actions, errorMessage, getState, toast, useStore } from "../state/store";
 import { backend, inTauri } from "../lib/backend";
+import { jsonFile } from "../lib/jsonFile";
 import { indexHtml, newSketchFiles, p5Version, serializeMeta } from "../lib/sketchFormat";
 import { describeRows, loadDataText, type LoadedData } from "./schema";
 import type { Suggestion } from "./suggest";
@@ -142,7 +143,7 @@ export async function attachData(data: LoadedData) {
 export async function createFromSuggestion(s: Suggestion, data: LoadedData) {
   const files = {
     ...newSketchFiles(s.title, s.code, { dataFile: data.fileName }),
-    "blocks.json": JSON.stringify(s.workspace, null, 2) + "\n",
+    "blocks.json": jsonFile(s.workspace),
     "data.json": JSON.stringify(tidyRecords(data.records)),
   };
   await actions.createSketch(s.title, files);
