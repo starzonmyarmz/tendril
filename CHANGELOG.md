@@ -16,6 +16,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Fixed
 
 - Blocks that take an angle turn by the right amount in sketches written by hand. p5.js measures angles in radians unless the code says `angleMode(DEGREES)`, so there a new “turn by 45 degrees” block turned by 45 radians. It now writes `rotate(radians(45))`. The same goes for arcs, polygons, sine and cosine, “around the center” and branching trees.
+- Thumbnails under Variations keep their whole border when the artwork is wide or tall. It used to disappear wherever the picture reached the edge, until you hovered over it.
 
 ## [1.5.0] - 2026-12-13
 
