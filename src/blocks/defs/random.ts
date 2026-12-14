@@ -34,8 +34,9 @@ export const randomModule: BlockModule = {
     },
     {
       type: "random_pick",
-      message0: "pick one of %1 %2 %3 %4",
-      args0: [anyInput("A"), anyInput("B"), anyInput("C"), anyInput("D")],
+      message0: "pick one of %1",
+      args0: [anyInput("A")],
+      grows: true,
       inputsInline: true,
       output: null,
       style,
@@ -68,8 +69,8 @@ export const randomModule: BlockModule = {
     },
     random_pick: (b, g) => {
       g.usesRandom = true;
-      const items = ["A", "B", "C", "D"].map((n) => g.valueToCode(b, n, Order.NONE)).filter(Boolean);
-      return [`random([${items.join(", ")}])`, Order.FUNCTION_CALL];
+      const items = b.inputParts().map((p) => g.valueToCode(b, p.name, Order.NONE)).filter(Boolean);
+      return [`random([${items.join(", ") || "0"}])`, Order.FUNCTION_CALL];
     },
     random_chance: (b, g) => {
       g.usesRandom = true;
@@ -82,7 +83,7 @@ export const randomModule: BlockModule = {
     entry("random_between", { A: num(0), B: num(100) }),
     entry("random_int", { A: num(1), B: num(6) }),
     entry("random_noise", { X: num(0), Y: num(0), ZOOM: num(0.01) }),
-    entry("random_pick", { A: num(10), B: num(20), C: num(40) }),
+    entry("random_pick", { A: num(10), B: num(20) }),
     entry("random_chance", { P: num(50) }),
   ],
 };

@@ -1,5 +1,5 @@
 import { validateField, type FieldSpec } from "./fields";
-import { fieldSpecs, getSpec, inputParts, type BlockSpec, type Check } from "./spec";
+import { byListInput, fieldSpecs, getSpec, inputParts, listInput, type BlockSpec, type Check } from "./spec";
 
 /** True when `child` may go in a value input with `check`, a statement input, or after a block (`check` undefined). */
 export function canConnect(child: Block, target: { kind: "value"; check: Check } | { kind: "statement" | "next" }) {
@@ -112,6 +112,16 @@ export class Block {
     }
   }
 
+  /** Moves a growing block's values up to fill any gap, leaving one empty input at the end. */
+  fitList() {
+    if (!this.spec.grows) return;
+    const filled = [...this.slots.values()].filter((s) => s.block || s.shadow);
+    this.slots = new Map(filled.map((slot, i) => [listInput(i), slot]));
+    for (const [name, slot] of this.slots) for (const b of [slot.block, slot.shadow]) if (b) b.parentInput = name;
+    this.extra = { count: filled.length };
+    this.syncSlots();
+  }
+
   get outputConnection() {
     return this.spec.output !== undefined;
   }
@@ -122,6 +132,11 @@ export class Block {
 
   get nextConnection() {
     return this.spec.next;
+  }
+
+  /** Whether it can be dragged, selected and deleted. Shadows can't, unless they're in a list that can be any length. */
+  get movable() {
+    return !this.shadow || !!this.parent?.spec.grows;
   }
 
   get isHat() {
@@ -566,7 +581,13 @@ export class Workspace {
     }
     for (const f of b.fieldSpecs()) if (f.kind === "variable") this.ensureVariable(String(b.fields[f.name]));
     if (state.icons?.comment?.text) b.comment = state.icons.comment.text;
-    for (const [name, input] of Object.entries(state.inputs ?? {})) {
+    const inputs = Object.entries(state.inputs ?? {});
+    if (b.spec.grows) {
+      inputs.sort(([m], [n]) => byListInput(m, n)).forEach((entry, i) => (entry[0] = listInput(i)));
+      b.extra = { count: inputs.length };
+      b.syncSlots();
+    }
+    for (const [name, input] of inputs) {
       const slot = b.slots.get(name);
       const part = b.getInput(name);
       if (!slot || !part) continue;
@@ -574,7 +595,7 @@ export class Workspace {
         if (!canConnect(child, part.kind === "value" ? { kind: "value", check: part.check } : { kind: "statement" }))
           throw new Error(`The block "${child.type}" can't go in input "${name}" of "${b.type}".`);
       };
-      if (input.shadow) {
+      if (input.shadow && !(b.spec.grows && input.block)) {
         slot.shadow = this.fromState(input.shadow, true);
         check(slot.shadow);
         slot.shadow.parent = b;
@@ -694,7 +715,12 @@ export class Workspace {
     if (b.parentInput === null) p.next = null;
     else {
       const slot = p.slots.get(b.parentInput);
-      if (slot && slot.block === b) slot.block = null;
+      if (slot?.block === b) slot.block = null;
+      else if (slot?.shadow === b) {
+        slot.shadow = null;
+        b.shadow = false;
+      }
+      p.fitList();
     }
     b.parent = null;
     b.parentInput = null;
@@ -778,13 +804,19 @@ export class Workspace {
 
   /** Plugs `b` into input `name` of `parent`. A statement stack goes before what's there; a value replaces it. */
   attachInput(parent: Block, name: string, b: Block) {
-    const slot = parent.slots.get(name);
+    let slot = parent.slots.get(name);
     if (!slot) return;
     if (b.parent) this.detach(b);
+    // Taking `b` out of this same list renames the inputs after it, and replaces the empty one.
+    [name, slot] = [...parent.slots].find(([, s]) => s === slot) ?? [...parent.slots].at(-1)!;
     this.unlinkTop(b);
     const part = parent.getInput(name);
     const old = slot.block;
     slot.block = b;
+    if (parent.spec.grows && slot.shadow) {
+      this.removeTree(slot.shadow);
+      slot.shadow = null;
+    }
     b.parent = parent;
     b.parentInput = name;
     if (old) {
@@ -802,12 +834,13 @@ export class Workspace {
         this.topBlocks.push(old);
       }
     }
+    parent.fitList();
     this.changed();
   }
 
   /** Deletes a block and everything inside it. With `heal`, the blocks after it close the gap. */
   deleteBlock(b: Block, heal = false) {
-    if (b.shadow) return;
+    if (!b.movable) return;
     if (heal) this.extract(b);
     else if (b.parent) this.detach(b);
     this.removeTree(b);

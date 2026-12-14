@@ -302,7 +302,7 @@ export function BlocksView() {
             onPointerLeave={() => setHoverId(null)}
           >
             <Editor ws={ws} />
-            {showInfo && selected && !selected.shadow && !error && <BlockInfo type={selected.type} onHide={hideInfo} />}
+            {showInfo && selected?.movable && !error && <BlockInfo type={selected.type} onHide={hideInfo} />}
           </div>
           {openPanel && (
             <Divider

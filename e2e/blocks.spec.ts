@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { newBlankSketch } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -112,6 +112,35 @@ test("dragging a block out of a stack leaves the blocks below it", async ({ page
 
   await expect(code(page)).toContainText(/background\([^;]*\);\s*for[\s\S]*noStroke\(\);\s*\}/);
   expect((await grid.boundingBox())!.y).toBeLessThan(gridAt.y);
+});
+
+test("“pick one of” grows as values are dropped in and shrinks as they're dragged out", async ({ page }) => {
+  await page.setViewportSize({ width: 2400, height: 1800 });
+  const draw = workspace(page).getByRole("group", { name: "draw" });
+  const pick = draw.getByRole("group", { name: "pick one of" });
+  const dragNew = async (category: string, source: Locator, target: Locator) => {
+    await page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: category }).click();
+    const from = (await page.getByRole("group", { name: category, exact: true }).getByRole("button").and(source).boundingBox())!;
+    const to = (await target.boundingBox())!;
+    await page.mouse.move(from.x + 10, from.y + 3);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 });
+    await page.mouse.up();
+  };
+
+  await dragNew("Randomness", page.getByRole("button", { name: "pick one of" }), draw.getByRole("textbox", { name: "random between" }));
+  await expect(code(page)).toContainText("random([10, 20])");
+  for (const list of ["10, 20, 10", "10, 20, 10, 10", "10, 20, 10, 10, 10"]) {
+    await dragNew("Numbers", page.getByTitle("A number.", { exact: true }), pick.locator("[data-value]").last());
+    await expect(code(page)).toContainText(`random([${list}])`);
+  }
+
+  const twenty = (await pick.getByRole("textbox").nth(1).boundingBox())!;
+  await page.mouse.move(twenty.x - 2, twenty.y + twenty.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(twenty.x + 60, twenty.y + 200, { steps: 10 });
+  await page.mouse.up();
+  await expect(code(page)).toContainText("random([10, 10, 10, 10])");
 });
 
 test("the arrow keys move a block through its stack and into the one below", async ({ page }) => {

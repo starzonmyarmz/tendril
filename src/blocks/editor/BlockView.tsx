@@ -96,7 +96,7 @@ export const BlockView = memo(function BlockView({ block, slotLabel }: BlockView
   const rows = rowsOf(block.spec, block.extra);
   const field = loneField(block);
   const label = blockLabel(block);
-  const focusable = !block.shadow && !ctx.readOnly;
+  const focusable = block.movable && !ctx.readOnly;
   const name = field ? slotLabel || FIELD_NOUNS[field.kind] : label || slotLabel;
   const justField = field && !focusable;
   return (
@@ -104,13 +104,13 @@ export const BlockView = memo(function BlockView({ block, slotLabel }: BlockView
       className={clsx("blk", `cat-${block.spec.category}`, {
         "is-value": block.outputConnection,
         "is-hat": block.isHat,
-        "is-shadow": block.shadow,
+        "is-shadow": !block.movable,
         "is-lone": field,
         "is-selected": selected,
         "is-lit": lit,
       })}
       data-id={block.id}
-      data-drag={block.shadow ? undefined : block.id}
+      data-drag={block.movable ? block.id : undefined}
       title={block.spec.tooltip}
       role={justField ? undefined : "group"}
       aria-label={justField ? undefined : name || undefined}

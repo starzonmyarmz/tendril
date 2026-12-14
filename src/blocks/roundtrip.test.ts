@@ -38,23 +38,20 @@ const programs: Array<[string, () => object]> = [
 ];
 
 /**
- * Programs that don't come back exactly yet: blocks that add helper functions (data groups, mirror) or name
- * their own variables (grid) aren't read from code, and random() between equal colors reads as one color.
+ * Programs that don't come back exactly yet: blocks that add helper functions (data groups, mirror) aren't read from code.
  */
-const DIFFERENT_CODE = new Set(["your-data lesson end", "mirror-shape lesson end"]);
-const DIFFERENT_BLOCKS = new Set([...DIFFERENT_CODE, "block-split", "tile-maze lesson end"]);
+const DIFFERENT = new Set(["your-data lesson end", "mirror-shape lesson end"]);
 
 describe.each(programs)("%s", (name, build) => {
   const code = compileWorkspaceJson(build());
   const read = decompile(code);
-  const sameCode = DIFFERENT_CODE.has(name) ? test.fails : test;
-  const sameBlocks = DIFFERENT_BLOCKS.has(name) ? test.fails : test;
+  const comesBack = DIFFERENT.has(name) ? test.fails : test;
 
-  sameCode("reads its code back into blocks that write the same code", () => {
+  comesBack("reads its code back into blocks that write the same code", () => {
     expect(compileWorkspaceJson(read)).toBe(code);
   });
 
-  sameBlocks("reads its code back into the same blocks", () => {
+  comesBack("reads its code back into the same blocks", () => {
     expect(shape(read)).toEqual(shape(build()));
   });
 });

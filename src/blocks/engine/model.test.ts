@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test, vi } from "vitest";
 import { block, buildWorkspaceJson, starterWorkspace } from "../programs";
 import { ensureBlocks } from "../registry";
 import { Workspace, canConnect, type Block, type BlockState } from "./model";
+import { listInput } from "./spec";
 
 beforeAll(() => ensureBlocks());
 
@@ -210,6 +211,82 @@ describe("loading and saving", () => {
   });
 });
 
+describe("a block whose inputs are a list", () => {
+  const pick = (...values: number[]) => withId("p", block("random_pick", {}, Object.fromEntries(values.map((v, i) => [listInput(i), v]))));
+  const names = (b: Block) => b.inputParts().map((p) => p.name);
+  const values = (b: Block) => names(b).map((n) => b.getInputTargetBlock(n)?.getFieldValue("NUM"));
+
+  test("holds any number of values, and one empty input after them", () => {
+    expect(values(at(load(pick()), "p"))).toEqual([undefined]);
+    const many = Array.from({ length: 30 }, (_, i) => i);
+    const p = at(load(pick(...many)), "p");
+    expect(values(p)).toEqual([...many, undefined]);
+    expect(names(p).slice(24, 29)).toEqual(["Y", "Z", "AA", "AB", "AC"]);
+  });
+
+  test("filling the empty input adds another", () => {
+    const ws = load(pick(0, 90), num("n", 45));
+    ws.attachInput(at(ws, "p"), "C", at(ws, "n"));
+    expect(values(at(ws, "p"))).toEqual([0, 90, 45, undefined]);
+  });
+
+  test("taking a value out closes the gap, and undo puts it back", () => {
+    const ws = load(pick(0, 45, 90));
+    const p = at(ws, "p");
+    const taken = p.getInputTargetBlock("B")!;
+    expect(taken.movable).toBe(true);
+    ws.transact(() => ws.detach(taken));
+    expect(values(p)).toEqual([0, 90, undefined]);
+    expect(p.getInputTargetBlock("B")).toMatchObject({ parent: p, parentInput: "B" });
+    expect(taken).toMatchObject({ shadow: false, parent: null });
+    expect(ws.getTopBlocks()).toContain(taken);
+    ws.undo();
+    expect(values(at(ws, "p"))).toEqual([0, 45, 90, undefined]);
+    expect(ws.getTopBlocks()).toHaveLength(1);
+  });
+
+  test("a value moved to the empty input of its own list goes last", () => {
+    const ws = load(withId("p", block("random_pick", {}, { A: num("a", 1), B: num("b", 2) })));
+    ws.attachInput(at(ws, "p"), "C", at(ws, "a"));
+    expect(values(at(ws, "p"))).toEqual([2, 1, undefined]);
+    expect(ws.getTopBlocks()).toHaveLength(1);
+  });
+
+  test("a value moved onto another in its own list replaces that one", () => {
+    const ws = load(withId("p", block("random_pick", {}, { A: num("a", 1), B: num("b", 2), C: num("c", 3) })));
+    ws.attachInput(at(ws, "p"), "B", at(ws, "a"));
+    expect(values(at(ws, "p"))).toEqual([1, 3, undefined]);
+    expect(ws.getTopBlocks().map((b) => b.id)).toEqual(["p", "b"]);
+  });
+
+  test("a value dropped on a number replaces it, so taking it out closes the gap", () => {
+    const ws = load(pick(10, 20), num("n", 45));
+    ws.attachInput(at(ws, "p"), "A", at(ws, "n"));
+    expect(values(at(ws, "p"))).toEqual([45, 20, undefined]);
+    ws.detach(at(ws, "n"));
+    expect(values(at(ws, "p"))).toEqual([20, undefined]);
+  });
+
+  test("a saved value over a number loads without the number", () => {
+    const ws = load({ type: "random_pick", id: "p", inputs: { A: { shadow: num("under", 10), block: num("n", 45) } } });
+    ws.detach(at(ws, "n"));
+    expect(values(at(ws, "p"))).toEqual([undefined]);
+    expect(ws.getBlockById("under")).toBeNull();
+  });
+
+  test("a saved list with gaps loads without them", () => {
+    const saved = withId("p", block("random_pick", {}, { A: 0, C: 40, D: 90 }));
+    expect(values(at(load(saved), "p"))).toEqual([0, 40, 90, undefined]);
+  });
+
+  test("saves its values and nothing about its length", () => {
+    const ws = load(pick(0, 90));
+    const saved = ws.toState(at(ws, "p"));
+    expect(Object.keys(saved.inputs!)).toEqual(["A", "B"]);
+    expect(saved.extraState).toBeUndefined();
+  });
+});
+
 describe("value inputs", () => {
   test("a shadow fills an empty input until a block covers it", () => {
     const ws = load(withId("c", block("shape_circle", {}, { X: 5, Y: 0, SIZE: 1 })));
@@ -225,6 +302,20 @@ describe("value inputs", () => {
 
     ws.detach(n);
     expect(c.getInputTargetBlock("X")).toBe(shadow);
+  });
+
+  test("plugging a block into an input that isn't there leaves it where it was", () => {
+    const ws = load(withId("c", block("shape_circle", {}, { X: num("n", 5) })));
+    ws.attachInput(at(ws, "c"), "NOPE", at(ws, "n"));
+    expect(at(ws, "n")).toMatchObject({ parent: at(ws, "c"), parentInput: "X" });
+  });
+
+  test("a shadow can't be moved or deleted", () => {
+    const ws = load(circle("c"));
+    const size = at(ws, "c").getInputTargetBlock("SIZE")!;
+    expect(size.movable).toBe(false);
+    ws.deleteBlock(size);
+    expect(at(ws, "c").getInputTargetBlock("SIZE")).toBe(size);
   });
 
   test("plugging in a block replaces the one there and sets it loose beside the root", () => {
