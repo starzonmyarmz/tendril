@@ -20,6 +20,8 @@ export interface LineMarks {
 export interface CodeEditorHandle {
   /** Selects the code from `from` to `to`, as far as its line goes, and scrolls to it. */
   show: (from: number, to: number) => void;
+  /** Selects the code on a line, counted from 1, and scrolls to it. */
+  showLine: (line: number) => void;
   /** Hands over `next` in place of `code`, unless something else has been typed since. */
   swap: (code: string, next: string) => boolean;
 }
@@ -196,6 +198,12 @@ export function CodeEditor({ ref, value, readOnly, marks, error, revealError, on
         const head = Math.max(anchor, Math.min(to, view.state.doc.lineAt(anchor).to));
         view.dispatch({ selection: { anchor, head }, effects: EditorView.scrollIntoView(anchor, { y: "center" }) });
         view.focus();
+      },
+      showLine(number) {
+        const doc = viewRef.current?.state.doc;
+        if (!doc) return;
+        const line = doc.line(Math.min(number, doc.lines));
+        this.show(line.from + line.text.search(/\S|$/), line.to);
       },
       swap(code, next) {
         const view = viewRef.current;

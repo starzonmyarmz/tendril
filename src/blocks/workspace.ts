@@ -6,6 +6,7 @@ import { blockCatalog } from "./registry";
 import { addToKnobList, freeKnob, KNOB_DECLARATIONS, uniqueKnobName } from "./defs/knobs";
 import type { Block, BlockState, Workspace } from "./engine/model";
 import { createStore } from "../state/createStore";
+import { actions } from "../state/store";
 
 let active: Workspace | null = null;
 const wsListeners = new Set<(ws: Workspace | null) => void>();
@@ -100,9 +101,18 @@ export interface EditorState {
   highlightedCategory: string | null;
   highlightedPick: BlockPick | null;
   openCategory: string | null;
+  /** A line of sketch.js the code panel should show once it's open, counted from 1. */
+  wantedLine: number | null;
 }
 
-const editorStore = createStore<EditorState>({ selectedId: null, highlightedIds: [], highlightedCategory: null, highlightedPick: null, openCategory: null });
+const editorStore = createStore<EditorState>({
+  selectedId: null,
+  highlightedIds: [],
+  highlightedCategory: null,
+  highlightedPick: null,
+  openCategory: null,
+  wantedLine: null,
+});
 
 export function getEditorState() {
   return editorStore.get();
@@ -114,6 +124,13 @@ export function setEditorState(patch: Partial<EditorState>) {
 
 export function useEditorState<T>(select: (s: EditorState) => T) {
   return editorStore.use(select);
+}
+
+/** Goes to Edit with the code open, at `line` if there is one. */
+export function showInCode(line: number | null) {
+  setBlocksUi({ openPanel: "code" });
+  setEditorState({ wantedLine: line });
+  actions.setView("blocks");
 }
 
 /** Lets the editor component scroll the canvas for code outside it. */

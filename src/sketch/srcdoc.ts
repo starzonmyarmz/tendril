@@ -27,21 +27,23 @@ canvas,svg{display:block;width:100% !important;height:100% !important;object-fit
 
 export function buildSrcdoc(opts: { sketchJs: string; styleCss?: string; p5?: string; init: FrameInit }) {
   const { sketchJs, styleCss, p5 = P5_VERSIONS[0], init } = opts;
-  return `<!doctype html>
+  // The code starts right after its script tag, so engines that count from there agree with sketch.js.
+  const beforeCode = (codeLine: number) => `<!doctype html>
 <html>
 <head>
 <meta charset="utf-8">
 <base href="${base}">
 <style>${(styleCss || "").replace(/<\/style/gi, "")}</style>
 <style>${FRAME_STYLE}</style>
-<script>window.__TENDRIL_INIT__ = ${jsonForScript(init)};</script>
+<script>window.__TENDRIL_INIT__ = ${jsonForScript({ ...init, codeLine })};</script>
 <script src="${base}vendor/p5-${p5}.min.js"></script>
 <script src="${base}tendril.js"></script>
 </head>
 <body>
 <main></main>
-<script>
-${scriptText(sketchJs)}
+<script>`;
+  const codeLine = beforeCode(0).split(/\r\n?|\n/).length;
+  return `${beforeCode(codeLine)}${scriptText(sketchJs)}
 //# sourceURL=sketch.js
 </script>
 </body>

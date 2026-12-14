@@ -13,7 +13,7 @@ import { dialogs } from "./registry";
 import { registerCommands, modKey, REDO_SHORTCUT } from "./commands";
 import { BlocksView } from "../blocks/BlocksView";
 import { BrowseView } from "./BrowseView";
-import { setBlocksUi } from "../blocks/workspace";
+import { showInCode } from "../blocks/workspace";
 import { usesRandomness } from "../lib/usesRandomness";
 import { CommandPalette } from "../palette/CommandPalette";
 import { openDialogs } from "../ui/controls";
@@ -237,10 +237,7 @@ function coreCommands() {
         title: "Show code",
         group: "View",
         keywords: "source javascript",
-        run: () => {
-          setBlocksUi({ openPanel: "code" });
-          actions.setView("blocks");
-        },
+        run: () => showInCode(null),
       },
     );
   }

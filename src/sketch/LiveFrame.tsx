@@ -55,7 +55,7 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
     liveController.current = controller;
     controller.iframe = ref.current;
     registerLiveSender((msg) => controller.send(msg as never));
-    setState((s) => ({ runtime: { ...s.runtime, error: null, ready: false } }));
+    setState((s) => ({ runtime: { ...s.runtime, error: null, errorLine: null, ready: false } }));
 
     const off = onFrameMessage(frameId, (m) => {
       switch (m.type) {
@@ -89,7 +89,9 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
           break;
         }
         case "error":
-          setState((s) => ({ runtime: { ...s.runtime, error: m.message || "Something went wrong" } }));
+          setState((s) => ({
+            runtime: { ...s.runtime, error: m.message || "Something went wrong", errorLine: Number.isInteger(m.line) && m.line! > 0 ? m.line! : null },
+          }));
           break;
       }
     });

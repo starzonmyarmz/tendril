@@ -29,6 +29,8 @@ export interface RuntimeState {
   width: number;
   height: number;
   error: string | null;
+  /** The line of sketch.js the error came from, if the browser said. */
+  errorLine: number | null;
   ready: boolean;
 }
 
@@ -79,6 +81,7 @@ const initialRuntime: RuntimeState = {
   width: 0,
   height: 0,
   error: null,
+  errorLine: null,
   ready: false,
 };
 
