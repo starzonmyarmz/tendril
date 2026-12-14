@@ -436,6 +436,13 @@ export const actions = {
     });
   },
 
+  /** Adds the sketch to History when someone asks for it, rather than because they changed something. */
+  saveVersion() {
+    if (!getState().current) return;
+    actions.recordHistory();
+    toast("Saved this version to History");
+  },
+
   restoreHistory(entry: HistoryEntry) {
     updateMeta((m) => ({ ...m, seed: entry.seed, params: { ...(m.params || {}), ...entry.params } }));
     sendLive({ type: "setKnobs", values: entry.params });

@@ -151,6 +151,19 @@ describe("history", () => {
     expect(history[0].seed).toBe(69);
   });
 
+  test("saving a version says so, even when it's already there", () => {
+    actions.saveVersion();
+    actions.saveVersion();
+    expect(meta().history).toHaveLength(1);
+    expect(getState().toasts.map((t) => t.message)).toEqual(["Saved this version to History", "Saved this version to History"]);
+  });
+
+  test("saving a version does nothing without a sketch", () => {
+    setState({ current: null });
+    actions.saveVersion();
+    expect(getState().toasts).toEqual([]);
+  });
+
   test("restoring an entry sends its params and seed to the live sketch", () => {
     actions.setKnob("size", 5);
     live.mockClear();

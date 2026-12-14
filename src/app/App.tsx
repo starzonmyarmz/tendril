@@ -90,7 +90,7 @@ export function App() {
       }
       if (mod && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        actions.recordHistory();
+        if (!e.repeat) actions.saveVersion();
         return;
       }
       if (mod && e.key.toLowerCase() === "e") {
@@ -206,7 +206,7 @@ function coreCommands() {
       { id: "step", title: "Step one frame", group: "Playback", shortcut: ".", run: () => actions.step(1) },
       { id: "restart", title: "Restart from the beginning", group: "Playback", run: actions.restart },
       { id: "duplicate", title: "Duplicate sketch", group: "Sketch", run: () => void actions.duplicateSketch() },
-      { id: "save-history", title: "Save this version to history", group: "Sketch", shortcut: `${modKey}S`, run: actions.recordHistory },
+      { id: "save-history", title: "Save this version to history", group: "Sketch", shortcut: `${modKey}S`, run: actions.saveVersion },
       { id: "rename", title: "Rename sketch", group: "Sketch", run: () => actions.openDialog("rename") },
     );
     cmds.push(
