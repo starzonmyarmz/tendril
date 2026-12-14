@@ -176,7 +176,7 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
 
   const deleteBlock = useCallback(
     (b: Block) => {
-      if (b.shadow) return;
+      if (!b.movable) return;
       ws.transact(() => ws.deleteBlock(b, true));
       setEditorState({ selectedId: null });
       rootRef.current?.focus({ preventScroll: true });
@@ -223,17 +223,17 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     } else if (mod && key === "y") {
       e.preventDefault();
       ws.undo(true);
-    } else if (mod && key === "c" && target && !target.shadow) {
+    } else if (mod && key === "c" && target?.movable) {
       e.preventDefault();
       clipboard = ws.copyState(target);
-    } else if (mod && key === "x" && target && !target.shadow) {
+    } else if (mod && key === "x" && target?.movable) {
       e.preventDefault();
       clipboard = ws.copyState(target);
       deleteBlock(target);
     } else if (mod && key === "v" && clipboard) {
       e.preventDefault();
       paste(clipboard, selected);
-    } else if (mod && key === "d" && target && !target.shadow) {
+    } else if (mod && key === "d" && target?.movable) {
       e.preventDefault();
       paste(ws.copyState(target), target);
     } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && target?.spec.previous && !mod && !e.altKey && !e.shiftKey) {

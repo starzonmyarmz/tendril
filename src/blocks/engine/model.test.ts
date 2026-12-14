@@ -227,6 +227,22 @@ describe("value inputs", () => {
     expect(c.getInputTargetBlock("X")).toBe(shadow);
   });
 
+  test("a shadow stays in its input unless the input can be left empty", () => {
+    const ws = load(circle("c"), withId("p", block("random_pick", {}, { A: 0, B: 90, C: 40 })));
+    const size = at(ws, "c").getInputTargetBlock("SIZE")!;
+    expect(size.movable).toBe(false);
+    ws.deleteBlock(size);
+    expect(at(ws, "c").getInputTargetBlock("SIZE")).toBe(size);
+
+    const pick = at(ws, "p");
+    const forty = pick.getInputTargetBlock("C")!;
+    expect(forty.movable).toBe(true);
+    ws.detach(forty);
+    expect(pick.getInputTargetBlock("C")).toBeNull();
+    expect(forty).toMatchObject({ shadow: false, parent: null });
+    expect(ws.getTopBlocks()).toContain(forty);
+  });
+
   test("plugging in a block replaces the one there and sets it loose beside the root", () => {
     const ws = load({ ...circle("c"), x: 100, y: 200 });
     const c = at(ws, "c");

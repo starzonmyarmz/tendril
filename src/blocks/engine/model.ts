@@ -124,6 +124,13 @@ export class Block {
     return this.spec.next;
   }
 
+  /** Whether it can be dragged, selected and deleted. Shadows can't, unless their input can be left empty. */
+  get movable() {
+    if (!this.shadow) return true;
+    const part = this.parentInput === null ? null : this.parent?.getInput(this.parentInput);
+    return part?.kind === "value" && !!part.optional;
+  }
+
   get isHat() {
     return !this.spec.previous && this.spec.output === undefined;
   }
@@ -694,7 +701,11 @@ export class Workspace {
     if (b.parentInput === null) p.next = null;
     else {
       const slot = p.slots.get(b.parentInput);
-      if (slot && slot.block === b) slot.block = null;
+      if (slot?.block === b) slot.block = null;
+      else if (slot?.shadow === b) {
+        slot.shadow = null;
+        b.shadow = false;
+      }
     }
     b.parent = null;
     b.parentInput = null;
@@ -807,7 +818,7 @@ export class Workspace {
 
   /** Deletes a block and everything inside it. With `heal`, the blocks after it close the gap. */
   deleteBlock(b: Block, heal = false) {
-    if (b.shadow) return;
+    if (!b.movable) return;
     if (heal) this.extract(b);
     else if (b.parent) this.detach(b);
     this.removeTree(b);

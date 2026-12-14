@@ -811,6 +811,30 @@ describe("Editor dragging", () => {
     expect(names("knob_color").sort()).toEqual(["ink", "ink2"]);
   });
 
+  describe("a number in “pick one of”", () => {
+    const picked = () => ["A", "B", "C", "D"].map((n) => ofType("random_pick")[0].getInputTargetBlock(n)?.getFieldValue("NUM"));
+    const forty = () => screen.getByDisplayValue("40").closest<HTMLElement>("[role=group]")!;
+    beforeEach(() => {
+      load({ blocks: { languageVersion: 0, blocks: [programBlock("random_pick", {}, { A: 0, B: 90, C: 40 })] } });
+    });
+
+    test("can be dragged out, as one undoable step", () => {
+      dragTo(forty(), [10, 10], [300, 200]);
+      expect(picked()).toEqual([0, 90, undefined, undefined]);
+      expect(ws.getTopBlocks().map((b) => b.type)).toEqual(["random_pick", "math_number"]);
+      act(() => ws.undo());
+      expect(picked()).toEqual([0, 90, 40, undefined]);
+      expect(ws.getTopBlocks()).toHaveLength(1);
+    });
+
+    test("can be deleted with the keyboard", async () => {
+      act(() => forty().focus());
+      await userEvent.keyboard("{Delete}");
+      expect(picked()).toEqual([0, 90, undefined, undefined]);
+      expect(ws.getTopBlocks()).toHaveLength(1);
+    });
+  });
+
   test("dragging a hat with Option moves it, since there can only be one", () => {
     load();
     const { x } = ofType("canvas_draw")[0];

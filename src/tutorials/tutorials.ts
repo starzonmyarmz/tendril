@@ -509,7 +509,7 @@ const tileMaze: Tutorial = {
     },
     {
       title: "Turn some tiles",
-      body: "Drag “turn by” from Move and turn under “move by”. Drop “pick one of” from Randomness onto its angle, make it 0 and 90, and drag the 40 out. Each tile now leans one way or the other, and the lines join up into a maze.",
+      body: "Drag “turn by” from Move and turn under “move by”. Drop “pick one of” from Randomness onto its angle, make it 0 and 90, and drag the 40 out by its edge. Each tile now leans one way or the other, and the lines join up into a maze.",
       highlight: { category: "random", block: "random_pick" },
       learn: learn("random_pick"),
       check: ({ ws }) => picksQuarterTurns(ws),

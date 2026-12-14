@@ -6,7 +6,7 @@ export type Check = string[] | null;
 export type Part =
   | { kind: "label"; text: string }
   | { kind: "field"; field: FieldSpec }
-  | { kind: "value"; name: string; check: Check }
+  | { kind: "value"; name: string; check: Check; optional?: boolean }
   | { kind: "statement"; name: string };
 
 /** What a block type looks like and how it connects. Built from Blockly-style JSON definitions. */
@@ -58,7 +58,7 @@ export function parseMessage(message: string, args: Array<Record<string, unknown
     }
     const arg = args[Number(m[1]) - 1];
     if (!arg) continue;
-    if (arg.type === "input_value") parts.push({ kind: "value", name: String(arg.name), check: toCheck(arg.check) });
+    if (arg.type === "input_value") parts.push({ kind: "value", name: String(arg.name), check: toCheck(arg.check), optional: arg.optional === true || undefined });
     else if (arg.type === "input_statement") parts.push({ kind: "statement", name: String(arg.name) });
     else if (arg.type === "input_dummy" || arg.type === "input_end_row") continue;
     else if (arg.type === "field_label" || arg.type === "field_label_serializable") {

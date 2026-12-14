@@ -4,6 +4,8 @@ import { anyInput, entry, num, numberInput, type BlockModule } from "./shared";
 
 const style = styleFor("random");
 
+const PICKS = ["A", "B", "C", "D"];
+
 export const randomModule: BlockModule = {
   key: "random",
   name: "Randomness",
@@ -35,7 +37,7 @@ export const randomModule: BlockModule = {
     {
       type: "random_pick",
       message0: "pick one of %1 %2 %3 %4",
-      args0: [anyInput("A"), anyInput("B"), anyInput("C"), anyInput("D")],
+      args0: PICKS.map((name) => ({ ...anyInput(name), optional: true })),
       inputsInline: true,
       output: null,
       style,
@@ -68,8 +70,8 @@ export const randomModule: BlockModule = {
     },
     random_pick: (b, g) => {
       g.usesRandom = true;
-      const items = ["A", "B", "C", "D"].map((n) => g.valueToCode(b, n, Order.NONE)).filter(Boolean);
-      return [`random([${items.join(", ")}])`, Order.FUNCTION_CALL];
+      const items = PICKS.map((n) => g.valueToCode(b, n, Order.NONE)).filter(Boolean);
+      return [`random([${items.join(", ") || "0"}])`, Order.FUNCTION_CALL];
     },
     random_chance: (b, g) => {
       g.usesRandom = true;

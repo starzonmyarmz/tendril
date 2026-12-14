@@ -114,6 +114,28 @@ test("dragging a block out of a stack leaves the blocks below it", async ({ page
   expect((await grid.boundingBox())!.y).toBeLessThan(gridAt.y);
 });
 
+test("a number dragged out of “pick one of” by its edge leaves the choices", async ({ page }) => {
+  await page.setViewportSize({ width: 2400, height: 1800 });
+  await page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Randomness" }).click();
+  const source = workspace(page).getByRole("button", { name: "pick one of" });
+  const slot = workspace(page).getByRole("group", { name: "draw" }).getByRole("textbox", { name: "random between" });
+  const from = (await source.boundingBox())!;
+  const to = (await slot.boundingBox())!;
+  await page.mouse.move(from.x + 10, from.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 10, to.y + 4, { steps: 10 });
+  await page.mouse.up();
+  await expect(code(page)).toContainText("random([10, 20, 40])");
+
+  const pick = workspace(page).getByRole("group", { name: "pick one of" }).first();
+  const forty = (await pick.getByRole("textbox").nth(2).boundingBox())!;
+  await page.mouse.move(forty.x - 2, forty.y + forty.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(forty.x + 60, forty.y + 200, { steps: 10 });
+  await page.mouse.up();
+  await expect(code(page)).toContainText("random([10, 20])");
+});
+
 test("the arrow keys move a block through its stack and into the one below", async ({ page }) => {
   const noOutline = workspace(page).getByRole("group", { name: "no outline" });
   await noOutline.focus();
