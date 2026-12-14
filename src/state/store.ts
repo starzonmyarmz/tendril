@@ -228,6 +228,14 @@ function sidebarView(s: AppState): View {
 
 export const isSidebarOpen = (s: AppState) => s.sidebarOpen[sidebarView(s)];
 
+/** The first title no sketch in the library has, trying each number from `from`. */
+function freeTitle(title: (n: number) => string, from = 1) {
+  const taken = new Set(getState().library.map((s) => s.meta.title));
+  let n = from;
+  while (taken.has(title(n))) n++;
+  return title(n);
+}
+
 let libraryLoads = 0;
 let libraryShown = 0;
 
@@ -280,8 +288,11 @@ export const actions = {
     setState({ current: null, schema: {}, runtime: { ...initialRuntime }, compare: null, browsing: true, focusMode: false, dialog: null, paletteOpen: false });
   },
 
-  async createSketch(title: string, files: Record<string, string>, open = true) {
+  /** Adds a number to the title when another sketch has it. */
+  async createSketch(wanted: string, files: Record<string, string>, open = true) {
+    const title = freeTitle((n) => (n === 1 ? wanted : `${wanted} ${n}`));
     const withRuntime: Record<string, string> = { ...files, "tendril.js": await runtimeJs() };
+    if (title !== wanted) withRuntime["tendril.json"] = serializeMeta({ ...parseMeta(files["tendril.json"], title), title });
     if (!withRuntime["index.html"]) withRuntime["index.html"] = indexHtml(title);
     const script = dataJs(files["data.json"]);
     if (script != null) {
@@ -295,7 +306,7 @@ export const actions = {
   },
 
   async createBlankSketch() {
-    const title = `Untitled No. ${getState().library.length + 1}`;
+    const title = freeTitle((n) => `Untitled No. ${n}`, getState().library.length + 1);
     const { starterBlocksFiles } = await import("../blocks");
     const starter = starterBlocksFiles();
     const id = await actions.createSketch(title, { ...newSketchFiles(title, starter["sketch.js"]), "blocks.json": starter["blocks.json"] });

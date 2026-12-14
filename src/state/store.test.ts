@@ -36,7 +36,7 @@ const savedMeta = () => JSON.parse(mocked.writeSketchFiles.mock.lastCall![1]["te
 
 beforeEach(async () => {
   vi.useFakeTimers();
-  vi.stubGlobal("localStorage", { setItem: vi.fn() });
+  vi.stubGlobal("localStorage", { getItem: () => null, setItem: vi.fn() });
   vi.clearAllMocks();
   mocked.writeSketchFiles.mockResolvedValue();
   registerLiveSender(live);
@@ -346,6 +346,37 @@ describe("deleteSketch", () => {
     mocked.listSketches.mockResolvedValueOnce([]);
     await actions.deleteSketch("sketch");
     expect(getState().thumbs).toEqual(new Map([["other", "kept"]]));
+  });
+});
+
+describe("names of new sketches", () => {
+  const titled = (...titles: string[]) => setState({ library: titles.map((title) => ({ id: title, path: "", meta: { title }, modified: 0 })) });
+  const created = () => {
+    const [name, files] = mocked.createSketch.mock.lastCall!;
+    return [name, JSON.parse(files["tendril.json"]).title];
+  };
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ text: async () => "runtime" })));
+    mocked.listSketches.mockResolvedValue([]);
+  });
+
+  test.each([
+    [[], "Flow Field"],
+    [["Flow Field"], "Flow Field 2"],
+    [["Flow Field", "Flow Field 2"], "Flow Field 3"],
+    [["Flow Field 2"], "Flow Field"],
+  ])("with %j in the library, another Flow Field is called %s", async (titles, title) => {
+    titled(...titles);
+    await actions.createSketch("Flow Field", { "tendril.json": serializeMeta({ title: "Flow Field", seed: 4 }) }, false);
+    expect(created()).toEqual([title, title]);
+  });
+
+  test("a blank sketch skips a number that's taken, as after deleting an earlier one", async () => {
+    titled("Untitled No. 2", "Untitled No. 3");
+    mocked.readSketch.mockResolvedValueOnce({ id: "new", path: "", files: {} });
+    await actions.createBlankSketch();
+    expect(created()).toEqual(["Untitled No. 4", "Untitled No. 4"]);
   });
 });
 

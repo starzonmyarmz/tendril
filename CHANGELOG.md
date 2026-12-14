@@ -27,6 +27,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Type a knob’s number or the seed with only the keyboard: press Enter on it, type, and press Enter again. Emptying the field keeps the old number, where it used to become 0.
 - Saving a version with ⌘S or Ctrl+S says it’s saved to History.
 - History marks the version you’re on. One picked to compare has a dashed outline.
+- New sketches don’t repeat a name that’s taken. Opening Flow Field twice gives you “Flow Field” and “Flow Field 2”, and a blank sketch skips to the next free number.
 - Space presses the button you’ve reached with Tab. It used to play or pause the sketch instead.
 - Thumbnails under Variations keep their whole border when the artwork is wide or tall. It used to disappear wherever the picture reached the edge, until you hovered over it.
 
