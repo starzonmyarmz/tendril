@@ -120,6 +120,10 @@ export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<Ap
   appStore.set({ ...getState(), ...p });
 }
 
+export function patchRuntime(patch: Partial<RuntimeState>) {
+  setState((s) => ({ runtime: { ...s.runtime, ...patch } }));
+}
+
 export const subscribe = appStore.subscribe;
 
 export function useStore<T>(selector: (s: AppState) => T): T {
@@ -625,7 +629,7 @@ export const actions = {
   },
   scrub(time: number) {
     sendLive({ type: "setTime", time });
-    setState((s) => ({ runtime: { ...s.runtime, time } }));
+    patchRuntime({ time });
   },
   setSpeed(speed: number) {
     setState({ speed });
