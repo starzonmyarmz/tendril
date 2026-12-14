@@ -326,6 +326,7 @@ export const actions = {
   },
 
   async deleteSketch(id: string) {
+    if (getState().current?.id === id) await persistMetaNow();
     await backend.deleteSketch(id);
     setState((s) => ({ thumbs: new Map([...s.thumbs].filter(([key]) => key !== id)) }));
     if (getState().current?.id === id) setState({ current: null, schema: {} });

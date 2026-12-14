@@ -154,6 +154,16 @@ code,
   }
 }
 
+.btn-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--paper);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--danger) 85%, var(--paper));
+  }
+}
+
 .btn-ghost {
   border-color: transparent;
 }

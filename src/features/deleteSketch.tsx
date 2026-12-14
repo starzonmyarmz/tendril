@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { registerDialog } from "../app/registry";
 import { registerCommands } from "../app/commands";
+import { isWindows } from "../export/exporters";
 import { actions, errorMessage, getState, toast } from "../state/store";
 import { Button, Dialog } from "../ui/controls";
 
@@ -9,6 +10,18 @@ interface DeleteSketchDialogProps {
   props: Record<string, unknown>;
 }
 
+const COPY = isWindows
+  ? {
+      ask: (title: string) => `“${title}” and its folder will move to the Recycle Bin.`,
+      button: "Move to Recycle Bin",
+      done: (title: string) => `Moved “${title}” to the Recycle Bin`,
+    }
+  : {
+      ask: (title: string) => `“${title}” and its folder will move to the Trash.`,
+      button: "Move to Trash",
+      done: (title: string) => `Moved “${title}” to the Trash`,
+    };
+
 function DeleteSketchDialog({ onClose, props }: DeleteSketchDialogProps) {
   const id = String(props.id);
   const title = String(props.title);
@@ -16,20 +29,19 @@ function DeleteSketchDialog({ onClose, props }: DeleteSketchDialogProps) {
   return (
     <Dialog title="Delete sketch" onClose={onClose} width={420}>
       <div className="stack">
-        <p>
-          Delete “{title}” and its folder? This can’t be undone.
-        </p>
+        <p>{COPY.ask(title)}</p>
         <div className="dialog-actions">
-          <Button onClick={onClose}>Cancel</Button>
+          <Button autoFocus onClick={onClose}>
+            Cancel
+          </Button>
           <Button
-            variant="primary"
-            autoFocus
+            variant="danger"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
               try {
                 await actions.deleteSketch(id);
-                toast(`Deleted “${title}”`);
+                toast(COPY.done(title));
                 onClose();
               } catch (e) {
                 toast(`Couldn’t delete: ${errorMessage(e)}`, "error");
@@ -37,7 +49,7 @@ function DeleteSketchDialog({ onClose, props }: DeleteSketchDialogProps) {
               }
             }}
           >
-            Delete
+            {COPY.button}
           </Button>
         </div>
       </div>

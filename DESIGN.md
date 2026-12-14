@@ -113,7 +113,7 @@ Line icons on a 20×20 viewBox with a 1.3 stroke, one weight everywhere, rendere
 
 Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 
-- **Button:** `default` (hairline border), `primary` (ink fill, paper text; at most one per view), `ghost` (no border until hover).
+- **Button:** `default` (hairline border), `primary` (ink fill, paper text; at most one per view), `danger` (`--danger` fill, paper text, in place of `primary` when it deletes something; Cancel gets the focus, so Return can’t confirm it), `ghost` (no border until hover).
 - **IconButton:** square, ghost style, `active` shows the `--wash-strong` fill.
 - **Slider:** thin track in `--hairline-strong`, small round ink handle, value in mono beside it. Dragging dims the surrounding chrome.
 - **NumberField:** mono value, edit by click or by dragging horizontally.

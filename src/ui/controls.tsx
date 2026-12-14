@@ -7,7 +7,7 @@ import { setState } from "../state/store";
 import { trackPointer } from "./trackPointer";
 
 interface ButtonProps extends ComponentProps<"button"> {
-  variant?: "default" | "primary" | "ghost";
+  variant?: "default" | "primary" | "danger" | "ghost";
   icon?: string;
 }
 

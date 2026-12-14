@@ -27,29 +27,32 @@ beforeEach(() => {
 });
 
 describe("delete sketch dialog", () => {
-  test("names the sketch and warns it can't be undone", () => {
+  test("names the sketch, says where it goes, and Return doesn't delete it", async () => {
     open();
     expect(screen.getByRole("dialog", { name: "Delete sketch" })).toBeInTheDocument();
-    expect(screen.getByText("Delete “Rosette” and its folder? This can’t be undone.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Delete" })).toHaveFocus();
+    expect(screen.getByText("“Rosette” and its folder will move to the Trash.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(mocked.deleteSketch).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
-  test("Delete removes the sketch, confirms with a toast and closes", async () => {
+  test("Move to Trash removes the sketch, confirms with a toast and closes", async () => {
     open();
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await userEvent.click(screen.getByRole("button", { name: "Move to Trash" }));
     expect(mocked.deleteSketch).toHaveBeenCalledWith("sketch");
     expect(getState().current).toBeNull();
-    expect(getState().toasts.map((t) => t.message)).toEqual(["Deleted “Rosette”"]);
+    expect(getState().toasts.map((t) => t.message)).toEqual(["Moved “Rosette” to the Trash"]);
     expect(onClose).toHaveBeenCalledOnce();
   });
 
   test("a failed delete reports the error and leaves the dialog open to try again", async () => {
     mocked.deleteSketch.mockRejectedValueOnce(new Error("permission denied"));
     open();
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await userEvent.click(screen.getByRole("button", { name: "Move to Trash" }));
     expect(getState().toasts).toEqual([expect.objectContaining({ message: "Couldn’t delete: permission denied", tone: "error" })]);
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Move to Trash" })).toBeEnabled();
     expect(getState().current).not.toBeNull();
   });
 
