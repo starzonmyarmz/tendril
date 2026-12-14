@@ -92,6 +92,48 @@ describe("hand-written code that blocks generate exactly", () => {
     expect(typesOf(draw)).not.toContain("shape_arc");
   });
 
+  describe("rounding", () => {
+    const ops = (code: string) => ofType(code, "math_round").map((b) => b.fields?.OP);
+    const inDraw = (line: string) => `function draw() {\n  ${line}\n}\n`;
+
+    test("round(), ceil() and floor() become blocks", () => {
+      const code = inDraw("circle(round(x), ceil(x), floor(x));");
+      expect(ops(code)).toEqual(["ROUND", "ROUNDUP", "ROUNDDOWN"]);
+      expect(regenerate(code)).toBe(code);
+    });
+
+    test("Math's versions become the same blocks", () => {
+      const code = inDraw("circle(Math.round(x), Math.ceil(x), Math.floor(x));");
+      expect(ops(code)).toEqual(["ROUND", "ROUNDUP", "ROUNDDOWN"]);
+      expect(regenerate(code)).toBe(inDraw("circle(round(x), ceil(x), floor(x));"));
+    });
+
+    test.each([
+      ["decimal places", inDraw("circle(round(x, 2), Math.round(x, 2), 1);")],
+      ["a sketch's own floor", `const floor = 4;\n\n${inDraw("circle(Math.floor(x), floor, 1);")}`],
+      ["code that runs before p5 loads", "let x;\nx = Math.floor(3.5);\n"],
+      ["a function called before p5 loads", "const n = cells(90);\n\nfunction cells(w) {\n  return Math.floor(w / 40);\n}\n\nfunction draw() {\n  circle(Math.floor(n), 1, 2);\n}\n"],
+      ["text in a line no block writes", inDraw("const n = Math.floor(x) + 1;")],
+    ])("%s stays as it's written", (_name, code) => {
+      expect(ops(code)).toEqual([]);
+      expect(regenerate(code)).toBe(code);
+    });
+
+    test("a Math call in code text doesn't stop the blocks around it", () => {
+      const code = inDraw("circle(list[Math.floor(x)], 1, 2);");
+      expect(typesOf(code)).toContain("shape_circle");
+      expect(regenerate(code)).toBe(code);
+    });
+
+    test("a knob that rounds is a knob block", () => {
+      const knob = (value: string) => `const P = knobs({\n  x: { min: 0, max: () => ${value}, value: 1 },\n});\n\nfunction draw() {\n  circle(P.x, 1, 2);\n}\n`;
+      const code = knob("Math.round(width / 3)");
+      expect(typesOf(code)).toContain("knob_number");
+      expect(ops(code)).toEqual(["ROUND"]);
+      expect(regenerate(code)).toBe(knob("round(width / 3)"));
+    });
+  });
+
   test("a closed custom shape keeps its vertices", () => {
     const code = "function draw() {\n  beginShape();\n    vertex(1, 2);\n    vertex(3, 4);\n  endShape(CLOSE);\n}\n";
     expect(ofType(code, "shape_custom").map((b) => b.fields?.CLOSED)).toEqual(["TRUE"]);

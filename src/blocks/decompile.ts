@@ -1,6 +1,7 @@
 import { parse, parseExpressionAt, type Comment, type Program } from "acorn";
 import type { AnyNode } from "./ast";
 import { randomReader, readAsRandom, type RandomReader } from "./oldRandom";
+import { readAsRounding, readSketchAsRounding, roundingNames } from "./oldRounding";
 import { compileWorkspaceJson, ensureBlocks, generateBlock, MODULES } from "./registry";
 import { chain } from "./programs";
 import { num, type BlockState, type InputState } from "./defs/shared";
@@ -273,6 +274,7 @@ class Reader {
     private allowed: (type: string) => boolean,
     private rowsFrom: string,
     private random: RandomReader,
+    private rounding: Set<string>,
   ) {
     this.rows = parseExpressionAt(rowsFrom, 0, { ecmaVersion: "latest" }) as AnyNode;
   }
@@ -439,6 +441,8 @@ class Reader {
       let body = ast.body as AnyNode[];
       if (body[0] && isKnobsDeclaration(body[0])) body = body.slice(1);
       if (body[0] && isVariableList(body[0]) && body.length === nodes.length + 1) body = body.slice(1);
+      if (sameAst(body, nodes)) return true;
+      readAsRounding(body, this.rounding);
       return sameAst(body, nodes);
     } catch {
       return false;
@@ -491,7 +495,7 @@ class Reader {
     for (const p of props) {
       const lead = this.takeComments(p.start);
       for (const c of lead) entries.push({ type: "code_line", fields: { CODE: `// ${c}` } });
-      const knob = knobBlock(p, this.text(p), (n) => this.value(n, ["Number"]));
+      const knob = knobBlock(p, this.text(p), (n) => this.value(n, ["Number"]), this.rounding);
       if (knob) {
         entries.push(knob);
         continue;
@@ -540,7 +544,7 @@ function knobNumber(n: AnyNode, read: (n: AnyNode) => BlockState): InputState | 
 const blockTypesIn = (b: BlockState): string[] => [b.type, ...Object.values(b.inputs ?? {}).flatMap((i) => [i.shadow, i.block].flatMap((c) => (c ? blockTypesIn(c) : [])))];
 
 /** A knob block for one `name: …` entry of knobs({ … }) that it writes exactly the same, else null. */
-function knobBlock(p: AnyNode, text: string, read: (n: AnyNode) => BlockState): BlockState | null {
+function knobBlock(p: AnyNode, text: string, read: (n: AnyNode) => BlockState, rounding: Set<string>): BlockState | null {
   const key = p.key as AnyNode;
   if (p.type !== "Property" || p.computed || p.shorthand || p.kind !== "init" || key.type !== "Identifier") return null;
   const name = key.name as string;
@@ -568,7 +572,11 @@ function knobBlock(p: AnyNode, text: string, read: (n: AnyNode) => BlockState): 
     const ws = new Workspace();
     const gen = generateBlock(ws, ws.append(state));
     if (!gen || gen.value) return null;
-    const entry = (code: string) => (parseExpressionAt(`({${code}})`, 0, { ecmaVersion: "latest" }) as AnyNode).properties;
+    const entry = (code: string) => {
+      const object = parseExpressionAt(`({${code}})`, 0, { ecmaVersion: "latest" }) as AnyNode;
+      readAsRounding(object, rounding);
+      return object.properties;
+    };
     return sameAst(entry(gen.code), entry(text)) ? state : null;
   } catch {
     return null;
@@ -734,6 +742,8 @@ export function decompile(code: string): object {
   const ast = parse(code, { ecmaVersion: "latest", sourceType: "script", onComment: comments });
   const random = randomReader(ast);
   readAsRandom(ast, random);
+  const rounding = roundingNames(ast);
+  readSketchAsRounding(ast, rounding);
   const degrees = /angleMode\(\s*DEGREES\s*\)/.test(code);
   const centered = /rectMode\(\s*CENTER\s*\)/.test(code);
   const allowed = (type: string) => (degrees || !ANGLE_TYPES.has(type)) && (centered || !CENTER_TYPES.has(type));
@@ -743,11 +753,12 @@ export function decompile(code: string): object {
   const runsTheSame = (json: object, rowsFrom?: string) => {
     const compiled = parse(compileWorkspaceJson(json, rowsFrom), { ecmaVersion: "latest" });
     readAsRandom(compiled, random);
+    readSketchAsRounding(compiled, rounding);
     return sameAst(compiled.body, knobsNamed.body);
   };
   for (const blocks of [allowed, (type: string) => allowed(type) && !VARIABLE_TYPES.has(type) && !hasVariableField(type)]) {
     try {
-      const read = (types: typeof blocks) => new Reader(code, comments, types, loaded ?? DATA_CALL, random).program(ast);
+      const read = (types: typeof blocks) => new Reader(code, comments, types, loaded ?? DATA_CALL, random, rounding).program(ast);
       const tops = read(blocks);
       // Blend blocks make draw() start with a reset. Code that doesn't keeps its blend modes as text.
       for (const way of /\bblendMode\b/.test(code) ? [tops, read((type) => blocks(type) && type !== "color_blend")] : [tops]) {
