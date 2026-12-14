@@ -1,7 +1,7 @@
 import type { Workspace, WorkspaceEvent } from "../blocks/engine/model";
 import { categoryOf, compileWorkspaceJson, highlightBlocks, highlightToolboxBlock, highlightToolboxCategory, matchesPick, onActiveWorkspace, getActiveWorkspace } from "../blocks";
 import { getBlocksUi, setBlocksUi } from "../blocks/workspace";
-import { loadSample, tidyRecords } from "../data/store";
+import { dataJson, loadSample } from "../data/store";
 import { createStore } from "../state/createStore";
 import { actions, getState, setState, subscribe } from "../state/store";
 import { jsonFile } from "../lib/jsonFile";
@@ -239,7 +239,7 @@ export async function startTutorial(id: string, opts: { fresh?: boolean } = {}) 
     ...newSketchFiles(t.sketchTitle, compileWorkspaceJson(json), data ? { dataFile: data.fileName } : {}),
     "blocks.json": jsonFile(json),
   };
-  if (data) files["data.json"] = JSON.stringify(tidyRecords(data.records));
+  if (data) files["data.json"] = dataJson(data);
   const sketchId = await actions.createSketch(t.sketchTitle, files);
   actions.setView("blocks");
   set({ tutorial: t, sketchId, satisfied: false, missing: null });
