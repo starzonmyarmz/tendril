@@ -9,7 +9,15 @@ import { IconButton } from "../ui/controls";
 import { Icon } from "../ui/Icon";
 import { Menu, MenuItem } from "../ui/Menu";
 
+/** A shorter list is quicker to read than to filter. */
+const FILTER_FROM = 10;
+
 const titleOf = (s: SketchSummary) => String(s.meta.title || s.id);
+
+function matches(title: string, filter: string) {
+  const words = filter.toLowerCase().split(/\s+/);
+  return words.every((w) => title.toLowerCase().includes(w));
+}
 
 interface OpenMenu {
   sketch: SketchSummary;
@@ -20,8 +28,18 @@ export function Sidebar() {
   const library = useStore((s) => s.library);
   const currentId = useStore((s) => s.current?.id);
   const browsing = useStore((s) => s.browsing);
+  const [typed, setTyped] = useState("");
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   const menuButton = useRef<HTMLElement>(null);
+  const filterable = library.length >= FILTER_FROM;
+  const filter = filterable ? typed.trim() : "";
+  const shown = filter ? library.filter((s) => matches(titleOf(s), filter)) : library;
+
+  const hidesOpen = !!filter && !!currentId && !shown.some((s) => s.id === currentId);
+  useEffect(() => {
+    if (hidesOpen) setTyped("");
+    // Only when another sketch opens: typing can hide the open one.
+  }, [currentId]);
 
   function toggleMenu(sketch: SketchSummary, button: HTMLElement) {
     menuButton.current = button;
@@ -40,9 +58,22 @@ export function Sidebar() {
           <span>Your sketches</span>
           <IconButton icon="plus" label="New sketch" onClick={() => actions.createBlankSketch()} />
         </div>
+        {filterable && (
+          <input
+            className="text-input sidebar-filter"
+            aria-label="Filter your sketches"
+            placeholder="Filter"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setTyped("");
+            }}
+          />
+        )}
         {library.length === 0 && <p className="sidebar-note">Sketches you make or copy from an example show up here.</p>}
+        {filter && shown.length === 0 && <p className="sidebar-note">No sketches match “{filter}”.</p>}
         <ul className="sketch-list">
-          {library.map((s) => (
+          {shown.map((s) => (
             <li
               key={s.id}
               className="sketch-row"

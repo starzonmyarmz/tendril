@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { revealSketchFolder } from "../export";
@@ -116,6 +116,49 @@ describe("Sidebar", () => {
       env.tauri = false;
       await openMenu();
       expect(items()).toEqual(["Rename…", "Duplicate", "Delete…"]);
+    });
+  });
+
+  describe("the filter", () => {
+    const many = [...Array.from({ length: 9 }, (_, i) => summary(`s${i}`, `Untitled No. ${i + 1}`)), summary("moss", "Moss Garden")];
+    const field = () => screen.getByRole("textbox", { name: "Filter your sketches" });
+    const listed = () => screen.queryAllByRole("listitem").map((li) => li.textContent);
+
+    test("is there only for a long list", () => {
+      show(many.slice(1));
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+      cleanup();
+      show(many);
+      expect(field()).toBeInTheDocument();
+    });
+
+    test("keeps titles with every word typed, and Escape clears it", async () => {
+      show(many);
+      await userEvent.type(field(), "garden mo");
+      expect(listed()).toEqual(["Moss Garden"]);
+      await userEvent.type(field(), "x");
+      expect(listed()).toEqual([]);
+      expect(screen.getByText("No sketches match “garden mox”.")).toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+      expect(listed()).toHaveLength(10);
+    });
+
+    test("clears when a sketch it hides opens, but not for one it shows", async () => {
+      show(many, "s0");
+      await userEvent.type(field(), "moss");
+      expect(listed()).toEqual(["Moss Garden"]);
+      const opened = (id: string) => act(() => setState((s) => ({ current: { ...s.current!, id } })));
+      opened("moss");
+      expect(field()).toHaveValue("moss");
+      opened("s3");
+      expect(field()).toHaveValue("");
+    });
+
+    test("stops applying when the list gets short enough to lose it", async () => {
+      show(many);
+      await userEvent.type(field(), "moss");
+      act(() => setState({ library: many.slice(1) }));
+      expect(listed()).toHaveLength(9);
     });
   });
 

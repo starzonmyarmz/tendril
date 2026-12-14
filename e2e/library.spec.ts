@@ -54,3 +54,9 @@ test("a sketch's menu opens by the pointer, inside the window", async ({ page })
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
 });
+
+test("the filter narrows a long list", async ({ page }) => {
+  await openLibrary(page);
+  await page.getByRole("textbox", { name: "Filter your sketches" }).fill("moss");
+  await expect(page.getByRole("complementary").getByRole("listitem")).toHaveText(["Moss Garden", "Moss"]);
+});

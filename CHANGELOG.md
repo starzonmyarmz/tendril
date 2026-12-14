@@ -9,6 +9,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Undo and redo in Play, with ⌘Z and ⇧⌘Z (Ctrl+Z and Ctrl+Y). They cover knobs, seeds, mutations, versions from History, Reset all, animations and the canvas size. Edit keeps its own undo for blocks and code, and undoing never removes a version from History.
 - When a sketch stops with an error, Tendril says which line it’s on, and “Show in code” takes you there.
 - Right-click a sketch in the library, or click its ⋯ button, to rename, duplicate or delete it, or show its folder. It doesn’t have to be open.
+- Filter your sketches by name once you have ten or more.
 - Drop a knob straight onto another block, such as a palette knob on “random color from”. The knob goes into the knobs block, and its name goes where you dropped it. It works for any knob, wherever its kind of value fits.
 
 ### Changed
