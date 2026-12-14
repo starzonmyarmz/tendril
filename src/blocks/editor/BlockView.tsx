@@ -68,6 +68,9 @@ const FIELD_NOUNS: Record<FieldSpec["kind"], string> = {
 /** A label that is only a math symbol, like the × between a width and a height. */
 const MATH_SYMBOL = /^\p{Sm}$/u;
 
+/** Blocks whose five swatches are drawn as one strip. */
+const PALETTE_BLOCKS = new Set(["knob_palette", "color_palette"]);
+
 /** The words on a block, like "circle at x y size". */
 export function blockLabel(block: Block) {
   return rowsOf(block.spec, block.extra)
@@ -147,10 +150,10 @@ function RowView({ block, row, first, fallbackLabel }: RowViewProps) {
     <div className="blk-row">
       {row.map((p, i) => {
         if (p.kind === "label") nearest = p.text;
-        if (block.type === "knob_palette" && p.kind === "field" && p.field.kind === "swatch") return null;
+        if (PALETTE_BLOCKS.has(block.type) && p.kind === "field" && p.field.kind === "swatch") return null;
         return <PartView key={i} block={block} part={p} label={nearest || fallbackLabel} />;
       })}
-      {first && block.type === "knob_palette" && <PaletteField block={block} />}
+      {first && PALETTE_BLOCKS.has(block.type) && <PaletteField block={block} />}
       {first && block.type === "data_map" && !ctx.readOnly && <ScaleExample scale={block} />}
       {first && block.comment && (
         <button type="button" className="blk-comment" title={block.comment} aria-label="Edit comment" onClick={() => ctx.editComment(block)}>

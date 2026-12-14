@@ -277,6 +277,29 @@ describe("BlockView palette knob", () => {
   });
 });
 
+describe("BlockView palette", () => {
+  const HARBOR = ["#1d3557", "#457b9d", "#a8dadc", "#e63946", "#f1faee"];
+  const RISO = ["#ff48b0", "#0078bf", "#ffe800", "#00a95c", "#f4f2ee"];
+  const random = { type: "color_random_from_palette", inputs: { PALETTE: { shadow: { type: "color_palette" } } } };
+  const palette = () => ws.getAllBlocks().find((b) => b.type === "color_random_from_palette")!.slots.get("PALETTE")!.shadow!;
+
+  test("is picked as a whole, in one undo step", async () => {
+    show(random);
+    ws.clearUndo();
+    expect(screen.queryByLabelText("palette", { selector: "input[type=color]" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Choose a palette" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Riso" }));
+    expect(paletteColors(palette())).toEqual(RISO);
+    ws.undo();
+    expect(paletteColors(palette())).toEqual(HARBOR);
+  });
+
+  test("can't be picked in the flyout", () => {
+    show(random, { readOnly: true });
+    expect(screen.getByRole("button", { name: "Choose a palette" })).toBeDisabled();
+  });
+});
+
 describe("BlockView comments", () => {
   test("a commented block shows a button that edits the comment", async () => {
     const top = show(block("color_no_stroke"));

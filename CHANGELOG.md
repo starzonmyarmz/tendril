@@ -8,6 +8,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 - Drop a knob straight onto another block, such as a palette knob on “random color from”. The knob goes into the knobs block, and its name goes where you dropped it. It works for any knob, wherever its kind of value fits.
 
+### Changed
+
+- The palette block in Color shows its colors as one strip, like the palette knob. Click it to choose a whole palette. To use your own colors, drop a palette knob on it and change them in the knob panel. Colors you’ve already set stay as they are.
+
 ## [1.5.0] - 2026-12-13
 
 ### Added
