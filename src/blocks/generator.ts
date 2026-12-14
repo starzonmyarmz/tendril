@@ -1,3 +1,4 @@
+import { ANGLE_FUNCTIONS } from "./angles";
 import { builtinGenerators } from "./engine/builtins";
 import { CodeGenerator, Order } from "./engine/codegen";
 import type { Block, Workspace } from "./engine/model";
@@ -25,6 +26,8 @@ export class TendrilGenerator extends CodeGenerator {
   loopVars = new Set<string>();
   /** What the data is read from. Null until a block reads it, unless the code around the blocks settles it. */
   rowsFrom: string | null = null;
+  /** Whether the code around the blocks has p5 working in degrees. */
+  degrees = true;
 
   constructor() {
     super("Tendril");
@@ -32,8 +35,14 @@ export class TendrilGenerator extends CodeGenerator {
     Object.assign(this.forBlock, builtinGenerators);
   }
 
-  override init(workspace: Workspace) {
-    super.init(workspace);
+  /** Starts on a workspace whose sketch has p5 work in degrees or in radians. */
+  start(workspace: Workspace, degrees: boolean) {
+    this.init(workspace, degrees ? [] : ANGLE_FUNCTIONS);
+    this.degrees = degrees;
+  }
+
+  override init(workspace: Workspace, taken: string[] = []) {
+    super.init(workspace, taken);
     this.knobs = new Set();
     this.knobReads = [];
     this.usesRandom = false;
@@ -42,6 +51,7 @@ export class TendrilGenerator extends CodeGenerator {
     this.assignedVars = new Set();
     this.loopVars = new Set();
     this.rowsFrom = null;
+    this.degrees = true;
   }
 
   override scrub_(block: Block, code: string, thisOnly?: boolean): string {
@@ -52,6 +62,11 @@ export class TendrilGenerator extends CodeGenerator {
   /** Code for a value input, or `fallback` when it's empty. */
   value(block: Block, name: string, order: number = Order.NONE, fallback = "0") {
     return this.valueToCode(block, name, order) || fallback;
+  }
+
+  /** An angle in degrees, as p5 takes it in this sketch. */
+  angle(code: string) {
+    return this.degrees ? code : `radians(${code})`;
   }
 
   body(block: Block, name = "DO") {

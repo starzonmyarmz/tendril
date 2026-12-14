@@ -124,12 +124,14 @@ export class CodeGenerator {
     this.RESERVED_WORDS_ += `${words},`;
   }
 
-  init(ws: Workspace) {
+  /** Starts on a workspace, whose variables can't have the names in `taken`. */
+  init(ws: Workspace, taken: string[] = []) {
     this.workspace = ws;
     this.definitions_ = Object.create(null);
     this.functionNames_ = Object.create(null);
     if (this.nameDB_) this.nameDB_.reset();
     else this.nameDB_ = new Names(this.RESERVED_WORDS_);
+    for (const name of taken) this.nameDB_.getDistinctName(name);
     for (const v of ws.usedVariables()) this.nameDB_.getName(v, "VARIABLE");
   }
 

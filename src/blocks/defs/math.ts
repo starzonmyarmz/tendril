@@ -19,7 +19,9 @@ export const mathModule: BlockModule = {
   generators: {
     math_trig: (b, g) => {
       const fn = String(b.getFieldValue("OP")).toLowerCase();
-      return [`${fn}(${g.value(b, "NUM")})`, Order.FUNCTION_CALL];
+      const value = g.value(b, "NUM");
+      if (!fn.startsWith("a")) return [`${fn}(${g.angle(value)})`, Order.FUNCTION_CALL];
+      return [g.degrees ? `${fn}(${value})` : `degrees(${fn}(${value}))`, Order.FUNCTION_CALL];
     },
     math_distance: (b, g) => [`dist(${["X1", "Y1", "X2", "Y2"].map((name) => g.value(b, name)).join(", ")})`, Order.FUNCTION_CALL],
     math_change: (b, g) => {

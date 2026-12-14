@@ -105,7 +105,7 @@ export const repeatModule: BlockModule = {
       const radius = g.value(b, "RADIUS", Order.NONE, "200");
       const angleLine = g.usesVar(b, "ANGLE") ? `let ${g.loopVar(b, "ANGLE")} = (360 * ${i}) / ${count};\n` : "";
       const angle = angleLine ? g.varName(b, "ANGLE") : `(360 * ${i}) / ${count}`;
-      const inner = `${angleLine}push();\ntranslate(width / 2, height / 2);\nrotate(${angle});\ntranslate(${radius}, 0);\n` + g.body(b).replace(/^ {2}/gm, "") + "pop();\n";
+      const inner = `${angleLine}push();\ntranslate(width / 2, height / 2);\nrotate(${g.angle(angle)});\ntranslate(${radius}, 0);\n` + g.body(b).replace(/^ {2}/gm, "") + "pop();\n";
       return `${pre}for (let ${i} = 0; ${i} < ${count}; ${i}++) {\n${g.indent(inner)}}\n`;
     },
     repeat_split: (b, g) => {
@@ -144,11 +144,11 @@ export const repeatModule: BlockModule = {
         `translate(0, -${len});`,
         `if (${level} > 1) {`,
         "  push();",
-        `  rotate(${spread});`,
+        `  rotate(${g.angle(spread)});`,
         `  ${fn}(${len} * ${shrink}, ${level} - 1);`,
         "  pop();",
         "  push();",
-        `  rotate(${neg});`,
+        `  rotate(${g.angle(neg)});`,
         `  ${fn}(${len} * ${shrink}, ${level} - 1);`,
         "  pop();",
         "}",
