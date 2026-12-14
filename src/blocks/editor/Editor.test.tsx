@@ -509,6 +509,59 @@ describe("Editor knobs", () => {
     expect(drawStack()).toEqual(["shape_circle"]);
   });
 
+  describe("a palette knob dropped on a block's palette", () => {
+    const warm = { type: "knob_palette", fields: { NAME: "warm" } };
+    const withKnobs = (first: object) => ({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          { type: "knob_list", x: 0, y: 0, inputs: { DO: { block: first } } },
+          { type: "canvas_draw", x: 0, y: 200, inputs: { DO: { block: { type: "color_fill", inputs: { COLOR: { block: { type: "color_random_from_palette", inputs: { PALETTE: { shadow: { type: "color_palette" } } } } } } } } } },
+        ],
+      },
+    });
+    const dropOver = (el: HTMLElement) => {
+      fireEvent.pointerDown(el, { button: 0, clientX: 10, clientY: 10 });
+      fireEvent.pointerMove(window, { clientX: 0, clientY: 0 });
+      fireEvent.pointerUp(window, { clientX: 0, clientY: 0 });
+    };
+    const palette = () => ofType("color_random_from_palette")[0].getInputTargetBlock("PALETTE")!;
+
+    test("from the flyout, goes into the knobs block and leaves its name there, in one undo step", async () => {
+      load(withKnobs({ ...numberKnob("size"), next: { block: warm } }));
+      await userEvent.click(screen.getByRole("button", { name: "Knobs" }));
+      dropOver(flyout().getByRole("button", { name: "palette knob" }));
+      expect(knobList()).toEqual(["knob_number:size", "knob_palette:warm", "knob_palette:palette"]);
+      expect([palette().type, palette().getFieldValue("NAME")]).toEqual(["knob_get", "palette"]);
+      act(() => ws.undo());
+      expect(knobList()).toEqual(["knob_number:size", "knob_palette:warm"]);
+      expect(palette().type).toBe("color_palette");
+    });
+
+    test.each([
+      ["first", { ...warm, next: { block: numberKnob("size") } }],
+      ["in the middle", { ...numberKnob("size"), next: { block: { ...warm, next: { block: numberKnob("count") } } } }],
+      ["last", { ...numberKnob("size"), next: { block: warm } }],
+    ])("from the knobs block, where it was %s, stays in its place", (_where, first) => {
+      load(withKnobs(first));
+      const before = knobList();
+      dropOver(block("palette knob"));
+      expect(knobList()).toEqual(before);
+      expect([palette().type, palette().getFieldValue("NAME")]).toEqual(["knob_get", "warm"]);
+    });
+  });
+
+  test("a number knob isn't dropped on a palette or on another knob's numbers", async () => {
+    load({ blocks: { languageVersion: 0, blocks: [{ type: "knob_list", x: 0, y: 0, inputs: { DO: { block: numberKnob("size") } } }, { type: "color_random_from_palette", x: 0, y: 200, inputs: { PALETTE: { shadow: { type: "color_palette" } } } }] } });
+    await userEvent.click(screen.getByRole("button", { name: "Knobs" }));
+    const knob = flyout().getByRole("button", { name: "knob from to" });
+    fireEvent.pointerDown(knob, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 0, clientY: 0 });
+    fireEvent.pointerUp(window, { clientX: 0, clientY: 0 });
+    expect(ofType("knob_get")).toEqual([]);
+    expect([...knobList()].sort()).toEqual(["knob_number:count", "knob_number:size"]);
+  });
+
   test("a knob's name dropdown only offers knobs of the same kind", () => {
     const knobs = [
       { type: "knob_number", fields: { NAME: "size" } },

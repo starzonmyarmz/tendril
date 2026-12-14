@@ -13,7 +13,7 @@ interface PaletteFieldProps {
   block: Block;
 }
 
-/** A palette knob's colors, picked as a whole. Single colors are changed in the knob panel. */
+/** A palette block's colors, picked as a whole. Single colors are changed in the knob panel, with a palette knob. */
 export function PaletteField({ block }: PaletteFieldProps) {
   const { ws, readOnly } = useBlockCtx();
   const button = useRef<HTMLButtonElement>(null);
@@ -26,6 +26,7 @@ export function PaletteField({ block }: PaletteFieldProps) {
 
   const pick = (colors: string[]) => {
     ws.transact(() => paletteSwatches.forEach((f, i) => block.setFieldValue(f.name, colors[i])));
+    if (block.type !== "knob_palette") return;
     const knob = String(block.getFieldValue("NAME"));
     const running = getState().schema[knob];
     const alreadyDefault = running?.type === "palette" && running.value.join() === colors.join();

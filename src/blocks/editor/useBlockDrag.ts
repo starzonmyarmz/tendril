@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { flushSync } from "react-dom";
 import { sketchData } from "../../data/store";
 import { trackPointer } from "../../ui/trackPointer";
-import { ensureKnobList, fitsInKnob, KNOB_DECLARATIONS, KNOB_LIST, knobOutput, uniqueKnobName, wouldLoop } from "../defs/knobs";
+import { addToKnobList, declaredOutput, ensureKnobList, fitsInKnob, KNOB_DECLARATIONS, KNOB_LIST, knobOutput, uniqueKnobName, wouldLoop } from "../defs/knobs";
 import { canConnect, type Block, type BlockState, type Workspace } from "../engine/model";
 import { fillScaleRange } from "../example";
 import { setEditorState } from "../workspace";
@@ -44,6 +44,19 @@ interface Drag {
   width: number;
   height: number;
   overTrash: boolean;
+  /** What a knob was taken from after, to put it back there when only its name is dropped. */
+  home: Block | null;
+}
+
+/** Puts a knob in the knobs block, and its name in the input it was dropped on. */
+function dropKnobName(ws: Workspace, knob: Block, home: Block | null, target: SlotTarget) {
+  if (home?.type === KNOB_LIST) ws.attachInput(home, "DO", knob);
+  else if (home) ws.attachNext(home, knob);
+  else {
+    knob.setFieldValue("NAME", uniqueKnobName(ws, String(knob.getFieldValue("NAME"))));
+    addToKnobList(ws, knob);
+  }
+  ws.attachInput(target.block, target.name, ws.append({ type: "knob_get", fields: { NAME: knob.getFieldValue("NAME") } }));
 }
 
 /** Knob blocks only go in the knobs block, and only knob blocks and code lines go there. */
@@ -84,15 +97,18 @@ export function useBlockDrag(ws: Workspace, { canvasRef, worldRef, view, toWorld
       const outside = (el: Element) => !dragged.contains(el);
       const statement = !!block.spec.previous && !block.outputConnection;
       const tail = lastInStack(block);
-      if (block.outputConnection) {
-        const knob = block.type === "knob_get" ? knobOutput(ws, String(block.getFieldValue("NAME"))) : null;
+      const declared = block.next ? null : declaredOutput(block.type);
+      if (block.outputConnection || declared) {
+        const knob = block.type === "knob_get" ? knobOutput(ws, String(block.getFieldValue("NAME"))) : declared;
         for (const el of world.querySelectorAll<HTMLElement>("[data-value]")) {
           if (!outside(el)) continue;
           const [id, name] = splitInputKey(el.dataset.value!);
           const parent = ws.getBlockById(id);
           const part = parent?.getInput(name);
-          if (!parent || part?.kind !== "value" || !canConnect(block, { kind: "value", check: part.check })) continue;
+          if (!parent || part?.kind !== "value") continue;
+          if (!declared && !canConnect(block, { kind: "value", check: part.check })) continue;
           if (parent.getRootBlock().type === KNOB_LIST) {
+            if (declared) continue;
             const inside = block.getDescendants();
             if (!fitsInKnob(inside.map((b) => b.type))) continue;
             if (inside.some((b) => b.type === "knob_get" && wouldLoop(ws, parent, String(b.getFieldValue("NAME"))))) continue;
@@ -157,7 +173,9 @@ export function useBlockDrag(ws: Workspace, { canvasRef, worldRef, view, toWorld
       }
       const dragged = { left: x, top: y, right: x + d.width, bottom: y + d.height };
       const reach = SNAP_RADIUS / view.current.s;
-      showTarget(d, trash ? null : (nearestSlot(d.targets.slots, dragged, p, reach) ?? nearestGap(d.targets.gaps, dragged, p, reach)));
+      // A knob mostly goes between blocks, so it has to be right over a slot to go there instead.
+      const slotReach = KNOB_DECLARATIONS.has(d.block.type) ? 0 : reach;
+      showTarget(d, trash ? null : (nearestSlot(d.targets.slots, dragged, p, slotReach) ?? nearestGap(d.targets.gaps, dragged, p, reach)));
     },
     [toWorld, showTarget],
   );
@@ -211,6 +229,7 @@ export function useBlockDrag(ws: Workspace, { canvasRef, worldRef, view, toWorld
       else if (d.overTrash) ws.deleteBlock(block);
       else if (t?.kind === "next") ws.attachNext(t.block, block);
       else if (t?.kind === "stmt") ws.attachInput(t.block, t.name, block);
+      else if (t?.kind === "value" && KNOB_DECLARATIONS.has(block.type)) dropKnobName(ws, block, d.home && isHere(d.home) ? d.home : null, t);
       else if (t?.kind === "value") {
         ws.attachInput(t.block, t.name, block);
         fillScaleRange(block, sketchData());
@@ -229,7 +248,7 @@ export function useBlockDrag(ws: Workspace, { canvasRef, worldRef, view, toWorld
 
   /** Starts dragging `block`, which is already a top-level stack, with the pointer at `off` inside it. */
   const startDrag = useCallback(
-    (block: Block, offX: number, offY: number, e: PointerEvent) => {
+    (block: Block, offX: number, offY: number, e: PointerEvent, home: Block | null = null) => {
       flushSync(() => setDraggingId(block.id));
       const el = stackEl(block.id);
       if (!el) {
@@ -249,6 +268,7 @@ export function useBlockDrag(ws: Workspace, { canvasRef, worldRef, view, toWorld
         width: el.offsetWidth,
         height: el.offsetHeight,
         overTrash: false,
+        home,
       };
       moveDrag(e);
     },
@@ -301,13 +321,14 @@ export function useBlockDrag(ws: Workspace, { canvasRef, worldRef, view, toWorld
         return;
       }
       const nested = !!block.parent;
+      const home = block.getRootBlock().type === KNOB_LIST ? block.parent : null;
       if (withRest) ws.detach(block);
       else ws.extract(block);
       if (nested) {
         block.x = p.x;
         block.y = p.y;
       }
-      startDrag(block, offX, offY, ev);
+      startDrag(block, offX, offY, ev, home);
     });
   };
 
