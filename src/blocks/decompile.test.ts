@@ -296,6 +296,33 @@ describe("structure", () => {
     expect(regenerate(code)).toBe(code.replace(draw, next));
   });
 
+  test.each([1, 2, 3, 5, 8, 30])("a list of %i to pick from reads as one block", (n) => {
+    const code = `function draw() {\n  circle(random([${Array.from({ length: n }, (_, i) => i * 10).join(", ")}]), 1, 2);\n}\n`;
+    expect(ofType(code, "random_pick")).toHaveLength(1);
+    expect(typesOf(code)).not.toContain("code_value");
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test("five colors to pick from read as a palette, and fewer as a list", () => {
+    const fill = (...colors: string[]) => `function draw() {\n  fill(random(${JSON.stringify(colors).replaceAll(",", ", ")}));\n}\n`;
+    const five = fill("#111111", "#222222", "#333333", "#444444", "#555555");
+    expect(typesOf(five)).toEqual(expect.arrayContaining(["color_random_from_palette", "color_palette"]));
+    expect(regenerate(five)).toBe(five);
+    const stroke = five.replace("fill", "stroke");
+    expect(typesOf(stroke)).toEqual(expect.arrayContaining(["color_random_from_palette", "color_palette"]));
+    const two = fill("#111111", "#222222");
+    expect(typesOf(two)).toContain("random_pick");
+    expect(regenerate(two)).toBe(two);
+  });
+
+  test("a list that spreads another, or has holes, stays as code", () => {
+    for (const list of ["[...sizes]", "[1, ...sizes]", "[1, , 2]"]) {
+      const code = `function draw() {\n  circle(random(${list}), 1, 2);\n}\n`;
+      expect(typesOf(code)).not.toContain("random_pick");
+      expect(regenerate(code)).toBe(code);
+    }
+  });
+
   test("randInt() up to a value that could be negative keeps its 0", () => {
     const code = "function draw() {\n  circle(randInt(n + 1), 1, 2);\n}\n";
     expect(typesOf(code)).toContain("random_int");

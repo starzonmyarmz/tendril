@@ -10,12 +10,14 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ### Changed
 
+- “Pick one of” holds any number of values. Drop a value in the empty slot at the end and another slot appears. To take a value out, drag it by its edge, or select it and press Delete.
 - The palette block in Color shows its colors as one strip, like the palette knob. Click it to choose a whole palette. To use your own colors, drop a palette knob on it and change them in the knob panel. Colors you’ve already set stay as they are.
 - The round block writes p5.js’s `round()`, `ceil()` and `floor()`. Typed by hand, those are read into round blocks too, and so are `Math.round()`, `Math.ceil()` and `Math.floor()`, as before.
 
 ### Fixed
 
-- Drag a value out of “pick one of” by its edge, or select it and press Delete, to choose from fewer. The maze lesson asks you to, but the numbers couldn’t be moved.
+- The maze lesson no longer asks you to drag a number out of “pick one of”, which couldn’t be done.
+- A list to pick from, like `random([0, 90])`, is read from code into “pick one of” however long it is. Only lists of exactly four were before.
 - Blocks that take an angle turn by the right amount in sketches written by hand. p5.js measures angles in radians unless the code says `angleMode(DEGREES)`, so there a new “turn by 45 degrees” block turned by 45 radians. It now writes `rotate(radians(45))`. The same goes for arcs, polygons, sine and cosine, “around the center” and branching trees.
 - Thumbnails under Variations keep their whole border when the artwork is wide or tall. It used to disappear wherever the picture reached the edge, until you hovered over it.
 

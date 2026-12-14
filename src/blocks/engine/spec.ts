@@ -6,7 +6,7 @@ export type Check = string[] | null;
 export type Part =
   | { kind: "label"; text: string }
   | { kind: "field"; field: FieldSpec }
-  | { kind: "value"; name: string; check: Check; optional?: boolean }
+  | { kind: "value"; name: string; check: Check }
   | { kind: "statement"; name: string };
 
 /** What a block type looks like and how it connects. Built from Blockly-style JSON definitions. */
@@ -23,6 +23,8 @@ export interface BlockSpec {
   /** For blocks whose inputs depend on saved state (like if / else if / else). */
   rowsFor?: (extra: Record<string, unknown>) => Part[][];
   defaultExtra?: () => Record<string, unknown>;
+  /** Its inputs are a list of any length, named by `listInput`, with an empty one at the end. */
+  grows?: boolean;
 }
 
 export type BlockDef = { type: string } & Record<string, unknown>;
@@ -58,7 +60,7 @@ export function parseMessage(message: string, args: Array<Record<string, unknown
     }
     const arg = args[Number(m[1]) - 1];
     if (!arg) continue;
-    if (arg.type === "input_value") parts.push({ kind: "value", name: String(arg.name), check: toCheck(arg.check), optional: arg.optional === true || undefined });
+    if (arg.type === "input_value") parts.push({ kind: "value", name: String(arg.name), check: toCheck(arg.check) });
     else if (arg.type === "input_statement") parts.push({ kind: "statement", name: String(arg.name) });
     else if (arg.type === "input_dummy" || arg.type === "input_end_row") continue;
     else if (arg.type === "field_label" || arg.type === "field_label_serializable") {
@@ -87,6 +89,21 @@ function splitRows(parts: Part[]): Part[][] {
   return rows;
 }
 
+/** The name of a growing block's input: A to Z, then AA, AB and so on. */
+export function listInput(i: number): string {
+  return (i < 26 ? "" : listInput(Math.floor(i / 26) - 1)) + String.fromCharCode(65 + (i % 26));
+}
+
+/** Puts the names of a growing block's inputs in list order. */
+export const byListInput = (a: string, b: string) => a.length - b.length || (a < b ? -1 : 1);
+
+/** The rows of a block whose last part is an input that repeats, `extra.count` times and once more, empty. */
+function growingRows(row: Part[]) {
+  const last = row.at(-1);
+  if (last?.kind !== "value") throw new Error("A growing block has to end with a value input.");
+  return (extra: Record<string, unknown>) => [[...row.slice(0, -1), ...Array.from({ length: (Number(extra.count) || 0) + 1 }, (_, i) => ({ ...last, name: listInput(i) }))]];
+}
+
 export function parseDef(def: BlockDef): BlockSpec {
   const rows: Part[][] = [];
   for (let i = 0; `message${i}` in def; i++) {
@@ -101,6 +118,7 @@ export function parseDef(def: BlockDef): BlockSpec {
     previous: "previousStatement" in def,
     next: "nextStatement" in def,
     tooltip: typeof def.tooltip === "string" ? def.tooltip : undefined,
+    ...(def.grows ? { grows: true, rowsFor: growingRows(rows[0]) } : {}),
   };
 }
 

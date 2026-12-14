@@ -435,7 +435,7 @@ function picksQuarterTurns(ws: Workspace | null) {
   return blocksOf(ws, "transform_rotate").some((t) => {
     const pick = t.getInputTargetBlock("ANGLE");
     if (!inGrid(t) || pick?.type !== "random_pick") return false;
-    const angles = ["A", "B", "C", "D"].filter((k) => pick.getInputTargetBlock(k)).map((k) => numberIn(pick, k));
+    const angles = pick.inputParts().filter((p) => pick.getInputTargetBlock(p.name)).map((p) => numberIn(pick, p.name));
     if (angles.length < 2 || !angles.every((a) => a != null && a % 90 === 0)) return false;
     return new Set(angles.map((a) => (((a ?? 0) % 180) + 180) % 180)).size > 1;
   });
@@ -509,7 +509,7 @@ const tileMaze: Tutorial = {
     },
     {
       title: "Turn some tiles",
-      body: "Drag “turn by” from Move and turn under “move by”. Drop “pick one of” from Randomness onto its angle, make it 0 and 90, and drag the 40 out by its edge. Each tile now leans one way or the other, and the lines join up into a maze.",
+      body: "Drag “turn by” from Move and turn under “move by”. Drop “pick one of” from Randomness onto its angle and make it 0 and 90. Each tile now leans one way or the other, and the lines join up into a maze.",
       highlight: { category: "random", block: "random_pick" },
       learn: learn("random_pick"),
       check: ({ ws }) => picksQuarterTurns(ws),

@@ -136,7 +136,7 @@ export const LEARN: Record<string, LearnEntry> = {
     hint: "Smooth randomness: nearby points get similar values between 0 and 1. Smaller zoom is smoother.",
     links: [L.perlin, L.noiseVsRandom, L.nocRandom, ref("noise")],
   },
-  random_pick: { label: "Pick one", hint: "Picks one of the values at random.", links: [ref("random"), L.random] },
+  random_pick: { label: "Pick one", hint: "Picks one of the values at random. Drop another in the empty slot to add it, or drag one out by its edge.", links: [ref("random"), L.random] },
   random_chance: { label: "Chance", hint: "True some percent of the time, like a weighted coin flip.", links: [ref("random"), L.nocRandom, own("chance")] },
 
   color_value: { label: "Color", hint: "A color. Click the swatch to choose another.", links: [ref("color"), L.color] },

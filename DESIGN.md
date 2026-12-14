@@ -140,6 +140,8 @@ Inside a value block, a field or nested block sits `--space-1` from every edge i
 
 A palette knob shows its colors as one strip with a chevron, which opens the same menu of palettes as the knob panel. It’s picked as a whole: single colors are changed in the panel, so the block doesn’t look like a second place to set them. The palette block in Color looks and works the same. It’s for using a palette as it is, and a palette knob dropped on it is for changing the colors.
 
+A block that takes a list, like “pick one of”, always has one empty slot at its end. Filling it adds another, and taking a value out closes the gap. Its numbers and colors have a frame of their own, unlike the plain fields in other blocks, because they can be dragged out by it.
+
 A scale block ends with an example of what it does to the picked row of the data, like `-0.4 → 803.7`, in mono and `--ink-2` with no box, since it can’t be edited. When the value can’t be told without running the sketch, like a random number, there’s no example.
 
 Each category has a dusty tint. A block’s fill is the tint mixed 13% into `--paper-raised` (20% in dark mode) and its edge 55% (60%); the toolbox dot is the tint itself.

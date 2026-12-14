@@ -7,7 +7,7 @@ import { compileWorkspaceJson, ensureBlocks, generateBlock, MODULES } from "./re
 import { chain } from "./programs";
 import { num, type BlockState, type InputState } from "./defs/shared";
 import { validateField } from "./engine/fields";
-import { fieldSpecs, getSpec, inputParts } from "./engine/spec";
+import { fieldSpecs, getSpec, inputParts, listInput } from "./engine/spec";
 import { Workspace, type Block } from "./engine/model";
 import { DATA_CALL, isAsyncSetup, loadedInto } from "./rows";
 import { fitsInKnob, KNOB_LIST, knobName } from "./defs/knobs";
@@ -49,6 +49,8 @@ interface Template {
   ast: AnyNode | AnyNode[];
   /** Where the statement input's blocks go: at an index of the top-level statements, or -1 inside braces. */
   body?: { input: string; at: number };
+  /** Its one input stands for a list of any length. */
+  grows: boolean;
   size: number;
 }
 
@@ -57,6 +59,8 @@ interface Bindings {
   rows?: AnyNode;
   inputs: Map<string, AnyNode>;
   fields: Record<string, unknown>;
+  /** The values in place of a growing block's input. */
+  list?: AnyNode[];
   /** Statements in place of a body placeholder inside braces, and where the braces end. */
   body?: AnyNode[];
   bodyEnd?: number;
@@ -175,7 +179,7 @@ function buildTemplates(degrees: boolean): Template[] {
           if (text.split(`"name":"${BODY_PLACEHOLDER}"`).length !== 2) continue;
           body = { input: statementInputs[0], at: list.findIndex(isBodyPlaceholder) };
         }
-        out.push({ type, fields, fieldSlots, varSlots, taken: degrees ? [] : ANGLE_FUNCTIONS, inputs, checks, output, value: gen.value, ast, body, size: sizeOf(ast) });
+        out.push({ type, fields, fieldSlots, varSlots, taken: degrees ? [] : ANGLE_FUNCTIONS, inputs, checks, output, value: gen.value, ast, body, grows: !!spec.grows, size: sizeOf(ast) });
       }
     }
   }
@@ -207,6 +211,11 @@ function unify(t: unknown, a: unknown, tpl: Template | null, b: Bindings): boole
   if (t === null || typeof t !== "object") return t === a;
   if (Array.isArray(t)) {
     if (!Array.isArray(a)) return false;
+    if (tpl?.grows && t.length === 1 && tpl.inputs.has((t[0] as AnyNode).name as string)) {
+      if (!a.length || !a.every((x) => x && isExpression(x as AnyNode))) return false;
+      b.list = a as AnyNode[];
+      return true;
+    }
     const k = tpl ? t.findIndex((x) => isBodyPlaceholder(x as AnyNode)) : -1;
     if (k < 0) return t.length === a.length && t.every((x, i) => unify(x, a[i], tpl, b));
     const tail = t.length - k - 1;
@@ -259,6 +268,8 @@ function isExpression(n: AnyNode) {
   return !["SpreadElement", "Property", "TemplateElement", "VariableDeclarator", "RestElement"].includes(n.type) && !n.type.endsWith("Statement") && !n.type.endsWith("Declaration");
 }
 
+const isPalette = (list: AnyNode[]) => list.length === 5 && list.every((n) => typeof n.value === "string" && /^#[\da-f]{6}$/i.test(n.value));
+
 export function sameAst(a: unknown, b: unknown) {
   return unify(a, b, null, { inputs: new Map(), fields: {} });
 }
@@ -306,6 +317,8 @@ class Reader {
       if (!unify(t.ast, n, t, b)) continue;
       // random(9) is a number, not an item from a palette.
       if (t.type === "color_random_from_palette" && !this.random.isList((n.arguments as AnyNode[])[0])) continue;
+      // The palette blocks write a palette's five colors as a list too.
+      if (b.list && isPalette(b.list)) continue;
       return this.fromTemplate(t, b, []);
     }
     return { type: "code_value", fields: { CODE: this.oneLine(n) ?? this.text(n) } };
@@ -313,7 +326,8 @@ class Reader {
 
   private fromTemplate(t: Template, b: Bindings, body: AnyNode[]): BlockState {
     const state: BlockState = { type: t.type, fields: { ...t.fields, ...b.fields }, inputs: {} };
-    for (const [ph, input] of t.inputs) state.inputs![input] = { block: this.value(b.inputs.get(ph)!, t.checks[input]) };
+    if (b.list) state.inputs = Object.fromEntries(b.list.map((n, i) => [listInput(i), { block: this.value(n, Object.values(t.checks)[0]) }]));
+    else for (const [ph, input] of t.inputs) state.inputs![input] = { block: this.value(b.inputs.get(ph)!, t.checks[input]) };
     if (t.body) {
       const nested = t.body.at < 0;
       const stack = nested ? this.statements(b.body ?? [], b.bodyEnd) : this.statements(body);
