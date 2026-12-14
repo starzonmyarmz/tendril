@@ -413,23 +413,23 @@ export const actions = {
 
   async openExample(slug: string) {
     const base = `${import.meta.env.BASE_URL}examples/${slug}/`;
-    const fetchText = (name: string) => fetch(base + name).then((r) => (r.ok ? r.text() : undefined));
-    const [sketchJs, metaRaw, blocks, data, style] = await Promise.all([
-      fetchText("sketch.js"),
-      fetchText("tendril.json"),
-      fetchText("blocks.json"),
-      fetchText("data.json"),
-      fetchText("style.css"),
-    ]);
+    // A server can answer for a missing file with the app's own page.
+    const fetchText = async (name: string) => {
+      const res = await fetch(base + name);
+      const text = res.ok ? await res.text() : "";
+      return text.trimStart().startsWith("<") ? "" : text;
+    };
+    const optional = ["blocks.json", "data.json", "style.css"];
+    const [sketchJs, metaRaw, ...extras] = await Promise.all(["sketch.js", "tendril.json", ...optional].map(fetchText));
     if (!sketchJs) {
       toast("That example is missing its code.", "error");
       return;
     }
     const meta = parseMeta(metaRaw, slug);
     const files = newSketchFiles(meta.title, sketchJs, meta);
-    if (blocks && !blocks.trimStart().startsWith("<")) files["blocks.json"] = blocks;
-    if (data && !data.trimStart().startsWith("<")) files["data.json"] = data;
-    if (style && !style.trimStart().startsWith("<")) files["style.css"] = style;
+    optional.forEach((name, i) => {
+      if (extras[i]) files[name] = extras[i];
+    });
     return actions.createSketch(meta.title, files);
   },
 
