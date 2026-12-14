@@ -22,7 +22,7 @@ scripts/release --dry-run   # what the next release would be
 
 ## Layout
 
-- `src/app/`: the shell (TitleBar, Sidebar, Stage, KnobPanel, BrowseView, PlaybackBar), the dialog registry and the ⌘K command registry.
+- `src/app/`: the shell (TitleBar, Sidebar, Stage, KnobPanel, BrowseView, PlaybackBar), the dialog registry, the ⌘K command registry, and `shortcuts.ts`, which has every app-wide shortcut. The block editor's own are in `src/blocks/`.
 - `src/blocks/`: the block editor, its engine (model, codegen), block definitions, and `decompile.ts`, which reads code back into blocks.
 - `src/state/store.ts`: the one global store. `createStore.ts` beside it is the helper that every small store in the front end is made with.
 - `src/sketch/`: the live iframe, thumbnails and offscreen renders.

@@ -2,6 +2,7 @@ import type { KnobAnimation, KnobSchema, KnobValue, KnobValues } from "../../run
 import { backend, type SketchSummary } from "../lib/backend";
 import { sameSize, shownSize, withSize, writtenSize, type CanvasSize } from "../lib/canvasSize";
 import { prefersReducedMotion } from "../lib/motion";
+import { sameValue } from "../lib/sameValue";
 import {
   indexHtml,
   newSeed,
@@ -117,6 +118,10 @@ export function getState() {
 export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
   const p = typeof patch === "function" ? patch(getState()) : patch;
   appStore.set({ ...getState(), ...p });
+}
+
+export function patchRuntime(patch: Partial<RuntimeState>) {
+  setState((s) => ({ runtime: { ...s.runtime, ...patch } }));
 }
 
 export const subscribe = appStore.subscribe;
@@ -259,7 +264,7 @@ function applyPlayValues({ seed, params, animations, size }: PlayValues): PlayVa
     }
   }
   if (animations) {
-    const changed = Object.entries(animations).filter(([k, a]) => k in schema && JSON.stringify(a) !== JSON.stringify(meta.animations?.[k] ?? null));
+    const changed = Object.entries(animations).filter(([k, a]) => k in schema && !sameValue(a, meta.animations?.[k] ?? null));
     if (changed.length) {
       replaced.animations = Object.fromEntries(changed.map(([k]) => [k, meta.animations?.[k] ?? null]));
       setAnimations(Object.fromEntries(changed));
@@ -408,23 +413,23 @@ export const actions = {
 
   async openExample(slug: string) {
     const base = `${import.meta.env.BASE_URL}examples/${slug}/`;
-    const fetchText = (name: string) => fetch(base + name).then((r) => (r.ok ? r.text() : undefined));
-    const [sketchJs, metaRaw, blocks, data, style] = await Promise.all([
-      fetchText("sketch.js"),
-      fetchText("tendril.json"),
-      fetchText("blocks.json"),
-      fetchText("data.json"),
-      fetchText("style.css"),
-    ]);
+    // A server can answer for a missing file with the app's own page.
+    const fetchText = async (name: string) => {
+      const res = await fetch(base + name);
+      const text = res.ok ? await res.text() : "";
+      return text.trimStart().startsWith("<") ? "" : text;
+    };
+    const optional = ["blocks.json", "data.json", "style.css"];
+    const [sketchJs, metaRaw, ...extras] = await Promise.all(["sketch.js", "tendril.json", ...optional].map(fetchText));
     if (!sketchJs) {
       toast("That example is missing its code.", "error");
       return;
     }
     const meta = parseMeta(metaRaw, slug);
     const files = newSketchFiles(meta.title, sketchJs, meta);
-    if (blocks && !blocks.trimStart().startsWith("<")) files["blocks.json"] = blocks;
-    if (data && !data.trimStart().startsWith("<")) files["data.json"] = data;
-    if (style && !style.trimStart().startsWith("<")) files["style.css"] = style;
+    optional.forEach((name, i) => {
+      if (extras[i]) files[name] = extras[i];
+    });
     return actions.createSketch(meta.title, files);
   },
 
@@ -624,7 +629,7 @@ export const actions = {
   },
   scrub(time: number) {
     sendLive({ type: "setTime", time });
-    setState((s) => ({ runtime: { ...s.runtime, time } }));
+    patchRuntime({ time });
   },
   setSpeed(speed: number) {
     setState({ speed });
@@ -674,10 +679,6 @@ export const actions = {
     }
   },
 };
-
-function sameValue<T extends KnobValue | KnobValues>(a: T, b: T) {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
 
 export function currentKnobs(): KnobValues {
   const cur = getState().current;

@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { registerDialog } from "../app/registry";
-import { modKey, registerCommands } from "../app/commands";
+import { registerCommands } from "../app/commands";
+import { fromShortcut, SHORTCUTS } from "../app/shortcuts";
 import { setBlocksUi, useBlocksUi } from "../blocks/workspace";
 import { setPreferredEditor, useEditors, usePreferredEditor } from "../export/editors";
 import { inTauri } from "../lib/backend";
 import { setTheme, useTheme, type Theme } from "../lib/theme";
-import { actions, errorMessage, getState, toast } from "../state/store";
+import { errorMessage, toast } from "../state/store";
 import { Dialog, Segmented, Select, Toggle } from "../ui/controls";
 import { setAutoCheck, useAutoCheck } from "./updates";
 import "./settings.css";
@@ -18,11 +19,6 @@ const THEMES: { value: Theme; label: string }[] = [
 
 function pickTheme(theme: Theme) {
   setTheme(theme).catch((e) => toast(`Couldn’t save the theme: ${errorMessage(e)}`, "error"));
-}
-
-export function openSettings() {
-  const { dialog, welcomeOpen } = getState();
-  if (!dialog && !welcomeOpen) actions.openDialog("settings");
 }
 
 interface SettingProps {
@@ -84,5 +80,5 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
 registerDialog("settings", SettingsDialog);
 
 registerCommands("settings", () => [
-  { id: "settings", title: "Settings", group: "Tendril", shortcut: `${modKey},`, keywords: "preferences options theme dark light appearance editor", run: openSettings },
+  { id: "settings", title: "Settings", group: "Tendril", keywords: "preferences options theme dark light appearance editor", ...fromShortcut(SHORTCUTS.settings) },
 ]);

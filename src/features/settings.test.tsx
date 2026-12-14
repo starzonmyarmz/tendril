@@ -7,7 +7,8 @@ import { getBlocksUi, setBlocksUi } from "../blocks/workspace";
 import { invoke } from "../lib/backend";
 import { setPreferredEditor } from "../export/editors";
 import { getState, setState } from "../state/store";
-import { openSettings } from "./settings";
+import { openSettings } from "../app/openSettings";
+import "./settings";
 
 const ZED = { id: "zed", name: "Zed" };
 const VSCODE = { id: "vscode", name: "VS Code" };

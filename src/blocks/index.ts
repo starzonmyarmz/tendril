@@ -9,6 +9,7 @@
  * - Tutorials: `highlightToolboxCategory(id, { open })`, `highlightToolboxBlock(pick)` and `highlightBlocks(ids)`.
  * - New categories: add a `BlockModule` (see defs/shared.ts) to `MODULES` in registry.ts.
  */
+import { jsonFile } from "../lib/jsonFile";
 import { compileWorkspaceJson, blockCatalog } from "./registry";
 import { starterWorkspace } from "./programs";
 
@@ -48,5 +49,5 @@ export function blockTypes() {
 /** Files for a new sketch: the starter program and its compiled sketch.js. */
 export function starterBlocksFiles(): { "sketch.js": string; "blocks.json": string } {
   const json = starterWorkspace();
-  return { "sketch.js": compileWorkspaceJson(json), "blocks.json": JSON.stringify(json, null, 2) + "\n" };
+  return { "sketch.js": compileWorkspaceJson(json), "blocks.json": jsonFile(json) };
 }

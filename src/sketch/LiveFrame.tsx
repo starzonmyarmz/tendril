@@ -5,7 +5,7 @@ import { sketchInit } from "./sketchInit";
 import { FrameController, onFrameMessage, uid } from "./bridge";
 import { forwardKeys } from "./forwardKeys";
 import { usesKeyboard } from "../lib/usesKeyboard";
-import { actions, getState, registerLiveSender, setState, useStore } from "../state/store";
+import { actions, getState, patchRuntime, registerLiveSender, useStore } from "../state/store";
 
 export const liveController: { current: FrameController | null } = { current: null };
 
@@ -55,33 +55,28 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
     liveController.current = controller;
     controller.iframe = ref.current;
     registerLiveSender((msg) => controller.send(msg as never));
-    setState((s) => ({ runtime: { ...s.runtime, error: null, errorLine: null, ready: false } }));
+    patchRuntime({ error: null, errorLine: null, ready: false });
 
     const off = onFrameMessage(frameId, (m) => {
       switch (m.type) {
         case "ready":
           actions.setSchema(m.schema || {}, m.values);
-          setState((s) => ({
-            runtime: {
-              ...s.runtime,
-              ready: true,
-              width: canvasSide(m.width),
-              height: canvasSide(m.height),
-              loopSeconds: m.loopSeconds || s.runtime.loopSeconds,
-              still: !!m.still,
-            },
-          }));
+          patchRuntime({
+            ready: true,
+            width: canvasSide(m.width),
+            height: canvasSide(m.height),
+            loopSeconds: m.loopSeconds || getState().runtime.loopSeconds,
+            still: !!m.still,
+          });
           break;
         case "schema":
           actions.setSchema(m.schema || {}, m.values);
           break;
         case "loop":
-          setState((s) => ({ runtime: { ...s.runtime, loopSeconds: m.seconds || 0 } }));
+          patchRuntime({ loopSeconds: m.seconds || 0 });
           break;
         case "tick":
-          setState((s) => ({
-            runtime: { ...s.runtime, time: m.time ?? 0, fps: m.fps ?? 0, playing: !!m.playing },
-          }));
+          patchRuntime({ time: m.time ?? 0, fps: m.fps ?? 0, playing: !!m.playing });
           break;
         case "contextmenu": {
           const box = ref.current?.getBoundingClientRect();
@@ -89,9 +84,7 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
           break;
         }
         case "error":
-          setState((s) => ({
-            runtime: { ...s.runtime, error: m.message || "Something went wrong", errorLine: Number.isInteger(m.line) && m.line! > 0 ? m.line! : null },
-          }));
+          patchRuntime({ error: m.message || "Something went wrong", errorLine: Number.isInteger(m.line) && m.line! > 0 ? m.line! : null });
           break;
       }
     });

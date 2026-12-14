@@ -1,4 +1,5 @@
 import { codeHash } from "./codeHash";
+import { jsonFile } from "./jsonFile";
 
 export interface SavedBlock {
   type?: string;
@@ -29,5 +30,5 @@ export function editSavedBlocks(raw: string | undefined, code: string, next: str
   visit(saved);
   if (!found) return null;
   if (saved.codeHash) saved.codeHash = codeHash(next);
-  return JSON.stringify(saved, null, 2) + "\n";
+  return jsonFile(saved);
 }

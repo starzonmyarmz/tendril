@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { KnobAnimation, KnobSchema, KnobSpec } from "../../runtime/tendril.d.ts";
 import { backend } from "../lib/backend";
-import { indexHtml, P5_VERSIONS, serializeMeta, type SketchMeta } from "../lib/sketchFormat";
+import { DEFAULT_STYLE, indexHtml, P5_VERSIONS, serializeMeta, type SketchMeta } from "../lib/sketchFormat";
 import { actions, currentKnobs, getState, isSidebarOpen, persistMetaNow, registerLiveSender, setState } from "./store";
 
 vi.mock("../lib/backend", () => ({
@@ -510,6 +510,35 @@ describe("names of new sketches", () => {
     mocked.readSketch.mockResolvedValueOnce({ id: "new", path: "", files: {} });
     await actions.createBlankSketch();
     expect(created()).toEqual(["Untitled No. 4", "Untitled No. 4"]);
+  });
+});
+
+describe("openExample", () => {
+  const PAGE = "<!doctype html><title>Tendril</title>";
+
+  function serve(files: Record<string, string>) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => ({ ok: true, text: async () => files[url.split("/").at(-1)!] ?? PAGE })),
+    );
+    mocked.listSketches.mockResolvedValue([]);
+  }
+
+  test("copies the files the example has, not the page a server sends for the others", async () => {
+    serve({ "sketch.js": "draw()", "tendril.json": serializeMeta({ title: "Waves", seed: 4 }), "data.json": "[1]" });
+    mocked.readSketch.mockResolvedValueOnce({ id: "waves", path: "", files: {} });
+    await actions.openExample("waves");
+    const [title, files] = mocked.createSketch.mock.lastCall!;
+    expect(title).toBe("Waves");
+    expect(files).toMatchObject({ "sketch.js": "draw()", "data.json": "[1]", "style.css": DEFAULT_STYLE });
+    expect(files).not.toHaveProperty("blocks.json");
+  });
+
+  test("says so when the code is missing", async () => {
+    serve({});
+    await actions.openExample("waves");
+    expect(mocked.createSketch).not.toHaveBeenCalled();
+    expect(getState().toasts.map((t) => t.message)).toEqual(["That example is missing its code."]);
   });
 });
 

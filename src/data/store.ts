@@ -2,6 +2,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { createStore } from "../state/createStore";
 import { actions, errorMessage, getState, toast, useStore } from "../state/store";
 import { backend, inTauri } from "../lib/backend";
+import { jsonFile } from "../lib/jsonFile";
 import { indexHtml, newSketchFiles, p5Version, serializeMeta } from "../lib/sketchFormat";
 import { describeRows, loadDataText, type LoadedData } from "./schema";
 import type { Suggestion } from "./suggest";
@@ -125,13 +126,18 @@ export function tidyRecords(records: Record<string, unknown>[]) {
   return records.map((r) => Object.fromEntries(keys.map((k) => [k, r[k] ?? null])));
 }
 
+/** data.json contents. */
+export function dataJson({ records }: LoadedData) {
+  return JSON.stringify(tidyRecords(records));
+}
+
 /** Saves the records as the open sketch's data.json, which reloads the canvas. */
 export async function attachData(data: LoadedData) {
   const cur = getState().current;
   if (!cur) return;
   const meta = { ...cur.meta, dataFile: data.fileName };
   await actions.updateFiles({
-    "data.json": JSON.stringify(tidyRecords(data.records)),
+    "data.json": dataJson(data),
     "index.html": indexHtml(cur.meta.title, { data: true, p5: p5Version(cur.files["index.html"]) }),
     "tendril.json": serializeMeta(meta),
   });
@@ -142,8 +148,8 @@ export async function attachData(data: LoadedData) {
 export async function createFromSuggestion(s: Suggestion, data: LoadedData) {
   const files = {
     ...newSketchFiles(s.title, s.code, { dataFile: data.fileName }),
-    "blocks.json": JSON.stringify(s.workspace, null, 2) + "\n",
-    "data.json": JSON.stringify(tidyRecords(data.records)),
+    "blocks.json": jsonFile(s.workspace),
+    "data.json": dataJson(data),
   };
   await actions.createSketch(s.title, files);
   actions.setView("blocks");

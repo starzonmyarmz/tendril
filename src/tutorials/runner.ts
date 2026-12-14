@@ -1,9 +1,11 @@
 import type { Workspace, WorkspaceEvent } from "../blocks/engine/model";
 import { categoryOf, compileWorkspaceJson, highlightBlocks, highlightToolboxBlock, highlightToolboxCategory, matchesPick, onActiveWorkspace, getActiveWorkspace } from "../blocks";
 import { getBlocksUi, setBlocksUi } from "../blocks/workspace";
-import { loadSample, tidyRecords } from "../data/store";
+import { dataJson, loadSample } from "../data/store";
 import { createStore } from "../state/createStore";
 import { actions, getState, setState, subscribe } from "../state/store";
+import { jsonFile } from "../lib/jsonFile";
+import { sameValue } from "../lib/sameValue";
 import { newSketchFiles, type SketchMeta } from "../lib/sketchFormat";
 import type { KnobValue } from "../../runtime/tendril.d.ts";
 import { TUTORIALS, type CheckResult, type StepPick, type Tutorial, type TutorialStep } from "./tutorials";
@@ -68,7 +70,7 @@ function knobChanged() {
   let changed = false;
   for (const [k, v] of Object.entries(params)) {
     if (!baseline.has(k)) baseline.set(k, v);
-    else if (JSON.stringify(baseline.get(k)) !== JSON.stringify(v)) changed = true;
+    else if (!sameValue(baseline.get(k), v)) changed = true;
   }
   return changed;
 }
@@ -235,9 +237,9 @@ export async function startTutorial(id: string, opts: { fresh?: boolean } = {}) 
   const json = t.start();
   const files: Record<string, string> = {
     ...newSketchFiles(t.sketchTitle, compileWorkspaceJson(json), data ? { dataFile: data.fileName } : {}),
-    "blocks.json": JSON.stringify(json, null, 2) + "\n",
+    "blocks.json": jsonFile(json),
   };
-  if (data) files["data.json"] = JSON.stringify(tidyRecords(data.records));
+  if (data) files["data.json"] = dataJson(data);
   const sketchId = await actions.createSketch(t.sketchTitle, files);
   actions.setView("blocks");
   set({ tutorial: t, sketchId, satisfied: false, missing: null });

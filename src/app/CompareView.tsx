@@ -1,5 +1,6 @@
 import { actions, setState, useStore } from "../state/store";
 import { useThumbnail } from "../sketch/useThumbnail";
+import { sameValue } from "../lib/sameValue";
 import type { HistoryEntry } from "../lib/sketchFormat";
 import { Button } from "../ui/controls";
 
@@ -19,7 +20,7 @@ export function CompareView() {
 function CompareSide({ entry, other }: { entry: HistoryEntry; other: HistoryEntry }) {
   const current = useStore((s) => s.current)!;
   const url = useThumbnail(current, entry.seed, entry.params, 900);
-  const diffs = Object.keys(entry.params).filter((k) => JSON.stringify(entry.params[k]) !== JSON.stringify(other.params[k]));
+  const diffs = Object.keys(entry.params).filter((k) => !sameValue(entry.params[k], other.params[k]));
   return (
     <figure className="compare-side">
       <div className="mat compare-mat">{url ? <img src={url} alt={`Seed ${entry.seed}`} /> : <span className="thumb-loading" />}</div>

@@ -6,6 +6,7 @@ import { useOnScreen } from "../sketch/useOnScreen";
 import { useThumbnail } from "../sketch/useThumbnail";
 import { newSeed, type HistoryEntry, type Sketch, type SketchMeta } from "../lib/sketchFormat";
 import { IconButton, Segmented, Slider } from "../ui/controls";
+import { sameValue } from "../lib/sameValue";
 import { usesRandomness } from "../lib/usesRandomness";
 import { canMutate, distinctMutations, mutateSettings } from "../generators/mutate";
 
@@ -32,7 +33,7 @@ function historyHint(versions: number, picked: boolean, comparing: boolean) {
 
 /** Whether the sketch looks like `entry` now. Knobs it has gained or lost since don't count. */
 function isShown(entry: HistoryEntry, { seed, params = {} }: SketchMeta) {
-  return entry.seed === seed && Object.entries(entry.params).every(([k, v]) => !(k in params) || JSON.stringify(params[k]) === JSON.stringify(v));
+  return entry.seed === seed && Object.entries(entry.params).every(([k, v]) => !(k in params) || sameValue(params[k], v));
 }
 
 interface Candidate {
