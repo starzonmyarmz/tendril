@@ -70,6 +70,19 @@ test("a sketch that handles keys keeps the plain ones", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Search actions" })).toBeVisible();
 });
 
+test("Space presses a button reached by keyboard, and plays or pauses after a click on one", async ({ page }) => {
+  await openSketch(page, MOVING);
+  await page.getByRole("button", { name: "Hide knobs" }).click();
+  await page.keyboard.press("Space");
+  await expect(playButton(page, "Play")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show knobs" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Hide library" }).focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("button", { name: "Show library" })).toBeVisible();
+  await expect(playButton(page, "Play")).toBeVisible();
+});
+
 test("the title bar comes back on hover in focus mode", async ({ page }) => {
   await openKnobsSketch(page);
   await page.mouse.move(400, 400);

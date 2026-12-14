@@ -68,8 +68,14 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    // A click leaves focus on a button, where Space should still play or pause. One reached with Tab gets Space itself.
+    let clicked: Element | null = null;
+    function onPointerDown(e: PointerEvent) {
+      clicked = (e.target as Element).closest("button");
+    }
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement;
+      if (e.key === "Tab") clicked = null;
       const typing =
         target.isContentEditable ||
         ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
@@ -115,6 +121,8 @@ export function App() {
       }
       if (typing || mod || e.altKey) return;
       const playing = getState().view === "canvas" && !getState().browsing && !getState().dialog;
+      const button = target.closest("button");
+      if (e.key === " " && button && button !== clicked) return;
       if (e.key === " " && playing) {
         e.preventDefault();
         actions.togglePlay();
@@ -128,8 +136,12 @@ export function App() {
         setState({ focusMode: false });
       }
     }
+    window.addEventListener("pointerdown", onPointerDown, true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("keydown", onKey);
+    };
   }, []);
 
   const Dialog = dialog ? dialogs[dialog] : null;

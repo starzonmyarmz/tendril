@@ -25,6 +25,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Shortcuts keep working after you click the artwork, so Esc and F always get you out of focus mode. If your sketch handles keys itself, plain keys such as Space go to the sketch while you’re in the artwork, and shortcuts with ⌘ or Ctrl still go to Tendril.
 - The title bar comes back when you point at it in focus mode.
 - Type a knob’s number or the seed with only the keyboard: press Enter on it, type, and press Enter again. Emptying the field keeps the old number, where it used to become 0.
+- Space presses the button you’ve reached with Tab. It used to play or pause the sketch instead.
 - Thumbnails under Variations keep their whole border when the artwork is wide or tall. It used to disappear wherever the picture reached the edge, until you hovered over it.
 
 ## [1.5.0] - 2026-12-13
