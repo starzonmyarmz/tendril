@@ -4,7 +4,7 @@ import { revealSketchFolder } from "../export";
 import { revealLabel } from "../export/exporters";
 import { inTauri, type SketchSummary } from "../lib/backend";
 import { actions, setState, useStore } from "../state/store";
-import { modKey } from "./commands";
+import { SHORTCUTS } from "./shortcuts";
 import { useOnScreen } from "../sketch/useOnScreen";
 import { IconButton } from "../ui/controls";
 import { Icon } from "../ui/Icon";
@@ -57,7 +57,7 @@ export function Sidebar() {
         </button>
         <div className="sidebar-heading eyebrow">
           <span>Your sketches</span>
-          <IconButton icon="plus" label="New sketch" title={`New sketch (${modKey}N)`} onClick={() => actions.createBlankSketch()} />
+          <IconButton icon="plus" label="New sketch" title={`New sketch (${SHORTCUTS.newSketch.label})`} onClick={() => actions.createBlankSketch()} />
         </div>
         {filterable && (
           <input

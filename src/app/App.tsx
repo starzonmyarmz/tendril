@@ -10,8 +10,9 @@ import { Stage } from "./Stage";
 import { KnobPanel } from "./KnobPanel";
 import { Toasts } from "./Toasts";
 import { dialogs } from "./registry";
-import { registerCommands, modKey, REDO_SHORTCUT } from "./commands";
-import { listenForShortcuts } from "./shortcuts";
+import { registerCommands } from "./commands";
+import { openSettings } from "./openSettings";
+import { fromShortcut, listenForShortcuts, SHORTCUTS } from "./shortcuts";
 import { BlocksView } from "../blocks/BlocksView";
 import { BrowseView } from "./BrowseView";
 import { showInCode } from "../blocks/workspace";
@@ -19,7 +20,6 @@ import { usesRandomness } from "../lib/usesRandomness";
 import { CommandPalette } from "../palette/CommandPalette";
 import { hasSeenWelcome, Welcome, WelcomeError } from "../welcome/Welcome";
 import "../features";
-import { openSettings } from "../features/settings";
 import { checkForUpdates } from "../features/updates";
 
 export function App() {
@@ -115,27 +115,27 @@ function Workspace({ browse }: { browse: boolean }) {
 function coreCommands() {
   const s = getState();
   const cmds = [
-    { id: "new-sketch", title: "New sketch", group: "Sketch", shortcut: `${modKey}N`, run: () => void actions.createBlankSketch() },
-    { id: "toggle-sidebar", title: "Toggle library", group: "View", shortcut: `${modKey}\\`, run: actions.toggleSidebar },
+    { id: "new-sketch", title: "New sketch", group: "Sketch", ...fromShortcut(SHORTCUTS.newSketch) },
+    { id: "toggle-sidebar", title: "Toggle library", group: "View", ...fromShortcut(SHORTCUTS.toggleLibrary) },
     { id: "toggle-panel", title: "Toggle knobs", group: "View", run: actions.togglePanel },
-    { id: "focus", title: "Focus mode", group: "View", shortcut: "F", keywords: "hide fullscreen zen", run: actions.toggleFocus },
+    { id: "focus", title: "Focus mode", group: "View", keywords: "hide fullscreen zen", ...fromShortcut(SHORTCUTS.focus) },
     { id: "gallery", title: "Browse examples and lessons", group: "Learn", keywords: "gallery tutorials", run: () => setState({ browsing: true }) },
     { id: "welcome", title: "Show the welcome screen", group: "Learn", keywords: "intro start onboarding", run: () => setState({ welcomeOpen: true }) },
   ];
   if (s.current && usesRandomness(s.current.files["sketch.js"])) {
-    cmds.push({ id: "shuffle", title: "New seed", group: "Sketch", shortcut: "R", keywords: "random shuffle", run: actions.shuffleSeed });
+    cmds.push({ id: "shuffle", title: "New seed", group: "Sketch", keywords: "random shuffle", ...fromShortcut(SHORTCUTS.newSeed) });
   }
   if (s.current && s.view === "canvas" && !s.browsing) {
-    if (actions.canUndo()) cmds.push({ id: "undo", title: "Undo", group: "Sketch", shortcut: `${modKey}Z`, run: actions.undo });
-    if (actions.canRedo()) cmds.push({ id: "redo", title: "Redo", group: "Sketch", shortcut: REDO_SHORTCUT, run: actions.redo });
+    if (actions.canUndo()) cmds.push({ id: "undo", title: "Undo", group: "Sketch", ...fromShortcut(SHORTCUTS.undo) });
+    if (actions.canRedo()) cmds.push({ id: "redo", title: "Redo", group: "Sketch", ...fromShortcut(SHORTCUTS.redo) });
   }
   if (s.current) {
     cmds.push(
-      { id: "play", title: s.paused ? "Play" : "Pause", group: "Playback", shortcut: "Space", run: actions.togglePlay },
-      { id: "step", title: "Step one frame", group: "Playback", shortcut: ".", run: () => actions.step(1) },
+      { id: "play", title: s.paused ? "Play" : "Pause", group: "Playback", ...fromShortcut(SHORTCUTS.play) },
+      { id: "step", title: "Step one frame", group: "Playback", ...fromShortcut(SHORTCUTS.step) },
       { id: "restart", title: "Restart from the beginning", group: "Playback", run: actions.restart },
       { id: "duplicate", title: "Duplicate sketch", group: "Sketch", run: () => void actions.duplicateSketch() },
-      { id: "save-history", title: "Save this version to history", group: "Sketch", shortcut: `${modKey}S`, run: actions.saveVersion },
+      { id: "save-history", title: "Save this version to history", group: "Sketch", ...fromShortcut(SHORTCUTS.saveVersion) },
       { id: "rename", title: "Rename sketch", group: "Sketch", run: () => actions.openDialog("rename") },
     );
     cmds.push(
@@ -146,8 +146,8 @@ function coreCommands() {
         keywords: "fps speed performance",
         run: actions.toggleFrameRate,
       },
-      { id: "view-canvas", title: "Play", group: "View", shortcut: `${modKey}1`, keywords: "canvas tweak", run: () => actions.setView("canvas") },
-      { id: "view-blocks", title: "Edit blocks", group: "View", shortcut: `${modKey}2`, keywords: "blocks build", run: () => actions.setView("blocks") },
+      { id: "view-canvas", title: "Play", group: "View", keywords: "canvas tweak", ...fromShortcut(SHORTCUTS.canvas) },
+      { id: "view-blocks", title: "Edit blocks", group: "View", keywords: "blocks build", ...fromShortcut(SHORTCUTS.blocks) },
       {
         id: "view-code",
         title: "Show code",

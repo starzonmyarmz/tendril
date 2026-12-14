@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { actions, isSidebarOpen, useStore, type View } from "../state/store";
 import { IconButton, Button } from "../ui/controls";
-import { isMac, modKey } from "./commands";
+import { isMac } from "./commands";
+import { SHORTCUTS } from "./shortcuts";
 
-/** `key` switches to the mode, with ⌘ or Ctrl. */
-export const MODES: { value: View; label: string; key: string }[] = [
-  { value: "canvas", label: "Play", key: "1" },
-  { value: "blocks", label: "Edit", key: "2" },
+const MODES: { value: View; label: string }[] = [
+  { value: "canvas", label: "Play" },
+  { value: "blocks", label: "Edit" },
 ];
 
 export function TitleBar() {
@@ -36,7 +36,7 @@ export function TitleBar() {
             <button
               key={m.value}
               className={clsx("mode-tab", view === m.value && "is-active")}
-              title={`${m.label} (${modKey}${m.key})`}
+              title={`${m.label} (${SHORTCUTS[m.value].label})`}
               aria-current={view === m.value ? "page" : undefined}
               onClick={() => actions.setView(m.value)}
             >
