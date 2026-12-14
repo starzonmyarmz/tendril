@@ -146,15 +146,26 @@ interface NumberFieldProps {
   className?: string;
 }
 
-/** A mono number you can drag horizontally to scrub, or click to type. */
+/** A mono number you can drag horizontally to scrub, or click or press Enter to type. */
 export function NumberField({ value, step, min = -Infinity, max = Infinity, label, onChange, onCommit, className }: NumberFieldProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
 
   useEffect(() => {
-    if (editing) inputRef.current?.select();
+    if (editing) {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    } else if (refocus.current) buttonRef.current?.focus();
+    refocus.current = false;
   }, [editing]);
+
+  function edit() {
+    setDraft(formatNumber(value, step));
+    setEditing(true);
+  }
 
   function onPointerDown(e: React.PointerEvent) {
     const startX = e.clientX;
@@ -176,10 +187,7 @@ export function NumberField({ value, step, min = -Infinity, max = Infinity, labe
     const end = (ev: PointerEvent) => {
       setState({ dragging: false });
       if (moved) onCommit?.(lastV);
-      else if (ev.type === "pointerup") {
-        setDraft(formatNumber(value, step));
-        setEditing(true);
-      }
+      else if (ev.type === "pointerup") edit();
     };
     trackPointer({ move, end, capture: { element: e.currentTarget, pointerId: e.pointerId } });
   }
@@ -187,7 +195,7 @@ export function NumberField({ value, step, min = -Infinity, max = Infinity, labe
   function commit() {
     const n = Number(draft);
     setEditing(false);
-    if (Number.isFinite(n)) {
+    if (draft.trim() && Number.isFinite(n)) {
       const v = clamp(n, min, max);
       onChange(v);
       onCommit?.(v);
@@ -204,14 +212,26 @@ export function NumberField({ value, step, min = -Infinity, max = Infinity, labe
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
+          if (e.key !== "Enter" && e.key !== "Escape") return;
+          // Or the same Enter would press the button that gets focus, and Escape would close the dialog around it.
+          e.preventDefault();
+          refocus.current = true;
           if (e.key === "Enter") commit();
-          if (e.key === "Escape") setEditing(false);
+          else setEditing(false);
         }}
       />
     );
   }
   return (
-    <button type="button" className={clsx("num-field", className)} aria-label={`${label}: ${formatNumber(value, step)}`} onPointerDown={onPointerDown}>
+    <button
+      ref={buttonRef}
+      type="button"
+      className={clsx("num-field", className)}
+      aria-label={`${label}: ${formatNumber(value, step)}`}
+      onPointerDown={onPointerDown}
+      // A click from the keyboard, or a screen reader, has no presses to count.
+      onClick={(e) => e.detail === 0 && edit()}
+    >
       {formatNumber(value, step)}
     </button>
   );

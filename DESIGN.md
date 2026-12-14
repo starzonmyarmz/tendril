@@ -116,7 +116,7 @@ Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 - **Button:** `default` (hairline border), `primary` (ink fill, paper text; at most one per view), `danger` (`--danger` fill, paper text, in place of `primary` when it deletes something; Cancel gets the focus, so Return can’t confirm it), `ghost` (no border until hover).
 - **IconButton:** square, ghost style, `active` shows the `--wash-strong` fill.
 - **Slider:** thin track in `--hairline-strong`, small round ink handle, value in mono beside it. Dragging dims the surrounding chrome.
-- **NumberField:** mono value, edit by click or by dragging horizontally.
+- **NumberField:** mono value, edit by click, Enter or dragging horizontally. Left empty, it keeps the value it had.
 - **Toggle** and **Segmented:** ink marks the on or selected state; no color.
 - **Dialog:** `--paper-raised`, `--radius-l`, `--mat-shadow`, over `--scrim`; title in `--title-s`. Keeps focus inside and gives it back when it closes. Escape or a press outside closes it.
 - **Menu** and **MenuItem:** `--paper-raised`, `--radius-m`, `--mat-shadow`. Opens with its first item focused; the arrow keys move and Escape closes. A right-click menu opens at the pointer, stays inside the window and is only as wide as its items. An item’s keyboard shortcut sits on its right in `--ink-3`. Disabled items are `--ink-4` with no hover.
