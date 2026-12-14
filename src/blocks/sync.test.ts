@@ -20,6 +20,32 @@ describe("workspaceFor", () => {
     expect(workspaceFor(files, meta)).toEqual({ state: decompile(edited), source: "code" });
   });
 
+  describe("a hand-written sketch with a turn block", () => {
+    const turn = (top: object[] = []) => ({
+      blocks: { languageVersion: 0, blocks: [...top, { type: "code_function", x: 0, y: 90, fields: { HEADER: "function draw()" }, inputs: { DO: { block: { type: "transform_rotate", inputs: { ANGLE: { block: { type: "math_number", fields: { NUM: 45 } } } } } } } }] },
+    });
+    const source = (blocks: object, text: string) => workspaceFor({ "sketch.js": text, "blocks.json": blocksFile(blocks, text) }, meta);
+
+    test("reads the code when the block wrote degrees but p5 works in radians", () => {
+      const text = "function draw() {\n  rotate(45);\n}\n";
+      expect(source(turn(), text)).toEqual({ state: decompile(text), source: "code" });
+    });
+
+    test("reads the code when a saved variable has a name that radians sketches now keep for p5", () => {
+      const variable = { blocks: { languageVersion: 0, blocks: [{ type: "code_function", x: 0, y: 0, fields: { HEADER: "function draw()" }, inputs: { DO: { block: { type: "variables_set", fields: { VAR: "degrees" }, inputs: { VALUE: { block: { type: "math_number", fields: { NUM: 45 } } } } } } } }] } };
+      const text = "let degrees;\n\nfunction draw() {\n  degrees = 45;\n}\n";
+      const { state: read, source: from } = workspaceFor({ "sketch.js": text, "blocks.json": blocksFile(variable, text) }, meta);
+      expect(from).toBe("code");
+      expect(compileWorkspaceJson(read)).toBe(text);
+    });
+
+    test("uses the blocks when they agree with the code, however it's spaced", () => {
+      expect(source(turn(), "function draw() {\n  rotate( radians(45) )\n}\n").source).toBe("blocks");
+      const degrees = { type: "code_global", x: 0, y: 0, inputs: { DO: { block: { type: "code_line", fields: { CODE: "angleMode(DEGREES);" } } } } };
+      expect(source(turn([degrees]), "angleMode(DEGREES);\n\nfunction draw() {\n  rotate(45);\n}\n").source).toBe("blocks");
+    });
+  });
+
   test("uses unfingerprinted blocks that still compile to sketch.js", () => {
     const files = { "sketch.js": code, "blocks.json": JSON.stringify(state) };
     expect(workspaceFor(files, meta).source).toBe("legacy");

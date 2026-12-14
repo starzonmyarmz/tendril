@@ -84,7 +84,7 @@ describe("hand-written code that blocks generate exactly", () => {
     expect(ofType('function draw() {\n  fill("#ff0000");\n}\n', "color_value").map((b) => b.fields?.COLOR)).toEqual(["#ff0000"]);
   });
 
-  test("an arc keeps how it's closed, and needs angleMode(DEGREES)", () => {
+  test("an arc keeps how it's closed, and needs an angle in degrees", () => {
     const draw = "function draw() {\n  arc(1, 2, 3, 4, 0, 90);\n  arc(1, 2, 3, 4, 0, 90, PIE);\n  arc(1, 2, 3, 4, 0, 90, CHORD);\n}\n";
     const code = `angleMode(DEGREES);\n\n${draw}`;
     expect(ofType(code, "shape_arc").map((b) => b.fields?.MODE)).toEqual(["OPEN_EDGE", "PIE", "CHORD"]);
@@ -155,9 +155,38 @@ describe("hand-written code that blocks generate exactly", () => {
 });
 
 describe("angle and rect modes", () => {
-  test("rotate only becomes a block once angleMode(DEGREES) is set", () => {
-    expect(typesOf("function draw() {\n  rotate(30);\n}\n")).not.toContain("transform_rotate");
-    expect(typesOf("angleMode(DEGREES);\n\nfunction draw() {\n  rotate(30);\n}\n")).toContain("transform_rotate");
+  const draw = (line: string) => `function draw() {\n  ${line}\n}\n`;
+
+  test("a plain angle only becomes a block once angleMode(DEGREES) is set", () => {
+    expect(typesOf(draw("rotate(30);"))).not.toContain("transform_rotate");
+    expect(typesOf(`angleMode(DEGREES);\n\n${draw("rotate(30);")}`)).toContain("transform_rotate");
+    expect(typesOf(`// angleMode(DEGREES);\n\n${draw("rotate(30);")}`)).not.toContain("transform_rotate");
+  });
+
+  test.each([
+    ["transform_rotate", "rotate(radians(30));"],
+    ["shape_arc", "arc(1, 2, 3, 4, radians(0), radians(90), PIE);"],
+    ["math_trig", "circle(sin(radians(30)), cos(radians(x)), degrees(atan(1)));"],
+  ])("without it, %s reads an angle that radians() converts", (type, line) => {
+    const code = draw(line);
+    expect(typesOf(code)).toContain(type);
+    expect(regenerate(code)).toBe(code);
+  });
+
+  test.each([
+    ["transform_rotate", "rotate(45);", "rotate(radians(45));"],
+    ["shape_arc", "arc(0, 0, 0, 0, 0, 0);", "arc(0, 0, 0, 0, radians(0), radians(0));"],
+    ["repeat_radial", "rotate((360 * i) / 12);", "rotate(radians((360 * i) / 12));"],
+    ["repeat_tree", "rotate(-25);", "rotate(radians(-25));"],
+    ["shape_polygon", "const angle = (360 * k) / sides - 90;", "const angle = radians((360 * k) / sides - 90);"],
+  ])("a new %s block writes the angle the sketch works in", (type, inDegrees, inRadians) => {
+    const inputs = type === "transform_rotate" ? { ANGLE: { block: { type: "math_number", fields: { NUM: 45 } } } } : {};
+    const hat = { type: "code_function", x: 0, y: 100, fields: { HEADER: "function draw()" }, inputs: { DO: { block: { type, inputs } } } };
+    const mode = (code: string) => ({ type: "code_global", x: 0, y: 0, inputs: { DO: { block: { type: "code_line", fields: { CODE: code } } } } });
+    const compile = (...blocks: object[]) => compileWorkspaceJson({ blocks: { languageVersion: 0, blocks } });
+    expect(compile(hat)).toContain(inRadians);
+    expect(compile(mode("// angleMode(DEGREES);"), hat)).toContain(inRadians);
+    expect(compile(mode("angleMode(DEGREES);"), hat)).toContain(inDegrees);
   });
 
   test("rect and square only become blocks once rectMode(CENTER) is set", () => {

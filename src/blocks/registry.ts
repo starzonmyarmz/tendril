@@ -17,6 +17,7 @@ import { KNOB_LIST, knobsModule, upgradeKnobs } from "./defs/knobs";
 import { mathModule } from "./defs/math";
 import { dataModule } from "./defs/data";
 import { codeModule } from "./defs/code";
+import { setsDegrees } from "./angles";
 import { DATA_CALL, isAsyncSetup, loadedInto, loadLine, ROWS, usesUndeclared } from "./rows";
 
 /** Toolbox order. Add a module here to add a category. */
@@ -112,15 +113,17 @@ const VARIABLE_BLOCKS = new Set(["variables_get", "variables_set", "math_change"
 
 /**
  * Compiles a workspace into a readable p5 sketch that uses the Tendril runtime. With `rowsFrom`, blocks
- * read the data from that variable or `data()`, and no code is added to load it.
+ * read the data from that variable or `data()`, and no code is added to load it. `degrees` says whether
+ * p5 works in degrees, for blocks that are only part of a hand-written sketch.
  */
-export function compileWorkspace(ws: Workspace, rowsFrom?: string): CompileResult {
+export function compileWorkspace(ws: Workspace, rowsFrom?: string, degrees?: boolean): CompileResult {
   ensureBlocks();
   const g = generator;
-  g.init(ws);
-  if (rowsFrom) g.readRowsFrom(rowsFrom);
   const tops = ws.getTopBlocks(true).filter((b) => b.isEnabled());
-  if (tops.some((b) => CODE_HATS.has(b.type))) return compileProgram(ws, tops);
+  const handWritten = tops.some((b) => CODE_HATS.has(b.type));
+  g.start(ws, !handWritten || (degrees ?? setsDegrees(codeText(tops))));
+  if (rowsFrom) g.readRowsFrom(rowsFrom);
+  if (handWritten) return compileProgram(ws, tops);
   const setupHat = tops.find((b) => b.type === "canvas_setup");
   const drawHat = tops.find((b) => b.type === "canvas_draw");
   const knobsHat = tops.find((b) => b.type === KNOB_LIST);
@@ -193,7 +196,7 @@ const CODE_HATS = new Set(["code_function", "code_global"]);
 /**
  * Compiles a workspace read from hand-written code: its hats are functions, top-level code and the knobs
  * block, laid out in order, with nothing added. Data blocks read the variable its setup() loads data.json
- * into, or `data()` when it loads none.
+ * into, or `data()` when it loads none. Angles are in degrees or radians, whichever its code has p5 use.
  */
 function compileProgram(ws: Workspace, tops: Block[]): CompileResult {
   const g = generator;
@@ -236,6 +239,15 @@ function loadedRows(tops: Block[]) {
   return null;
 }
 
+/** The code that blocks hold as text. */
+function codeText(tops: Block[]) {
+  return tops
+    .flatMap((hat) => hat.getDescendants(false))
+    .filter((b) => b.type.startsWith("code_") && b.isEnabled())
+    .map((b) => String(b.getFieldValue("CODE") ?? b.getFieldValue("HEADER") ?? ""))
+    .join("\n");
+}
+
 function commentLines(b: Block) {
   const comment = b.getCommentText();
   return comment ? comment.split("\n").map((l) => `// ${l}`) : [];
@@ -247,11 +259,11 @@ function trimBody(body: string) {
 }
 
 /** Generates one block on its own (no next blocks). Null when its generator throws. */
-export function generateBlock(ws: Workspace, block: Block, rowsFrom?: string): { code: string; value: boolean; definitions: number } | null {
+export function generateBlock(ws: Workspace, block: Block, rowsFrom?: string, degrees = true): { code: string; value: boolean; definitions: number } | null {
   ensureBlocks();
   const g = generator;
   try {
-    g.init(ws);
+    g.start(ws, degrees);
     if (rowsFrom) g.readRowsFrom(rowsFrom);
     const out = g.blockToCode(block, true);
     const definitions = g.takeDefinitions().length;
@@ -264,13 +276,13 @@ export function generateBlock(ws: Workspace, block: Block, rowsFrom?: string): {
 }
 
 /** Compiles serialized workspace JSON (the contents of blocks.json) without a visible editor. */
-export function compileWorkspaceJson(json: object | string, rowsFrom?: string): string {
-  return compileWorkspaceJsonDetailed(json, rowsFrom).code;
+export function compileWorkspaceJson(json: object | string, rowsFrom?: string, degrees?: boolean): string {
+  return compileWorkspaceJsonDetailed(json, rowsFrom, degrees).code;
 }
 
-export function compileWorkspaceJsonDetailed(json: object | string, rowsFrom?: string): CompileResult {
+export function compileWorkspaceJsonDetailed(json: object | string, rowsFrom?: string, degrees?: boolean): CompileResult {
   ensureBlocks();
   const ws = new Workspace();
   ws.load((typeof json === "string" ? JSON.parse(json) : json) as WorkspaceState);
-  return compileWorkspace(ws, rowsFrom);
+  return compileWorkspace(ws, rowsFrom, degrees);
 }

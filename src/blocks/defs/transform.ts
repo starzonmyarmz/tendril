@@ -44,7 +44,7 @@ export const transformModule: BlockModule = {
   ],
   generators: {
     transform_move: (b, g) => `translate(${g.value(b, "X")}, ${g.value(b, "Y")});\n`,
-    transform_rotate: (b, g) => `rotate(${g.value(b, "ANGLE")});\n`,
+    transform_rotate: (b, g) => `rotate(${g.angle(g.value(b, "ANGLE"))});\n`,
     transform_scale: (b, g) => `scale(${g.value(b, "S", Order.NONE, "1")});\n`,
     transform_saved: (b, g) => `push();\n${g.body(b)}pop();\n`,
     transform_mirror: (b, g) => {

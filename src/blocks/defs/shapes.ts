@@ -127,7 +127,7 @@ export const shapesModule: BlockModule = {
     shape_triangle: (b, g) => `triangle(${["X1", "Y1", "X2", "Y2", "X3", "Y3"].map((name) => g.value(b, name)).join(", ")});\n`,
     shape_arc: (b, g) => {
       const mode = b.getFieldValue("MODE");
-      const args = ["X", "Y", "W", "H", "START", "STOP"].map((name) => g.value(b, name));
+      const args = [...["X", "Y", "W", "H"].map((name) => g.value(b, name)), ...["START", "STOP"].map((name) => g.angle(g.value(b, name)))];
       return `arc(${[...args, ...(mode === "OPEN_EDGE" ? [] : [mode])].join(", ")});\n`;
     },
     shape_point: (b, g) => `point(${g.value(b, "X")}, ${g.value(b, "Y")});\n`,
@@ -136,7 +136,7 @@ export const shapesModule: BlockModule = {
         `function ${g.FUNCTION_NAME_PLACEHOLDER_}(x, y, radius, sides) {`,
         "  beginShape();",
         "  for (let k = 0; k < sides; k++) {",
-        "    const angle = (360 * k) / sides - 90;",
+        `    const angle = ${g.angle("(360 * k) / sides - 90")};`,
         "    vertex(x + cos(angle) * radius, y + sin(angle) * radius);",
         "  }",
         "  endShape(CLOSE);",

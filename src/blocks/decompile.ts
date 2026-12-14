@@ -1,4 +1,5 @@
 import { parse, parseExpressionAt, type Comment, type Program } from "acorn";
+import { ANGLE_FUNCTIONS, setsDegrees } from "./angles";
 import type { AnyNode } from "./ast";
 import { randomReader, readAsRandom, type RandomReader } from "./oldRandom";
 import { readAsRounding, readSketchAsRounding, roundingNames } from "./oldRounding";
@@ -21,7 +22,6 @@ type Check = string[] | null;
 
 const IGNORED_KEYS = new Set(["start", "end", "raw", "loc", "range"]);
 const HIDDEN_TYPES = /^(code_|knob_|canvas_setup$|canvas_draw$)/;
-const ANGLE_TYPES = new Set(["transform_rotate", "math_trig", "shape_arc"]);
 const CENTER_TYPES = new Set(["shape_rect", "shape_square"]);
 const KNOBS_CALLEES = new Set(["knobs", "params"]);
 const MAX_COMBOS = 32;
@@ -38,6 +38,8 @@ interface Template {
   fieldSlots: Map<unknown, FieldSlot>;
   /** Placeholder variable name → variable field. */
   varSlots: Map<string, string>;
+  /** Names a variable block would change, so code that uses them stays text. */
+  taken: string[];
   /** Placeholder identifier → input name. */
   inputs: Map<string, string>;
   checks: Record<string, Check>;
@@ -66,7 +68,8 @@ const ROWS_PLACEHOLDER = "__tendril_rows";
 const USE_VAR = "__tendril_use";
 const MAX_VARS = 4;
 
-let templates: Template[] | null = null;
+/** Templates for sketches that work in degrees, and for ones that work in radians. */
+const templates = new Map<boolean, Template[]>();
 
 function sizeOf(n: unknown): number {
   if (!n || typeof n !== "object") return 0;
@@ -90,7 +93,12 @@ function blockTypes() {
 const NUMBER_SENTINELS = [7919.375, 613.625, 97.125, 7919, 613, 97, 37, 0.375];
 let stringSentinel = 0;
 
-function buildTemplates(): Template[] {
+function templatesFor(degrees: boolean) {
+  if (!templates.has(degrees)) templates.set(degrees, buildTemplates(degrees));
+  return templates.get(degrees)!;
+}
+
+function buildTemplates(degrees: boolean): Template[] {
   ensureBlocks();
   const ws = new Workspace();
   const out: Template[] = [];
@@ -146,7 +154,7 @@ function buildTemplates(): Template[] {
         } catch {
           continue;
         }
-        const gen = generateBlock(ws, block, ROWS_PLACEHOLDER);
+        const gen = generateBlock(ws, block, ROWS_PLACEHOLDER, degrees);
         ws.deleteBlock(block);
         if (!gen || gen.definitions || !gen.code.trim()) continue;
         let ast: AnyNode | AnyNode[];
@@ -167,7 +175,7 @@ function buildTemplates(): Template[] {
           if (text.split(`"name":"${BODY_PLACEHOLDER}"`).length !== 2) continue;
           body = { input: statementInputs[0], at: list.findIndex(isBodyPlaceholder) };
         }
-        out.push({ type, fields, fieldSlots, varSlots, inputs, checks, output, value: gen.value, ast, body, size: sizeOf(ast) });
+        out.push({ type, fields, fieldSlots, varSlots, taken: degrees ? [] : ANGLE_FUNCTIONS, inputs, checks, output, value: gen.value, ast, body, size: sizeOf(ast) });
       }
     }
   }
@@ -221,7 +229,7 @@ function unify(t: unknown, a: unknown, tpl: Template | null, b: Bindings): boole
   if (tpl && b.rows && tn.type === "Identifier" && tn.name === ROWS_PLACEHOLDER) return unify(b.rows, an, null, b);
   if (tpl && tn.type === "Identifier" && tpl.varSlots.has(tn.name as string)) {
     const field = tpl.varSlots.get(tn.name as string)!;
-    if (an.type !== "Identifier" || (b.rows && unify(b.rows, an, null, b))) return false;
+    if (an.type !== "Identifier" || tpl.taken.includes(an.name as string) || (b.rows && unify(b.rows, an, null, b))) return false;
     if (field in b.fields) return b.fields[field] === an.name;
     b.fields[field] = an.name;
     return true;
@@ -267,6 +275,7 @@ class Reader {
   /** Names knobs({ … }) declares: only P.<one of these> is a knob. */
   private knobs = new Set<string>();
   private rows: AnyNode;
+  private templates: Template[];
 
   constructor(
     private src: string,
@@ -275,7 +284,9 @@ class Reader {
     private rowsFrom: string,
     private random: RandomReader,
     private rounding: Set<string>,
+    private degrees: boolean,
   ) {
+    this.templates = templatesFor(degrees);
     this.rows = parseExpressionAt(rowsFrom, 0, { ecmaVersion: "latest" }) as AnyNode;
   }
 
@@ -287,7 +298,7 @@ class Reader {
   value(n: AnyNode, check: Check): BlockState {
     const knob = knobRead(n);
     if (knob && this.knobs.has(knob)) return { type: "knob_get", fields: { NAME: knob } };
-    for (const t of templates!) {
+    for (const t of this.templates) {
       if (!t.value || !this.allowed(t.type) || !compatible(t.output, check)) continue;
       // -5 is a number, not 5 with a minus block around it.
       if (t.type === "math_single" && typeof literal(n) === "number") continue;
@@ -401,7 +412,7 @@ class Reader {
   }
 
   private matchTemplate(nodes: AnyNode[], i: number): [BlockState[], number] | null {
-    for (const t of templates!) {
+    for (const t of this.templates) {
       if (t.value || !this.allowed(t.type)) continue;
       const list = t.ast as AnyNode[];
       const b: Bindings = { rows: this.rows, inputs: new Map(), fields: {} };
@@ -433,7 +444,7 @@ class Reader {
 
   /** True when the blocks compile to the same statements. */
   private verify(states: BlockState[], nodes: AnyNode[]) {
-    const code = compileStates(states, this.rowsFrom);
+    const code = compileStates(states, this.rowsFrom, this.degrees);
     if (code == null) return false;
     try {
       const ast = parse(code, { ecmaVersion: "latest" });
@@ -495,7 +506,7 @@ class Reader {
     for (const p of props) {
       const lead = this.takeComments(p.start);
       for (const c of lead) entries.push({ type: "code_line", fields: { CODE: `// ${c}` } });
-      const knob = knobBlock(p, this.text(p), (n) => this.value(n, ["Number"]), this.rounding);
+      const knob = knobBlock(p, this.text(p), (n) => this.value(n, ["Number"]), this.rounding, this.degrees);
       if (knob) {
         entries.push(knob);
         continue;
@@ -544,7 +555,7 @@ function knobNumber(n: AnyNode, read: (n: AnyNode) => BlockState): InputState | 
 const blockTypesIn = (b: BlockState): string[] => [b.type, ...Object.values(b.inputs ?? {}).flatMap((i) => [i.shadow, i.block].flatMap((c) => (c ? blockTypesIn(c) : [])))];
 
 /** A knob block for one `name: …` entry of knobs({ … }) that it writes exactly the same, else null. */
-function knobBlock(p: AnyNode, text: string, read: (n: AnyNode) => BlockState, rounding: Set<string>): BlockState | null {
+function knobBlock(p: AnyNode, text: string, read: (n: AnyNode) => BlockState, rounding: Set<string>, degrees: boolean): BlockState | null {
   const key = p.key as AnyNode;
   if (p.type !== "Property" || p.computed || p.shorthand || p.kind !== "init" || key.type !== "Identifier") return null;
   const name = key.name as string;
@@ -570,7 +581,7 @@ function knobBlock(p: AnyNode, text: string, read: (n: AnyNode) => BlockState, r
   if (!state) return null;
   try {
     const ws = new Workspace();
-    const gen = generateBlock(ws, ws.append(state));
+    const gen = generateBlock(ws, ws.append(state), undefined, degrees);
     if (!gen || gen.value) return null;
     const entry = (code: string) => {
       const object = parseExpressionAt(`({${code}})`, 0, { ecmaVersion: "latest" }) as AnyNode;
@@ -627,9 +638,9 @@ function layout(tops: BlockState[]): object {
   };
 }
 
-function compileStates(states: BlockState[], rowsFrom: string): string | null {
+function compileStates(states: BlockState[], rowsFrom: string, degrees: boolean): string | null {
   try {
-    return compileWorkspaceJson(layout([{ type: "code_global", inputs: { DO: { block: chain(states) } } }]), rowsFrom);
+    return compileWorkspaceJson(layout([{ type: "code_global", inputs: { DO: { block: chain(states) } } }]), rowsFrom, degrees);
   } catch {
     return null;
   }
@@ -731,42 +742,62 @@ function loadedRows(ast: Program, code: string) {
   return null;
 }
 
+/** Reads older names in a sketch's syntax tree as today's, and gives a check for whether other code runs the same. */
+function sketchReader(ast: Program) {
+  const random = randomReader(ast);
+  readAsRandom(ast, random);
+  const rounding = roundingNames(ast);
+  readSketchAsRounding(ast, rounding);
+  const knobsNamed = structuredClone(ast);
+  for (const n of knobsNamed.body as AnyNode[]) if (isKnobsDeclaration(n)) (((n.declarations as AnyNode[])[0].init as AnyNode).callee as AnyNode).name = "knobs";
+  const runsTheSame = (code: string) => {
+    const compiled = parse(code, { ecmaVersion: "latest" });
+    readAsRandom(compiled, random);
+    readSketchAsRounding(compiled, rounding);
+    return sameAst(compiled.body, knobsNamed.body);
+  };
+  return { random, rounding, runsTheSame };
+}
+
+/**
+ * True for blocks saved when angle blocks wrote plain degrees into a sketch that works in radians.
+ * They say 45 degrees where the code turns by 45 radians. Also true for blocks with a variable named like
+ * one of ANGLE_FUNCTIONS, which would get a new name where the code has the old one.
+ */
+export function mistakesRadians(json: object, code: string) {
+  if (setsDegrees(code)) return false;
+  try {
+    const compiled = compileWorkspaceJson(json);
+    return compiled !== compileWorkspaceJson(json, undefined, true) && !sketchReader(parse(code, { ecmaVersion: "latest", sourceType: "script" })).runsTheSame(compiled);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Workspace JSON (what blocks.json holds) for a sketch.js. Compiling it gives back code that runs the same.
  * Throws when the code doesn't parse: check `codeError` first.
  */
 export function decompile(code: string): object {
   ensureBlocks();
-  templates ??= buildTemplates();
   const comments: Comment[] = [];
   const ast = parse(code, { ecmaVersion: "latest", sourceType: "script", onComment: comments });
-  const random = randomReader(ast);
-  readAsRandom(ast, random);
-  const rounding = roundingNames(ast);
-  readSketchAsRounding(ast, rounding);
-  const degrees = /angleMode\(\s*DEGREES\s*\)/.test(code);
+  const { random, rounding, runsTheSame } = sketchReader(ast);
+  const degrees = setsDegrees(code);
   const centered = /rectMode\(\s*CENTER\s*\)/.test(code);
-  const allowed = (type: string) => (degrees || !ANGLE_TYPES.has(type)) && (centered || !CENTER_TYPES.has(type));
-  const knobsNamed = structuredClone(ast);
-  for (const n of knobsNamed.body as AnyNode[]) if (isKnobsDeclaration(n)) (((n.declarations as AnyNode[])[0].init as AnyNode).callee as AnyNode).name = "knobs";
+  const allowed = (type: string) => centered || !CENTER_TYPES.has(type);
   const loaded = loadedRows(ast, code);
-  const runsTheSame = (json: object, rowsFrom?: string) => {
-    const compiled = parse(compileWorkspaceJson(json, rowsFrom), { ecmaVersion: "latest" });
-    readAsRandom(compiled, random);
-    readSketchAsRounding(compiled, rounding);
-    return sameAst(compiled.body, knobsNamed.body);
-  };
   for (const blocks of [allowed, (type: string) => allowed(type) && !VARIABLE_TYPES.has(type) && !hasVariableField(type)]) {
     try {
-      const read = (types: typeof blocks) => new Reader(code, comments, types, loaded ?? DATA_CALL, random, rounding).program(ast);
+      const read = (types: typeof blocks) => new Reader(code, comments, types, loaded ?? DATA_CALL, random, rounding, degrees).program(ast);
       const tops = read(blocks);
       // Blend blocks make draw() start with a reset. Code that doesn't keeps its blend modes as text.
       for (const way of /\bblendMode\b/.test(code) ? [tops, read((type) => blocks(type) && type !== "color_blend")] : [tops]) {
         const canvas = asCanvasProgram(way);
         // Older block sketches read data() where the blocks now load it. The next block edit updates them.
-        if (canvas && runsTheSame(layout(canvas), loaded ? undefined : DATA_CALL)) return layout(canvas);
+        if (canvas && runsTheSame(compileWorkspaceJson(layout(canvas), loaded ? undefined : DATA_CALL))) return layout(canvas);
       }
-      if (runsTheSame(layout(tops))) return layout(tops);
+      if (runsTheSame(compileWorkspaceJson(layout(tops)))) return layout(tops);
     } catch (e) {
       console.error(e);
     }
