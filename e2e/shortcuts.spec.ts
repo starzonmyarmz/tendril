@@ -129,6 +129,24 @@ test("undo takes back what was changed in Play, from a slider, a menu or the art
   await expect(history).toHaveText("History (1)");
 });
 
+test("ControlOrMeta+N makes one new sketch, but not over a dialog, and keeps what was being typed", async ({ page }) => {
+  await openKnobsSketch(page);
+  const title = page.getByRole("textbox", { name: "Sketch title" });
+  const sketches = page.getByRole("complementary").getByRole("listitem");
+
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.press("ControlOrMeta+n");
+  await page.keyboard.press("Escape");
+  await expect(sketches).toHaveCount(1);
+
+  await title.fill("Pebbles");
+  await page.keyboard.press("ControlOrMeta+n");
+  await expect(page.getByRole("region", { name: "Block workspace" })).toBeVisible();
+  await expect(title).toHaveValue("Untitled No. 2");
+  await expect(sketches).toHaveCount(2);
+  await expect(sketches.filter({ hasText: "Pebbles" })).toBeVisible();
+});
+
 test("the title bar comes back on hover in focus mode", async ({ page }) => {
   await openKnobsSketch(page);
   await page.mouse.move(400, 400);

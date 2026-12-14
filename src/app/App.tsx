@@ -105,6 +105,14 @@ export function App() {
         openSettings();
         return;
       }
+      if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "n") {
+        const { dialog, paletteOpen } = getState();
+        if (e.repeat || dialog || paletteOpen) return;
+        e.preventDefault();
+        leaveField();
+        void actions.createBlankSketch();
+        return;
+      }
       if (mod && e.key === "\\") {
         e.preventDefault();
         actions.toggleSidebar();
@@ -115,8 +123,7 @@ export function App() {
         const { current, dialog, paletteOpen } = getState();
         if (!current || dialog || paletteOpen) return;
         e.preventDefault();
-        // Fields save when they lose focus, which switching views doesn't do for them.
-        (document.activeElement as HTMLElement | null)?.blur();
+        leaveField();
         actions.setView(mode.value);
         return;
       }
@@ -188,6 +195,11 @@ export function App() {
   );
 }
 
+/** Fields save when they lose focus, which a shortcut doesn't make them do. */
+function leaveField() {
+  (document.activeElement as HTMLElement | null)?.blur();
+}
+
 function Workspace({ browse }: { browse: boolean }) {
   const view = useStore((s) => s.view);
   const libraryLoaded = useStore((s) => s.libraryLoaded);
@@ -199,7 +211,7 @@ function Workspace({ browse }: { browse: boolean }) {
 function coreCommands() {
   const s = getState();
   const cmds = [
-    { id: "new-sketch", title: "New sketch", group: "Sketch", run: () => void actions.createBlankSketch() },
+    { id: "new-sketch", title: "New sketch", group: "Sketch", shortcut: `${modKey}N`, run: () => void actions.createBlankSketch() },
     { id: "toggle-sidebar", title: "Toggle library", group: "View", shortcut: `${modKey}\\`, run: actions.toggleSidebar },
     { id: "toggle-panel", title: "Toggle knobs", group: "View", run: actions.togglePanel },
     { id: "focus", title: "Focus mode", group: "View", shortcut: "F", keywords: "hide fullscreen zen", run: actions.toggleFocus },
