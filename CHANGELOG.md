@@ -6,6 +6,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ### Added
 
+- Undo and redo in Play, with ⌘Z and ⇧⌘Z (Ctrl+Z and Ctrl+Y). They cover knobs, seeds, mutations, versions from History, Reset all, animations and the canvas size. Edit keeps its own undo for blocks and code, and undoing never removes a version from History.
 - Drop a knob straight onto another block, such as a palette knob on “random color from”. The knob goes into the knobs block, and its name goes where you dropped it. It works for any knob, wherever its kind of value fits.
 
 ### Changed
@@ -14,6 +15,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Names stand out in the lesson’s text: blocks are bold, and columns, variables and knobs look like code.
 - “Pick one of” holds any number of values. Drop a value in the empty slot at the end and another slot appears. To take a value out, drag it by its edge, or select it and press Delete.
 - The palette block in Color shows its colors as one strip, like the palette knob. Click it to choose a whole palette. To use your own colors, drop a palette knob on it and change them in the knob panel. Colors you’ve already set stay as they are.
+- Moving a slider with the arrow keys adds one version to History for a run of quick presses, not one for each.
 - Deleting a sketch moves its folder to the Trash (the Recycle Bin on Windows), so you can get it back. Before, it was gone for good. Return no longer confirms it.
 - The round block writes p5.js’s `round()`, `ceil()` and `floor()`. Typed by hand, those are read into round blocks too, and so are `Math.round()`, `Math.ceil()` and `Math.floor()`, as before.
 

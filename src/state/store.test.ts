@@ -173,6 +173,139 @@ describe("history", () => {
   });
 });
 
+describe("undo in Play", () => {
+  const schema: KnobSchema = { size: range(10), count: range(3) };
+  const history = () => (meta().history ?? []).map((h) => h.params.size);
+  const later = () => vi.advanceTimersByTime(5000);
+
+  beforeEach(() => {
+    actions.setSchema(schema, { size: 10, count: 3 });
+    live.mockClear();
+  });
+
+  /** An arrow key pressed on a slider. */
+  const press = (size: number) => {
+    actions.setKnob("size", size);
+    actions.recordHistory();
+  };
+
+  test("quick presses on a slider are one step and one version in History", () => {
+    for (const size of [11, 12, 13]) press(size);
+    expect(history()).toEqual([13]);
+    later();
+    press(14);
+    expect(history()).toEqual([14, 13]);
+    actions.undo();
+    expect(meta().params!.size).toBe(13);
+    actions.undo();
+    expect(meta().params!.size).toBe(10);
+    expect(live).toHaveBeenLastCalledWith({ type: "setKnobs", values: { size: 10 } });
+  });
+
+  test("passing through a version on the way to another keeps it in History", () => {
+    press(20);
+    later();
+    press(30);
+    later();
+    for (const size of [21, 20, 19]) press(size);
+    expect(history()).toEqual([19, 30, 20]);
+  });
+
+  test("undo and redo leave History alone", () => {
+    press(20);
+    later();
+    press(30);
+    actions.undo();
+    actions.undo();
+    expect(history()).toEqual([30, 20]);
+    actions.redo();
+    actions.redo();
+    expect(meta().params!.size).toBe(30);
+    expect(history()).toEqual([30, 20]);
+  });
+
+  test("a version saved by hand isn't replaced by the next change", () => {
+    press(20);
+    actions.saveVersion();
+    press(21);
+    expect(history()).toEqual([21, 20]);
+  });
+
+  test("covers seeds, whole versions, resets and animations", () => {
+    const anim: KnobAnimation = { kind: "oscillate", from: 0, to: 1 };
+    actions.setSeed(5);
+    actions.restoreHistory({ seed: 9, params: { size: 50 }, at: 0 });
+    actions.setKnobs({ size: 10, count: 3 }, { record: true });
+    actions.setAnimation("count", anim);
+
+    actions.undo();
+    expect(meta().animations).toEqual({});
+    actions.undo();
+    expect(meta()).toMatchObject({ seed: 9, params: { size: 50, count: 3 } });
+    actions.undo();
+    expect(meta()).toMatchObject({ seed: 5, params: { size: 10, count: 3 } });
+    actions.undo();
+    expect(meta().seed).toBe(1);
+    for (let i = 0; i < 4; i++) actions.redo();
+    expect(meta()).toMatchObject({ seed: 9, params: { size: 10 }, animations: { count: anim } });
+  });
+
+  test("a visit to the animation dialog is one step, and none when it's canceled", () => {
+    const anim = (to: number): KnobAnimation => ({ kind: "oscillate", from: 0, to });
+    actions.setKnob("count", 4);
+    actions.openDialog("animate");
+    for (const to of [1, 2, 3]) {
+      actions.setAnimation("size", anim(to));
+      later();
+    }
+    actions.closeDialog();
+    actions.openDialog("animate");
+    actions.setAnimation("size", anim(9));
+    later();
+    actions.setAnimation("size", anim(3));
+    actions.closeDialog();
+
+    actions.undo();
+    expect(meta().animations).toEqual({});
+    actions.undo();
+    expect(meta().params!.count).toBe(3);
+  });
+
+  test("puts back the canvas size without touching other code", async () => {
+    const code = (size: string, more = "") => `function setup() { createCanvas(${size}); }${more}`;
+    await open({}, "sized", { "sketch.js": code("400, 400") });
+    actions.setSize([1080, 1080]);
+    expect(getState().current!.files["sketch.js"]).toBe(code("1080, 1080"));
+    await actions.updateFiles({ "sketch.js": code("1080, 1080", " // edited since") });
+    actions.undo();
+    expect(getState().current!.files["sketch.js"]).toBe(code("400, 400", " // edited since"));
+    actions.redo();
+    expect(getState().current!.files["sketch.js"]).toBe(code("1080, 1080", " // edited since"));
+  });
+
+  test("keeps what Edit changed, and skips knobs it removed", () => {
+    actions.setKnob("count", 8);
+    actions.setKnob("size", 50);
+    actions.setSchema({ count: range(3) }, { count: 3 });
+    actions.undo();
+    expect(meta().params).toEqual({ count: 3 });
+  });
+
+  test("a change that follows one in Edit can't be undone here", () => {
+    actions.setKnobs({ size: 70 }, { record: true, undoable: false });
+    actions.undo();
+    expect(meta().params!.size).toBe(70);
+  });
+
+  test("starts over with another sketch", async () => {
+    actions.setSeed(5);
+    await open({ seed: 2 }, "other");
+    expect(actions.canUndo()).toBe(false);
+    actions.undo();
+    expect(meta().seed).toBe(2);
+  });
+});
+
 describe("openSketch", () => {
   const reduceMotion = (reduce: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: reduce }));
 

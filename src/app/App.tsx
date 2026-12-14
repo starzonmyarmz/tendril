@@ -10,13 +10,14 @@ import { Stage } from "./Stage";
 import { KnobPanel } from "./KnobPanel";
 import { Toasts } from "./Toasts";
 import { dialogs } from "./registry";
-import { registerCommands, modKey } from "./commands";
+import { registerCommands, modKey, REDO_SHORTCUT } from "./commands";
 import { BlocksView } from "../blocks/BlocksView";
 import { BrowseView } from "./BrowseView";
 import { setBlocksUi } from "../blocks/workspace";
 import { usesRandomness } from "../lib/usesRandomness";
 import { CommandPalette } from "../palette/CommandPalette";
 import { openDialogs } from "../ui/controls";
+import { TEXT_FIELDS } from "../sketch/forwardKeys";
 import { hasSeenWelcome, Welcome, WelcomeError } from "../welcome/Welcome";
 import "../features";
 import { openSettings } from "../features/settings";
@@ -119,8 +120,16 @@ export function App() {
         actions.setView(mode.value);
         return;
       }
-      if (typing || mod || e.altKey) return;
       const playing = getState().view === "canvas" && !getState().browsing && !getState().dialog;
+      const letter = e.key.toLowerCase();
+      if (mod && !e.altKey && (letter === "z" || letter === "y")) {
+        if (!playing || getState().paletteOpen || target.closest(TEXT_FIELDS)) return;
+        e.preventDefault();
+        if (letter === "y" || e.shiftKey) actions.redo();
+        else actions.undo();
+        return;
+      }
+      if (typing || mod || e.altKey) return;
       const button = target.closest("button");
       if (e.key === " " && button && button !== clicked) return;
       if (e.key === " " && playing) {
@@ -199,6 +208,10 @@ function coreCommands() {
   ];
   if (s.current && usesRandomness(s.current.files["sketch.js"])) {
     cmds.push({ id: "shuffle", title: "New seed", group: "Sketch", shortcut: "R", keywords: "random shuffle", run: actions.shuffleSeed });
+  }
+  if (s.current && s.view === "canvas" && !s.browsing) {
+    if (actions.canUndo()) cmds.push({ id: "undo", title: "Undo", group: "Sketch", shortcut: `${modKey}Z`, run: actions.undo });
+    if (actions.canRedo()) cmds.push({ id: "redo", title: "Redo", group: "Sketch", shortcut: REDO_SHORTCUT, run: actions.redo });
   }
   if (s.current) {
     cmds.push(

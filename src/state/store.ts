@@ -1,6 +1,6 @@
 import type { KnobAnimation, KnobSchema, KnobValue, KnobValues } from "../../runtime/tendril.d.ts";
 import { backend, type SketchSummary } from "../lib/backend";
-import { sameSize, withSize, writtenSize, type CanvasSize } from "../lib/canvasSize";
+import { sameSize, shownSize, withSize, writtenSize, type CanvasSize } from "../lib/canvasSize";
 import { prefersReducedMotion } from "../lib/motion";
 import {
   indexHtml,
@@ -16,6 +16,7 @@ import {
 } from "../lib/sketchFormat";
 import { dataJs } from "../sketch/sketchInit";
 import { createStore } from "./createStore";
+import { UndoSteps, type PlayValues } from "./undoSteps";
 
 export type View = "canvas" | "blocks";
 
@@ -220,6 +221,93 @@ export async function refreshDataJs(id: string, onDisk: Record<string, string>) 
   }
 }
 
+// ---------- undo in Play ----------
+
+const steps = new UndoSteps(applyPlayValues);
+
+function shownCanvasSize({ files, meta }: Sketch) {
+  return shownSize(writtenSize(files["sketch.js"] ?? ""), meta.size ?? null);
+}
+
+/** Call before changing something set in Play, with the values it's about to replace. Quick changes to one `subject` are one step. */
+function remember(values: PlayValues, subject: string | null = null) {
+  const { dragging, dialog } = getState();
+  steps.add(values, subject, dragging || dialog != null);
+}
+
+function knobValues(keys: string[]): KnobValues {
+  const now = currentKnobs();
+  return Object.fromEntries(keys.filter((k) => k in now).map((k) => [k, now[k]]));
+}
+
+function applyPlayValues({ seed, params, animations, size }: PlayValues): PlayValues | null {
+  const { current, schema } = getState();
+  if (!current) return null;
+  const replaced: PlayValues = {};
+  const { meta } = current;
+
+  if (params) {
+    const now = currentKnobs();
+    // Edit can have removed a knob since, or made it another kind.
+    const changed = Object.entries(params).filter(([k, v]) => k in schema && typeof v === typeof now[k] && !sameValue(v, now[k]));
+    if (changed.length) {
+      replaced.params = knobValues(changed.map(([k]) => k));
+      setKnobValues(Object.fromEntries(changed));
+    }
+  }
+  if (animations) {
+    const changed = Object.entries(animations).filter(([k, a]) => k in schema && JSON.stringify(a) !== JSON.stringify(meta.animations?.[k] ?? null));
+    if (changed.length) {
+      replaced.animations = Object.fromEntries(changed.map(([k]) => [k, meta.animations?.[k] ?? null]));
+      setAnimations(Object.fromEntries(changed));
+    }
+  }
+  if (seed != null && seed !== meta.seed) {
+    replaced.seed = meta.seed;
+    setSeedValue(seed);
+  }
+  if (size !== undefined && !sameSize(size, shownCanvasSize(current))) {
+    replaced.size = shownCanvasSize(current);
+    setCanvasSize(size);
+  }
+  return Object.keys(replaced).length ? replaced : null;
+}
+
+function setKnobValues(values: KnobValues) {
+  updateMeta((m) => ({ ...m, params: { ...(m.params || {}), ...values } }));
+  sendLive({ type: "setKnobs", values });
+}
+
+function setSeedValue(seed: number) {
+  updateMeta((m) => ({ ...m, seed }));
+  sendLive({ type: "setSeed", seed });
+}
+
+function setAnimations(changes: Record<string, KnobAnimation | null>) {
+  updateMeta((m) => {
+    const animations = { ...(m.animations || {}) };
+    for (const [key, anim] of Object.entries(changes)) {
+      if (anim) animations[key] = anim;
+      else delete animations[key];
+    }
+    return { ...m, animations };
+  });
+  sendLive({ type: "setAnimations", animations: getState().current?.meta.animations || {} });
+}
+
+/** Writes the size into sketch.js, or into tendril.json for `canvasSize()` to read when the code has no plain numbers to change. */
+function setCanvasSize(size: CanvasSize | null) {
+  const files = getState().current?.files;
+  const written = size && files ? writtenSize(files["sketch.js"] ?? "") : null;
+  if (files && size && written) {
+    updateMeta((m) => ({ ...m, size: null }));
+    void actions.updateFiles(withSize(files, written, size));
+    return;
+  }
+  updateMeta((m) => ({ ...m, size }));
+  setState((s) => ({ revision: s.revision + 1 }));
+}
+
 // ---------- actions ----------
 
 function sidebarView(s: AppState): View {
@@ -266,6 +354,7 @@ export const actions = {
     try {
       const res = await backend.readSketch(id);
       const meta = parseMeta(res.files["tendril.json"], id);
+      steps.clear();
       setState((s) => ({
         current: { id: res.id, path: res.path, files: res.files, meta },
         revision: s.revision + 1,
@@ -411,15 +500,18 @@ export const actions = {
     if (Object.keys(unsent).length) sendLive({ type: "setKnobs", values: unsent });
   },
 
+  /** For a value that can change many times in a row, as in a drag. */
   setKnob(key: string, value: KnobValue) {
-    updateMeta((m) => ({ ...m, params: { ...(m.params || {}), [key]: value } }));
-    sendLive({ type: "setKnobs", values: { [key]: value } });
+    remember({ params: knobValues([key]) }, `knob ${key}`);
+    setKnobValues({ [key]: value });
   },
 
-  setKnobs(values: KnobValues, opts: { record?: boolean } = {}) {
-    updateMeta((m) => ({ ...m, params: { ...(m.params || {}), ...values } }));
-    sendLive({ type: "setKnobs", values });
-    if (opts.record) actions.recordHistory();
+  /** `undoable` is false for a change that follows one in Edit, which has its own undo. */
+  setKnobs(values: KnobValues, { record = false, undoable = true } = {}) {
+    if (undoable) remember({ params: knobValues(Object.keys(values)) });
+    else steps.seal();
+    setKnobValues(values);
+    if (record) actions.recordHistory();
   },
 
   resetKnob(key: string) {
@@ -427,22 +519,31 @@ export const actions = {
     if (spec) actions.setKnob(key, spec.value);
   },
 
-  setSeed(seed: number, opts: { record?: boolean } = { record: true }) {
-    updateMeta((m) => ({ ...m, seed }));
-    sendLive({ type: "setSeed", seed });
-    if (opts.record !== false) actions.recordHistory();
+  /** Without `record`, it's for a seed that can change many times in a row, as in a drag. */
+  setSeed(seed: number, { record = true } = {}) {
+    const cur = getState().current;
+    if (cur) remember({ seed: cur.meta.seed }, record ? null : "seed");
+    setSeedValue(seed);
+    if (record) actions.recordHistory();
   },
 
   shuffleSeed() {
     actions.setSeed(newSeed());
   },
 
+  /** Adds the sketch to History as it is now. A step of quick changes adds one version, the last. */
   recordHistory() {
     const cur = getState().current;
     if (!cur) return;
     const entry: HistoryEntry = { seed: cur.meta.seed, params: { ...(cur.meta.params || {}) }, at: Date.now() };
+    const step = steps.current;
+    const before = step?.history ?? cur.meta.history ?? [];
+    if (step) {
+      step.history = before;
+      step.held = false;
+    }
     updateMeta((m) => {
-      const history = [entry, ...(m.history || []).filter((h) => !(h.seed === entry.seed && sameValue(h.params, entry.params)))];
+      const history = [entry, ...before.filter((h) => !(h.seed === entry.seed && sameValue(h.params, entry.params)))];
       return { ...m, history: history.slice(0, 60) };
     });
   },
@@ -450,38 +551,38 @@ export const actions = {
   /** Adds the sketch to History when someone asks for it, rather than because they changed something. */
   saveVersion() {
     if (!getState().current) return;
+    steps.seal();
     actions.recordHistory();
     toast("Saved this version to History");
   },
 
+  undo() {
+    steps.undo();
+  },
+  redo() {
+    steps.redo();
+  },
+  canUndo: () => steps.canUndo,
+  canRedo: () => steps.canRedo,
+
   restoreHistory(entry: HistoryEntry) {
+    const cur = getState().current;
+    if (cur) remember({ seed: cur.meta.seed, params: knobValues(Object.keys(entry.params)) });
     updateMeta((m) => ({ ...m, seed: entry.seed, params: { ...(m.params || {}), ...entry.params } }));
     sendLive({ type: "setKnobs", values: entry.params });
     sendLive({ type: "setSeed", seed: entry.seed });
   },
 
   setAnimation(key: string, anim: KnobAnimation | null) {
-    updateMeta((m) => {
-      const animations = { ...(m.animations || {}) };
-      if (anim) animations[key] = anim;
-      else delete animations[key];
-      return { ...m, animations };
-    });
-    sendLive({ type: "setAnimations", animations: getState().current?.meta.animations || {} });
+    remember({ animations: { [key]: getState().current?.meta.animations?.[key] ?? null } }, `animation ${key}`);
+    setAnimations({ [key]: anim });
     if (anim && getState().paused && !prefersReducedMotion()) actions.play();
   },
 
-  /** Writes the size into sketch.js, or into tendril.json for `canvasSize()` to read when the code has no plain numbers to change. */
   setSize(size: CanvasSize | null) {
-    const files = getState().current?.files;
-    const written = size && files ? writtenSize(files["sketch.js"] ?? "") : null;
-    if (files && size && written) {
-      updateMeta((m) => ({ ...m, size: null }));
-      void actions.updateFiles(withSize(files, written, size));
-      return;
-    }
-    updateMeta((m) => ({ ...m, size }));
-    setState((s) => ({ revision: s.revision + 1 }));
+    const cur = getState().current;
+    if (cur) remember({ size: shownCanvasSize(cur) });
+    setCanvasSize(size);
   },
 
   play() {
@@ -513,6 +614,7 @@ export const actions = {
   },
 
   setView(view: View) {
+    steps.seal();
     setState({ view, browsing: false });
   },
   toggleSidebar() {
@@ -525,6 +627,7 @@ export const actions = {
     setState({ dialog, dialogProps, paletteOpen: false });
   },
   closeDialog() {
+    steps.seal();
     setState({ dialog: null, dialogProps: {} });
   },
   togglePanel() {
