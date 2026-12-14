@@ -473,8 +473,18 @@
     if (e && e === state.lastError) return;
     state.lastError = e;
     var message = (e && e.message) || String(e);
-    post("error", { message: message, line: e && e.lineNumber });
+    post("error", { message: message, line: sketchLine(e && e.stack) || sketchLine(e && e.place) });
     if (!hosted) console.error(e);
+  }
+
+  /**
+   * The line of sketch.js that a stack, or a place like "sketch.js:3", leads to first. WebKit counts lines
+   * from the top of Tendril's page instead, and so does Chromium when the code doesn't parse.
+   */
+  function sketchLine(text) {
+    var found = /\b(sketch\.js|about:srcdoc):(\d+)/.exec(text || "");
+    if (!found || !hosted) return undefined;
+    return found[1] === "sketch.js" ? Number(found[2]) : found[2] - init.codeLine + 1;
   }
 
   /** What to write instead when knobs({ … }) reads the canvas size or one of its own knobs directly, if that's what the error is about. */
@@ -495,7 +505,7 @@
   }
 
   window.addEventListener("error", function (ev) {
-    reportError({ message: readTooEarly(ev.message) || ev.message, lineNumber: ev.lineno });
+    reportError({ message: readTooEarly(ev.message) || ev.message, stack: ev.error && ev.error.stack, place: ev.filename + ":" + ev.lineno });
   });
 
   // p5 can't start when the sketch has a function or var with one of its names, and only says so in the console.

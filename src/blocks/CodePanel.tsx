@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import type { CompileResult } from "./generator";
 import type { CodeError } from "./decompile";
@@ -12,7 +12,7 @@ import { openInEditor, usePreferredEditor } from "../export/editors";
 import { CodeEditor, type CodeEditorHandle, type LineMarks } from "./CodeEditor";
 import { SuggestionList } from "./SuggestionList";
 import { suggest, type Suggestion } from "./suggest";
-import type { BlocksPanel } from "./workspace";
+import { setEditorState, useEditorState, type BlocksPanel } from "./workspace";
 
 interface CodePanelProps {
   /** sketch.js as written. */
@@ -58,6 +58,13 @@ export function CodePanel({ code, lineMap, codeBlockIds, error, revealError, onE
   const codeEditor = useRef<CodeEditorHandle>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const suggestions = useMemo(() => (open && !readOnly && !error ? suggest(code) : []), [open, readOnly, error, code]);
+
+  const wantedLine = useEditorState((s) => s.wantedLine);
+  useEffect(() => {
+    if (!open || wantedLine == null) return;
+    setEditorState({ wantedLine: null });
+    codeEditor.current?.showLine(wantedLine);
+  }, [open, wantedLine]);
 
   function applySuggestion({ fix, from }: Suggestion) {
     if (fix && codeEditor.current?.swap(code, fix.code)) codeEditor.current.show(from, from);

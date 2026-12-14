@@ -10,13 +10,14 @@ import { Stage } from "./Stage";
 import { KnobPanel } from "./KnobPanel";
 import { Toasts } from "./Toasts";
 import { dialogs } from "./registry";
-import { registerCommands, modKey } from "./commands";
+import { registerCommands, modKey, REDO_SHORTCUT } from "./commands";
 import { BlocksView } from "../blocks/BlocksView";
 import { BrowseView } from "./BrowseView";
-import { setBlocksUi } from "../blocks/workspace";
+import { showInCode } from "../blocks/workspace";
 import { usesRandomness } from "../lib/usesRandomness";
 import { CommandPalette } from "../palette/CommandPalette";
 import { openDialogs } from "../ui/controls";
+import { TEXT_FIELDS } from "../sketch/forwardKeys";
 import { hasSeenWelcome, Welcome, WelcomeError } from "../welcome/Welcome";
 import "../features";
 import { openSettings } from "../features/settings";
@@ -68,8 +69,14 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    // A click leaves focus on a button, where Space should still play or pause. One reached with Tab gets Space itself.
+    let clicked: Element | null = null;
+    function onPointerDown(e: PointerEvent) {
+      clicked = (e.target as Element).closest("button");
+    }
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement;
+      if (e.key === "Tab") clicked = null;
       const typing =
         target.isContentEditable ||
         ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
@@ -84,7 +91,7 @@ export function App() {
       }
       if (mod && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        actions.recordHistory();
+        if (!e.repeat) actions.saveVersion();
         return;
       }
       if (mod && e.key.toLowerCase() === "e") {
@@ -98,6 +105,14 @@ export function App() {
         openSettings();
         return;
       }
+      if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "n") {
+        const { dialog, paletteOpen } = getState();
+        if (e.repeat || dialog || paletteOpen) return;
+        e.preventDefault();
+        leaveField();
+        void actions.createBlankSketch();
+        return;
+      }
       if (mod && e.key === "\\") {
         e.preventDefault();
         actions.toggleSidebar();
@@ -108,13 +123,22 @@ export function App() {
         const { current, dialog, paletteOpen } = getState();
         if (!current || dialog || paletteOpen) return;
         e.preventDefault();
-        // Fields save when they lose focus, which switching views doesn't do for them.
-        (document.activeElement as HTMLElement | null)?.blur();
+        leaveField();
         actions.setView(mode.value);
         return;
       }
-      if (typing || mod || e.altKey) return;
       const playing = getState().view === "canvas" && !getState().browsing && !getState().dialog;
+      const letter = e.key.toLowerCase();
+      if (mod && !e.altKey && (letter === "z" || letter === "y")) {
+        if (!playing || getState().paletteOpen || target.closest(TEXT_FIELDS)) return;
+        e.preventDefault();
+        if (letter === "y" || e.shiftKey) actions.redo();
+        else actions.undo();
+        return;
+      }
+      if (typing || mod || e.altKey) return;
+      const button = target.closest("button");
+      if (e.key === " " && button && button !== clicked) return;
       if (e.key === " " && playing) {
         e.preventDefault();
         actions.togglePlay();
@@ -128,8 +152,12 @@ export function App() {
         setState({ focusMode: false });
       }
     }
+    window.addEventListener("pointerdown", onPointerDown, true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("keydown", onKey);
+    };
   }, []);
 
   const Dialog = dialog ? dialogs[dialog] : null;
@@ -167,6 +195,11 @@ export function App() {
   );
 }
 
+/** Fields save when they lose focus, which a shortcut doesn't make them do. */
+function leaveField() {
+  (document.activeElement as HTMLElement | null)?.blur();
+}
+
 function Workspace({ browse }: { browse: boolean }) {
   const view = useStore((s) => s.view);
   const libraryLoaded = useStore((s) => s.libraryLoaded);
@@ -178,7 +211,7 @@ function Workspace({ browse }: { browse: boolean }) {
 function coreCommands() {
   const s = getState();
   const cmds = [
-    { id: "new-sketch", title: "New sketch", group: "Sketch", run: () => void actions.createBlankSketch() },
+    { id: "new-sketch", title: "New sketch", group: "Sketch", shortcut: `${modKey}N`, run: () => void actions.createBlankSketch() },
     { id: "toggle-sidebar", title: "Toggle library", group: "View", shortcut: `${modKey}\\`, run: actions.toggleSidebar },
     { id: "toggle-panel", title: "Toggle knobs", group: "View", run: actions.togglePanel },
     { id: "focus", title: "Focus mode", group: "View", shortcut: "F", keywords: "hide fullscreen zen", run: actions.toggleFocus },
@@ -188,13 +221,17 @@ function coreCommands() {
   if (s.current && usesRandomness(s.current.files["sketch.js"])) {
     cmds.push({ id: "shuffle", title: "New seed", group: "Sketch", shortcut: "R", keywords: "random shuffle", run: actions.shuffleSeed });
   }
+  if (s.current && s.view === "canvas" && !s.browsing) {
+    if (actions.canUndo()) cmds.push({ id: "undo", title: "Undo", group: "Sketch", shortcut: `${modKey}Z`, run: actions.undo });
+    if (actions.canRedo()) cmds.push({ id: "redo", title: "Redo", group: "Sketch", shortcut: REDO_SHORTCUT, run: actions.redo });
+  }
   if (s.current) {
     cmds.push(
       { id: "play", title: s.paused ? "Play" : "Pause", group: "Playback", shortcut: "Space", run: actions.togglePlay },
       { id: "step", title: "Step one frame", group: "Playback", shortcut: ".", run: () => actions.step(1) },
       { id: "restart", title: "Restart from the beginning", group: "Playback", run: actions.restart },
       { id: "duplicate", title: "Duplicate sketch", group: "Sketch", run: () => void actions.duplicateSketch() },
-      { id: "save-history", title: "Save this version to history", group: "Sketch", shortcut: `${modKey}S`, run: actions.recordHistory },
+      { id: "save-history", title: "Save this version to history", group: "Sketch", shortcut: `${modKey}S`, run: actions.saveVersion },
       { id: "rename", title: "Rename sketch", group: "Sketch", run: () => actions.openDialog("rename") },
     );
     cmds.push(
@@ -212,10 +249,7 @@ function coreCommands() {
         title: "Show code",
         group: "View",
         keywords: "source javascript",
-        run: () => {
-          setBlocksUi({ openPanel: "code" });
-          actions.setView("blocks");
-        },
+        run: () => showInCode(null),
       },
     );
   }

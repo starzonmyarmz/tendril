@@ -6,6 +6,11 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ### Added
 
+- Undo and redo in Play, with ⌘Z and ⇧⌘Z (Ctrl+Z and Ctrl+Y). They cover knobs, seeds, mutations, versions from History, Reset all, animations and the canvas size. Edit keeps its own undo for blocks and code, and undoing never removes a version from History.
+- When a sketch stops with an error, Tendril says which line it’s on, and “Show in code” takes you there.
+- Right-click a sketch in the library, or click its ⋯ button, to rename, duplicate or delete it, or show its folder. It doesn’t have to be open.
+- Start a new sketch with ⌘N (Ctrl+N).
+- Filter your sketches by name once you have ten or more.
 - Drop a knob straight onto another block, such as a palette knob on “random color from”. The knob goes into the knobs block, and its name goes where you dropped it. It works for any knob, wherever its kind of value fits.
 
 ### Changed
@@ -14,6 +19,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Names stand out in the lesson’s text: blocks are bold, and columns, variables and knobs look like code.
 - “Pick one of” holds any number of values. Drop a value in the empty slot at the end and another slot appears. To take a value out, drag it by its edge, or select it and press Delete.
 - The palette block in Color shows its colors as one strip, like the palette knob. Click it to choose a whole palette. To use your own colors, drop a palette knob on it and change them in the knob panel. Colors you’ve already set stay as they are.
+- Moving a slider with the arrow keys adds one version to History for a run of quick presses, not one for each.
+- Deleting a sketch moves its folder to the Trash (the Recycle Bin on Windows), so you can get it back. Before, it was gone for good. Return no longer confirms it.
 - The round block writes p5.js’s `round()`, `ceil()` and `floor()`. Typed by hand, those are read into round blocks too, and so are `Math.round()`, `Math.ceil()` and `Math.floor()`, as before.
 
 ### Fixed
@@ -21,6 +28,13 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - The maze lesson no longer asks you to drag a number out of “pick one of”, which couldn’t be done.
 - A list to pick from, like `random([0, 90])`, is read from code into “pick one of” however long it is. Only lists of exactly four were before.
 - Blocks that take an angle turn by the right amount in sketches written by hand. p5.js measures angles in radians unless the code says `angleMode(DEGREES)`, so there a new “turn by 45 degrees” block turned by 45 radians. It now writes `rotate(radians(45))`. The same goes for arcs, polygons, sine and cosine, “around the center” and branching trees.
+- Shortcuts keep working after you click the artwork, so Esc and F always get you out of focus mode. If your sketch handles keys itself, plain keys such as Space go to the sketch while you’re in the artwork, and shortcuts with ⌘ or Ctrl still go to Tendril.
+- The title bar comes back when you point at it in focus mode.
+- Type a knob’s number or the seed with only the keyboard: press Enter on it, type, and press Enter again. Emptying the field keeps the old number, where it used to become 0.
+- Saving a version with ⌘S or Ctrl+S says it’s saved to History.
+- History marks the version you’re on. One picked to compare has a dashed outline.
+- New sketches don’t repeat a name that’s taken. Opening Flow Field twice gives you “Flow Field” and “Flow Field 2”, and a blank sketch skips to the next free number.
+- Space presses the button you’ve reached with Tab. It used to play or pause the sketch instead.
 - Thumbnails under Variations keep their whole border when the artwork is wide or tall. It used to disappear wherever the picture reached the edge, until you hovered over it.
 
 ## [1.5.0] - 2026-12-13

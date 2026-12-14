@@ -154,6 +154,16 @@ code,
   }
 }
 
+.btn-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--paper);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--danger) 85%, var(--paper));
+  }
+}
+
 .btn-ghost {
   border-color: transparent;
 }
@@ -745,14 +755,8 @@ body[data-resizing] {
   }
 }
 
-.app.is-focus .titlebar {
+.app.is-focus .titlebar:not(:hover, :has(:focus-visible)) {
   opacity: 0;
-  pointer-events: none;
-
-  &:hover {
-    opacity: 1;
-    pointer-events: auto;
-  }
 }
 
 /* ---------- sidebar ---------- */
@@ -816,7 +820,7 @@ body[data-resizing] {
 .sketch-row {
   position: relative;
 
-  .sketch-delete {
+  .sketch-more {
     position: absolute;
     inset-block: 0;
     inset-inline-end: var(--space-2);
@@ -825,10 +829,15 @@ body[data-resizing] {
     transition: opacity var(--fast) var(--ease);
   }
 
-  &:hover .sketch-delete,
-  .sketch-delete:focus-visible {
+  &:hover .sketch-more,
+  .sketch-more:focus-visible,
+  .sketch-more[aria-expanded="true"] {
     opacity: 1;
   }
+}
+
+.sidebar-filter {
+  margin-block: var(--space-1) var(--space-2);
 }
 
 .sketch-item {
@@ -1126,6 +1135,11 @@ body[data-resizing] {
 
   &.is-active {
     box-shadow: 0 0 0 1.5px var(--ink);
+  }
+
+  &.is-picked:not(:focus-visible) {
+    outline: 1.5px dashed var(--ink);
+    outline-offset: 2px;
   }
 
   img {

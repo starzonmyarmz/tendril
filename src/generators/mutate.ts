@@ -69,8 +69,8 @@ export function mutateCurrent(wild = false) {
   const s = getState();
   if (!s.current) return;
   const strength = wild ? WILD_STRENGTH : mutateSettings.strength;
-  const [values] = distinctMutations(s.schema, currentKnobs(), [strength]);
-  if (values) actions.setKnobs(values);
-  if (wild && usesRandomness(s.current.files["sketch.js"])) actions.setSeed(newSeed(), { record: false });
+  const [values = {}] = distinctMutations(s.schema, currentKnobs(), [strength]);
+  if (wild && usesRandomness(s.current.files["sketch.js"])) actions.restoreHistory({ seed: newSeed(), params: values, at: Date.now() });
+  else actions.setKnobs(values);
   actions.recordHistory();
 }

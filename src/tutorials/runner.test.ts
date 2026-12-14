@@ -170,7 +170,7 @@ describe("the runner", () => {
   });
 
   test("starting again resumes the saved step on the same sketch, unless fresh", async () => {
-    vi.mocked(backend.listSketches).mockResolvedValue([{ id: "lesson-sketch" } as never]);
+    vi.mocked(backend.listSketches).mockResolvedValue([{ id: "lesson-sketch", path: "", meta: {}, modified: 0 }]);
     const first = await begin();
     act(() => next());
     act(() => exitTutorial());
@@ -185,7 +185,7 @@ describe("the runner", () => {
   });
 
   test("a finished lesson starts over instead of resuming", async () => {
-    vi.mocked(backend.listSketches).mockResolvedValue([{ id: "lesson-sketch" } as never]);
+    vi.mocked(backend.listSketches).mockResolvedValue([{ id: "lesson-sketch", path: "", meta: {}, modified: 0 }]);
     const { result } = await begin();
     act(() => {
       next();
@@ -548,7 +548,7 @@ describe("the data lesson", () => {
   });
 
   test("starts over on a sketch left before it had any data", async () => {
-    vi.mocked(backend.listSketches).mockResolvedValue([{ id: "lesson-sketch" } as never]);
+    vi.mocked(backend.listSketches).mockResolvedValue([{ id: "lesson-sketch", path: "", meta: {}, modified: 0 }]);
     await begin();
     act(() => next());
     act(() => exitTutorial());
@@ -562,7 +562,7 @@ describe("the data lesson", () => {
   });
 
   test("stops when a sketch left without data can't be replaced", async () => {
-    vi.mocked(backend.listSketches).mockResolvedValue([{ id: "lesson-sketch" } as never]);
+    vi.mocked(backend.listSketches).mockResolvedValue([{ id: "lesson-sketch", path: "", meta: {}, modified: 0 }]);
     await begin();
     act(() => next());
     act(() => exitTutorial());

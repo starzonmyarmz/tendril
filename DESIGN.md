@@ -7,7 +7,7 @@ Tokens live in `src/styles/tokens.css`. CSS uses them for every color, font size
 ## Principles
 
 - **The art is the only color.** Chrome is paper and ink. The only hues are the muted block category tints, code highlighting, and `--danger`.
-- **Quiet by default.** Panels collapse, focus mode hides everything but the art, and controls dim while a slider drags so you watch the canvas.
+- **Quiet by default.** Panels collapse, focus mode hides everything but the art until you point at the title bar, and controls dim while a slider drags so you watch the canvas.
 - **Less but better.** Fewer controls, fewer icons, one weight of line. Power features go in the command palette, not on toolbars.
 - **Platform-neutral.** One custom design on Mac, Windows and Linux, with cheap native touches where they exist (inset traffic lights, standard shortcuts per platform).
 
@@ -113,10 +113,10 @@ Line icons on a 20×20 viewBox with a 1.3 stroke, one weight everywhere, rendere
 
 Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 
-- **Button:** `default` (hairline border), `primary` (ink fill, paper text; at most one per view), `ghost` (no border until hover).
+- **Button:** `default` (hairline border), `primary` (ink fill, paper text; at most one per view), `danger` (`--danger` fill, paper text, in place of `primary` when it deletes something; Cancel gets the focus, so Return can’t confirm it), `ghost` (no border until hover).
 - **IconButton:** square, ghost style, `active` shows the `--wash-strong` fill.
 - **Slider:** thin track in `--hairline-strong`, small round ink handle, value in mono beside it. Dragging dims the surrounding chrome.
-- **NumberField:** mono value, edit by click or by dragging horizontally.
+- **NumberField:** mono value, edit by click, Enter or dragging horizontally. Left empty, it keeps the value it had.
 - **Toggle** and **Segmented:** ink marks the on or selected state; no color.
 - **Dialog:** `--paper-raised`, `--radius-l`, `--mat-shadow`, over `--scrim`; title in `--title-s`. Keeps focus inside and gives it back when it closes. Escape or a press outside closes it.
 - **Menu** and **MenuItem:** `--paper-raised`, `--radius-m`, `--mat-shadow`. Opens with its first item focused; the arrow keys move and Escape closes. A right-click menu opens at the pointer, stays inside the window and is only as wide as its items. An item’s keyboard shortcut sits on its right in `--ink-3`. Disabled items are `--ink-4` with no hover.
@@ -126,6 +126,8 @@ Shared controls live in `src/ui/`. Use them rather than styling raw elements.
 - **Sketch suggestions:** ways to simplify a sketch or make it faster. The code panel’s bar shows only how many there are; clicking the count lists them above the code. Never mark them in the code or open the list unasked.
 - **Data table:** the rows a sketch draws from, under the blocks in place of the code. It’s numbered from 0, like the code, and shows values unrounded in mono, with numbers aligned right. Each column’s kind and range sit under its name in `--ink-3`. One row is always picked, filled with `--wash-strong`: the first until someone clicks another or moves with the arrow keys. Blocks show their examples for it.
 - **Lesson card:** one step of a lesson: what to do, then Back and Next, which says Skip until the step is done. When the learner is partway there, what’s still missing follows the step’s text, below a hairline and in `--ink`. Names of blocks and menu choices are bold and in `--ink`, without quotes. Names of columns, variables and knobs are in `--font-mono`, also in `--ink`. The toolbox category to open pulses with an outline, and so does the block to pick once the category is open. Once it’s dragged out, they move on to the step’s next block, or stop. A knob that isn’t made yet has no block, so “New knob…” is outlined instead.
+- **Library row:** a thumbnail and the sketch’s title. Everything else is in its menu, from a right-click or the ⋯ button that shows on hover. The filter above the list is there only from ten sketches up.
+- **Variation thumbnail:** a solid `--ink` ring marks the one the sketch is showing, in Seeds and in History. A dashed ring outside it marks a version picked to compare.
 - **Divider:** draggable hairline between panels; remembers its position.
 
 ## Canvas

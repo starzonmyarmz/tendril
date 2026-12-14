@@ -30,7 +30,7 @@ export function PaletteField({ block }: PaletteFieldProps) {
     const knob = String(block.getFieldValue("NAME"));
     const running = getState().schema[knob];
     const alreadyDefault = running?.type === "palette" && running.value.join() === colors.join();
-    if (block.isEnabled() && alreadyDefault) actions.setKnobs({ [knob]: colors }, { record: true });
+    if (block.isEnabled() && alreadyDefault) actions.setKnobs({ [knob]: colors }, { record: true, undoable: false });
   };
 
   return (

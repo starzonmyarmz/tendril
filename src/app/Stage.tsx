@@ -1,5 +1,7 @@
-import { memo, useState, type CSSProperties } from "react";
+import { memo, useMemo, useState, type CSSProperties } from "react";
 import clsx from "clsx";
+import { codeError } from "../blocks/decompile";
+import { showInCode } from "../blocks/workspace";
 import { actions, setState, useStore } from "../state/store";
 import { LiveFrame } from "../sketch/LiveFrame";
 import { PlaybackBar } from "./PlaybackBar";
@@ -55,7 +57,7 @@ export const Stage = memo(function Stage({ compact = false }: { compact?: boolea
             }}
           >
             <LiveFrame className="art" onContextMenu={setMenu} />
-            {error && <SketchError message={error} />}
+            {error && <SketchError message={error} code={current.files["sketch.js"] ?? ""} />}
           </figure>
         )}
         {showFrameRate && !compare && <FrameRate />}
@@ -80,12 +82,24 @@ function FrameRate() {
   return <span className="mono frame-rate">{fps == null ? "— fps" : `${fps} fps`}</span>;
 }
 
-function SketchError({ message }: { message: string }) {
+interface SketchErrorProps {
+  message: string;
+  code: string;
+}
+
+function SketchError({ message, code }: SketchErrorProps) {
+  const reported = useStore((s) => s.runtime.errorLine);
+  // WebKit says only "Script error." when the code doesn't parse.
+  const syntax = useMemo(() => codeError(code), [code]);
+  const line = reported ?? syntax?.line ?? null;
   return (
     <div className="sketch-error" role="alert">
-      <p className="sketch-error-title">The sketch stopped with an error</p>
-      <p className="mono">{message}</p>
-      <Button onClick={() => setState((s) => ({ revision: s.revision + 1 }))}>Try again</Button>
+      <p className="sketch-error-title">{line ? `The sketch stopped with an error on line ${line}` : "The sketch stopped with an error"}</p>
+      <p className="mono">{syntax && message === "Script error." ? syntax.message : message}</p>
+      <div className="row-gap">
+        <Button onClick={() => showInCode(line)}>Show in code</Button>
+        <Button onClick={() => setState((s) => ({ revision: s.revision + 1 }))}>Try again</Button>
+      </div>
     </div>
   );
 }

@@ -34,8 +34,13 @@ listEditors().then((editors) =>
   ),
 );
 
-export function revealCurrentSketch() {
-  return attempt(revealSketch);
+export async function revealCurrentSketch() {
+  const cur = getState().current;
+  if (cur) await revealSketchFolder(cur.path);
+}
+
+export function revealSketchFolder(path: string) {
+  return attempt(() => revealSketch(path));
 }
 
 registerCommands("export", () => {

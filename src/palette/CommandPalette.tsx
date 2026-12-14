@@ -18,8 +18,8 @@ interface Scored {
 const GROUP_ORDER = ["Sketch", "Variations", "Playback", "View", "Export", "Blocks", "Learn", "Tutorials", "Your sketches", "Gallery"];
 
 function shortcutKeys(shortcut: string) {
-  const match = /^(⌘|Ctrl\+)(.+)$/.exec(shortcut);
-  return match ? [match[1].replace("+", ""), match[2]] : [shortcut];
+  const match = /^(⇧?)(⌘|Ctrl\+)(.+)$/.exec(shortcut);
+  return match ? [match[1], match[2].replace("+", ""), match[3]].filter(Boolean) : [shortcut];
 }
 
 export function CommandPalette({ onClose }: CommandPaletteProps) {

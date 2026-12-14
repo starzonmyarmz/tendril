@@ -233,12 +233,31 @@ fn create_sketch_in(
 
 #[tauri::command]
 pub fn delete_sketch(id: String) -> Result<(), String> {
-    delete_sketch_in(&library_root()?, &id)
+    delete_sketch_in(&library_root()?, &id, move_to_trash)
 }
 
-fn delete_sketch_in(root: &Path, id: &str) -> Result<(), String> {
+fn delete_sketch_in(
+    root: &Path,
+    id: &str,
+    trash: impl Fn(&Path) -> Result<(), String>,
+) -> Result<(), String> {
     let dir = sketch_dir_in(root, id)?;
-    fs::remove_dir_all(dir).map_err(|e| e.to_string())
+    if !dir.is_dir() {
+        return Err(format!("Sketch {id} is already gone"));
+    }
+    trash(&dir)
+}
+
+fn move_to_trash(dir: &Path) -> Result<(), String> {
+    #[allow(unused_mut)]
+    let mut trash = trash::TrashContext::new();
+    // The default asks Finder, which needs the person's permission to control it.
+    #[cfg(target_os = "macos")]
+    {
+        use trash::macos::{DeleteMethod, TrashContextExtMacos};
+        trash.set_delete_method(DeleteMethod::NsFileManager);
+    }
+    trash.delete(dir).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -501,13 +520,41 @@ mod tests {
     }
 
     #[test]
-    fn delete_removes_the_whole_folder() {
+    fn delete_moves_the_whole_folder_to_the_trash() {
         let root = root();
-        write_sketch_files_in(root.path(), "s", files(&[("sketch.js", "")])).unwrap();
-        delete_sketch_in(root.path(), "s").unwrap();
+        let trashed = root.path().join(".trash");
+        let trash = |dir: &Path| fs::rename(dir, &trashed).map_err(|e| e.to_string());
+        write_sketch_files_in(root.path(), "s", files(&[("sketch.js", "draw()")])).unwrap();
+        delete_sketch_in(root.path(), "s", trash).unwrap();
         assert!(!root.path().join("s").exists());
-        assert!(delete_sketch_in(root.path(), "s").is_err());
-        assert!(delete_sketch_in(root.path(), "../s").is_err());
+        assert_eq!(
+            fs::read_to_string(trashed.join("sketch.js")).unwrap(),
+            "draw()"
+        );
+    }
+
+    #[test]
+    fn delete_refuses_missing_sketches_and_unsafe_ids() {
+        let root = root();
+        let trash = |dir: &Path| -> Result<(), String> { panic!("trashed {dir:?}") };
+        for id in ["missing", "../s", ""] {
+            assert!(delete_sketch_in(root.path(), id, trash).is_err(), "{id:?}");
+        }
+    }
+
+    #[test]
+    #[ignore = "puts a folder in this computer’s real Trash"]
+    fn move_to_trash_takes_the_folder_away() {
+        let root = root();
+        write_sketch_files_in(
+            root.path(),
+            "tendril-trash-test",
+            files(&[("sketch.js", "")]),
+        )
+        .unwrap();
+        let dir = root.path().join("tendril-trash-test");
+        move_to_trash(&dir).unwrap();
+        assert!(!dir.exists());
     }
 
     #[test]

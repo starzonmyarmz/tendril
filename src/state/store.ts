@@ -1,6 +1,6 @@
 import type { KnobAnimation, KnobSchema, KnobValue, KnobValues } from "../../runtime/tendril.d.ts";
 import { backend, type SketchSummary } from "../lib/backend";
-import { sameSize, withSize, writtenSize, type CanvasSize } from "../lib/canvasSize";
+import { sameSize, shownSize, withSize, writtenSize, type CanvasSize } from "../lib/canvasSize";
 import { prefersReducedMotion } from "../lib/motion";
 import {
   indexHtml,
@@ -16,6 +16,7 @@ import {
 } from "../lib/sketchFormat";
 import { dataJs } from "../sketch/sketchInit";
 import { createStore } from "./createStore";
+import { UndoSteps, type PlayValues } from "./undoSteps";
 
 export type View = "canvas" | "blocks";
 
@@ -28,6 +29,8 @@ export interface RuntimeState {
   width: number;
   height: number;
   error: string | null;
+  /** The line of sketch.js the error came from, if the browser said. */
+  errorLine: number | null;
   ready: boolean;
 }
 
@@ -78,6 +81,7 @@ const initialRuntime: RuntimeState = {
   width: 0,
   height: 0,
   error: null,
+  errorLine: null,
   ready: false,
 };
 
@@ -220,6 +224,93 @@ export async function refreshDataJs(id: string, onDisk: Record<string, string>) 
   }
 }
 
+// ---------- undo in Play ----------
+
+const steps = new UndoSteps(applyPlayValues);
+
+function shownCanvasSize({ files, meta }: Sketch) {
+  return shownSize(writtenSize(files["sketch.js"] ?? ""), meta.size ?? null);
+}
+
+/** Call before changing something set in Play, with the values it's about to replace. Quick changes to one `subject` are one step. */
+function remember(values: PlayValues, subject: string | null = null) {
+  const { dragging, dialog } = getState();
+  steps.add(values, subject, dragging || dialog != null);
+}
+
+function knobValues(keys: string[]): KnobValues {
+  const now = currentKnobs();
+  return Object.fromEntries(keys.filter((k) => k in now).map((k) => [k, now[k]]));
+}
+
+function applyPlayValues({ seed, params, animations, size }: PlayValues): PlayValues | null {
+  const { current, schema } = getState();
+  if (!current) return null;
+  const replaced: PlayValues = {};
+  const { meta } = current;
+
+  if (params) {
+    const now = currentKnobs();
+    // Edit can have removed a knob since, or made it another kind.
+    const changed = Object.entries(params).filter(([k, v]) => k in schema && typeof v === typeof now[k] && !sameValue(v, now[k]));
+    if (changed.length) {
+      replaced.params = knobValues(changed.map(([k]) => k));
+      setKnobValues(Object.fromEntries(changed));
+    }
+  }
+  if (animations) {
+    const changed = Object.entries(animations).filter(([k, a]) => k in schema && JSON.stringify(a) !== JSON.stringify(meta.animations?.[k] ?? null));
+    if (changed.length) {
+      replaced.animations = Object.fromEntries(changed.map(([k]) => [k, meta.animations?.[k] ?? null]));
+      setAnimations(Object.fromEntries(changed));
+    }
+  }
+  if (seed != null && seed !== meta.seed) {
+    replaced.seed = meta.seed;
+    setSeedValue(seed);
+  }
+  if (size !== undefined && !sameSize(size, shownCanvasSize(current))) {
+    replaced.size = shownCanvasSize(current);
+    setCanvasSize(size);
+  }
+  return Object.keys(replaced).length ? replaced : null;
+}
+
+function setKnobValues(values: KnobValues) {
+  updateMeta((m) => ({ ...m, params: { ...(m.params || {}), ...values } }));
+  sendLive({ type: "setKnobs", values });
+}
+
+function setSeedValue(seed: number) {
+  updateMeta((m) => ({ ...m, seed }));
+  sendLive({ type: "setSeed", seed });
+}
+
+function setAnimations(changes: Record<string, KnobAnimation | null>) {
+  updateMeta((m) => {
+    const animations = { ...(m.animations || {}) };
+    for (const [key, anim] of Object.entries(changes)) {
+      if (anim) animations[key] = anim;
+      else delete animations[key];
+    }
+    return { ...m, animations };
+  });
+  sendLive({ type: "setAnimations", animations: getState().current?.meta.animations || {} });
+}
+
+/** Writes the size into sketch.js, or into tendril.json for `canvasSize()` to read when the code has no plain numbers to change. */
+function setCanvasSize(size: CanvasSize | null) {
+  const files = getState().current?.files;
+  const written = size && files ? writtenSize(files["sketch.js"] ?? "") : null;
+  if (files && size && written) {
+    updateMeta((m) => ({ ...m, size: null }));
+    void actions.updateFiles(withSize(files, written, size));
+    return;
+  }
+  updateMeta((m) => ({ ...m, size }));
+  setState((s) => ({ revision: s.revision + 1 }));
+}
+
 // ---------- actions ----------
 
 function sidebarView(s: AppState): View {
@@ -227,6 +318,14 @@ function sidebarView(s: AppState): View {
 }
 
 export const isSidebarOpen = (s: AppState) => s.sidebarOpen[sidebarView(s)];
+
+/** The first title no sketch in the library has, trying each number from `from`. */
+function freeTitle(title: (n: number) => string, from = 1) {
+  const taken = new Set(getState().library.map((s) => s.meta.title));
+  let n = from;
+  while (taken.has(title(n))) n++;
+  return title(n);
+}
 
 let libraryLoads = 0;
 let libraryShown = 0;
@@ -258,6 +357,7 @@ export const actions = {
     try {
       const res = await backend.readSketch(id);
       const meta = parseMeta(res.files["tendril.json"], id);
+      steps.clear();
       setState((s) => ({
         current: { id: res.id, path: res.path, files: res.files, meta },
         revision: s.revision + 1,
@@ -280,8 +380,11 @@ export const actions = {
     setState({ current: null, schema: {}, runtime: { ...initialRuntime }, compare: null, browsing: true, focusMode: false, dialog: null, paletteOpen: false });
   },
 
-  async createSketch(title: string, files: Record<string, string>, open = true) {
+  /** Adds a number to the title when another sketch has it. */
+  async createSketch(wanted: string, files: Record<string, string>, open = true) {
+    const title = freeTitle((n) => (n === 1 ? wanted : `${wanted} ${n}`));
     const withRuntime: Record<string, string> = { ...files, "tendril.js": await runtimeJs() };
+    if (title !== wanted) withRuntime["tendril.json"] = serializeMeta({ ...parseMeta(files["tendril.json"], title), title });
     if (!withRuntime["index.html"]) withRuntime["index.html"] = indexHtml(title);
     const script = dataJs(files["data.json"]);
     if (script != null) {
@@ -295,7 +398,7 @@ export const actions = {
   },
 
   async createBlankSketch() {
-    const title = `Untitled No. ${getState().library.length + 1}`;
+    const title = freeTitle((n) => `Untitled No. ${n}`, getState().library.length + 1);
     const { starterBlocksFiles } = await import("../blocks");
     const starter = starterBlocksFiles();
     const id = await actions.createSketch(title, { ...newSketchFiles(title, starter["sketch.js"]), "blocks.json": starter["blocks.json"] });
@@ -326,6 +429,7 @@ export const actions = {
   },
 
   async deleteSketch(id: string) {
+    if (getState().current?.id === id) await persistMetaNow();
     await backend.deleteSketch(id);
     setState((s) => ({ thumbs: new Map([...s.thumbs].filter(([key]) => key !== id)) }));
     if (getState().current?.id === id) setState({ current: null, schema: {} });
@@ -333,19 +437,37 @@ export const actions = {
     if (!getState().current && lib[0]) await actions.openSketch(lib[0].id);
   },
 
-  async duplicateSketch() {
-    const cur = getState().current;
-    if (!cur) return;
+  /** The open sketch, or another one by its ID. Opens the copy. */
+  async duplicateSketch(id = getState().current?.id) {
+    if (!id) return;
     await persistMetaNow();
-    const title = `${cur.meta.title} (copy)`;
-    const meta: SketchMeta = { ...cur.meta, title, history: [], created: new Date().toISOString() };
-    await actions.createSketch(title, { ...cur.files, "tendril.json": serializeMeta(meta) });
+    try {
+      const cur = getState().current;
+      const files = cur?.id === id ? cur.files : (await backend.readSketch(id)).files;
+      const original = parseMeta(files["tendril.json"], id);
+      const title = `${original.title} (copy)`;
+      const meta: SketchMeta = { ...original, title, history: [], created: new Date().toISOString() };
+      await actions.createSketch(title, { ...files, "tendril.json": serializeMeta(meta) });
+    } catch (e) {
+      toast(`Couldn’t duplicate that sketch: ${errorMessage(e)}`, "error");
+    }
   },
 
-  async renameSketch(title: string) {
-    updateMeta((m) => ({ ...m, title }));
-    await persistMetaNow();
-    actions.loadLibrary();
+  /** The open sketch, or another one by its ID. */
+  async renameSketch(title: string, id = getState().current?.id) {
+    if (!id) return;
+    if (getState().current?.id === id) {
+      updateMeta((m) => ({ ...m, title }));
+      await persistMetaNow();
+    } else {
+      try {
+        const { files } = await backend.readSketch(id);
+        await backend.writeSketchFiles(id, { "tendril.json": serializeMeta({ ...parseMeta(files["tendril.json"], id), title }) });
+      } catch (e) {
+        toast(`Couldn’t rename that sketch: ${errorMessage(e)}`, "error");
+      }
+    }
+    await actions.loadLibrary();
   },
 
   /** Replace sketch files (e.g. blocks recompiled, or a file changed on disk) and reload the canvas. */
@@ -399,15 +521,18 @@ export const actions = {
     if (Object.keys(unsent).length) sendLive({ type: "setKnobs", values: unsent });
   },
 
+  /** For a value that can change many times in a row, as in a drag. */
   setKnob(key: string, value: KnobValue) {
-    updateMeta((m) => ({ ...m, params: { ...(m.params || {}), [key]: value } }));
-    sendLive({ type: "setKnobs", values: { [key]: value } });
+    remember({ params: knobValues([key]) }, `knob ${key}`);
+    setKnobValues({ [key]: value });
   },
 
-  setKnobs(values: KnobValues, opts: { record?: boolean } = {}) {
-    updateMeta((m) => ({ ...m, params: { ...(m.params || {}), ...values } }));
-    sendLive({ type: "setKnobs", values });
-    if (opts.record) actions.recordHistory();
+  /** `undoable` is false for a change that follows one in Edit, which has its own undo. */
+  setKnobs(values: KnobValues, { record = false, undoable = true } = {}) {
+    if (undoable) remember({ params: knobValues(Object.keys(values)) });
+    else steps.seal();
+    setKnobValues(values);
+    if (record) actions.recordHistory();
   },
 
   resetKnob(key: string) {
@@ -415,54 +540,70 @@ export const actions = {
     if (spec) actions.setKnob(key, spec.value);
   },
 
-  setSeed(seed: number, opts: { record?: boolean } = { record: true }) {
-    updateMeta((m) => ({ ...m, seed }));
-    sendLive({ type: "setSeed", seed });
-    if (opts.record !== false) actions.recordHistory();
+  /** Without `record`, it's for a seed that can change many times in a row, as in a drag. */
+  setSeed(seed: number, { record = true } = {}) {
+    const cur = getState().current;
+    if (cur) remember({ seed: cur.meta.seed }, record ? null : "seed");
+    setSeedValue(seed);
+    if (record) actions.recordHistory();
   },
 
   shuffleSeed() {
     actions.setSeed(newSeed());
   },
 
+  /** Adds the sketch to History as it is now. A step of quick changes adds one version, the last. */
   recordHistory() {
     const cur = getState().current;
     if (!cur) return;
     const entry: HistoryEntry = { seed: cur.meta.seed, params: { ...(cur.meta.params || {}) }, at: Date.now() };
+    const step = steps.current;
+    const before = step?.history ?? cur.meta.history ?? [];
+    if (step) {
+      step.history = before;
+      step.held = false;
+    }
     updateMeta((m) => {
-      const history = [entry, ...(m.history || []).filter((h) => !(h.seed === entry.seed && sameValue(h.params, entry.params)))];
+      const history = [entry, ...before.filter((h) => !(h.seed === entry.seed && sameValue(h.params, entry.params)))];
       return { ...m, history: history.slice(0, 60) };
     });
   },
 
+  /** Adds the sketch to History when someone asks for it, rather than because they changed something. */
+  saveVersion() {
+    if (!getState().current) return;
+    steps.seal();
+    actions.recordHistory();
+    toast("Saved this version to History");
+  },
+
+  undo() {
+    steps.undo();
+  },
+  redo() {
+    steps.redo();
+  },
+  canUndo: () => steps.canUndo,
+  canRedo: () => steps.canRedo,
+
   restoreHistory(entry: HistoryEntry) {
+    const cur = getState().current;
+    if (cur) remember({ seed: cur.meta.seed, params: knobValues(Object.keys(entry.params)) });
     updateMeta((m) => ({ ...m, seed: entry.seed, params: { ...(m.params || {}), ...entry.params } }));
     sendLive({ type: "setKnobs", values: entry.params });
     sendLive({ type: "setSeed", seed: entry.seed });
   },
 
   setAnimation(key: string, anim: KnobAnimation | null) {
-    updateMeta((m) => {
-      const animations = { ...(m.animations || {}) };
-      if (anim) animations[key] = anim;
-      else delete animations[key];
-      return { ...m, animations };
-    });
-    sendLive({ type: "setAnimations", animations: getState().current?.meta.animations || {} });
+    remember({ animations: { [key]: getState().current?.meta.animations?.[key] ?? null } }, `animation ${key}`);
+    setAnimations({ [key]: anim });
     if (anim && getState().paused && !prefersReducedMotion()) actions.play();
   },
 
-  /** Writes the size into sketch.js, or into tendril.json for `canvasSize()` to read when the code has no plain numbers to change. */
   setSize(size: CanvasSize | null) {
-    const files = getState().current?.files;
-    const written = size && files ? writtenSize(files["sketch.js"] ?? "") : null;
-    if (files && size && written) {
-      updateMeta((m) => ({ ...m, size: null }));
-      void actions.updateFiles(withSize(files, written, size));
-      return;
-    }
-    updateMeta((m) => ({ ...m, size }));
-    setState((s) => ({ revision: s.revision + 1 }));
+    const cur = getState().current;
+    if (cur) remember({ size: shownCanvasSize(cur) });
+    setCanvasSize(size);
   },
 
   play() {
@@ -494,6 +635,7 @@ export const actions = {
   },
 
   setView(view: View) {
+    steps.seal();
     setState({ view, browsing: false });
   },
   toggleSidebar() {
@@ -506,6 +648,7 @@ export const actions = {
     setState({ dialog, dialogProps, paletteOpen: false });
   },
   closeDialog() {
+    steps.seal();
     setState({ dialog: null, dialogProps: {} });
   },
   togglePanel() {

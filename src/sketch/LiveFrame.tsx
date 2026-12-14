@@ -3,6 +3,8 @@ import { frameSource } from "../lib/sketchFormat";
 import { buildSrcdoc } from "./srcdoc";
 import { sketchInit } from "./sketchInit";
 import { FrameController, onFrameMessage, uid } from "./bridge";
+import { forwardKeys } from "./forwardKeys";
+import { usesKeyboard } from "../lib/usesKeyboard";
 import { actions, getState, registerLiveSender, setState, useStore } from "../state/store";
 
 export const liveController: { current: FrameController | null } = { current: null };
@@ -53,7 +55,7 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
     liveController.current = controller;
     controller.iframe = ref.current;
     registerLiveSender((msg) => controller.send(msg as never));
-    setState((s) => ({ runtime: { ...s.runtime, error: null, ready: false } }));
+    setState((s) => ({ runtime: { ...s.runtime, error: null, errorLine: null, ready: false } }));
 
     const off = onFrameMessage(frameId, (m) => {
       switch (m.type) {
@@ -87,7 +89,9 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
           break;
         }
         case "error":
-          setState((s) => ({ runtime: { ...s.runtime, error: m.message || "Something went wrong" } }));
+          setState((s) => ({
+            runtime: { ...s.runtime, error: m.message || "Something went wrong", errorLine: Number.isInteger(m.line) && m.line! > 0 ? m.line! : null },
+          }));
           break;
       }
     });
@@ -118,6 +122,7 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
       className={className}
       title={current.meta.title}
       srcDoc={srcdoc}
+      onLoad={(e) => forwardKeys(e.currentTarget, () => usesKeyboard(getState().current?.files["sketch.js"]))}
       sandbox="allow-scripts allow-same-origin"
     />
   );

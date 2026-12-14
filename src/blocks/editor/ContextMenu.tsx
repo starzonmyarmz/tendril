@@ -1,4 +1,4 @@
-import { isMac, modKey } from "../../app/commands";
+import { isMac, modKey, REDO_SHORTCUT } from "../../app/commands";
 import { Menu, MenuItem } from "../../ui/Menu";
 import { openLink } from "../../lib/openLink";
 import type { Block, Workspace } from "../engine/model";
@@ -50,7 +50,7 @@ export function ContextMenu({ menu, ws, onClose, onDuplicate, onDelete, onCommen
     if (link) items.push({ label: LINK_LABELS[link.source], run: () => openLink(link.url) });
   } else {
     items.push({ label: "Undo", run: () => ws.undo(), disabled: !ws.canUndo(), shortcut: `${modKey}Z` });
-    items.push({ label: "Redo", run: () => ws.undo(true), disabled: !ws.canRedo(), shortcut: isMac ? "⇧⌘Z" : "Ctrl+Y" });
+    items.push({ label: "Redo", run: () => ws.undo(true), disabled: !ws.canRedo(), shortcut: REDO_SHORTCUT });
     items.push({ label: "Clean up blocks", run: onCleanUp, disabled: ws.getTopBlocks().length < 2, shortcut: CLEAN_UP_SHORTCUT });
   }
   return (

@@ -492,10 +492,19 @@ describe("host messages that change knobs", () => {
     expect(t.sent("error")).toEqual([expect.objectContaining({ message: "boom" })]);
   });
 
-  test("window errors are reported with their line number", () => {
-    const t = load();
-    t.listeners.error[0]({ message: "oops", lineno: 12 });
-    expect(t.sent("error")).toEqual([expect.objectContaining({ message: "oops", line: 12 })]);
+  const chromium = "Error: oops\n    at helper (sketch.js:7:3)\n    at draw (sketch.js:10:3)\n    at http://x/tendril.js:523:52";
+  const webkit = "@http://x/tendril.js:534:84\nhelper@about:srcdoc:22:7\ndraw@about:srcdoc:25:9";
+
+  test.each([
+    ["Chromium's stack", { filename: "http://x/vendor/p5.min.js", lineno: 3, error: { stack: chromium } }, 7],
+    ["WebKit's stack", { filename: "", lineno: 0, error: { stack: webkit } }, 7],
+    ["where the code stopped parsing", { filename: "about:srcdoc", lineno: 20, error: { stack: "SyntaxError: oops" } }, 5],
+    ["nothing but “Script error.”", { filename: "", lineno: 0 }, undefined],
+    ["an error outside the sketch", { filename: "http://x/vendor/p5.min.js", lineno: 3 }, undefined],
+  ])("a window error's line of sketch.js comes from %s", (_, ev, line) => {
+    const t = load({ init: { codeLine: 16 } });
+    t.listeners.error[0]({ message: "oops", ...ev });
+    expect(t.sent("error")).toEqual([expect.objectContaining({ message: "oops", line })]);
   });
 });
 

@@ -4,7 +4,7 @@ import type { KnobValues } from "../../runtime/tendril.d.ts";
 import { actions, currentKnobs, getState, setState, useStore } from "../state/store";
 import { useOnScreen } from "../sketch/useOnScreen";
 import { useThumbnail } from "../sketch/useThumbnail";
-import { newSeed, type HistoryEntry, type Sketch } from "../lib/sketchFormat";
+import { newSeed, type HistoryEntry, type Sketch, type SketchMeta } from "../lib/sketchFormat";
 import { IconButton, Segmented, Slider } from "../ui/controls";
 import { usesRandomness } from "../lib/usesRandomness";
 import { canMutate, distinctMutations, mutateSettings } from "../generators/mutate";
@@ -30,6 +30,11 @@ function historyHint(versions: number, picked: boolean, comparing: boolean) {
   return picked ? "Pick another version to compare." : "Seeds and knob settings you’ve tried. Shift-click two to compare.";
 }
 
+/** Whether the sketch looks like `entry` now. Knobs it has gained or lost since don't count. */
+function isShown(entry: HistoryEntry, { seed, params = {} }: SketchMeta) {
+  return entry.seed === seed && Object.entries(entry.params).every(([k, v]) => !(k in params) || JSON.stringify(params[k]) === JSON.stringify(v));
+}
+
 interface Candidate {
   seed: number;
   /** Left out, it's drawn with the sketch's knobs as they are now. */
@@ -47,6 +52,7 @@ export function VariationStrip() {
   const [mutations, setMutations] = useState<Candidate[]>([]);
   const [picked, setPicked] = useState<HistoryEntry | null>(null);
   const history = current.meta.history || [];
+  const shown = history.findIndex((h) => isShown(h, current.meta));
   const mutable = canMutate(schema, current.meta.params);
   const random = usesRandomness(current.files["sketch.js"]);
   const tab = shownTab(chosenTab, random, mutable);
@@ -148,7 +154,8 @@ export function VariationStrip() {
               label={`Version ${history.length - i}, seed ${h.seed}`}
               sketch={current}
               candidate={h}
-              active={picked === h}
+              current={i === shown}
+              picked={picked === h}
               onClick={(e) => {
                 if (!e.shiftKey) return actions.restoreHistory(h);
                 if (picked && picked !== h) {
@@ -168,14 +175,25 @@ interface VariationThumbProps {
   sketch: Sketch;
   candidate: Candidate;
   active?: boolean;
+  /** The version the sketch is showing. */
+  current?: boolean;
+  /** Picked to compare with another. */
+  picked?: boolean;
   onClick: (e: React.MouseEvent) => void;
 }
 
-function VariationThumb({ label, sketch, candidate, active, onClick }: VariationThumbProps) {
+function VariationThumb({ label, sketch, candidate, active, current, picked, onClick }: VariationThumbProps) {
   const [ref, onScreen] = useOnScreen<HTMLButtonElement>();
   const url = useThumbnail(onScreen ? sketch : null, candidate.seed, candidate.params, 160);
   return (
-    <button ref={ref} className={clsx("variation-thumb", active && "is-active")} aria-pressed={active} onClick={onClick} title={label}>
+    <button
+      ref={ref}
+      className={clsx("variation-thumb", (active || current) && "is-active", picked && "is-picked")}
+      aria-pressed={active ?? picked}
+      aria-current={current || undefined}
+      onClick={onClick}
+      title={label}
+    >
       {url ? <img src={url} alt="" /> : <span className="thumb-loading" />}
     </button>
   );
