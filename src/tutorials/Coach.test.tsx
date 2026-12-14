@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { block, ensureBlocks, LEARN } from "../blocks";
@@ -60,7 +60,7 @@ describe("Coach", () => {
     expect(getState()).toMatchObject({ view: "blocks", current: { id: "lesson-sketch" } });
     expect(screen.getByText(`1 / ${first.steps.length}`)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: first.steps[0].title })).toBeInTheDocument();
-    expect(screen.getByText(first.steps[0].body)).toBeInTheDocument();
+    expect(card).toHaveTextContent(first.steps[0].body.replace(/[“”`]/g, ""));
     expect(screen.getByRole("button", { name: "Back" })).toBeDisabled();
   });
 
@@ -174,12 +174,14 @@ describe("Coach", () => {
     const draw = ws.getAllBlocks().find((b) => b.type === "canvas_draw")!;
 
     act(() => ws.attachInput(draw, "DO", ws.append(block("data_each_row_numbered", { ROW: "row", I: "n" }))));
-    expect(await screen.findByText("“for each” is in place. Now drag a circle from Shapes into its gap.")).toBeInTheDocument();
+    const missing = await screen.findByText(/is in place\. Now drag a circle from Shapes into its gap\.$/);
+    expect(missing).toHaveTextContent(/^for each is in place/);
+    expect(within(missing).getByText("for each").tagName).toBe("STRONG");
     expect(screen.getByRole("button", { name: "Skip" })).toBeInTheDocument();
 
     act(() => ws.attachInput(loop(), "DO", ws.append(block("shape_circle"))));
     expect(await screen.findByLabelText("Done")).toBeInTheDocument();
-    expect(screen.queryByText(/^“for each” is in place/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/is in place/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
   });
 

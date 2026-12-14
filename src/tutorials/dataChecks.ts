@@ -34,7 +34,7 @@ function readsColumn(b: Block, input: string, column: string, reader = "data_fie
   const readers = blocksIn(b, input).filter((d) => d.type === reader);
   if (readers.some((d) => d.getFieldValue("FIELD") === column)) return true;
   if (!readers.length) return false;
-  return `It reads ${readers[0].getFieldValue("FIELD")} now. Click that name in the block and choose ${column}.`;
+  return `It reads \`${readers[0].getFieldValue("FIELD")}\` now. Click that name in the block and choose \`${column}\`.`;
 }
 
 export const circleReads = (ws: Workspace | null, input: string, column: string) => best(loopCircles(ws), (c) => readsColumn(c, input, column));
@@ -137,6 +137,6 @@ export function coloredBySky(ws: Workspace | null): CheckResult {
   return best(numbers, (p) => {
     const reads = readsColumn(p, "INDEX", "sky", "data_category");
     if (reads !== false) return reads;
-    return inputContains(p, "INDEX", "data_field") && "The palette needs a number, and sky is a word. Use “group number of sky of row” instead.";
+    return inputContains(p, "INDEX", "data_field") && "The palette needs a number, and `sky` is a word. Use “group number of sky of row” instead.";
   });
 }

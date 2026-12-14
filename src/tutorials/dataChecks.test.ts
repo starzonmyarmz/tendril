@@ -63,7 +63,7 @@ describe("circleReads", () => {
   });
 
   test("names the column that's there instead", () => {
-    expect(circleReads(withCircle({ SIZE: high() }), "SIZE", "rain")).toBe("It reads high now. Click that name in the block and choose rain.");
+    expect(circleReads(withCircle({ SIZE: high() }), "SIZE", "rain")).toBe("It reads `high` now. Click that name in the block and choose `rain`.");
   });
 
   test("one circle that does is enough", () => {
@@ -89,7 +89,7 @@ describe("heightScaled", () => {
 
   test.each([
     ["the scale block is empty", scale(50, 0, 100, 0, 1080), /put “high of row” in/],
-    ["it scales another column", scale(reads("data_field", "rain"), 0, 6, 0, 1080), /reads rain now/],
+    ["it scales another column", scale(reads("data_field", "rain"), 0, 6, 0, 1080), /reads `rain` now/],
     ["the from range misses some days", scale(high(), 0, 40, 0, 1080), /from numbers should be -10 – 40/],
     ["the from range is far wider than the data", scale(high(), -100, 400, 0, 1080), /from numbers should be -10 – 40/],
     ["the to range goes off the canvas", scale(high(), -10, 40, 0, 5000), /to numbers should cover the canvas/],
@@ -148,6 +148,6 @@ test("coloredBySky needs the group number, not the word", () => {
   const check = (index: InputValue) => coloredBySky(program([eachRow(fill(paletteColor(index)), circle())]));
   expect(check(reads("data_category", "sky"))).toBe(true);
   expect(check(0)).toBe(false);
-  expect(check(reads("data_category", "rain"))).toMatch(/choose sky/);
+  expect(check(reads("data_category", "rain"))).toMatch(/choose `sky`/);
   expect(check(reads("data_field", "sky"))).toMatch(/Use “group number of sky of row” instead/);
 });

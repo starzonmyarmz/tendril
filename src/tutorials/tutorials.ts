@@ -18,6 +18,7 @@ export type CheckResult = boolean | string;
 
 export interface TutorialStep {
   title: string;
+  /** “Block names and menu choices” in quotes are shown in bold, without the quotes, and `column, variable and knob names` in backticks as code. */
   body: string;
   /** Toolbox category to point at, and a block type to outline in the workspace. */
   highlight?: { category?: string; block?: string };
@@ -133,14 +134,14 @@ const firstPiece: Tutorial = {
     },
     {
       title: "Add a knob",
-      body: "Open Knobs, click New knob… and call it size. Then drag the new “size” block onto the circle’s size, where it says 160. A knob turns a number into a slider in the panel on the right.",
+      body: "Open Knobs, click New knob… and call it `size`. Then drag the new “size” block onto the circle’s size, where it says 160. A knob turns a number into a slider in the panel on the right.",
       highlight: { category: "knobs" },
       learn: learn("knob_number"),
       check: ({ ws }) => blocksOf(ws, "shape_circle").some((c) => inputContains(c, "SIZE", "knob_get")),
     },
     {
       title: "Turn the knob",
-      body: "Drag the size slider in the knobs panel and watch the rosette open and close. Knobs let you explore without touching the blocks.",
+      body: "Drag the `size` slider in the knobs panel and watch the rosette open and close. Knobs let you explore without touching the blocks.",
       panel: true,
       check: ({ knobChanged }) => knobChanged(),
     },
@@ -368,14 +369,14 @@ const yourData: Tutorial = {
     },
     {
       title: "Size from the rain",
-      body: "Drop “high of row” from Data onto the circle’s size, where it says 200. Then click high and choose rain. Each circle is now as wide as that day’s rain, so the stack shrinks to the wettest day.",
+      body: "Drop “high of row” from Data onto the circle’s size, where it says 200. Then click `high` and choose `rain`. Each circle is now as wide as that day’s rain, so the stack shrinks to the wettest day.",
       highlight: { category: "data", block: "shape_circle" },
       learn: learn("data_field"),
       check: ({ ws }) => circleReads(ws, "SIZE", "rain"),
     },
     {
       title: "Spread out the days",
-      body: "n is the row’s number, from 0 to 364. Drop “n” from Variables onto the circle’s x. Each day moves one pixel further right, so the year fills the left third of the canvas. Dry days have size 0, so they leave gaps.",
+      body: "`n` is the row’s number, from 0 to 364. Drop “n” from Variables onto the circle’s x. Each day moves one pixel further right, so the year fills the left third of the canvas. Dry days have size 0, so they leave gaps.",
       highlight: { category: "variables", block: "shape_circle" },
       check: ({ ws }) => circleUsesRowNumber(ws),
     },
@@ -502,7 +503,7 @@ const tileMaze: Tutorial = {
     },
     {
       title: "Move to each cell",
-      body: "The grid hands you x and y, the middle of each cell. Drop “x” from Variables onto the 540 in “move by” x, and “y” onto the 540 in y. Now every cell gets its own tile.",
+      body: "The grid hands you `x` and `y`, the middle of each cell. Drop “x” from Variables onto the 540 in “move by” x, and “y” onto the 540 in y. Now every cell gets its own tile.",
       highlight: { block: "transform_move" },
       check: ({ ws }) =>
         blocksOf(ws, "transform_move").some((m) => inGrid(m) && inputContains(m, "X", "variables_get") && inputContains(m, "Y", "variables_get")),

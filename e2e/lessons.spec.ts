@@ -73,7 +73,7 @@ test("the data lesson can be finished by doing what each step says", async ({ pa
 
   await nextStep(page, "Scale it to fit");
   await dragNew(page, "Data", SCALE, slot(circle, "Y"));
-  await expectMissing(page, "Now put “high of row” in the scale block’s first slot.");
+  await expectMissing(page, "Now put high of row in the scale block’s first slot.");
   await drag(page, poppedOut(page), slot(slot(circle, "Y"), "V"));
 
   await nextStep(page, "Put warm days on top");
@@ -82,12 +82,12 @@ test("the data lesson can be finished by doing what each step says", async ({ pa
 
   await nextStep(page, "Use the whole width");
   await dragNew(page, "Data", SCALE, slot(circle, "X"));
-  await expectMissing(page, "Now put “n” in the scale block’s first slot.");
+  await expectMissing(page, "Now put n in the scale block’s first slot.");
   await drag(page, poppedOut(page), slot(slot(circle, "X"), "V"));
 
   await nextStep(page, "Pick from a palette");
   await drag(page, block(page, FILL), gap(page), "top");
-  await expectMissing(page, "Now drop “color number 0 of palette” from Color onto its swatch.");
+  await expectMissing(page, "Now drop color number 0 of palette from Color onto its swatch.");
   await dragNew(page, "Color", "color number of", slot(block(page, FILL), "COLOR"));
 
   await nextStep(page, "Color by the sky");

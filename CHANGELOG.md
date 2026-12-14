@@ -10,6 +10,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ### Changed
 
+- Names stand out in the lesson’s text: blocks are bold, and columns, variables and knobs look like code.
 - The palette block in Color shows its colors as one strip, like the palette knob. Click it to choose a whole palette. To use your own colors, drop a palette knob on it and change them in the knob panel. Colors you’ve already set stay as they are.
 - The round block writes p5.js’s `round()`, `ceil()` and `floor()`. Typed by hand, those are read into round blocks too, and so are `Math.round()`, `Math.ceil()` and `Math.floor()`, as before.
 
