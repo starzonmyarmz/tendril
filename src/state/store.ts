@@ -2,6 +2,7 @@ import type { KnobAnimation, KnobSchema, KnobValue, KnobValues } from "../../run
 import { backend, type SketchSummary } from "../lib/backend";
 import { sameSize, shownSize, withSize, writtenSize, type CanvasSize } from "../lib/canvasSize";
 import { prefersReducedMotion } from "../lib/motion";
+import { sameValue } from "../lib/sameValue";
 import {
   indexHtml,
   newSeed,
@@ -259,7 +260,7 @@ function applyPlayValues({ seed, params, animations, size }: PlayValues): PlayVa
     }
   }
   if (animations) {
-    const changed = Object.entries(animations).filter(([k, a]) => k in schema && JSON.stringify(a) !== JSON.stringify(meta.animations?.[k] ?? null));
+    const changed = Object.entries(animations).filter(([k, a]) => k in schema && !sameValue(a, meta.animations?.[k] ?? null));
     if (changed.length) {
       replaced.animations = Object.fromEntries(changed.map(([k]) => [k, meta.animations?.[k] ?? null]));
       setAnimations(Object.fromEntries(changed));
@@ -674,10 +675,6 @@ export const actions = {
     }
   },
 };
-
-function sameValue<T extends KnobValue | KnobValues>(a: T, b: T) {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
 
 export function currentKnobs(): KnobValues {
   const cur = getState().current;

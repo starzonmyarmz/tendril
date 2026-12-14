@@ -4,6 +4,7 @@ import { getBlocksUi, setBlocksUi } from "../blocks/workspace";
 import { loadSample, tidyRecords } from "../data/store";
 import { createStore } from "../state/createStore";
 import { actions, getState, setState, subscribe } from "../state/store";
+import { sameValue } from "../lib/sameValue";
 import { newSketchFiles, type SketchMeta } from "../lib/sketchFormat";
 import type { KnobValue } from "../../runtime/tendril.d.ts";
 import { TUTORIALS, type CheckResult, type StepPick, type Tutorial, type TutorialStep } from "./tutorials";
@@ -68,7 +69,7 @@ function knobChanged() {
   let changed = false;
   for (const [k, v] of Object.entries(params)) {
     if (!baseline.has(k)) baseline.set(k, v);
-    else if (JSON.stringify(baseline.get(k)) !== JSON.stringify(v)) changed = true;
+    else if (!sameValue(baseline.get(k), v)) changed = true;
   }
   return changed;
 }
