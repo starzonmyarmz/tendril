@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { KnobSchema } from "../../runtime/tendril.d.ts";
 import type { HistoryEntry, SketchMeta } from "../lib/sketchFormat";
-import { getState, registerLiveSender, setState } from "../state/store";
+import { actions, getState, registerLiveSender, setState } from "../state/store";
 import { VariationStrip } from "./VariationStrip";
 
 vi.mock("../lib/backend", () => ({ backend: { writeSketchFiles: vi.fn(async () => {}) } }));
@@ -81,6 +81,23 @@ describe("VariationStrip", () => {
     await userEvent.click(screen.getByRole("button", { name: "Version 2, seed 102" }));
     expect(getState().current!.meta).toMatchObject({ seed: 102, params: { size: 20 } });
     expect(live).toHaveBeenCalledWith({ type: "setKnobs", values: { size: 20 } });
+  });
+
+  test("History marks the version the sketch is showing", async () => {
+    show({ history: entries });
+    await userEvent.click(tab("History (3)"));
+    const marked = () => thumbs().filter((t) => t.getAttribute("aria-current") === "true").map(seedOf);
+    expect(marked()).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Version 2, seed 102" }));
+    expect(marked()).toEqual([102]);
+    act(() => actions.setKnob("size", 21));
+    expect(marked()).toEqual([]);
+  });
+
+  test("a version from before a knob was added still counts as showing", async () => {
+    show({ seed: 102, params: { size: 20, count: 3 }, history: entries });
+    await userEvent.click(tab("History (3)"));
+    expect(screen.getByRole("button", { name: "Version 2, seed 102" })).toHaveAttribute("aria-current", "true");
   });
 
   test("shift-clicking two history entries opens a comparison, and it can be closed", async () => {

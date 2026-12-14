@@ -26,6 +26,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - The title bar comes back when you point at it in focus mode.
 - Type a knob’s number or the seed with only the keyboard: press Enter on it, type, and press Enter again. Emptying the field keeps the old number, where it used to become 0.
 - Saving a version with ⌘S or Ctrl+S says it’s saved to History.
+- History marks the version you’re on. One picked to compare has a dashed outline.
 - Space presses the button you’ve reached with Tab. It used to play or pause the sketch instead.
 - Thumbnails under Variations keep their whole border when the artwork is wide or tall. It used to disappear wherever the picture reached the edge, until you hovered over it.
 
