@@ -437,19 +437,37 @@ export const actions = {
     if (!getState().current && lib[0]) await actions.openSketch(lib[0].id);
   },
 
-  async duplicateSketch() {
-    const cur = getState().current;
-    if (!cur) return;
+  /** The open sketch, or another one by its ID. Opens the copy. */
+  async duplicateSketch(id = getState().current?.id) {
+    if (!id) return;
     await persistMetaNow();
-    const title = `${cur.meta.title} (copy)`;
-    const meta: SketchMeta = { ...cur.meta, title, history: [], created: new Date().toISOString() };
-    await actions.createSketch(title, { ...cur.files, "tendril.json": serializeMeta(meta) });
+    try {
+      const cur = getState().current;
+      const files = cur?.id === id ? cur.files : (await backend.readSketch(id)).files;
+      const original = parseMeta(files["tendril.json"], id);
+      const title = `${original.title} (copy)`;
+      const meta: SketchMeta = { ...original, title, history: [], created: new Date().toISOString() };
+      await actions.createSketch(title, { ...files, "tendril.json": serializeMeta(meta) });
+    } catch (e) {
+      toast(`Couldn’t duplicate that sketch: ${errorMessage(e)}`, "error");
+    }
   },
 
-  async renameSketch(title: string) {
-    updateMeta((m) => ({ ...m, title }));
-    await persistMetaNow();
-    actions.loadLibrary();
+  /** The open sketch, or another one by its ID. */
+  async renameSketch(title: string, id = getState().current?.id) {
+    if (!id) return;
+    if (getState().current?.id === id) {
+      updateMeta((m) => ({ ...m, title }));
+      await persistMetaNow();
+    } else {
+      try {
+        const { files } = await backend.readSketch(id);
+        await backend.writeSketchFiles(id, { "tendril.json": serializeMeta({ ...parseMeta(files["tendril.json"], id), title }) });
+      } catch (e) {
+        toast(`Couldn’t rename that sketch: ${errorMessage(e)}`, "error");
+      }
+    }
+    await actions.loadLibrary();
   },
 
   /** Replace sketch files (e.g. blocks recompiled, or a file changed on disk) and reload the canvas. */

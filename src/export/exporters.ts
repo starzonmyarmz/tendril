@@ -268,10 +268,10 @@ export function revealLabel() {
   return "Show in file manager";
 }
 
-export async function revealSketch() {
-  const cur = requireSketch();
+/** Takes the sketch's folder. */
+export async function revealSketch(path: string) {
   if (!inTauri) throw new Error("Showing the folder needs the desktop app.");
-  await revealItemInDir(await join(cur.path, "sketch.js"));
+  await revealItemInDir(await join(path, "sketch.js"));
 }
 
 export async function revealPath(path: string) {

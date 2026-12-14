@@ -3,15 +3,23 @@ import { registerDialog } from "../app/registry";
 import { actions, getState } from "../state/store";
 import { Button, Dialog } from "../ui/controls";
 
-function RenameDialog({ onClose }: { onClose: () => void }) {
-  const [title, setTitle] = useState(getState().current?.meta.title || "");
+interface RenameDialogProps {
+  onClose: () => void;
+  /** `id` and `title` of the sketch to rename. Left out, it's the open one. */
+  props: Record<string, unknown>;
+}
+
+function RenameDialog({ onClose, props }: RenameDialogProps) {
+  const current = getState().current;
+  const id = props.id == null ? current?.id : String(props.id);
+  const [title, setTitle] = useState(String(props.title ?? current?.meta.title ?? ""));
   return (
     <Dialog title="Rename sketch" onClose={onClose} width={420}>
       <form
         className="stack"
         onSubmit={(e) => {
           e.preventDefault();
-          if (title.trim()) actions.renameSketch(title.trim());
+          if (title.trim()) void actions.renameSketch(title.trim(), id);
           onClose();
         }}
       >

@@ -1,12 +1,20 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { revealSketchFolder } from "../export";
+import { revealLabel } from "../export/exporters";
 import { backend, type SketchSummary } from "../lib/backend";
 import { serializeMeta } from "../lib/sketchFormat";
 import { actions, getState, setState } from "../state/store";
 import { Sidebar } from "./Sidebar";
 
+const env = vi.hoisted(() => ({ tauri: true }));
+
+vi.mock("../export", () => ({ revealSketchFolder: vi.fn() }));
 vi.mock("../lib/backend", () => ({
+  get inTauri() {
+    return env.tauri;
+  },
   backend: { readSketch: vi.fn(), readSketchThumb: vi.fn(async () => null), writeSketchFiles: vi.fn(async () => {}) },
 }));
 
@@ -30,6 +38,7 @@ function show(library: SketchSummary[], currentId?: string, browsing = false) {
 }
 
 beforeEach(() => {
+  env.tauri = true;
   vi.mocked(backend.readSketch).mockReset();
   vi.mocked(backend.readSketchThumb).mockClear();
 });
@@ -60,10 +69,54 @@ describe("Sidebar", () => {
     await vi.waitFor(() => expect(getState().current?.id).toBe("a"));
   });
 
-  test("the delete button asks to delete that sketch", async () => {
-    show([summary("a", "Alpha"), summary("b", "Beta")]);
-    await userEvent.click(screen.getByRole("button", { name: "Delete Beta" }));
-    expect(getState()).toMatchObject({ dialog: "delete-sketch", dialogProps: { id: "b", title: "Beta" } });
+  describe("a sketch's menu", () => {
+    const items = () => screen.getAllByRole("menuitem").map((i) => i.textContent);
+    const openMenu = async (item?: string) => {
+      show([summary("a", "Alpha"), summary("b", "Beta")], "a");
+      await userEvent.click(screen.getByRole("button", { name: "More for Beta" }));
+      if (item) await userEvent.click(screen.getByRole("menuitem", { name: item }));
+    };
+
+    test("opens from its button, which also closes it", async () => {
+      await openMenu();
+      expect(screen.getByRole("menu", { name: "Beta" })).toBeInTheDocument();
+      expect(items()).toEqual(["Rename…", "Duplicate", revealLabel(), "Delete…"]);
+      await userEvent.click(screen.getByRole("button", { name: "More for Beta" }));
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    });
+
+    test("opens with a right-click, and moves to another sketch with the next", () => {
+      show([summary("a", "Alpha"), summary("b", "Beta")]);
+      fireEvent.contextMenu(screen.getByRole("button", { name: "Beta" }));
+      expect(screen.getByRole("menu", { name: "Beta" })).toBeInTheDocument();
+      fireEvent.contextMenu(screen.getByRole("button", { name: "Alpha" }));
+      expect(screen.getByRole("menu", { name: "Alpha" })).toBeInTheDocument();
+      expect(screen.getAllByRole("menu")).toHaveLength(1);
+    });
+
+    test.each([
+      ["Rename…", "rename"],
+      ["Delete…", "delete-sketch"],
+    ])("%s asks about that sketch, not the open one", async (item, dialog) => {
+      await openMenu(item);
+      expect(getState()).toMatchObject({ dialog, dialogProps: { id: "b", title: "Beta" } });
+    });
+
+    test("Duplicate copies that sketch", async () => {
+      const duplicate = vi.spyOn(actions, "duplicateSketch").mockResolvedValue();
+      await openMenu("Duplicate");
+      expect(duplicate).toHaveBeenCalledExactlyOnceWith("b");
+      duplicate.mockRestore();
+    });
+
+    test("shows that sketch's folder, and leaves the choice out in a browser", async () => {
+      await openMenu(revealLabel());
+      expect(revealSketchFolder).toHaveBeenCalledExactlyOnceWith("/library/b");
+      cleanup();
+      env.tauri = false;
+      await openMenu();
+      expect(items()).toEqual(["Rename…", "Duplicate", "Delete…"]);
+    });
   });
 
   test("Examples and lessons switches to browsing", async () => {

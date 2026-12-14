@@ -820,7 +820,7 @@ body[data-resizing] {
 .sketch-row {
   position: relative;
 
-  .sketch-delete {
+  .sketch-more {
     position: absolute;
     inset-block: 0;
     inset-inline-end: var(--space-2);
@@ -829,8 +829,9 @@ body[data-resizing] {
     transition: opacity var(--fast) var(--ease);
   }
 
-  &:hover .sketch-delete,
-  .sketch-delete:focus-visible {
+  &:hover .sketch-more,
+  .sketch-more:focus-visible,
+  .sketch-more[aria-expanded="true"] {
     opacity: 1;
   }
 }

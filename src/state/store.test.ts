@@ -513,6 +513,41 @@ describe("names of new sketches", () => {
   });
 });
 
+describe("a sketch that isn't open", () => {
+  const other = { "sketch.js": "other()", "tendril.json": serializeMeta({ title: "Other", seed: 8, history: [{ seed: 1, params: {}, at: 1 }] }) };
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ text: async () => "runtime" })));
+    mocked.listSketches.mockResolvedValue([]);
+    mocked.readSketch.mockResolvedValueOnce({ id: "other", path: "", files: other });
+  });
+
+  test("can be renamed, leaving the open one alone", async () => {
+    await actions.renameSketch("Renamed", "other");
+    expect(mocked.writeSketchFiles).toHaveBeenCalledExactlyOnceWith("other", { "tendril.json": expect.any(String) });
+    expect(savedMeta()).toMatchObject({ title: "Renamed", seed: 8 });
+    expect(meta().title).toBe("Sketch");
+  });
+
+  test("can be duplicated, and the copy opens without its history", async () => {
+    mocked.createSketch.mockResolvedValueOnce("copy");
+    mocked.readSketch.mockResolvedValueOnce({ id: "copy", path: "", files: other });
+    await actions.duplicateSketch("other");
+    const [title, files] = mocked.createSketch.mock.lastCall!;
+    expect(title).toBe("Other (copy)");
+    expect(files["sketch.js"]).toBe("other()");
+    expect(JSON.parse(files["tendril.json"])).toMatchObject({ title: "Other (copy)", seed: 8, history: [] });
+    expect(getState().current!.id).toBe("copy");
+  });
+
+  test("says so when it can't be read", async () => {
+    mocked.readSketch.mockReset().mockRejectedValueOnce(new Error("gone"));
+    await actions.duplicateSketch("other");
+    expect(getState().toasts).toMatchObject([{ message: "Couldn’t duplicate that sketch: gone", tone: "error" }]);
+    expect(mocked.createSketch).not.toHaveBeenCalled();
+  });
+});
+
 describe("library", () => {
   const summary = (id: string) => ({ id, path: "", meta: {}, modified: 0 });
 
