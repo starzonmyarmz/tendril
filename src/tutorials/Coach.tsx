@@ -121,6 +121,7 @@ export function Coach() {
 
 const OBSTACLES: [string, number][] = [
   [".blk.is-lit", 20],
+  [".flyout .is-highlighted", 20],
   [".variations", 8],
   [".playback", 8],
   [".flyout", 6],

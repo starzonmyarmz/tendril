@@ -1,5 +1,5 @@
 import type { Block, Workspace } from "../blocks/engine/model";
-import { block, buildWorkspaceJson, knob, LEARN, math, type LearnLink } from "../blocks";
+import { block, buildWorkspaceJson, knob, LEARN, math, type BlockPick, type LearnLink } from "../blocks";
 import type { AppState } from "../state/store";
 import { blocksOf, hasBlock, inputContains, isInside, numberIn, within } from "./checks";
 import { circleForEveryRow, circleReads, circleUsesRowNumber, coloredBySky, fillsFromPalette, heightScaled, warmDaysOnTop, yearFillsWidth } from "./dataChecks";
@@ -16,12 +16,17 @@ export interface CheckContext {
 /** True once a step is done. Until then false, or what's still missing when the learner is partway there. */
 export type CheckResult = boolean | string;
 
+export interface StepPick extends BlockPick {
+  /** How many of these the sketch has when the step begins, if any. */
+  already?: number;
+}
+
 export interface TutorialStep {
   title: string;
   /** “Block names and menu choices” in quotes are shown in bold, without the quotes, and `column, variable and knob names` in backticks as code. */
   body: string;
-  /** Toolbox category to point at, and a block type to outline in the workspace. */
-  highlight?: { category?: string; block?: string };
+  /** A block type to outline in the workspace, and the blocks to drag out of the toolbox, pointed at one after the other. */
+  highlight?: { block?: string; pick?: StepPick[] };
   learn?: LearnLink;
   action?: "open-data";
   /** Happens in the knobs panel: the panel opens in Edit, and the step carries on in Play. */
@@ -110,7 +115,7 @@ const firstPiece: Tutorial = {
     {
       title: "Add a repeat",
       body: "Open Repeat in the toolbox and drag “repeat 10 times” into the draw block, right under the circle.",
-      highlight: { category: "repeat", block: "repeat_times" },
+      highlight: { block: "repeat_times", pick: [{ type: "repeat_times" }] },
       learn: learn("repeat_times"),
       check: ({ ws }) => hasBlock(ws, "repeat_times"),
     },
@@ -123,7 +128,7 @@ const firstPiece: Tutorial = {
     {
       title: "Turn a little each time",
       body: "Open Move and turn and drag “turn by 45 degrees” into the repeat, under the circle. Turns add up, so each copy is drawn a little further round.",
-      highlight: { category: "transform", block: "transform_rotate" },
+      highlight: { block: "transform_rotate", pick: [{ type: "transform_rotate" }] },
       learn: learn("transform_rotate"),
       check: ({ ws }) => isInside(ws, "transform_rotate", "repeat_times"),
     },
@@ -135,7 +140,7 @@ const firstPiece: Tutorial = {
     {
       title: "Add a knob",
       body: "Open Knobs, click New knob… and call it `size`. Then drag the new “size” block onto the circle’s size, where it says 160. A knob turns a number into a slider in the panel on the right.",
-      highlight: { category: "knobs" },
+      highlight: { pick: [{ type: "knob_get", not: { NAME: "paper" } }] },
       learn: learn("knob_number"),
       check: ({ ws }) => blocksOf(ws, "shape_circle").some((c) => inputContains(c, "SIZE", "knob_get")),
     },
@@ -148,7 +153,7 @@ const firstPiece: Tutorial = {
     {
       title: "Add color",
       body: "Drag “fill with” down into the repeat, just above the circle. Then open Color and drop “random color from palette” onto its white swatch. Every circle now picks its own color.",
-      highlight: { category: "color", block: "color_random_from_palette" },
+      highlight: { block: "color_random_from_palette", pick: [{ type: "color_random_from_palette" }] },
       learn: learn("color_random_from_palette"),
       check: ({ ws }) => blocksOf(ws, "color_fill").some((f) => within(f, "repeat_times") && inputContains(f, "COLOR", "color_random_from_palette")),
     },
@@ -255,27 +260,27 @@ const makeItLoop: Tutorial = {
     {
       title: "Set the loop length",
       body: "Open Canvas in the toolbox and drag “loop every 6 seconds” into the “setup” block. One loop now lasts 6 seconds.",
-      highlight: { category: "canvas", block: "canvas_loop_length" },
+      highlight: { block: "canvas_loop_length", pick: [{ type: "canvas_loop_length" }] },
       learn: learn("canvas_loop_length"),
       check: ({ ws }) => loopSeconds(ws) != null,
     },
     {
       title: "Turn the whole ring",
       body: "Open Move and turn, then drag “turn by 45 degrees” into the “draw” block, between “move by” and the repeat. The ring tilts, but it doesn’t move yet, because 45 never changes.",
-      highlight: { category: "transform", block: "transform_move" },
+      highlight: { block: "transform_move", pick: [{ type: "transform_rotate", already: 1 }] },
       learn: learn("transform_rotate"),
       check: ({ ws }) => ringTurns(ws).length > 0,
     },
     {
       title: "Make room for some math",
       body: "Open Numbers and drop “1 + 1” onto the 45. The angle is now worked out from two numbers. Next, you’ll swap them for ones that make the ring spin.",
-      highlight: { category: "math" },
+      highlight: { pick: [{ type: "math_arithmetic" }] },
       check: ({ ws }) => ringMath(ws).length > 0,
     },
     {
       title: "Add loop progress",
       body: "Open Time and drop “loop progress” onto the first 1. It goes from 0 to 1 during each loop, so the ring now moves, but only by 1 degree. Look closely!",
-      highlight: { category: "time", block: "math_arithmetic" },
+      highlight: { block: "math_arithmetic", pick: [{ type: "time_phase" }] },
       learn: learn("time_phase"),
       check: ({ ws }) => ringMath(ws).some(usesProgress),
     },
@@ -295,7 +300,7 @@ const makeItLoop: Tutorial = {
     {
       title: "Let the circles breathe",
       body: "Open Time and drop “swing between 50 and 300” onto the circle’s size, where it says 70. The circles now grow and shrink, but they get big enough to overlap.",
-      highlight: { category: "time", block: "shape_circle" },
+      highlight: { block: "shape_circle", pick: [{ type: "time_osc" }] },
       learn: learn("time_osc"),
       check: ({ ws }) => circleSwings(ws).length > 0,
     },
@@ -363,33 +368,33 @@ const yourData: Tutorial = {
     {
       title: "A circle for every day",
       body: "Open Data in the toolbox and drag “for each row number n in the data” into draw, under “fill with”. Then drag a circle from Shapes into its gap. That draws 365 circles, but they’re stacked up, so they look like one.",
-      highlight: { category: "data", block: "data_each_row_numbered" },
+      highlight: { block: "data_each_row_numbered", pick: [{ type: "data_each_row_numbered" }, { type: "shape_circle" }] },
       learn: learn("data_each_row"),
       check: ({ ws }) => circleForEveryRow(ws),
     },
     {
       title: "Size from the rain",
       body: "Drop “high of row” from Data onto the circle’s size, where it says 200. Then click `high` and choose `rain`. Each circle is now as wide as that day’s rain, so the stack shrinks to the wettest day.",
-      highlight: { category: "data", block: "shape_circle" },
+      highlight: { block: "shape_circle", pick: [{ type: "data_field" }] },
       learn: learn("data_field"),
       check: ({ ws }) => circleReads(ws, "SIZE", "rain"),
     },
     {
       title: "Spread out the days",
       body: "`n` is the row’s number, from 0 to 364. Drop “n” from Variables onto the circle’s x. Each day moves one pixel further right, so the year fills the left third of the canvas. Dry days have size 0, so they leave gaps.",
-      highlight: { category: "variables", block: "shape_circle" },
+      highlight: { block: "shape_circle", pick: [{ type: "variables_get", fields: { VAR: "n" } }] },
       check: ({ ws }) => circleUsesRowNumber(ws),
     },
     {
       title: "Height from temperature",
       body: "Drop “high of row” from Data onto the circle’s y. The days bunch up at the top, because the highs only go from -0.9 to 28.4 and the canvas is 1080 tall.",
-      highlight: { category: "data", block: "shape_circle" },
+      highlight: { block: "shape_circle", pick: [{ type: "data_field", already: 1 }] },
       check: ({ ws }) => circleReads(ws, "Y", "high"),
     },
     {
       title: "Scale it to fit",
       body: "Drop “scale … from … to …” from Data onto the circle’s y. “high of row” pops out, above draw: drag it into the scale block’s first slot. The from numbers fill in with the coldest and warmest day, and the to numbers stretch them over the whole canvas.",
-      highlight: { category: "data", block: "data_map" },
+      highlight: { block: "data_map", pick: [{ type: "data_map" }] },
       learn: learn("data_map"),
       check: ({ ws }) => heightScaled(ws),
     },
@@ -403,19 +408,19 @@ const yourData: Tutorial = {
     {
       title: "Use the whole width",
       body: "The days need the same help going across. Drop another scale block onto the circle’s x, then drag “n” from above draw into its first slot. The first row lands on the left edge and the last on the right.",
-      highlight: { category: "data", block: "shape_circle" },
+      highlight: { block: "shape_circle", pick: [{ type: "data_map", already: 1 }] },
       check: ({ ws }) => yearFillsWidth(ws),
     },
     {
       title: "Pick from a palette",
       body: "Drag “fill with” into the “for each” block, above the circle, so it runs for every day. Then drop “color number 0 of palette” from Color onto its swatch. Every circle takes the first color.",
-      highlight: { category: "color", block: "color_fill" },
+      highlight: { block: "color_fill", pick: [{ type: "color_from_palette" }] },
       check: ({ ws }) => fillsFromPalette(ws),
     },
     {
       title: "Color by the sky",
       body: "Drop “group number of sky of row” from Data onto the 0. It counts each kind of sky: the first is 0, the next 1, and so on. Every kind gets its own color.",
-      highlight: { category: "data", block: "color_from_palette" },
+      highlight: { block: "color_from_palette", pick: [{ type: "data_category" }] },
       check: ({ ws }) => coloredBySky(ws),
     },
     {
@@ -491,7 +496,7 @@ const tileMaze: Tutorial = {
     {
       title: "Add a grid",
       body: "Open Repeat and drag “grid of 8 columns and 8 rows” into draw, under the tile. Then make it 9 columns and 9 rows. The canvas is 1080 wide, so each cell is 120, the same size as the tile.",
-      highlight: { category: "repeat", block: "repeat_grid" },
+      highlight: { block: "repeat_grid", pick: [{ type: "repeat_grid" }] },
       learn: learn("repeat_grid"),
       check: ({ ws }) => gridOfNine(ws),
     },
@@ -504,14 +509,14 @@ const tileMaze: Tutorial = {
     {
       title: "Move to each cell",
       body: "The grid hands you `x` and `y`, the middle of each cell. Drop “x” from Variables onto the 540 in “move by” x, and “y” onto the 540 in y. Now every cell gets its own tile.",
-      highlight: { block: "transform_move" },
+      highlight: { block: "transform_move", pick: [{ type: "variables_get", fields: { VAR: "x" } }, { type: "variables_get", fields: { VAR: "y" } }] },
       check: ({ ws }) =>
         blocksOf(ws, "transform_move").some((m) => inGrid(m) && inputContains(m, "X", "variables_get") && inputContains(m, "Y", "variables_get")),
     },
     {
       title: "Turn some tiles",
       body: "Drag “turn by” from Move and turn under “move by”. Drop “pick one of” from Randomness onto its angle, make it 0 and 90, and drag the 40 out. Each tile now leans one way or the other, and the lines join up into a maze.",
-      highlight: { category: "random", block: "random_pick" },
+      highlight: { block: "random_pick", pick: [{ type: "transform_rotate" }, { type: "random_pick" }] },
       learn: learn("random_pick"),
       check: ({ ws }) => picksQuarterTurns(ws),
     },
@@ -585,14 +590,14 @@ const mirrorShape: Tutorial = {
     {
       title: "Let a corner wander",
       body: "Open Randomness and drop “random between” onto the x of a corner, then make it random between 120 and 480. The corner moves each time the seed changes.",
-      highlight: { category: "random", block: "random_between" },
+      highlight: { block: "random_between", pick: [{ type: "random_between" }] },
       learn: learn("random_between"),
       check: ({ ws }) => wanderingCorner(ws),
     },
     {
       title: "Mirror it",
       body: "Open Move and turn and drag “mirror left and right” into draw. Then drag the custom shape into its gap. The shape is drawn again, flipped, to fill the right half.",
-      highlight: { category: "transform", block: "transform_mirror" },
+      highlight: { block: "transform_mirror", pick: [{ type: "transform_mirror" }] },
       learn: learn("transform_mirror"),
       check: ({ ws }) =>
         blocksOf(ws, "transform_mirror").some((m) => m.getFieldValue("AXIS") !== "y" && m.getDescendants(false).some((d) => d.type === "shape_custom")),

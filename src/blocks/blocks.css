@@ -966,8 +966,19 @@
   gap: var(--space-3);
 }
 
+:is(.flyout-item, .flyout-button).is-highlighted {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  scroll-margin: var(--space-4);
+  animation: tb-pulse 1.2s var(--ease) infinite;
+}
+
 .flyout-item {
   cursor: grab;
+
+  &.is-highlighted {
+    border-radius: var(--radius-l);
+  }
 
   &.is-unavailable {
     opacity: 0.4;
