@@ -9,7 +9,7 @@ import { codeHash } from "../lib/codeHash";
 import { actions, getState, setState } from "../state/store";
 import { BlocksView } from "./BlocksView";
 import { compileWorkspaceJson } from "./registry";
-import { starterWorkspace } from "./programs";
+import { EXAMPLE_PROGRAMS } from "./programs";
 import { blocksFile } from "./sync";
 import "./feature";
 import { getActiveWorkspace, getEditorState, setBlocksUi, setEditorState } from "./workspace";
@@ -21,7 +21,7 @@ vi.mock("../export/editors", () => ({ usePreferredEditor: () => undefined, openI
 const runner = vi.hoisted(() => ({ current: { tutorial: null as { id: string } | null, sketchId: null as string | null } }));
 vi.mock("../tutorials/runner", () => ({ useRunner: () => runner.current }));
 
-const state = starterWorkspace();
+const state = EXAMPLE_PROGRAMS["block-dot-grid"]();
 const code = compileWorkspaceJson(state);
 const blocksJson = blocksFile(state, code);
 const sketchJs = () => getState().current!.files["sketch.js"];

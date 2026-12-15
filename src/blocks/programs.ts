@@ -1,6 +1,6 @@
 import { MODULES, upgradeState } from "./registry";
 import { numberKnob } from "./defs/knobs";
-import type { BlockState, InputState } from "./defs/shared";
+import { canvasValue, type BlockState, type InputState } from "./defs/shared";
 
 /** A value for an input: a number or "#hex" become editable shadows; a block is plugged in; an array is a stack of statements. */
 export type InputValue = number | string | BlockState | BlockState[];
@@ -98,27 +98,11 @@ export function buildWorkspaceJson(spec: ProgramSpec) {
 
 const PALETTE = { NAME: "palette", C1: "#264653", C2: "#2a9d8f", C3: "#e9c46a", C4: "#f4a261", C5: "#e76f51" };
 
-/** The program a new sketch starts with: a grid of dots in random palette colors. */
+/** The program a new sketch starts with: a background and one circle in the middle. */
 export function starterWorkspace() {
-  return buildWorkspaceJson({
-    mode: "still",
-    draw: [
-      block("canvas_background", {}, { COLOR: block("knob_color", { NAME: "paper", COLOR: "#f4f2ee" }) }),
-      block("color_no_stroke"),
-      block(
-        "repeat_grid",
-        { X: "x", Y: "y", SIZE: "cell", I: "i" },
-        {
-          COLS: knob("count", 9, 2, 30),
-          ROWS: knob("count", 9, 2, 30),
-          DO: [
-            block("color_fill", {}, { COLOR: block("color_random_from_palette", {}, { PALETTE: block("knob_palette", PALETTE) }) }),
-            block("shape_circle", {}, { X: v("x"), Y: v("y"), SIZE: math("MULTIPLY", v("cell"), block("random_between", {}, { A: 0.3, B: 0.95 })) }),
-          ],
-        },
-      ),
-    ],
-  });
+  const circle = block("shape_circle", {}, { SIZE: 400 });
+  circle.inputs = { X: canvasValue("cx"), Y: canvasValue("cy"), ...circle.inputs };
+  return buildWorkspaceJson({ mode: "still", draw: [block("canvas_background", {}, { COLOR: "#f4f2ee" }), circle] });
 }
 
 const trig = (op: "SIN" | "COS", n: InputValue) => block("math_trig", { OP: op }, { NUM: n });
@@ -246,6 +230,26 @@ export const EXAMPLE_PROGRAMS = {
         }),
         center(),
         block("shape_circle", {}, { X: 0, Y: 0, SIZE: 70 }),
+      ],
+    }),
+  "block-dot-grid": () =>
+    buildWorkspaceJson({
+      mode: "still",
+      draw: [
+        block("canvas_background", {}, { COLOR: block("knob_color", { NAME: "paper", COLOR: "#f4f2ee" }) }),
+        block("color_no_stroke"),
+        block(
+          "repeat_grid",
+          { X: "x", Y: "y", SIZE: "cell", I: "i" },
+          {
+            COLS: knob("count", 9, 2, 30),
+            ROWS: knob("count", 9, 2, 30),
+            DO: [
+              block("color_fill", {}, { COLOR: block("color_random_from_palette", {}, { PALETTE: block("knob_palette", PALETTE) }) }),
+              block("shape_circle", {}, { X: v("x"), Y: v("y"), SIZE: math("MULTIPLY", v("cell"), block("random_between", {}, { A: 0.3, B: 0.95 })) }),
+            ],
+          },
+        ),
       ],
     }),
   "block-split": () =>

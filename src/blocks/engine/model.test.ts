@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
-import { block, buildWorkspaceJson, starterWorkspace } from "../programs";
+import { block, buildWorkspaceJson, EXAMPLE_PROGRAMS } from "../programs";
 import { ensureBlocks } from "../registry";
 import { Workspace, canConnect, type Block, type BlockState } from "./model";
 import { listInput } from "./spec";
@@ -99,7 +99,7 @@ describe("canConnect", () => {
 describe("loading and saving", () => {
   test("saving what was loaded gives back the same state", () => {
     const first = new Workspace();
-    first.load(starterWorkspace());
+    first.load(EXAMPLE_PROGRAMS["block-dot-grid"]());
     const saved = first.save();
     const second = new Workspace();
     second.load(saved);
@@ -716,7 +716,7 @@ describe("events", () => {
     const ws = new Workspace();
     const spy = vi.fn();
     ws.addChangeListener(spy);
-    ws.load(starterWorkspace());
+    ws.load(EXAMPLE_PROGRAMS["block-dot-grid"]());
     expect(spy).toHaveBeenCalledTimes(1);
     ws.append(circle("c"));
     expect(spy).toHaveBeenCalledTimes(2);

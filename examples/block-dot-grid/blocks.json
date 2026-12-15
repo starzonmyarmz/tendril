@@ -1,0 +1,236 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {
+        "type": "knob_list",
+        "x": 40,
+        "y": -186,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "knob_color",
+              "fields": {
+                "NAME": "paper",
+                "COLOR": "#f4f2ee"
+              },
+              "next": {
+                "block": {
+                  "type": "knob_number",
+                  "fields": {
+                    "NAME": "count"
+                  },
+                  "inputs": {
+                    "VALUE": {
+                      "shadow": {
+                        "type": "math_number",
+                        "fields": {
+                          "NUM": 9
+                        }
+                      }
+                    },
+                    "MIN": {
+                      "shadow": {
+                        "type": "math_number",
+                        "fields": {
+                          "NUM": 2
+                        }
+                      }
+                    },
+                    "MAX": {
+                      "shadow": {
+                        "type": "math_number",
+                        "fields": {
+                          "NUM": 30
+                        }
+                      }
+                    }
+                  },
+                  "next": {
+                    "block": {
+                      "type": "knob_palette",
+                      "fields": {
+                        "NAME": "palette",
+                        "C1": "#264653",
+                        "C2": "#2a9d8f",
+                        "C3": "#e9c46a",
+                        "C4": "#f4a261",
+                        "C5": "#e76f51"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "canvas_setup",
+        "fields": {
+          "W": 1080,
+          "H": 1080,
+          "MODE": "still"
+        },
+        "x": 40,
+        "y": 40
+      },
+      {
+        "type": "canvas_draw",
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "canvas_background",
+              "inputs": {
+                "COLOR": {
+                  "block": {
+                    "type": "knob_get",
+                    "fields": {
+                      "NAME": "paper"
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "color_no_stroke",
+                  "next": {
+                    "block": {
+                      "type": "repeat_grid",
+                      "fields": {
+                        "X": {
+                          "name": "x"
+                        },
+                        "Y": {
+                          "name": "y"
+                        },
+                        "SIZE": {
+                          "name": "cell"
+                        },
+                        "I": {
+                          "name": "i"
+                        }
+                      },
+                      "inputs": {
+                        "COLS": {
+                          "block": {
+                            "type": "knob_get",
+                            "fields": {
+                              "NAME": "count"
+                            }
+                          }
+                        },
+                        "ROWS": {
+                          "block": {
+                            "type": "knob_get",
+                            "fields": {
+                              "NAME": "count"
+                            }
+                          }
+                        },
+                        "DO": {
+                          "block": {
+                            "type": "color_fill",
+                            "inputs": {
+                              "COLOR": {
+                                "block": {
+                                  "type": "color_random_from_palette",
+                                  "inputs": {
+                                    "PALETTE": {
+                                      "block": {
+                                        "type": "knob_get",
+                                        "fields": {
+                                          "NAME": "palette"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "next": {
+                              "block": {
+                                "type": "shape_circle",
+                                "inputs": {
+                                  "X": {
+                                    "block": {
+                                      "type": "variables_get",
+                                      "fields": {
+                                        "VAR": {
+                                          "name": "x"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "Y": {
+                                    "block": {
+                                      "type": "variables_get",
+                                      "fields": {
+                                        "VAR": {
+                                          "name": "y"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "SIZE": {
+                                    "block": {
+                                      "type": "math_arithmetic",
+                                      "fields": {
+                                        "OP": "MULTIPLY"
+                                      },
+                                      "inputs": {
+                                        "A": {
+                                          "block": {
+                                            "type": "variables_get",
+                                            "fields": {
+                                              "VAR": {
+                                                "name": "cell"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "B": {
+                                          "block": {
+                                            "type": "random_between",
+                                            "inputs": {
+                                              "A": {
+                                                "shadow": {
+                                                  "type": "math_number",
+                                                  "fields": {
+                                                    "NUM": 0.3
+                                                  }
+                                                }
+                                              },
+                                              "B": {
+                                                "shadow": {
+                                                  "type": "math_number",
+                                                  "fields": {
+                                                    "NUM": 0.95
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x": 40,
+        "y": 190
+      }
+    ]
+  }
+}

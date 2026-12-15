@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { newBlankSketch, storedFile, storedMeta } from "./helpers";
+import { openDotGrid, storedFile, storedMeta } from "./helpers";
 
 const RISO = ["#ff48b0", "#0078bf", "#ffe800", "#00a95c", "#f4f2ee"];
 const HARBOR = ["#1d3557", "#457b9d", "#a8dadc", "#e63946", "#f1faee"];
 const written = (colors: string[]) => `palette: [${colors.map((c) => `"${c}"`).join(", ")}]`;
 
 test("a palette picked in the panel can be kept in the block, and one picked in the block shows in the panel", async ({ page }) => {
-  await newBlankSketch(page);
+  await openDotGrid(page);
   const mode = page.getByRole("navigation", { name: "Mode" });
   const choose = page.getByRole("button", { name: "Choose a palette" });
   const palette = async () => ((await storedMeta(page)).params as Record<string, unknown> | undefined)?.palette;

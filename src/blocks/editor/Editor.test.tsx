@@ -5,7 +5,7 @@ import { getState, setState } from "../../state/store";
 import { Workspace, type Block } from "../engine/model";
 import { numberKnob } from "../defs/knobs";
 import { hex } from "../defs/shared";
-import { block as programBlock, buildWorkspaceJson, starterWorkspace } from "../programs";
+import { block as programBlock, buildWorkspaceJson, EXAMPLE_PROGRAMS } from "../programs";
 import { ensureBlocks } from "../registry";
 import { addBlockOfType, getEditorState, setEditorState } from "../workspace";
 import { testHooks } from "./BlockView";
@@ -15,7 +15,7 @@ vi.mock("../../lib/backend", () => ({ inTauri: false, invoke: vi.fn(), backend: 
 
 let ws: Workspace;
 
-function load(state: object = starterWorkspace()) {
+function load(state: object = EXAMPLE_PROGRAMS["block-dot-grid"]()) {
   ws = new Workspace();
   ws.load(state as never);
   ws.clearUndo();

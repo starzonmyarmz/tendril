@@ -84,7 +84,7 @@ test("the command palette doesn't open behind a dialog", async ({ page }) => {
 
 test("finishing a block prompt puts focus back in the editor", async ({ page }) => {
   await newBlankSketch(page);
-  await page.getByRole("region", { name: "Block workspace" }).getByRole("group", { name: "no outline" }).click({ button: "right" });
+  await page.getByRole("region", { name: "Block workspace" }).getByRole("group", { name: "circle at x y size" }).click({ button: "right" });
   await page.getByRole("menuitem", { name: "Add comment" }).click();
   const prompt = dialogNamed(page, "Add comment");
   await expect(prompt.getByRole("textbox", { name: "Add comment" })).toBeFocused();
