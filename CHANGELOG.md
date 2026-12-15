@@ -28,6 +28,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Fixed
 
 - The maze lesson no longer asks you to drag a number out of “pick one of”, which couldn’t be done.
+- The menu between two numbers in a math block, like + or ×, is only as wide as its symbol.
 - A list to pick from, like `random([0, 90])`, is read from code into “pick one of” however long it is. Only lists of exactly four were before.
 - Blocks that take an angle turn by the right amount in sketches written by hand. p5.js measures angles in radians unless the code says `angleMode(DEGREES)`, so there a new “turn by 45 degrees” block turned by 45 radians. It now writes `rotate(radians(45))`. The same goes for arcs, polygons, sine and cosine, “around the center” and branching trees.
 - Shortcuts keep working after you click the artwork, so Esc and F always get you out of focus mode. If your sketch handles keys itself, plain keys such as Space go to the sketch while you’re in the artwork, and shortcuts with ⌘ or Ctrl still go to Tendril.
