@@ -43,6 +43,7 @@ export const mathModule: BlockModule = {
     entry("math_constrain", { VALUE: num(50), LOW: num(0), HIGH: num(100) }),
     entry("math_distance", { X1: num(0), Y1: num(0), X2: canvasValue("cx"), Y2: canvasValue("cy") }),
     entry("math_trig", { NUM: num(45) }),
+    entry("controls_if"),
     entry("logic_compare", { A: num(1), B: num(2) }),
     entry("logic_operation"),
     entry("logic_negate"),
