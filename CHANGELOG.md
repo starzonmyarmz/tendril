@@ -12,6 +12,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Start a new sketch with ⌘N (Ctrl+N).
 - Filter your sketches by name once you have ten or more.
 - Drop a knob straight onto another block, such as a palette knob on “random color from”. The knob goes into the knobs block, and its name goes where you dropped it. It works for any knob, wherever its kind of value fits.
+- Hover over a block’s slot, or a variable it names, to see what it’s for, like “Number: the x coordinate of the circle’s center”. Before, every number said only “A number.”
 
 ### Changed
 
@@ -21,11 +22,17 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - The palette block in Color shows its colors as one strip, like the palette knob. Click it to choose a whole palette. To use your own colors, drop a palette knob on it and change them in the knob panel. Colors you’ve already set stay as they are.
 - Moving a slider with the arrow keys adds one version to History for a run of quick presses, not one for each.
 - Deleting a sketch moves its folder to the Trash (the Recycle Bin on Windows), so you can get it back. Before, it was gone for good. Return no longer confirms it.
+- The data lesson scales the days to the canvas’s `width` and `height` instead of typing 1080, and says why: the to numbers are places on the canvas, and reading its size keeps the picture fitting when you change it.
+- Data has one “for each row number n in the data” block in place of two, one with the row’s number and one without. Its code only counts the rows when something reads `n`. Sketches with the old block open with the new one.
+- The data file’s name shows beside Hide data only while its table is open.
+- The if block is in Numbers, beside the comparisons and “and / or” that go in it, not in Repeat.
 - The round block writes p5.js’s `round()`, `ceil()` and `floor()`. Typed by hand, those are read into round blocks too, and so are `Math.round()`, `Math.ceil()` and `Math.floor()`, as before.
 
 ### Fixed
 
 - The maze lesson no longer asks you to drag a number out of “pick one of”, which couldn’t be done.
+- A line of code inside a grid or “around the center” can use the cell’s x, y, size and number, or the copy’s angle. Before, those only existed when a variable block read them, so the code stopped with an error.
+- The menu between two numbers in a math block, like + or ×, is only as wide as its symbol.
 - A list to pick from, like `random([0, 90])`, is read from code into “pick one of” however long it is. Only lists of exactly four were before.
 - Blocks that take an angle turn by the right amount in sketches written by hand. p5.js measures angles in radians unless the code says `angleMode(DEGREES)`, so there a new “turn by 45 degrees” block turned by 45 radians. It now writes `rotate(radians(45))`. The same goes for arcs, polygons, sine and cosine, “around the center” and branching trees.
 - Shortcuts keep working after you click the artwork, so Esc and F always get you out of focus mode. If your sketch handles keys itself, plain keys such as Space go to the sketch while you’re in the artwork, and shortcuts with ⌘ or Ctrl still go to Tendril.

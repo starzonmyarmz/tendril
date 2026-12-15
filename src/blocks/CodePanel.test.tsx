@@ -201,19 +201,20 @@ describe("CodePanel", () => {
   describe("with data", () => {
     const data = describeRows("weather.csv", [{ high: 4 }, { high: 9 }]);
 
-    test("the bar names the file, and swaps the code for its rows", async () => {
+    test("the closed bar offers the rows without naming the file", async () => {
       const onOpenPanel = vi.fn();
       show({ data, onOpenPanel });
-      expect(screen.getByText("weather.csv")).toBeInTheDocument();
+      expect(screen.queryByText("weather.csv")).not.toBeInTheDocument();
       expect(screen.queryByRole("region", { name: "Data" })).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "Show data" }));
       expect(onOpenPanel).toHaveBeenCalledExactlyOnceWith("data");
     });
 
-    test("the open rows can be hidden or changed", async () => {
+    test("the open rows name their file, and can be hidden or changed", async () => {
       const onOpenPanel = vi.fn();
       show({ data, openPanel: "data", onOpenPanel });
       expect(screen.getByRole("region", { name: "Data" })).toBeInTheDocument();
+      expect(screen.getByText("weather.csv")).toBeInTheDocument();
       expect(screen.queryByRole("region", { name: "Code" })).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "Change data…" }));
       expect(getState().dialog).toBe("data");

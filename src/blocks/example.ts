@@ -57,7 +57,7 @@ function loopPart(block: Block, name: string): "row" | "number" | null {
   for (let b = block.getSurroundParent(); b; b = b.getSurroundParent()) {
     const field = b.fieldSpecs().find((f) => f.kind === "variable" && b.getFieldValue(f.name) === name);
     if (!field) continue;
-    if (b.type !== "data_each_row" && b.type !== "data_each_row_numbered") return null;
+    if (b.type !== "data_each_row_numbered") return null;
     return field.name === "ROW" ? "row" : "number";
   }
   return null;

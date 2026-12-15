@@ -21,7 +21,6 @@ function best<T>(items: T[], check: (item: T) => CheckResult): CheckResult {
 export function circleForEveryRow(ws: Workspace | null): CheckResult {
   if (loopCircles(ws).length) return true;
   if (!blocksOf(ws, LOOP).length) {
-    if (blocksOf(ws, "data_each_row").length) return "That block doesn’t count its rows, and you’ll need the count soon. Use “for each row number n in the data” instead.";
     const loose = ws?.getAllBlocks(false).some((b) => b.type === LOOP);
     return loose ? "The “for each” block is on its own, so it doesn’t run. Drag it into draw, under “fill with”." : false;
   }
@@ -67,14 +66,29 @@ const rowRange = (): Range => [0, (sketchData()?.records.length ?? 1) - 1];
 const daysHint = (low: string, high: string) => `The from numbers should be ${low} – ${high}, the coldest and the warmest day.`;
 const rowsHint = (low: string, high: string) => `The from numbers should be ${low} – ${high}, the first and the last row.`;
 const coverHint = (size: number) => `The to numbers should cover the canvas. Try 0 – ${size}.`;
-const flipHint = (size: number) => `The to numbers should be far apart, with the bigger one first. Try ${size - 80} – 80.`;
+const flipHint = (size: number) => `The to numbers should be far apart, with the bigger one first. Try ${size} – 0.`;
+
+/** A number in input `name` of `b`, reading the canvas's width or height from its setup block. */
+function sizeIn(b: Block, name: string): number | null {
+  const target = b.getInputTargetBlock(name);
+  if (target?.type !== "canvas_value") return numberIn(b, name);
+  const which = target.getFieldValue("WHICH");
+  return which === "width" || which === "height" ? canvasSide(b.workspace, which === "width" ? "W" : "H") : null;
+}
+
+/** Which canvas size, if any, is in input `name` of `b`. */
+const canvasValueIn = (b: Block, name: string) => {
+  const target = b.getInputTargetBlock(name);
+  return target?.type === "canvas_value" ? String(target.getFieldValue("WHICH")) : null;
+};
 
 /**
  * Whether a scale block's numbers put all of `range` on a canvas side `size` long, over at least half of it.
  * A from range a little wider than the data is fine.
  */
 function scaleFits(scale: Block, range: Range, size: number, fromHint: typeof daysHint, toHint: typeof coverHint): CheckResult {
-  const [a, b, c, d] = ["A", "B", "C", "D"].map((name) => numberIn(scale, name));
+  const [a, b] = ["A", "B"].map((name) => numberIn(scale, name));
+  const [c, d] = ["C", "D"].map((name) => sizeIn(scale, name));
   const [low, high] = range;
   const covers = a != null && b != null && a <= low && b >= high && b - a <= 2 * (high - low);
   if (!covers) return fromHint(formatNum(low), formatNum(high));
@@ -104,7 +118,23 @@ export function warmDaysOnTop(ws: Workspace | null): CheckResult {
     const range = columnRange("high");
     if (!scale || !range || readsColumn(scale, "V", "high") !== true) return "This step needs “high of row” in a scale block on the circle’s y. Go back a step to add it.";
     const fits = scaleFits(scale, range, canvasSide(ws, "H"), daysHint, flipHint);
-    return fits === true ? numberIn(scale, "C")! > numberIn(scale, "D")! : fits;
+    return fits === true ? sizeIn(scale, "C")! > sizeIn(scale, "D")! : fits;
+  });
+}
+
+/** Whether a scale block reaches the canvas's `size` by reading it, so it fits however big the canvas is. */
+function followsCanvas(scale: Block, size: "width" | "height"): CheckResult {
+  const used = ["C", "D"].map((name) => canvasValueIn(scale, name)).find((v) => v === "width" || v === "height");
+  if (used === size) return true;
+  if (used) return `That’s the canvas’s ${used}. Click \`${used}\` and choose \`${size}\`.`;
+  return false;
+}
+
+export function heightFollowsCanvas(ws: Workspace | null): CheckResult {
+  return best(loopCircles(ws), (c) => {
+    const scale = scaleIn(c, "Y");
+    if (!scale || warmDaysOnTop(ws) !== true) return "This step needs the warm days on top. Go back a step to put them there.";
+    return followsCanvas(scale, "height");
   });
 }
 
@@ -113,7 +143,9 @@ export function yearFillsWidth(ws: Workspace | null): CheckResult {
     const scale = scaleIn(c, "X");
     if (!scale) return false;
     if (!blocksIn(scale, "V").some(isRowNumber)) return "Now put “n” in the scale block’s first slot.";
-    return scaleFits(scale, rowRange(), canvasSide(ws, "W"), rowsHint, coverHint);
+    const fits = scaleFits(scale, rowRange(), canvasSide(ws, "W"), rowsHint, coverHint);
+    if (fits !== true) return fits;
+    return followsCanvas(scale, "width") || "Now drop “width” from Canvas onto the scale block’s 1080, so the days reach the right edge at any width.";
   });
 }
 

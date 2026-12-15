@@ -22,18 +22,20 @@ interface FieldViewProps {
   block: Block;
   spec: FieldSpec;
   label: string;
+  /** What the field is for, shown on hover. */
+  hint?: string;
 }
 
-export function FieldView({ block, spec, label }: FieldViewProps) {
+export function FieldView({ block, spec, label, hint }: FieldViewProps) {
   const ctx = useBlockCtx();
   const value = block.getFieldValue(spec.name);
   const disabled = ctx.readOnly;
   const ariaLabel = label || undefined;
   switch (spec.kind) {
     case "text":
-      return <TextField block={block} spec={spec} value={String(value ?? "")} disabled={disabled} label={ariaLabel} />;
+      return <TextField block={block} spec={spec} value={String(value ?? "")} disabled={disabled} label={ariaLabel} hint={hint} />;
     case "number":
-      return <NumberInput block={block} name={spec.name} value={Number(value)} disabled={disabled} label={ariaLabel} />;
+      return <NumberInput block={block} name={spec.name} value={Number(value)} disabled={disabled} label={ariaLabel} hint={hint} />;
     case "dropdown":
       return (
         <FieldSelect
@@ -41,6 +43,7 @@ export function FieldView({ block, spec, label }: FieldViewProps) {
           options={spec.options}
           disabled={disabled}
           label={ariaLabel}
+          hint={hint}
           symbol={spec.options.every(([label]) => label.length <= 1)}
           onChange={(v) => commit(ctx.ws, block, spec.name, v)}
         />
@@ -51,6 +54,7 @@ export function FieldView({ block, spec, label }: FieldViewProps) {
           type="checkbox"
           className="fld-check"
           checked={value === "TRUE"}
+          title={hint}
           disabled={disabled}
           aria-label={ariaLabel}
           onChange={(e) => commit(ctx.ws, block, spec.name, e.target.checked ? "TRUE" : "FALSE")}
@@ -69,11 +73,11 @@ export function FieldView({ block, spec, label }: FieldViewProps) {
         />
       );
     case "variable":
-      return <VariableField block={block} name={spec.name} value={String(value)} disabled={disabled} label={ariaLabel} />;
+      return <VariableField block={block} name={spec.name} value={String(value)} disabled={disabled} label={ariaLabel} hint={hint} />;
     case "knob":
-      return <KnobField block={block} name={spec.name} value={String(value)} disabled={disabled} label={ariaLabel} />;
+      return <KnobField block={block} name={spec.name} value={String(value)} disabled={disabled} label={ariaLabel} hint={hint} />;
     case "column":
-      return <ColumnField block={block} name={spec.name} value={String(value ?? "")} disabled={disabled} />;
+      return <ColumnField block={block} name={spec.name} value={String(value ?? "")} disabled={disabled} hint={hint} />;
   }
 }
 
@@ -83,9 +87,10 @@ interface TextFieldProps {
   value: string;
   disabled: boolean;
   label?: string;
+  hint?: string;
 }
 
-function TextField({ block, spec, value, disabled, label }: TextFieldProps) {
+function TextField({ block, spec, value, disabled, label, hint }: TextFieldProps) {
   const { ws } = useBlockCtx();
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? value;
@@ -94,6 +99,7 @@ function TextField({ block, spec, value, disabled, label }: TextFieldProps) {
       className="fld-text"
       value={shown}
       aria-label={label}
+      title={hint}
       size={shown.length || 1}
       spellCheck={spec.spellcheck}
       disabled={disabled}
@@ -116,9 +122,10 @@ interface NumberInputProps {
   value: number;
   disabled: boolean;
   label?: string;
+  hint?: string;
 }
 
-function NumberInput({ block, name, value, disabled, label }: NumberInputProps) {
+function NumberInput({ block, name, value, disabled, label, hint }: NumberInputProps) {
   const { ws } = useBlockCtx();
   const [draft, setDraft] = useState<string | null>(null);
   const places = useRef(0);
@@ -140,6 +147,7 @@ function NumberInput({ block, name, value, disabled, label }: NumberInputProps) 
       className="fld-text"
       value={shown}
       aria-label={label}
+      title={hint}
       size={shown.length || 1}
       inputMode="decimal"
       spellCheck={false}
@@ -169,6 +177,7 @@ interface FieldSelectProps {
   options: Array<[string, string]>;
   disabled: boolean;
   label?: string;
+  hint?: string;
   symbol?: boolean;
   /** The options are names from the sketch's code. */
   names?: boolean;
@@ -177,9 +186,9 @@ interface FieldSelectProps {
   onChange: (v: string) => void;
 }
 
-function FieldSelect({ value, options, disabled, label, symbol, names, extra, invalid, onChange }: FieldSelectProps) {
+function FieldSelect({ value, options, disabled, label, hint, symbol, names, extra, invalid, onChange }: FieldSelectProps) {
   return (
-    <Select className={clsx("fld-select", { "is-symbol": symbol, "is-name": names })} value={value} aria-label={label} aria-invalid={invalid} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+    <Select className={clsx("fld-select", { "is-symbol": symbol, "is-name": names })} value={value} aria-label={label} title={hint} aria-invalid={invalid} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
       {options.map(([l, v]) => (
         <option key={v} value={v}>
           {l}
@@ -212,9 +221,10 @@ interface KnobFieldProps {
   value: string;
   disabled: boolean;
   label?: string;
+  hint?: string;
 }
 
-function KnobField({ block, name, value, disabled, label }: KnobFieldProps) {
+function KnobField({ block, name, value, disabled, label, hint }: KnobFieldProps) {
   const { ws } = useBlockCtx();
   useRedrawOn(ws, () => knobChoices(ws, block, value).join());
   return (
@@ -224,6 +234,7 @@ function KnobField({ block, name, value, disabled, label }: KnobFieldProps) {
       names
       disabled={disabled}
       label={label}
+      hint={hint}
       onChange={(v) => commit(ws, block, name, v)}
     />
   );
@@ -234,17 +245,18 @@ interface ColumnFieldProps {
   name: string;
   value: string;
   disabled: boolean;
+  hint?: string;
 }
 
-function ColumnField({ block, name, value, disabled }: ColumnFieldProps) {
+function ColumnField({ block, name, value, disabled, hint }: ColumnFieldProps) {
   const { ws } = useBlockCtx();
   const columns = useSketchData()?.schema.fields.map((f) => f.name) ?? [];
-  if (!columns.length) return <TextField block={block} spec={{ name, spellcheck: false }} value={value} disabled={disabled} label="column" />;
+  if (!columns.length) return <TextField block={block} spec={{ name, spellcheck: false }} value={value} disabled={disabled} label="column" hint={hint} />;
   const missing = !disabled && !columns.includes(value);
   const options = columns.map((c): [string, string] => [c, c]);
   if (missing) options.unshift([value ? `${value} (not in the data)` : "Choose a column", value]);
   else if (!columns.includes(value)) options.unshift([value, value]);
-  return <FieldSelect value={value} options={options} names invalid={missing || undefined} disabled={disabled} label="column" onChange={(v) => commit(ws, block, name, v)} />;
+  return <FieldSelect value={value} options={options} names invalid={missing || undefined} disabled={disabled} label="column" hint={hint} onChange={(v) => commit(ws, block, name, v)} />;
 }
 
 interface VariableFieldProps {
@@ -253,9 +265,10 @@ interface VariableFieldProps {
   value: string;
   disabled: boolean;
   label?: string;
+  hint?: string;
 }
 
-function VariableField({ block, name, value, disabled, label }: VariableFieldProps) {
+function VariableField({ block, name, value, disabled, label, hint }: VariableFieldProps) {
   const ctx = useBlockCtx();
   const { ws } = ctx;
   useRedrawOn(ws, () => ws.variables.join());
@@ -276,6 +289,7 @@ function VariableField({ block, name, value, disabled, label }: VariableFieldPro
       names
       disabled={disabled}
       label={label}
+      hint={hint}
       extra={[
         ["New variable…", NEW_VARIABLE],
         ["Rename variable…", RENAME_VARIABLE],

@@ -1,7 +1,8 @@
 import type { FieldKind } from "../../data/schema";
 import { Order } from "../generator";
 import { styleFor } from "../theme";
-import { doInput, entry, num, numberInput, statement, variable, varGet, type BlockModule } from "./shared";
+import { doInput, entry, num, numberInput, statement, variable, varGet, type BlockModule, type BlockState } from "./shared";
+import type { WorkspaceState } from "../engine/model";
 
 const style = styleFor("data");
 
@@ -15,20 +16,46 @@ export function fieldAccess(row: string, field: string) {
 
 const column = (name: string, prefers: FieldKind[]) => ({ type: "field_column", name: "FIELD", column: name, prefers });
 
+/** The loop over the rows. It used to come with and without the row's number. */
+const ROW_LOOP = "data_each_row_numbered";
+
+/** A name for the row's number that nothing in the program uses yet. */
+function freeName(json: WorkspaceState) {
+  const used = new Set((json.variables ?? []).map((v) => v.name));
+  const visit = (s: BlockState | undefined) => {
+    if (!s) return;
+    for (const v of Object.values(s.fields ?? {})) {
+      if (typeof v === "string") for (const word of v.match(/[A-Za-z_$][\w$]*/g) ?? []) used.add(word);
+      else if (v && typeof v === "object" && "name" in v) used.add(String(v.name));
+    }
+    for (const input of Object.values(s.inputs ?? {})) [input.block, input.shadow].forEach(visit);
+    visit(s.next?.block);
+  };
+  json.blocks?.blocks?.forEach(visit);
+  let name = "n";
+  for (let i = 2; used.has(name); i++) name = `n${i}`;
+  return name;
+}
+
+/** Turns the loop that had no row number into the one that does, numbering the rows with a name nothing else uses. */
+export function upgradeRowLoops(json: WorkspaceState): WorkspaceState {
+  let name: string | null = null;
+  const visit = (s: BlockState): BlockState => {
+    const inputs = s.inputs && Object.fromEntries(Object.entries(s.inputs).map(([k, input]) => [k, { ...(input.shadow ? { shadow: visit(input.shadow) } : {}), ...(input.block ? { block: visit(input.block) } : {}) }]));
+    const next = s.next?.block && { block: visit(s.next.block) };
+    const own = s.type === "data_each_row" ? { type: ROW_LOOP, fields: { ...s.fields, I: (name ??= freeName(json)) } } : {};
+    return { ...s, ...own, ...(inputs ? { inputs } : {}), ...(next ? { next } : {}) };
+  };
+  const tops = json.blocks?.blocks;
+  if (!tops || !JSON.stringify(tops).includes('"data_each_row"')) return json;
+  return { ...json, blocks: { ...json.blocks, blocks: tops.map(visit) } };
+}
+
 /** Blocks for loaded data (data.json, see `rows` in generator.ts). */
 export const dataModule: BlockModule = {
   key: "data",
   name: "Data",
   blocks: [
-    {
-      type: "data_each_row",
-      message0: "for each %1 in the data",
-      args0: [variable("ROW", "row")],
-      message1: "%1",
-      args1: [doInput()],
-      ...statement,
-      style,
-    },
     {
       type: "data_field",
       message0: "%1 of %2",
@@ -52,7 +79,6 @@ export const dataModule: BlockModule = {
       args0: [variable("ROW", "row"), variable("I", "n")],
       message1: "%1",
       args1: [doInput()],
-      tooltip: "Repeats once for every row, counting the rows from 0.",
       ...statement,
       style,
     },
@@ -85,15 +111,15 @@ export const dataModule: BlockModule = {
     },
   ],
   generators: {
-    data_each_row: (b, g) => `for (const ${g.loopVar(b, "ROW")} of ${g.rows()}) {\n${g.body(b)}}\n`,
     data_field: (b, g) => [fieldAccess(g.value(b, "ROW", Order.MEMBER, "{}"), b.getFieldValue("FIELD") || "value"), Order.MEMBER],
     data_map: (b, g) =>
       [`map(${g.value(b, "V")}, ${g.value(b, "A")}, ${g.value(b, "B", Order.NONE, "1")}, ${g.value(b, "C")}, ${g.value(b, "D", Order.NONE, "1")})`, Order.FUNCTION_CALL],
     data_count: (_b, g) => [`${g.rows()}.length`, Order.MEMBER],
     data_each_row_numbered: (b, g) => {
       const row = g.loopVar(b, "ROW");
-      const i = g.loopVar(b, "I");
       const rows = g.rows();
+      if (!g.usesVar(b, "I")) return `for (const ${row} of ${rows}) {\n${g.body(b)}}\n`;
+      const i = g.loopVar(b, "I");
       return `for (let ${i} = 0; ${i} < ${rows}.length; ${i}++) {\n${g.INDENT}const ${row} = ${rows}[${i}];\n${g.body(b)}}\n`;
     },
     data_category: (b, g) => {
@@ -119,7 +145,6 @@ export const dataModule: BlockModule = {
       [`(${fieldAccess(g.value(b, "ROW", Order.MEMBER, "{}"), b.getFieldValue("FIELD") || "items")} || []).length`, Order.MEMBER],
   },
   toolbox: [
-    entry("data_each_row"),
     entry("data_each_row_numbered"),
     entry("data_field", { ROW: varGet("row") }),
     entry("data_category", { ROW: varGet("row") }),

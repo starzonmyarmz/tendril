@@ -104,9 +104,11 @@ export function CodePanel({ code, lineMap, codeBlockIds, error, revealError, onE
             <Button variant="ghost" icon="data" aria-pressed={openPanel === "data"} onClick={() => onOpenPanel(openPanel === "data" ? null : "data")}>
               {openPanel === "data" ? "Hide data" : "Show data"}
             </Button>
-            <span className="code-view-file mono" title={data.fileName}>
-              {data.fileName}
-            </span>
+            {openPanel === "data" && (
+              <span className="code-view-file mono" title={data.fileName}>
+                {data.fileName}
+              </span>
+            )}
           </>
         )}
         {note && <span className={clsx("code-view-note", error ? "is-error" : "dim")}>{note}</span>}

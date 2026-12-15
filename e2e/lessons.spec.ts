@@ -77,13 +77,20 @@ test("the data lesson can be finished by doing what each step says", async ({ pa
   await drag(page, poppedOut(page), slot(slot(circle, "Y"), "V"));
 
   await nextStep(page, "Put warm days on top");
-  await typeIn(slot(circle, "Y"), "C", "1000");
-  await typeIn(slot(circle, "Y"), "D", "80");
+  await typeIn(slot(circle, "Y"), "C", "1080");
+  await typeIn(slot(circle, "Y"), "D", "0");
+
+  await nextStep(page, "Follow the canvas");
+  await dragNew(page, "Canvas", "width", slot(slot(circle, "Y"), "C"));
+  await expectMissing(page, "That’s the canvas’s width. Click width and choose height.");
+  await slot(slot(circle, "Y"), "C").getByRole("combobox").selectOption("height");
 
   await nextStep(page, "Use the whole width");
   await dragNew(page, "Data", SCALE, slot(circle, "X"));
   await expectMissing(page, "Now put n in the scale block’s first slot.");
   await drag(page, poppedOut(page), slot(slot(circle, "X"), "V"));
+  await expectMissing(page, "Now drop width from Canvas onto the scale block’s 1080, so the days reach the right edge at any width.");
+  await dragNew(page, "Canvas", "width", slot(slot(circle, "X"), "D"));
 
   await nextStep(page, "Pick from a palette");
   await drag(page, block(page, FILL), gap(page), "top");

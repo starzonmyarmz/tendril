@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import type { BlockState } from "../defs/shared";
 import { block, buildWorkspaceJson, math, v, type InputValue } from "../programs";
 import { compileWorkspaceJson } from "../registry";
 import { Names, wrap } from "./codegen";
@@ -183,5 +184,22 @@ describe("variable names in compiled code", () => {
       buildWorkspaceJson({ draw: [block("variables_set", { VAR: "a" }, { VALUE: 1 }), block("variables_set", { VAR: "a" }, { VALUE: 2 })] }),
     );
     expect(code.match(/let a;/g)).toHaveLength(1);
+  });
+});
+
+describe("loop variables in compiled code", () => {
+  const grid = (...DO: BlockState[]) => compileWorkspaceJson(buildWorkspaceJson({ draw: [block("repeat_grid", { X: "x", Y: "y", SIZE: "cell", I: "i" }, { COLS: 2, ROWS: 2, DO })] }));
+
+  test("declares only the ones the blocks inside read", () => {
+    const code = grid(block("shape_circle", {}, { X: v("x"), Y: 0, SIZE: 1 }));
+    expect(code).toContain("let x = ");
+    expect(code).not.toContain("let cell = ");
+  });
+
+  test("counts code typed into a block as reading them, but not a longer name", () => {
+    const code = grid(block("code_line", { CODE: "circle(x, 0, cell);" }), block("code_line", { CODE: "let index = 0;" }));
+    expect(code).toContain("let x = ");
+    expect(code).toContain("let cell = ");
+    expect(code).not.toContain("let i = ");
   });
 });

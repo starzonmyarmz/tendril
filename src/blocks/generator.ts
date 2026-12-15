@@ -83,10 +83,15 @@ export class TendrilGenerator extends CodeGenerator {
     return this.getVariableName(name);
   }
 
-  /** True when a variable field's variable is read somewhere inside `block`. */
+  /** True when a variable field's variable is read somewhere inside `block`, by a variable block or in code typed into a block. */
   usesVar(block: Block, field: string) {
-    const name = block.getFieldValue(field);
-    return block.getDescendants(false).some((b) => b !== block && b.type === "variables_get" && b.getFieldValue("VAR") === name);
+    const name = String(block.getFieldValue(field));
+    const word = new RegExp(`(?<![\\w$])${this.getVariableName(name).replace(/\$/g, "\\$")}(?![\\w$])`);
+    return block.getDescendants(false).some((b) => {
+      if (b === block) return false;
+      if (b.type === "variables_get") return b.getFieldValue("VAR") === name;
+      return b.type.startsWith("code_") && word.test(String(b.getFieldValue("CODE") ?? b.getFieldValue("HEADER") ?? ""));
+    });
   }
 
   distinct(name: string) {

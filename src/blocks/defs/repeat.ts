@@ -165,6 +165,5 @@ export const repeatModule: BlockModule = {
     entry("repeat_radial", { COUNT: num(12), RADIUS: num(250) }),
     entry("repeat_split", { DEPTH: num(6), CHANCE: num(80) }),
     entry("repeat_tree", { TRUNK: num(260), LEVELS: num(9), SPREAD: num(25), SHRINK: num(0.7) }),
-    entry("controls_if"),
   ],
 };

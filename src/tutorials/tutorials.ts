@@ -2,7 +2,7 @@ import type { Block, Workspace } from "../blocks/engine/model";
 import { block, buildWorkspaceJson, knob, LEARN, math, type BlockPick, type LearnLink } from "../blocks";
 import type { AppState } from "../state/store";
 import { blocksOf, hasBlock, inputContains, isInside, numberIn, within } from "./checks";
-import { circleForEveryRow, circleReads, circleUsesRowNumber, coloredBySky, fillsFromPalette, heightScaled, warmDaysOnTop, yearFillsWidth } from "./dataChecks";
+import { circleForEveryRow, circleReads, circleUsesRowNumber, coloredBySky, fillsFromPalette, heightFollowsCanvas, heightScaled, warmDaysOnTop, yearFillsWidth } from "./dataChecks";
 
 export interface CheckContext {
   ws: Workspace | null;
@@ -327,6 +327,7 @@ const makeItLoop: Tutorial = {
   ],
 };
 
+const canvasSize = (which: "width" | "height") => block("canvas_value", { WHICH: which });
 const rowValue = (type: string, column: string) => block(type, { FIELD: column }, { ROW: block("variables_get", { VAR: "row" }) });
 
 const yourData: Tutorial = {
@@ -346,8 +347,8 @@ const yourData: Tutorial = {
           DO: [
             block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: rowValue("data_category", "sky"), PALETTE: palette() }) }),
             block("shape_circle", {}, {
-              X: block("data_map", {}, { V: block("variables_get", { VAR: "n" }), A: 0, B: 364, C: 0, D: 1080 }),
-              Y: block("data_map", {}, { V: rowValue("data_field", "high"), A: -0.9, B: 28.4, C: 1000, D: 80 }),
+              X: block("data_map", {}, { V: block("variables_get", { VAR: "n" }), A: 0, B: 364, C: 0, D: canvasSize("width") }),
+              Y: block("data_map", {}, { V: rowValue("data_field", "high"), A: -0.9, B: 28.4, C: canvasSize("height"), D: 0 }),
               SIZE: rowValue("data_field", "rain"),
             }),
           ],
@@ -369,7 +370,7 @@ const yourData: Tutorial = {
       title: "A circle for every day",
       body: "Open Data in the toolbox and drag “for each row number n in the data” into draw, under “fill with”. Then drag a circle from Shapes into its gap. That draws 365 circles, but they’re stacked up, so they look like one.",
       highlight: { block: "data_each_row_numbered", pick: [{ type: "data_each_row_numbered" }, { type: "shape_circle" }] },
-      learn: learn("data_each_row"),
+      learn: learn("data_each_row_numbered"),
       check: ({ ws }) => circleForEveryRow(ws),
     },
     {
@@ -393,22 +394,28 @@ const yourData: Tutorial = {
     },
     {
       title: "Scale it to fit",
-      body: "Drop “scale … from … to …” from Data onto the circle’s y. “high of row” pops out, above draw: drag it into the scale block’s first slot. The from numbers fill in with the coldest and warmest day, and the to numbers stretch them over the whole canvas.",
+      body: "Drop “scale … from … to …” from Data onto the circle’s y. “high of row” pops out, above draw: drag it into the scale block’s first slot. The from numbers fill in with the coldest and warmest day. The to numbers are places on the canvas: y is 0 at the top edge and 1080 at the bottom, so they stretch the days over its whole height.",
       highlight: { block: "data_map", pick: [{ type: "data_map" }] },
       learn: learn("data_map"),
       check: ({ ws }) => heightScaled(ws),
     },
     {
       title: "Put warm days on top",
-      body: "The warm summer days are at the bottom, because y counts down from the top of the canvas. Change the to numbers to 1000 – 80. The coldest day now lands near the bottom and the warmest near the top.",
+      body: "The warm summer days are at the bottom, because y counts down from the top of the canvas. Change the to numbers to 1080 – 0. The coldest day now lands at the bottom and the warmest at the top.",
       highlight: { block: "data_map" },
       learn: learn("data_map", 1),
       check: ({ ws }) => warmDaysOnTop(ws),
     },
     {
+      title: "Follow the canvas",
+      body: "1080 is how tall the canvas is now. Make it shorter in setup, and the coldest days would fall off the bottom. Open Canvas and drop “width” onto the 1080, then click `width` and choose `height`. `height` is always the canvas’s height, so the days fit at any size.",
+      highlight: { block: "data_map", pick: [{ type: "canvas_value", fields: { WHICH: "width" } }] },
+      check: ({ ws }) => heightFollowsCanvas(ws),
+    },
+    {
       title: "Use the whole width",
-      body: "The days need the same help going across. Drop another scale block onto the circle’s x, then drag “n” from above draw into its first slot. The first row lands on the left edge and the last on the right.",
-      highlight: { block: "shape_circle", pick: [{ type: "data_map", already: 1 }] },
+      body: "The days need the same help going across. Drop another scale block onto the circle’s x, then drag “n” from above draw into its first slot. Then drop “width” from Canvas onto its 1080. The first row lands on the left edge and the last on the right, however wide the canvas is.",
+      highlight: { block: "shape_circle", pick: [{ type: "data_map", already: 1 }, { type: "canvas_value", fields: { WHICH: "width" } }] },
       check: ({ ws }) => yearFillsWidth(ws),
     },
     {
