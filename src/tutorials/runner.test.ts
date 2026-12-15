@@ -427,6 +427,22 @@ const stringArtProgram = (opts: { repeat?: "beside" | "around"; y1?: InputValue;
 const timesForty = () => math("MULTIPLY", row("i"), 40);
 const fanned = { repeat: "around", y1: timesForty(), x2: timesForty() } as const;
 
+const ripplesProgram = (size: InputValue, animated = false): object =>
+  buildWorkspaceJson({
+    mode: animated ? "animated" : "still",
+    setup: animated ? [block("canvas_loop_length", { SECONDS: 6 })] : [],
+    draw: [
+      paper(),
+      block("color_no_stroke"),
+      block("color_fill", {}, { COLOR: "#1d3557" }),
+      block("repeat_grid", { X: "x", Y: "y", SIZE: "cell", I: "i" }, { COLS: 24, ROWS: 24, DO: [block("shape_square", {}, { X: row("x"), Y: row("y"), SIZE: size })] }),
+    ],
+  });
+
+const toMiddle = () => block("math_distance", {}, { X1: row("x"), Y1: row("y"), X2: block("canvas_value", { WHICH: "cx" }), Y2: block("canvas_value", { WHICH: "cy" }) });
+const quarter = (size: InputValue) => math("DIVIDE", size, 4);
+const remainder = (DIVIDEND: InputValue) => block("math_modulo", {}, { DIVIDEND, DIVISOR: 180 });
+
 interface Solution {
   /** What the learner does on this step; omitted for read-only steps that offer Next. */
   solve?: Solve;
@@ -507,6 +523,17 @@ const SOLUTIONS: Record<string, Solution[]> = {
     { solve: load(stringArtProgram({ ...fanned, mirror: "xy" })) },
     { solve: load(stringArtProgram({ ...fanned, mirror: "xy", color: paletteColor(0) })) },
     { solve: load(stringArtProgram({ ...fanned, mirror: "xy", color: paletteColor(row("i")) })) },
+    {},
+  ],
+  ripples: [
+    {},
+    { solve: load(ripplesProgram(toMiddle())) },
+    { solve: load(ripplesProgram(quarter(toMiddle()))) },
+    { solve: load(ripplesProgram(quarter(remainder(toMiddle())))) },
+    { solve: load(ripplesProgram(quarter(remainder(toMiddle())), true)) },
+    { solve: load(ripplesProgram(quarter(remainder(math("ADD", toMiddle(), 1))), true)) },
+    { solve: load(ripplesProgram(quarter(remainder(math("ADD", toMiddle(), math("MULTIPLY", 1, 180)))), true)) },
+    { solve: load(ripplesProgram(quarter(remainder(math("ADD", toMiddle(), math("MULTIPLY", block("time_phase"), 180)))), true)) },
     {},
   ],
 };

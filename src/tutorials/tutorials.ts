@@ -756,4 +756,146 @@ const stringArt: Tutorial = {
   ],
 };
 
-export const TUTORIALS: Tutorial[] = [firstPiece, makeItLoop, yourData, tileMaze, mirrorShape, stringArt];
+const ripplesIn = (ws: Workspace | null) => blocksOf(ws, "math_modulo").filter((m) => within(m, "shape_square"));
+const sides = (b: Block) => [b.getInputTargetBlock("A"), b.getInputTargetBlock("B")];
+const holds = (b: Block | null, type: string) => !!b?.getDescendants(false).some((d) => d.type === type);
+
+/** The `distance + …` a ripple’s remainder is worked out from, once there is one. */
+function rippleSum(m: Block) {
+  const sum = m.getInputTargetBlock("DIVIDEND");
+  if (sum?.type !== "math_arithmetic" || sum.getFieldValue("OP") !== "ADD") return null;
+  return sides(sum).some((s) => holds(s, "math_distance")) ? sum : null;
+}
+
+/** What the ripple’s sum adds to the distance, when it’s something × 180. */
+function rippleStep(m: Block) {
+  const sum = rippleSum(m);
+  if (!sum) return null;
+  return sides(sum).find((s) => s?.type === "math_arithmetic" && s.getFieldValue("OP") === "MULTIPLY" && (numberIn(s, "A") === 180 || numberIn(s, "B") === 180)) ?? null;
+}
+
+function measuresFromCells(ws: Workspace | null) {
+  return blocksOf(ws, "math_distance").some((d) => within(d, "shape_square") && inputContains(d, "X1", "variables_get") && inputContains(d, "Y1", "variables_get"));
+}
+
+function shrunk(ws: Workspace | null) {
+  return blocksOf(ws, "shape_square").some((s) => {
+    const size = s.getInputTargetBlock("SIZE");
+    return size?.type === "math_arithmetic" && size.getFieldValue("OP") === "DIVIDE" && holds(size.getInputTargetBlock("A"), "math_distance") && numberIn(size, "B") === 4;
+  });
+}
+
+const cellVar = (name: string) => block("variables_get", { VAR: name });
+
+const ripples: Tutorial = {
+  id: "ripples",
+  title: "Ripples",
+  summary: "Size a grid of squares by how far they are from the middle, then set the rings flowing in a loop.",
+  minutes: 10,
+  sketchTitle: "My ripples",
+  finished: () =>
+    buildWorkspaceJson({
+      mode: "animated",
+      setup: [block("canvas_loop_length", { SECONDS: 6 })],
+      draw: [
+        paperKnob(),
+        block("color_no_stroke"),
+        block("color_fill", {}, { COLOR: "#1d3557" }),
+        block("repeat_grid", { X: "x", Y: "y", SIZE: "cell", I: "i" }, {
+          COLS: 24,
+          ROWS: 24,
+          DO: [
+            block("shape_square", {}, {
+              X: cellVar("x"),
+              Y: cellVar("y"),
+              SIZE: math(
+                "DIVIDE",
+                block("math_modulo", {}, {
+                  DIVIDEND: math(
+                    "ADD",
+                    block("math_distance", {}, { X1: cellVar("x"), Y1: cellVar("y"), X2: block("canvas_value", { WHICH: "cx" }), Y2: block("canvas_value", { WHICH: "cy" }) }),
+                    math("MULTIPLY", block("time_phase"), 180),
+                  ),
+                  DIVISOR: 180,
+                }),
+                4,
+              ),
+            }),
+          ],
+        }),
+      ],
+    }),
+  start: () =>
+    buildWorkspaceJson({
+      mode: "still",
+      draw: [
+        paperKnob(),
+        block("color_no_stroke"),
+        block("color_fill", {}, { COLOR: "#1d3557" }),
+        block("repeat_grid", { X: "x", Y: "y", SIZE: "cell", I: "i" }, {
+          COLS: 24,
+          ROWS: 24,
+          DO: [block("shape_square", {}, { X: cellVar("x"), Y: cellVar("y"), SIZE: 30 })],
+        }),
+      ],
+    }),
+  steps: [
+    {
+      title: "A grid of squares",
+      body: "Every cell of this 24 by 24 grid gets a square of size 30. You’ll make their sizes ripple out from the middle, then set the ripples moving.",
+      learn: learn("repeat_grid"),
+    },
+    {
+      title: "Measure to the middle",
+      body: "Open Numbers and drop “distance from x 0 y 0 to …” onto the square’s size, where it says 30. Then drop “x” and “y” from Variables onto its two 0s. Each square is now as wide as its distance from the middle, so most of them are huge.",
+      highlight: { block: "shape_square", pick: [{ type: "math_distance" }, { type: "variables_get", fields: { VAR: "x" }, already: 1 }, { type: "variables_get", fields: { VAR: "y" }, already: 1 }] },
+      learn: learn("math_distance"),
+      check: ({ ws }) => measuresFromCells(ws),
+    },
+    {
+      title: "Shrink them",
+      body: "Drop “1 + 1” from Numbers onto the square’s size. The distance pops out, above draw: drag it into the first 1. Then click the + and choose ÷, and change the other 1 to 4. The squares shrink, but the ones further out still grow past their cells, which are 45 wide.",
+      highlight: { block: "shape_square", pick: [{ type: "math_arithmetic" }] },
+      check: ({ ws }) => shrunk(ws),
+    },
+    {
+      title: "Start again every 180",
+      body: "Drop “remainder of 7 ÷ 2” onto the first slot of the ÷. The distance pops out again: drag it into the 7, then change 2 to 180. The distance now counts up to 180 and starts again from 0, so the squares grow to fill their cells, vanish and grow again, in rings.",
+      highlight: { block: "shape_square", pick: [{ type: "math_modulo" }] },
+      learn: learn("math_modulo"),
+      check: ({ ws }) => ripplesIn(ws).some((m) => inputContains(m, "DIVIDEND", "math_distance") && numberIn(m, "DIVISOR") === 180),
+    },
+    {
+      title: "Make it an animation",
+      body: "In the “setup” block, click “a still image” and choose “an animation”. Then open Canvas and drag “loop every 6 seconds” into setup.",
+      highlight: { block: "canvas_setup", pick: [{ type: "canvas_loop_length" }] },
+      learn: learn("canvas_loop_length"),
+      check: ({ ws }) => blocksOf(ws, "canvas_setup").some((b) => b.getFieldValue("MODE") === "animated") && loopSeconds(ws) != null,
+    },
+    {
+      title: "Make room to move",
+      body: "Drop “1 + 1” from Numbers onto the remainder’s first slot. The distance pops out again: drag it into the first 1.",
+      highlight: { block: "math_modulo", pick: [{ type: "math_arithmetic", already: 1 }] },
+      check: ({ ws }) => ripplesIn(ws).some((m) => rippleSum(m) != null),
+    },
+    {
+      title: "A step of 180",
+      body: "Drop another “1 + 1” onto the other 1. Click its + and choose ×, then change its second 1 to 180.",
+      highlight: { block: "math_modulo", pick: [{ type: "math_arithmetic", already: 2 }] },
+      check: ({ ws }) => ripplesIn(ws).some((m) => rippleStep(m) != null),
+    },
+    {
+      title: "Add loop progress",
+      body: "Open Time and drop “loop progress” onto the last 1. It goes from 0 to 1 each loop, so every distance grows by 180, exactly one ring, and the loop ends where it began. The rings flow into the middle without a jump.",
+      highlight: { block: "math_modulo", pick: [{ type: "time_phase" }] },
+      learn: learn("time_phase"),
+      check: ({ ws }) => ripplesIn(ws).some((m) => holds(rippleStep(m), "time_phase")),
+    },
+    {
+      title: "Your ripples",
+      body: "That’s a finished loop. For rings half as wide, change both 180s to 90 and ÷ 4 to ÷ 2, so the biggest squares still just fill their cells.",
+    },
+  ],
+};
+
+export const TUTORIALS: Tutorial[] = [firstPiece, makeItLoop, yourData, tileMaze, mirrorShape, stringArt, ripples];
