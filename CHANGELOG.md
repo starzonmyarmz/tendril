@@ -30,6 +30,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Fixed
 
 - The maze lesson no longer asks you to drag a number out of “pick one of”, which couldn’t be done.
+- A line of code inside a grid or “around the center” can use the cell’s x, y, size and number, or the copy’s angle. Before, those only existed when a variable block read them, so the code stopped with an error.
 - The menu between two numbers in a math block, like + or ×, is only as wide as its symbol.
 - A list to pick from, like `random([0, 90])`, is read from code into “pick one of” however long it is. Only lists of exactly four were before.
 - Blocks that take an angle turn by the right amount in sketches written by hand. p5.js measures angles in radians unless the code says `angleMode(DEGREES)`, so there a new “turn by 45 degrees” block turned by 45 radians. It now writes `rotate(radians(45))`. The same goes for arcs, polygons, sine and cosine, “around the center” and branching trees.
