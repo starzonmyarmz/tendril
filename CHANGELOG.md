@@ -4,6 +4,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-15
+
 ### Added
 
 - Undo and redo in Play, with ⌘Z and ⇧⌘Z (Ctrl+Z and Ctrl+Y). They cover knobs, seeds, mutations, versions from History, Reset all, animations and the canvas size. Edit keeps its own undo for blocks and code, and undoing never removes a version from History.
