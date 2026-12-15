@@ -8,6 +8,7 @@ import type { FieldSpec } from "../engine/fields";
 import type { Block } from "../engine/model";
 import { rowsOf, type Part } from "../engine/spec";
 import { scaleExample } from "../example";
+import { inputHint } from "../inputHints";
 import { setEditorState, useEditorState } from "../workspace";
 import { useBlockCtx, useRedrawOn } from "./BlockCtx";
 import { FieldView } from "./fields";
@@ -85,9 +86,11 @@ interface BlockViewProps {
   block: Block;
   /** The label of the slot this block sits in; names a lone field. */
   slotLabel?: string;
+  /** What the slot this block sits in is for. */
+  slotHint?: string;
 }
 
-export const BlockView = memo(function BlockView({ block, slotLabel }: BlockViewProps) {
+export const BlockView = memo(function BlockView({ block, slotLabel, slotHint }: BlockViewProps) {
   testHooks.onDraw?.(block);
   const ctx = useBlockCtx();
   useRedrawOn(block.workspace, () => drawnKey(block));
@@ -111,7 +114,7 @@ export const BlockView = memo(function BlockView({ block, slotLabel }: BlockView
       })}
       data-id={block.id}
       data-drag={block.movable ? block.id : undefined}
-      title={block.spec.tooltip}
+      title={(!block.movable && slotHint) || block.spec.tooltip}
       role={justField ? undefined : "group"}
       aria-label={justField ? undefined : name || undefined}
       tabIndex={focusable ? 0 : undefined}
@@ -175,13 +178,14 @@ function PartView({ block, part, label }: PartViewProps) {
     case "label":
       return <span className={clsx("blk-label", { "is-symbol": MATH_SYMBOL.test(part.text) })}>{part.text}</span>;
     case "field":
-      return <FieldView block={block} spec={part.field} label={label} />;
+      return <FieldView block={block} spec={part.field} label={label} hint={inputHint(block.spec, part.field.name)} />;
     case "value": {
       const slot = block.slots.get(part.name);
       const child = slot?.block ?? slot?.shadow;
+      const hint = inputHint(block.spec, part.name);
       return (
-        <span className={clsx("blk-slot", { "is-empty": !child })} data-value={inputKey(block, part.name)}>
-          {child && <BlockView block={child} slotLabel={label} />}
+        <span className={clsx("blk-slot", { "is-empty": !child })} data-value={inputKey(block, part.name)} title={child ? undefined : hint}>
+          {child && <BlockView block={child} slotLabel={label} slotHint={hint} />}
         </span>
       );
     }

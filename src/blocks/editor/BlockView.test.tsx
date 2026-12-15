@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { getState, setState } from "../../state/store";
 import { paletteColors } from "../defs/shared";
 import { Workspace, type Block, type BlockState } from "../engine/model";
+import { INPUT_HINTS } from "../inputHints";
+import { LEARN } from "../learn";
 import { block } from "../programs";
 import { ensureBlocks } from "../registry";
 import { BlockCtx, type BlockContext } from "./BlockCtx";
@@ -45,6 +47,20 @@ describe("BlockView labels", () => {
     show(block(type));
     expect(screen.getByText(symbol)).toHaveClass("is-symbol");
     expect(screen.getByText(words)).not.toHaveClass("is-symbol");
+  });
+});
+
+describe("BlockView hints", () => {
+  test("a slot's default value says what the slot is for, and a block dropped in keeps its own hint", () => {
+    show(block("shape_circle", {}, { X: 10, Y: block("canvas_value", { WHICH: "cy" }) }));
+    expect(screen.getByRole("textbox", { name: "circle at x" }).closest("[title]")).toHaveAttribute("title", INPUT_HINTS.shape_circle.X);
+    expect(screen.getByRole("combobox", { name: "y" }).closest("[title]")).toHaveAttribute("title", LEARN.canvas_value.hint);
+  });
+
+  test("an empty slot and a variable say what they're for", () => {
+    show(block("repeat_times", { VAR: "i" }));
+    expect(screen.getByRole("combobox", { name: /counting with/ })).toHaveAttribute("title", INPUT_HINTS.repeat_times.VAR);
+    expect(document.querySelector(".blk-slot.is-empty")).toHaveAttribute("title", INPUT_HINTS.repeat_times.TIMES);
   });
 });
 

@@ -12,6 +12,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - Start a new sketch with ⌘N (Ctrl+N).
 - Filter your sketches by name once you have ten or more.
 - Drop a knob straight onto another block, such as a palette knob on “random color from”. The knob goes into the knobs block, and its name goes where you dropped it. It works for any knob, wherever its kind of value fits.
+- Hover over a block’s slot, or a variable it names, to see what it’s for, like “Number: the x coordinate of the circle’s center”. Before, every number said only “A number.”
 
 ### Changed
 
