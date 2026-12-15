@@ -7,6 +7,9 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Added
 
 - Dot Grid, a new example built with blocks: a grid of dots in random sizes and palette colors. It’s the grid new sketches used to start with.
+- Four new examples built with blocks: Seed Head, Knot and Sunburst, which loop, and Frost, a snowflake that grows differently for every seed.
+- A new lesson, Curves from straight lines: draw a row of straight strings, each a little further along, until a curve appears between them.
+- A new lesson, Ripples: size a grid of squares by how far they are from the middle, then set the rings flowing in a seamless loop.
 
 ### Changed
 

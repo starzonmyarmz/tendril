@@ -1,0 +1,9 @@
+{
+  "title": "Frost",
+  "techniques": [
+    "radial",
+    "noise"
+  ],
+  "description": "Built with blocks: one arm of branches, drawn six times around the center. Noise sets each branch's length, so every seed grows a different flake.",
+  "seed": 2024
+}

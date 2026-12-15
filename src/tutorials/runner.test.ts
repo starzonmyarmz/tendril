@@ -415,6 +415,34 @@ const mirrorProgram = (opts: { wander?: boolean; mirror?: "x" | "y" | "xy" }): o
   });
 };
 
+const stringArtProgram = (opts: { repeat?: "beside" | "around"; y1?: InputValue; x2?: InputValue; mirror?: "x" | "xy"; color?: InputValue }): object => {
+  const line = block("shape_line", {}, { X1: 0, Y1: opts.y1 ?? 400, X2: opts.x2 ?? 400, Y2: 1080 });
+  const ink = block("color_stroke", {}, { COLOR: opts.color ?? "#1a1917" });
+  const repeat = block("repeat_times", { VAR: "i" }, { TIMES: 28, DO: opts.repeat === "around" ? [...(opts.color ? [ink] : []), line] : [] });
+  const art = opts.mirror ? block("transform_mirror", { AXIS: opts.mirror }, { DO: [repeat] }) : repeat;
+  const strings = opts.repeat === "around" ? [art] : [line, ...(opts.repeat ? [art] : [])];
+  return buildWorkspaceJson({ mode: "still", draw: [paper(), ...(opts.color ? [] : [ink]), block("color_stroke_weight", {}, { W: 2 }), ...strings] });
+};
+
+const timesForty = () => math("MULTIPLY", row("i"), 40);
+const fanned = { repeat: "around", y1: timesForty(), x2: timesForty() } as const;
+
+const ripplesProgram = (size: InputValue, animated = false): object =>
+  buildWorkspaceJson({
+    mode: animated ? "animated" : "still",
+    setup: animated ? [block("canvas_loop_length", { SECONDS: 6 })] : [],
+    draw: [
+      paper(),
+      block("color_no_stroke"),
+      block("color_fill", {}, { COLOR: "#1d3557" }),
+      block("repeat_grid", { X: "x", Y: "y", SIZE: "cell", I: "i" }, { COLS: 24, ROWS: 24, DO: [block("shape_square", {}, { X: row("x"), Y: row("y"), SIZE: size })] }),
+    ],
+  });
+
+const toMiddle = () => block("math_distance", {}, { X1: row("x"), Y1: row("y"), X2: block("canvas_value", { WHICH: "cx" }), Y2: block("canvas_value", { WHICH: "cy" }) });
+const quarter = (size: InputValue) => math("DIVIDE", size, 4);
+const remainder = (DIVIDEND: InputValue) => block("math_modulo", {}, { DIVIDEND, DIVISOR: 180 });
+
 interface Solution {
   /** What the learner does on this step; omitted for read-only steps that offer Next. */
   solve?: Solve;
@@ -482,6 +510,30 @@ const SOLUTIONS: Record<string, Solution[]> = {
     { solve: load(mirrorProgram({ wander: true, mirror: "x" })) },
     { solve: load(mirrorProgram({ wander: true, mirror: "xy" })) },
     { solve: () => setSeed(getState().current!.meta.seed + 1) },
+    {},
+  ],
+  "string-art": [
+    {},
+    { solve: load(stringArtProgram({ repeat: "beside" })) },
+    { solve: load(stringArtProgram({ repeat: "around" })) },
+    { solve: load(stringArtProgram({ repeat: "around", y1: math("MULTIPLY", 1, 1) })) },
+    { solve: load(stringArtProgram({ repeat: "around", y1: timesForty() })) },
+    { solve: load(stringArtProgram(fanned)) },
+    { solve: load(stringArtProgram({ ...fanned, mirror: "x" })) },
+    { solve: load(stringArtProgram({ ...fanned, mirror: "xy" })) },
+    { solve: load(stringArtProgram({ ...fanned, mirror: "xy", color: paletteColor(0) })) },
+    { solve: load(stringArtProgram({ ...fanned, mirror: "xy", color: paletteColor(row("i")) })) },
+    {},
+  ],
+  ripples: [
+    {},
+    { solve: load(ripplesProgram(toMiddle())) },
+    { solve: load(ripplesProgram(quarter(toMiddle()))) },
+    { solve: load(ripplesProgram(quarter(remainder(toMiddle())))) },
+    { solve: load(ripplesProgram(quarter(remainder(toMiddle())), true)) },
+    { solve: load(ripplesProgram(quarter(remainder(math("ADD", toMiddle(), 1))), true)) },
+    { solve: load(ripplesProgram(quarter(remainder(math("ADD", toMiddle(), math("MULTIPLY", 1, 180)))), true)) },
+    { solve: load(ripplesProgram(quarter(remainder(math("ADD", toMiddle(), math("MULTIPLY", block("time_phase"), 180)))), true)) },
     {},
   ],
 };
