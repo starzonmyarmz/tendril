@@ -1,0 +1,9 @@
+{
+  "title": "Dot Grid",
+  "techniques": [
+    "grid",
+    "color"
+  ],
+  "description": "Built with blocks: a grid of dots, each a random size and a random color from the palette.",
+  "seed": 2468
+}

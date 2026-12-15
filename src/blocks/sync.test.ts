@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { decompile } from "./decompile";
-import { starterWorkspace } from "./programs";
+import { EXAMPLE_PROGRAMS } from "./programs";
 import { compileWorkspaceJson } from "./registry";
 import { blocksFile, workspaceFor } from "./sync";
 
 const meta = { title: "Test", seed: 1 };
-const state = starterWorkspace();
+const state = EXAMPLE_PROGRAMS["block-dot-grid"]();
 const code = compileWorkspaceJson(state);
 
 describe("workspaceFor", () => {

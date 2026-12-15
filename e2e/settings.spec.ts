@@ -4,7 +4,7 @@ import { newBlankSketch } from "./helpers";
 test("hidden block info comes back from Settings, by keyboard", async ({ page }) => {
   await newBlankSketch(page);
   const info = page.getByRole("complementary", { name: "Block info" });
-  const block = page.getByRole("region", { name: "Block workspace" }).getByRole("group", { name: "no outline" });
+  const block = page.getByRole("region", { name: "Block workspace" }).getByRole("group", { name: "circle at x y size" });
   await block.click();
   await info.getByRole("button", { name: "Hide these" }).click();
   await expect(info).toBeHidden();

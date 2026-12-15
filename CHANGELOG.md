@@ -4,6 +4,14 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Added
+
+- Dot Grid, a new example built with blocks: a grid of dots in random sizes and palette colors. It’s the grid new sketches used to start with.
+
+### Changed
+
+- A new sketch starts nearly blank: a background and one circle in the middle, ready to change.
+
 ## [1.6.0] - 2026-12-15
 
 ### Added
