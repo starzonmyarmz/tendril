@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { newBlankSketch } from "./helpers";
+import { openDotGrid } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
-  await newBlankSketch(page);
+  await openDotGrid(page);
   await page.getByRole("button", { name: "Show code" }).click();
 });
 

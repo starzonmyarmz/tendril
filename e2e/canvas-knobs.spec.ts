@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { newBlankSketch, seedSketch, storedMeta } from "./helpers";
+import { newBlankSketch, openDotGrid, seedSketch, storedMeta } from "./helpers";
 
 const sketch = (knob: string) => `const P = knobs({
   x: ${knob},
@@ -63,7 +63,7 @@ test("width on its own in a knob says how to write it", async ({ page }) => {
 });
 
 test("width dragged onto a knob's number ties the knob to the canvas", async ({ page }) => {
-  await newBlankSketch(page);
+  await openDotGrid(page);
   await page.getByRole("button", { name: "Show code" }).click();
   const workspace = page.getByRole("region", { name: "Block workspace" });
   const toolbox = page.getByRole("navigation", { name: "Blocks" });

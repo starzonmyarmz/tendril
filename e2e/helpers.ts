@@ -50,6 +50,13 @@ export async function newBlankSketch(page: Page) {
   await expect(page.getByRole("region", { name: "Block workspace" })).toBeVisible();
 }
 
+export async function openDotGrid(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Dot Grid/ }).click();
+  await page.getByRole("navigation", { name: "Mode" }).getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByRole("region", { name: "Block workspace" })).toBeVisible();
+}
+
 export async function storedFile(page: Page, name: string) {
   return page.evaluate(
     ([key, file]) => {

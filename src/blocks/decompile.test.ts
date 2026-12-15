@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import examples from "../../examples/index.json";
 import { codeError, decompile } from "./decompile";
 import { compileWorkspaceJson } from "./registry";
-import { starterWorkspace } from "./programs";
+import { EXAMPLE_PROGRAMS, starterWorkspace } from "./programs";
 
 const files = import.meta.glob<string>("../../examples/*/sketch.js", { query: "?raw", import: "default", eager: true });
 
@@ -472,7 +472,7 @@ describe("code with no matching block", () => {
 });
 
 describe("programs blocks wrote", () => {
-  const code = compileWorkspaceJson(starterWorkspace());
+  const code = compileWorkspaceJson(EXAMPLE_PROGRAMS["block-dot-grid"]());
 
   test("come back as setup and draw blocks", () => {
     expect(typesOf(code)).toEqual(expect.arrayContaining(["canvas_setup", "canvas_draw"]));
@@ -480,13 +480,21 @@ describe("programs blocks wrote", () => {
     expect(regenerate(code)).toBe(code);
   });
 
-  test("the starter's grid comes back as a grid block, with its own variable lines", () => {
+  test("a new sketch comes back as its background and circle", () => {
+    const starter = compileWorkspaceJson(starterWorkspace());
+    expect(starter).toContain("background(\"#f4f2ee\");\n  circle(width / 2, height / 2, 400);");
+    expect(typesOf(starter)).toEqual(expect.arrayContaining(["canvas_background", "shape_circle", "canvas_value"]));
+    expect(typesOf(starter).filter((t) => t.startsWith("code_"))).toEqual([]);
+    expect(regenerate(starter)).toBe(starter);
+  });
+
+  test("the dot grid's grid comes back as a grid block, with its own variable lines", () => {
     expect(typesOf(code)).toContain("repeat_grid");
     expect(typesOf(code)).not.toContain("code_block");
   });
 
   test("comments on the knobs, setup and draw blocks are written above their code and read back", () => {
-    const json = starterWorkspace();
+    const json = EXAMPLE_PROGRAMS["block-dot-grid"]();
     for (const b of collect(json)) {
       if (b.type === "knob_list") b.icons = { comment: { text: "tweak me" } };
       if (b.type === "canvas_setup") b.icons = { comment: { text: "size\nand modes" } };
