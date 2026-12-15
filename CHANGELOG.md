@@ -7,6 +7,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Added
 
 - Four new examples built with blocks: Seed Head, Knot and Sunburst, which loop, and Frost, a snowflake that grows differently for every seed.
+- A new lesson, Curves from straight lines: draw a row of straight strings, each a little further along, until a curve appears between them.
 
 ## [1.6.0] - 2026-12-15
 
