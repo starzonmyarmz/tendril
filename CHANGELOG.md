@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Added
+
+- Four new examples built with blocks: Seed Head, Knot and Sunburst, which loop, and Frost, a snowflake that grows differently for every seed.
+
 ## [1.6.0] - 2026-12-15
 
 ### Added

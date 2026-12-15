@@ -1,0 +1,479 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {
+        "type": "knob_list",
+        "x": 40,
+        "y": -324,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "knob_color",
+              "fields": {
+                "NAME": "paper",
+                "COLOR": "#f3eee3"
+              },
+              "next": {
+                "block": {
+                  "type": "knob_number",
+                  "fields": {
+                    "NAME": "seeds"
+                  },
+                  "inputs": {
+                    "VALUE": {
+                      "shadow": {
+                        "type": "math_number",
+                        "fields": {
+                          "NUM": 700
+                        }
+                      }
+                    },
+                    "MIN": {
+                      "shadow": {
+                        "type": "math_number",
+                        "fields": {
+                          "NUM": 50
+                        }
+                      }
+                    },
+                    "MAX": {
+                      "shadow": {
+                        "type": "math_number",
+                        "fields": {
+                          "NUM": 1500
+                        }
+                      }
+                    }
+                  },
+                  "next": {
+                    "block": {
+                      "type": "knob_palette",
+                      "fields": {
+                        "NAME": "palette",
+                        "C1": "#3d2c1e",
+                        "C2": "#c8553d",
+                        "C3": "#f2a541",
+                        "C4": "#588b8b",
+                        "C5": "#2f4858"
+                      },
+                      "next": {
+                        "block": {
+                          "type": "knob_number",
+                          "fields": {
+                            "NAME": "spacing"
+                          },
+                          "inputs": {
+                            "VALUE": {
+                              "shadow": {
+                                "type": "math_number",
+                                "fields": {
+                                  "NUM": 17
+                                }
+                              }
+                            },
+                            "MIN": {
+                              "shadow": {
+                                "type": "math_number",
+                                "fields": {
+                                  "NUM": 6
+                                }
+                              }
+                            },
+                            "MAX": {
+                              "shadow": {
+                                "type": "math_number",
+                                "fields": {
+                                  "NUM": 40
+                                }
+                              }
+                            }
+                          },
+                          "next": {
+                            "block": {
+                              "type": "knob_number",
+                              "fields": {
+                                "NAME": "dot"
+                              },
+                              "inputs": {
+                                "VALUE": {
+                                  "shadow": {
+                                    "type": "math_number",
+                                    "fields": {
+                                      "NUM": 15
+                                    }
+                                  }
+                                },
+                                "MIN": {
+                                  "shadow": {
+                                    "type": "math_number",
+                                    "fields": {
+                                      "NUM": 4
+                                    }
+                                  }
+                                },
+                                "MAX": {
+                                  "shadow": {
+                                    "type": "math_number",
+                                    "fields": {
+                                      "NUM": 40
+                                    }
+                                  }
+                                }
+                              },
+                              "next": {
+                                "block": {
+                                  "type": "knob_number",
+                                  "fields": {
+                                    "NAME": "angle"
+                                  },
+                                  "inputs": {
+                                    "VALUE": {
+                                      "shadow": {
+                                        "type": "math_number",
+                                        "fields": {
+                                          "NUM": 137.5
+                                        }
+                                      }
+                                    },
+                                    "MIN": {
+                                      "shadow": {
+                                        "type": "math_number",
+                                        "fields": {
+                                          "NUM": 130
+                                        }
+                                      }
+                                    },
+                                    "MAX": {
+                                      "shadow": {
+                                        "type": "math_number",
+                                        "fields": {
+                                          "NUM": 145
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "canvas_setup",
+        "fields": {
+          "W": 1080,
+          "H": 1080,
+          "MODE": "animated"
+        },
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "canvas_loop_length",
+              "fields": {
+                "SECONDS": 6
+              }
+            }
+          }
+        },
+        "x": 40,
+        "y": 40
+      },
+      {
+        "type": "canvas_draw",
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "canvas_background",
+              "inputs": {
+                "COLOR": {
+                  "block": {
+                    "type": "knob_get",
+                    "fields": {
+                      "NAME": "paper"
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "color_no_stroke",
+                  "next": {
+                    "block": {
+                      "type": "transform_move",
+                      "inputs": {
+                        "X": {
+                          "block": {
+                            "type": "canvas_value",
+                            "fields": {
+                              "WHICH": "cx"
+                            }
+                          }
+                        },
+                        "Y": {
+                          "block": {
+                            "type": "canvas_value",
+                            "fields": {
+                              "WHICH": "cy"
+                            }
+                          }
+                        }
+                      },
+                      "next": {
+                        "block": {
+                          "type": "repeat_times",
+                          "fields": {
+                            "VAR": {
+                              "name": "i"
+                            }
+                          },
+                          "inputs": {
+                            "TIMES": {
+                              "block": {
+                                "type": "knob_get",
+                                "fields": {
+                                  "NAME": "seeds"
+                                }
+                              }
+                            },
+                            "DO": {
+                              "block": {
+                                "type": "color_fill",
+                                "inputs": {
+                                  "COLOR": {
+                                    "block": {
+                                      "type": "color_from_palette",
+                                      "inputs": {
+                                        "INDEX": {
+                                          "block": {
+                                            "type": "variables_get",
+                                            "fields": {
+                                              "VAR": {
+                                                "name": "i"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "PALETTE": {
+                                          "block": {
+                                            "type": "knob_get",
+                                            "fields": {
+                                              "NAME": "palette"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "next": {
+                                  "block": {
+                                    "type": "shape_circle",
+                                    "inputs": {
+                                      "X": {
+                                        "block": {
+                                          "type": "math_arithmetic",
+                                          "fields": {
+                                            "OP": "MULTIPLY"
+                                          },
+                                          "inputs": {
+                                            "A": {
+                                              "block": {
+                                                "type": "knob_get",
+                                                "fields": {
+                                                  "NAME": "spacing"
+                                                }
+                                              }
+                                            },
+                                            "B": {
+                                              "block": {
+                                                "type": "math_single",
+                                                "fields": {
+                                                  "OP": "ROOT"
+                                                },
+                                                "inputs": {
+                                                  "NUM": {
+                                                    "block": {
+                                                      "type": "variables_get",
+                                                      "fields": {
+                                                        "VAR": {
+                                                          "name": "i"
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "Y": {
+                                        "shadow": {
+                                          "type": "math_number",
+                                          "fields": {
+                                            "NUM": 0
+                                          }
+                                        }
+                                      },
+                                      "SIZE": {
+                                        "block": {
+                                          "type": "math_arithmetic",
+                                          "fields": {
+                                            "OP": "ADD"
+                                          },
+                                          "inputs": {
+                                            "A": {
+                                              "block": {
+                                                "type": "knob_get",
+                                                "fields": {
+                                                  "NAME": "dot"
+                                                }
+                                              }
+                                            },
+                                            "B": {
+                                              "block": {
+                                                "type": "math_arithmetic",
+                                                "fields": {
+                                                  "OP": "MULTIPLY"
+                                                },
+                                                "inputs": {
+                                                  "A": {
+                                                    "shadow": {
+                                                      "type": "math_number",
+                                                      "fields": {
+                                                        "NUM": 7
+                                                      }
+                                                    }
+                                                  },
+                                                  "B": {
+                                                    "block": {
+                                                      "type": "math_trig",
+                                                      "fields": {
+                                                        "OP": "SIN"
+                                                      },
+                                                      "inputs": {
+                                                        "NUM": {
+                                                          "block": {
+                                                            "type": "math_arithmetic",
+                                                            "fields": {
+                                                              "OP": "MINUS"
+                                                            },
+                                                            "inputs": {
+                                                              "A": {
+                                                                "block": {
+                                                                  "type": "math_arithmetic",
+                                                                  "fields": {
+                                                                    "OP": "MULTIPLY"
+                                                                  },
+                                                                  "inputs": {
+                                                                    "A": {
+                                                                      "block": {
+                                                                        "type": "math_single",
+                                                                        "fields": {
+                                                                          "OP": "ROOT"
+                                                                        },
+                                                                        "inputs": {
+                                                                          "NUM": {
+                                                                            "block": {
+                                                                              "type": "variables_get",
+                                                                              "fields": {
+                                                                                "VAR": {
+                                                                                  "name": "i"
+                                                                                }
+                                                                              }
+                                                                            }
+                                                                          }
+                                                                        }
+                                                                      }
+                                                                    },
+                                                                    "B": {
+                                                                      "shadow": {
+                                                                        "type": "math_number",
+                                                                        "fields": {
+                                                                          "NUM": 40
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              },
+                                                              "B": {
+                                                                "block": {
+                                                                  "type": "math_arithmetic",
+                                                                  "fields": {
+                                                                    "OP": "MULTIPLY"
+                                                                  },
+                                                                  "inputs": {
+                                                                    "A": {
+                                                                      "block": {
+                                                                        "type": "time_phase"
+                                                                      }
+                                                                    },
+                                                                    "B": {
+                                                                      "shadow": {
+                                                                        "type": "math_number",
+                                                                        "fields": {
+                                                                          "NUM": 360
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "next": {
+                                      "block": {
+                                        "type": "transform_rotate",
+                                        "inputs": {
+                                          "ANGLE": {
+                                            "block": {
+                                              "type": "knob_get",
+                                              "fields": {
+                                                "NAME": "angle"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x": 40,
+        "y": 238
+      }
+    ]
+  }
+}

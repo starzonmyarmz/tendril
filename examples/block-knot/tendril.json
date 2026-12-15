@@ -1,0 +1,9 @@
+{
+  "title": "Knot",
+  "techniques": [
+    "trigonometry",
+    "seamless loop"
+  ],
+  "description": "Built with blocks: see-through circles follow a knot that winds around a ring, warm where it comes near and cool where it goes away.",
+  "seed": 2024
+}

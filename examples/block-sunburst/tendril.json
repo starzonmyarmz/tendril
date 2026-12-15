@@ -1,0 +1,10 @@
+{
+  "title": "Sunburst",
+  "techniques": [
+    "radial",
+    "noise",
+    "seamless loop"
+  ],
+  "description": "Built with blocks: bars around a dark sun flicker with looping noise, and the longest burn brightest.",
+  "seed": 2024
+}

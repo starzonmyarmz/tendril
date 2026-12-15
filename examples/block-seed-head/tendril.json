@@ -1,0 +1,9 @@
+{
+  "title": "Seed Head",
+  "techniques": [
+    "spiral",
+    "seamless loop"
+  ],
+  "description": "Built with blocks: each seed turns 137.5 degrees past the last, so they pack into spirals, and a wave of size ripples out through them.",
+  "seed": 2024
+}
