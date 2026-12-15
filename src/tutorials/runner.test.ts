@@ -358,8 +358,10 @@ const loopProgram = (opts: { animated?: boolean; loop?: boolean; spin?: InputVal
 };
 
 const column = (name: string) => block("data_field", { FIELD: name }, { ROW: row("row") });
-const scale = (V: InputValue, ...[A, B, C, D]: number[]) => block("data_map", {}, { V, A, B, C, D });
-const warmOnTop = () => scale(column("high"), -0.9, 28.4, 1000, 80);
+const scale = (V: InputValue, A: number, B: number, C: InputValue, D: InputValue) => block("data_map", {}, { V, A, B, C, D });
+const canvasSize = (which: "width" | "height") => block("canvas_value", { WHICH: which });
+const warmOnTop = () => scale(column("high"), -0.9, 28.4, 1080, 0);
+const fitsHeight = () => scale(column("high"), -0.9, 28.4, canvasSize("height"), 0);
 const paletteColor = (INDEX: InputValue) => block("color_from_palette", {}, { INDEX, PALETTE: palette() });
 
 /** The weather lesson's program, with whatever the learner has put in the circle, and in a fill above it. */
@@ -459,9 +461,10 @@ const SOLUTIONS: Record<string, Solution[]> = {
     { solve: load(dataProgram({ SIZE: column("rain"), X: row("n"), Y: column("high") })) },
     { solve: load(dataProgram({ SIZE: column("rain"), X: row("n"), Y: scale(column("high"), -0.9, 28.4, 0, 1080) })) },
     { solve: load(dataProgram({ SIZE: column("rain"), X: row("n"), Y: warmOnTop() })) },
-    { solve: load(dataProgram({ SIZE: column("rain"), X: scale(row("n"), 0, 364, 0, 1080), Y: warmOnTop() })) },
-    { solve: load(dataProgram({ Y: warmOnTop() }, paletteColor(0))) },
-    { solve: load(dataProgram({ Y: warmOnTop() }, paletteColor(block("data_category", { FIELD: "sky" }, { ROW: row("row") })))) },
+    { solve: load(dataProgram({ SIZE: column("rain"), X: row("n"), Y: fitsHeight() })) },
+    { solve: load(dataProgram({ SIZE: column("rain"), X: scale(row("n"), 0, 364, 0, canvasSize("width")), Y: fitsHeight() })) },
+    { solve: load(dataProgram({ Y: fitsHeight() }, paletteColor(0))) },
+    { solve: load(dataProgram({ Y: fitsHeight() }, paletteColor(block("data_category", { FIELD: "sky" }, { ROW: row("row") })))) },
     {},
   ],
   "tile-maze": [

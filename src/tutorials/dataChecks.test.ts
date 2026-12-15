@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { block, buildWorkspaceJson, ensureBlocks, type InputValue } from "../blocks";
 import { Workspace, type BlockState } from "../blocks/engine/model";
 import { setState } from "../state/store";
-import { circleForEveryRow, circleReads, circleUsesRowNumber, coloredBySky, fillsFromPalette, heightScaled, warmDaysOnTop, yearFillsWidth } from "./dataChecks";
+import { circleForEveryRow, circleReads, circleUsesRowNumber, coloredBySky, fillsFromPalette, heightFollowsCanvas, heightScaled, warmDaysOnTop, yearFillsWidth } from "./dataChecks";
 
 ensureBlocks();
 
@@ -17,7 +17,8 @@ afterAll(() => setState({ current: null }));
 const variable = (name: string) => block("variables_get", { VAR: name });
 const reads = (type: string, column: string) => block(type, { FIELD: column }, { ROW: variable("row") });
 const high = () => reads("data_field", "high");
-const scale = (V: InputValue, A: number, B: number, C: number, D: number) => block("data_map", {}, { V, A, B, C, D });
+const scale = (V: InputValue, A: number, B: number, C: InputValue, D: InputValue) => block("data_map", {}, { V, A, B, C, D });
+const canvasSize = (which: string) => block("canvas_value", { WHICH: which });
 const circle = (inputs: Record<string, InputValue> = {}) => block("shape_circle", {}, inputs);
 const eachRow = (...DO: BlockState[]) => block("data_each_row_numbered", { ROW: "row", I: "n" }, { DO });
 const fill = (COLOR: InputValue) => block("color_fill", {}, { COLOR });
@@ -35,7 +36,7 @@ const withCircle = (inputs: Record<string, InputValue>) => program([eachRow(circ
 
 test("nothing is missing, or done, before the learner starts or while the blocks are closed", () => {
   for (const ws of [null, program([fill("#1a1917")])]) {
-    for (const check of [circleForEveryRow, circleUsesRowNumber, heightScaled, warmDaysOnTop, yearFillsWidth, fillsFromPalette, coloredBySky]) {
+    for (const check of [circleForEveryRow, circleUsesRowNumber, heightScaled, warmDaysOnTop, heightFollowsCanvas, yearFillsWidth, fillsFromPalette, coloredBySky]) {
       expect(check(ws), check.name).toBe(false);
     }
   }
@@ -108,7 +109,7 @@ test("the ranges a hint suggests fit the canvas", () => {
     return small;
   };
   expect(heightScaled(ws({ Y: scale(high(), -10, 40, 0, 1080) }))).toMatch(/Try 0 – 600\./);
-  expect(warmDaysOnTop(ws({ Y: scale(high(), -10, 40, 1000, 80) }))).toMatch(/Try 520 – 80\./);
+  expect(warmDaysOnTop(ws({ Y: scale(high(), -10, 40, 1000, 80) }))).toMatch(/Try 600 – 0\./);
   expect(yearFillsWidth(ws({ X: scale(variable("n"), 0, 100, 0, 1080) }))).toMatch(/Try 0 – 800\./);
 });
 
@@ -121,7 +122,12 @@ describe("warmDaysOnTop", () => {
   });
 
   test("says what to type when only one number has changed", () => {
-    expect(check(scale(high(), -10, 40, 1000, 1080))).toMatch(/Try 1000 – 80/);
+    expect(check(scale(high(), -10, 40, 1000, 1080))).toMatch(/Try 1080 – 0/);
+  });
+
+  test("reads the canvas's height from setup", () => {
+    expect(check(scale(high(), -10, 40, canvasSize("height"), 0))).toBe(true);
+    expect(check(scale(high(), -10, 40, 0, canvasSize("height")))).toBe(false);
   });
 
   test("points back when the scale block is gone", () => {
@@ -129,9 +135,28 @@ describe("warmDaysOnTop", () => {
   });
 });
 
-test("yearFillsWidth scales the row's number over the canvas", () => {
+describe("heightFollowsCanvas", () => {
+  const check = (y: InputValue) => heightFollowsCanvas(withCircle({ Y: y }));
+
+  test("needs the canvas's height in place of a number", () => {
+    expect(check(scale(high(), -10, 40, canvasSize("height"), 0))).toBe(true);
+    expect(check(scale(high(), -10, 40, 1080, 0))).toBe(false);
+  });
+
+  test("says to choose height when it's width", () => {
+    expect(check(scale(high(), -10, 40, canvasSize("width"), 0))).toBe("That’s the canvas’s width. Click `width` and choose `height`.");
+  });
+
+  test("points back when the warm days aren't on top", () => {
+    expect(check(scale(high(), -10, 40, 0, canvasSize("height")))).toMatch(/Go back a step/);
+  });
+});
+
+test("yearFillsWidth scales the row's number over the canvas's width", () => {
   const check = (x: InputValue) => yearFillsWidth(withCircle({ X: x }));
-  expect(check(scale(variable("n"), 0, 100, 0, 1080))).toBe(true);
+  expect(check(scale(variable("n"), 0, 100, 0, canvasSize("width")))).toBe(true);
+  expect(check(scale(variable("n"), 0, 100, 0, 1080))).toMatch(/drop “width” from Canvas/);
+  expect(check(scale(variable("n"), 0, 100, 0, canvasSize("height")))).toMatch(/Click `height` and choose `width`/);
   expect(check(scale(50, 0, 100, 0, 1080))).toMatch(/put “n” in/);
   expect(check(scale(variable("n"), 0, 10, 0, 1080))).toMatch(/from numbers should be 0 – 100/);
   expect(check(scale(variable("n"), 0, 100, 0, 200))).toMatch(/to numbers should cover the canvas/);
