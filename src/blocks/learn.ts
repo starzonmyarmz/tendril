@@ -174,7 +174,7 @@ export const LEARN: Record<string, LearnEntry> = {
     links: [ref("push"), ref("pop"), L.transforms],
   },
 
-  data_each_row: { label: "For each row", hint: "Repeats once for every row of the loaded data.", links: [L.loops, ref("loadJSON")] },
+  data_each_row_numbered: { label: "For each row", hint: "Repeats once for every row of the loaded data. `n` is the row’s number, counting from 0.", links: [L.loops, ref("loadJSON")] },
   data_field: { label: "Row field", hint: "One value from a row, by its column name.", links: [ref("loadJSON")] },
   data_map: { label: "Scale to a range", hint: "Takes a number from one range to the same spot in another, with p5.js’s `map()`: 50 from 0 – 100 to 0 – 1080 gives 540. y counts down from the top, so put the bigger number first to draw high values higher up.", links: [ref("map"), L.map] },
   data_count: { label: "Number of rows", hint: "How many rows the loaded data has.", links: [ref("loadJSON")] },

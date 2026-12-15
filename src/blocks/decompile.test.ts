@@ -363,7 +363,7 @@ describe("structure", () => {
 
   test("for...of over data() becomes a data block", () => {
     const code = "function draw() {\n  for (const row of data()) {\n    circle(row.x, 0, 5);\n  }\n}\n";
-    expect(typesOf(code)).toContain("data_each_row");
+    expect(typesOf(code)).toContain("data_each_row_numbered");
     expect(ofType(code, "code_block")).toEqual([]);
     expect(regenerate(code)).toBe(code);
   });
@@ -373,7 +373,7 @@ describe("structure", () => {
       `let ${name};\n\nasync function setup() {\n  ${name} = await loadJSON("data.json");\n  createCanvas(400, 400);\n}\n\nfunction draw() {\n  for (const day of ${name}) {\n    circle(day.x, 0, ${name}.length);\n  }\n}\n`;
 
     test.each(["rows", "weather"])("loops over the variable setup() loads it into (%s) become data blocks", (name) => {
-      expect(typesOf(own(name))).toEqual(expect.arrayContaining(["data_each_row", "data_count"]));
+      expect(typesOf(own(name))).toEqual(expect.arrayContaining(["data_each_row_numbered", "data_count"]));
       expect(regenerate(own(name))).toBe(own(name));
     });
 
@@ -386,17 +386,17 @@ describe("structure", () => {
     test("changing the variable stays code", () => {
       const code = own("rows").replace("  for", "  rows = 5;\n  for");
       expect(typesOf(code)).not.toContain("variables_set");
-      expect(typesOf(code)).toContain("data_each_row");
+      expect(typesOf(code)).toContain("data_each_row_numbered");
       expect(regenerate(code)).toBe(code);
     });
 
     const blocks = (code: string) => compileWorkspaceJson(decompile(code));
-    const loop = { type: "data_each_row", fields: { ROW: "row" } };
+    const loop = { type: "data_each_row_numbered", fields: { ROW: "row", I: "n" } };
     const written = compileWorkspaceJson({ blocks: { blocks: [{ type: "canvas_setup" }, { type: "canvas_draw", inputs: { DO: { block: loop } } }] } });
 
     test("code the blocks wrote comes back as setup and draw blocks", () => {
       expect(written).toContain('let rows;\n\nasync function setup() {\n  rows = await loadJSON("data.json");\n  createCanvas(');
-      expect(typesOf(written)).toEqual(["canvas_setup", "canvas_draw", "data_each_row"]);
+      expect(typesOf(written)).toEqual(["canvas_setup", "canvas_draw", "data_each_row_numbered"]);
       expect(blocks(written)).toBe(written);
     });
 
@@ -409,7 +409,7 @@ describe("structure", () => {
     test("older block sketches that call data() are still setup and draw blocks, and load the data once edited", () => {
       const old = written.replace("let rows;\n\nasync ", "").replace('  rows = await loadJSON("data.json");\n', "").replace("of rows)", "of data())");
       expect(old).not.toContain("rows");
-      expect(typesOf(old)).toEqual(["canvas_setup", "canvas_draw", "data_each_row"]);
+      expect(typesOf(old)).toEqual(["canvas_setup", "canvas_draw", "data_each_row_numbered"]);
       expect(blocks(old)).toBe(written);
     });
   });

@@ -21,7 +21,6 @@ function best<T>(items: T[], check: (item: T) => CheckResult): CheckResult {
 export function circleForEveryRow(ws: Workspace | null): CheckResult {
   if (loopCircles(ws).length) return true;
   if (!blocksOf(ws, LOOP).length) {
-    if (blocksOf(ws, "data_each_row").length) return "That block doesn’t count its rows, and you’ll need the count soon. Use “for each row number n in the data” instead.";
     const loose = ws?.getAllBlocks(false).some((b) => b.type === LOOP);
     return loose ? "The “for each” block is on its own, so it doesn’t run. Drag it into draw, under “fill with”." : false;
   }

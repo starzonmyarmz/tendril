@@ -1049,7 +1049,7 @@ describe("Editor dragging", () => {
         return this.matches("[data-stack]") ? new DOMRect(100, 400, 100, 30) : new DOMRect(0, 0, 0, 0);
       });
       const circle = programBlock("shape_circle", {}, { X: programBlock("data_map", {}, { V: 50, A: 0, B: 100, C: 0, D: 1080 }), Y: 0, SIZE: 9 });
-      const loop = programBlock("data_each_row", { ROW: "row" }, { DO: [circle] });
+      const loop = programBlock("data_each_row_numbered", { ROW: "row", I: "n" }, { DO: [circle] });
       load({ blocks: { languageVersion: 0, blocks: [loop, { ...field, x: 100, y: 400 }] } });
       return () => {
         vi.restoreAllMocks();

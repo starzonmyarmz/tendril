@@ -15,7 +15,7 @@ import { transformModule } from "./defs/transform";
 import { timeModule } from "./defs/time";
 import { KNOB_LIST, knobsModule, upgradeKnobs } from "./defs/knobs";
 import { mathModule } from "./defs/math";
-import { dataModule } from "./defs/data";
+import { dataModule, upgradeRowLoops } from "./defs/data";
 import { codeModule } from "./defs/code";
 import { setsDegrees } from "./angles";
 import { DATA_CALL, isAsyncSetup, loadedInto, loadLine, ROWS, usesUndeclared } from "./rows";
@@ -97,9 +97,13 @@ export function toolboxCategories(): ToolboxCategory[] {
   return out;
 }
 
-/** Knobs are declared in the order the code reads them, which is how older sketches listed them. */
-export function upgradeState(json: WorkspaceState): WorkspaceState {
+/**
+ * Brings older sketches' blocks up to date. Knobs are declared in the order the code reads them, which is how
+ * older sketches listed them.
+ */
+export function upgradeState(saved: WorkspaceState): WorkspaceState {
   ensureBlocks();
+  const json = upgradeRowLoops(saved);
   const upgraded = upgradeKnobs(json);
   if (upgraded === json) return json;
   const ws = new Workspace();

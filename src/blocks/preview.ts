@@ -265,7 +265,7 @@ const previews: Record<string, Draw> = {
     c.stroke();
     dot(c, s * 0.62, s / 2, 5);
   },
-  data_each_row: (c, s) => {
+  data_each_row_numbered: (c, s) => {
     const vals = [0.3, 0.7, 0.5, 0.9, 0.4];
     vals.forEach((v, i) => c.fillRect(s * 0.12 + i * s * 0.16, s * 0.85 - v * s * 0.7, s * 0.1, v * s * 0.7));
   },

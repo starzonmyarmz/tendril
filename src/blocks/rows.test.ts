@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { block, buildWorkspaceJson, math, v } from "./programs";
+import { block, buildWorkspaceJson, chain, math, v } from "./programs";
 import type { BlockState } from "./defs/shared";
-import { compileWorkspaceJson } from "./registry";
+import { Workspace } from "./engine/model";
+import { compileWorkspace, compileWorkspaceJson } from "./registry";
 import { loadedInto, usesUndeclared } from "./rows";
 
 const draw = (...body: BlockState[]) => compileWorkspaceJson(buildWorkspaceJson({ mode: "still", draw: body }));
@@ -10,8 +11,8 @@ const loads = /^let rows;\n\nasync function setup\(\) \{\n {2}rows = await loadJ
 
 describe("blocks that read data", () => {
   test.each([
-    ["for each row", block("data_each_row", { ROW: "row" }), "for (const row of rows) {"],
-    ["for each row, numbered", block("data_each_row_numbered", { ROW: "row", I: "n" }), "for (let n = 0; n < rows.length; n++) {\n    const row = rows[n];"],
+    ["for each row", block("data_each_row_numbered", { ROW: "row", I: "n" }), "for (const row of rows) {"],
+    ["for each row, counting them", block("data_each_row_numbered", { ROW: "row", I: "n" }, { DO: [block("shape_point", {}, { X: v("n"), Y: 0 })] }), "for (let n = 0; n < rows.length; n++) {\n    const row = rows[n];"],
     ["number of rows", block("shape_point", {}, { X: block("data_count"), Y: 0 }), "point(rows.length, 0);"],
     ["group number", block("shape_point", {}, { X: block("data_category", { FIELD: "sky" }, { ROW: v("row") }), Y: 0 }), "new Set(rows.map("],
   ])("%s loads data.json in setup", (_name, b, code) => {
@@ -38,7 +39,7 @@ describe("blocks that read data", () => {
   });
 
   test("a grid's own count of rows doesn't hide them", () => {
-    const grid = block("repeat_grid", {}, { COLS: 2, ROWS: math("ADD", 1, 2), DO: [block("data_each_row", { ROW: "row" })] });
+    const grid = block("repeat_grid", {}, { COLS: 2, ROWS: math("ADD", 1, 2), DO: [block("data_each_row_numbered", { ROW: "row", I: "n" })] });
     const program = (stack: BlockState) => ({
       blocks: {
         blocks: [
@@ -53,8 +54,36 @@ describe("blocks that read data", () => {
   });
 
   test("a hand-written sketch that doesn't load data.json gets data(), with nothing added", () => {
-    const hat = { type: "code_function", fields: { HEADER: "function draw()" }, inputs: { DO: { block: block("data_each_row", { ROW: "row" }) } } };
+    const hat = { type: "code_function", fields: { HEADER: "function draw()" }, inputs: { DO: { block: block("data_each_row_numbered", { ROW: "row", I: "n" }) } } };
     expect(compileWorkspaceJson({ blocks: { blocks: [hat] } })).toBe("function draw() {\n  for (const row of data()) {\n  }\n}\n");
+  });
+});
+
+describe("sketches from before the row loop always had a number", () => {
+  const old = (...body: BlockState[]) => {
+    const json = buildWorkspaceJson({ mode: "still", draw: [{ type: "data_each_row", fields: { ROW: "row" }, inputs: { DO: { block: chain(body) } } }] });
+    const ws = new Workspace();
+    ws.load(json);
+    return ws;
+  };
+  const loop = (ws: Workspace) => ws.getAllBlocks().find((b) => b.type === "data_each_row_numbered");
+
+  test("load the loop as the one with a number, and draw the same", () => {
+    const ws = old(block("shape_point", {}, { X: block("data_field", { FIELD: "high" }, { ROW: v("row") }), Y: 0 }));
+    expect(loop(ws)?.getFieldValue("I")).toBe("n");
+    expect(compileWorkspace(ws).code).toContain("for (const row of rows) {\n    point(row.high, 0);");
+  });
+
+  test("give the number a name the sketch doesn't use, so it can't hide a variable", () => {
+    const ws = old(block("variables_set", { VAR: "n" }, { VALUE: 1 }), block("shape_point", {}, { X: v("n"), Y: v("n2") }));
+    expect(loop(ws)?.getFieldValue("I")).toBe("n3");
+    expect(compileWorkspace(ws).code).toContain("for (const row of rows) {");
+  });
+
+  test("count names in code typed into a block as used", () => {
+    const ws = old(line("circle(n, 0, 5);"));
+    expect(loop(ws)?.getFieldValue("I")).toBe("n2");
+    expect(compileWorkspace(ws).code).toContain("for (const row of rows) {\n    circle(n, 0, 5);");
   });
 });
 

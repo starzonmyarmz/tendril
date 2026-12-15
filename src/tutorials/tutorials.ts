@@ -370,7 +370,7 @@ const yourData: Tutorial = {
       title: "A circle for every day",
       body: "Open Data in the toolbox and drag “for each row number n in the data” into draw, under “fill with”. Then drag a circle from Shapes into its gap. That draws 365 circles, but they’re stacked up, so they look like one.",
       highlight: { block: "data_each_row_numbered", pick: [{ type: "data_each_row_numbered" }, { type: "shape_circle" }] },
-      learn: learn("data_each_row"),
+      learn: learn("data_each_row_numbered"),
       check: ({ ws }) => circleForEveryRow(ws),
     },
     {

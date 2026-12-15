@@ -157,7 +157,6 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
   logic_negate: { BOOL: "True or false: the check to flip" },
   variables_set: { VAR: "Variable: the name to remember the value under", VALUE: "Value: what to remember" },
 
-  data_each_row: { ROW: "Variable: the row each repeat is on" },
   data_each_row_numbered: { ROW: "Variable: the row each repeat is on", I: "Variable: the row’s number, counting from 0" },
   data_field: { FIELD: "Column: the column to read", ROW: "Row: the row to read from" },
   data_map: {

@@ -49,7 +49,6 @@ describe("circleForEveryRow", () => {
 
   test.each([
     ["the loop is loose", program([], eachRow()), /Drag it into draw/],
-    ["the loop has no row number", program([block("data_each_row", { ROW: "row" })]), /doesn’t count its rows/],
     ["there's no circle", program([eachRow()]), /drag a circle from Shapes/],
     ["the circle is after the loop", program([eachRow(), circle()]), /outside “for each”/],
   ])("says so when %s", (_case, ws, message) => {
