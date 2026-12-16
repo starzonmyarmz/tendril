@@ -335,18 +335,20 @@ const firstPiece = (opts: { repeat?: "empty" | "full"; turn?: number; times?: nu
 };
 
 const fullTurn = () => math("MULTIPLY", block("time_phase"), 360);
-const swing = (to: number, seconds: number) => block("time_osc", {}, { A: 50, B: to, PERIOD: seconds });
+const swing = (to: InputValue, seconds: number) => block("time_osc", {}, { A: 50, B: to, PERIOD: seconds });
+const sizeKnob = () => knob("size", 160, 10, 300);
 
-const loopProgram = (opts: { animated?: boolean; loop?: boolean; spin?: InputValue; size?: InputValue }): object => {
-  const draw: BlockState[] = [paper(), block("color_no_stroke"), center()];
+/** The ring that Make it loop and Breathing circles start from, with what the learner has changed. */
+const loopProgram = (opts: { animated?: boolean; loop?: boolean; spin?: InputValue; size?: InputValue; color?: InputValue; times?: number; angle?: number }): object => {
+  const draw: BlockState[] = [paper(), block("color_stroke", {}, { COLOR: "#1a1917" }), block("color_stroke_weight", {}, { W: 2 }), center()];
   if (opts.spin !== undefined) draw.push(block("transform_rotate", {}, { ANGLE: opts.spin }));
   draw.push(
     block("repeat_times", { VAR: "i" }, {
-      TIMES: 12,
+      TIMES: opts.times ?? 24,
       DO: [
-        block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: row("i"), PALETTE: palette() }) }),
-        circle({ X: 220, Y: 0, SIZE: opts.size ?? 70 }),
-        block("transform_rotate", {}, { ANGLE: 30 }),
+        block("color_fill", {}, { COLOR: opts.color ?? block("color_random_from_palette", {}, { PALETTE: palette() }) }),
+        circle({ X: 200, Y: 0, SIZE: opts.size ?? sizeKnob() }),
+        block("transform_rotate", {}, { ANGLE: opts.angle ?? 15 }),
       ],
     }),
   );
@@ -506,10 +508,17 @@ const SOLUTIONS: Record<string, Solution[]> = {
     { solve: load(loopProgram({ animated: true, loop: true, spin: math("ADD", block("time_phase"), 1) })) },
     { solve: load(loopProgram({ animated: true, loop: true, spin: math("MULTIPLY", block("time_phase"), 1) })) },
     { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn() })) },
-    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(300, 3) })) },
-    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(110, 3) })) },
-    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(110, 6) })) },
     {},
+    {},
+  ],
+  breathing: [
+    {},
+    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(300, 3) })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(sizeKnob(), 3) })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(sizeKnob(), 6) })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(sizeKnob(), 6), color: paletteColor(0) })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(sizeKnob(), 6), color: paletteColor(row("i")) })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(sizeKnob(), 6), color: paletteColor(row("i")), times: 20, angle: 18 })) },
     {},
   ],
   "your-data": [

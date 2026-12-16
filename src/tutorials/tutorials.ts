@@ -225,54 +225,15 @@ function swingsOncePerLoop(ws: Workspace | null) {
 const makeItLoop: Tutorial = {
   id: "make-it-loop",
   title: "Make it loop",
-  summary: "Turn a still ring into an animation that loops seamlessly, using loop progress and a swing.",
-  minutes: 8,
+  summary: "Turn the still ring into an animation that loops seamlessly, using loop progress.",
+  minutes: 6,
   sketchTitle: "My first loop",
-  finished: () =>
-    buildWorkspaceJson({
-      mode: "animated",
-      setup: [block("canvas_loop_length", { SECONDS: 6 })],
-      draw: [
-        paperKnob(),
-        block("color_no_stroke"),
-        center(),
-        block("transform_rotate", {}, { ANGLE: math("MULTIPLY", block("time_phase"), 360) }),
-        block("repeat_times", { VAR: "i" }, {
-          TIMES: 12,
-          DO: [
-            block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: block("variables_get", { VAR: "i" }), PALETTE: palette() }) }),
-            block("shape_circle", {}, { X: 220, Y: 0, SIZE: block("time_osc", {}, { A: 50, B: 110, PERIOD: 6 }) }),
-            block("transform_rotate", {}, { ANGLE: 30 }),
-          ],
-        }),
-      ],
-    }),
-  start: () =>
-    buildWorkspaceJson({
-      mode: "still",
-      draw: [
-        paperKnob(),
-        block("color_no_stroke"),
-        center(),
-        block("repeat_times", { VAR: "i" }, {
-          TIMES: 12,
-          DO: [
-            block("color_fill", {}, {
-              COLOR: block("color_from_palette", {}, {
-                INDEX: block("variables_get", { VAR: "i" }),
-                PALETTE: palette(),
-              }),
-            }),
-            block("shape_circle", {}, { X: 220, Y: 0, SIZE: 70 }),
-            block("transform_rotate", {}, { ANGLE: 30 }),
-          ],
-        }),
-      ],
-    }),
+  finished: () => rosette([randomFill(), block("shape_circle", {}, { X: 200, Y: 0, SIZE: sizeKnob() }), turn(15)], { spin: true }),
+  start: () => knobsAndSeeds.finished(),
   steps: [
     {
       title: "Loops that never end",
-      body: "Animations in Tendril are loops: the last frame leads straight back into the first, so they can play forever without a jump. Let’s make this ring move.",
+      body: "Animations in Tendril are loops: the last frame leads straight back into the first, so they can play forever without a jump. Let’s make the ring from Knobs and seeds move.",
     },
     {
       title: "Make it an animation",
@@ -321,31 +282,89 @@ const makeItLoop: Tutorial = {
       check: ({ ws }) => seamlessSpin(ws),
     },
     {
-      title: "Let the circles breathe",
-      body: "Open Time and drop “swing between 50 and 300” onto the circle’s size, where it says 70. The circles now grow and shrink, but they get big enough to overlap.",
-      highlight: { block: "shape_circle", pick: [{ type: "time_osc" }] },
-      learn: learn("time_osc"),
-      check: ({ ws }) => circleSwings(ws).length > 0,
-    },
-    {
-      title: "Keep them apart",
-      body: "In the swing block, change 300 to 110. The circles now stop growing just before they touch.",
-      highlight: { block: "time_osc" },
-      check: ({ ws }) => circleSwings(ws).some((o) => (numberIn(o, "B") ?? Infinity) <= 110),
-    },
-    {
-      title: "Slow the breathing down",
-      body: "In the swing block, change 3 seconds to 6, the same as the loop. Each circle now breathes once per loop and ends at the size it started.",
-      highlight: { block: "time_osc" },
-      check: ({ ws }) => swingsOncePerLoop(ws),
-    },
-    {
       title: "Watch it loop",
       body: "Watch the time bar under the canvas. When it wraps around, nothing jumps: that’s a seamless loop.",
     },
     {
       title: "A loop of your own",
-      body: "That’s a finished loop, and you can save it as a video or GIF with Export. To keep exploring, change 360 to 720 for two turns per loop, or the swing back to 3 seconds for two breaths.",
+      body: "That’s a finished loop, and you can save it as a video or GIF with Export. Change 360 to 720 for two turns per loop, or to -360 to turn the other way.",
+    },
+  ],
+};
+
+const ringFill = (ws: Workspace | null) => blocksOf(ws, "color_fill").filter((f) => within(f, "repeat_times"));
+
+/** True when the ring has a whole number of rounds through the palette’s 5 colors, so they don’t jump where it closes. */
+function colorsComeRoundEvenly(ws: Workspace | null) {
+  return goesAllTheWayRound(ws) && blocksOf(ws, "repeat_times").some((r) => (numberIn(r, "TIMES") ?? 1) % 5 === 0);
+}
+
+const breathing: Tutorial = {
+  id: "breathing",
+  title: "Breathing circles",
+  summary: "Let every circle grow and shrink once a loop, then color them in order around the ring.",
+  minutes: 6,
+  sketchTitle: "My breathing ring",
+  finished: () =>
+    rosette(
+      [
+        block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: block("variables_get", { VAR: "i" }), PALETTE: palette() }) }),
+        block("shape_circle", {}, { X: 200, Y: 0, SIZE: block("time_osc", {}, { A: 50, B: sizeKnob(), PERIOD: 6 }) }),
+        turn(18),
+      ],
+      { spin: true, times: 20 },
+    ),
+  start: () => makeItLoop.finished(),
+  steps: [
+    {
+      title: "Where you left off",
+      body: "The ring from Make it loop turns once every 6 seconds. Now each circle will grow and shrink as it turns, and take its color in order instead of at random.",
+    },
+    {
+      title: "Let the circles breathe",
+      body: "Open Time and drop “swing between 50 and 300” onto the circle’s size, where the `size` knob is. The knob pops out, above draw. The circles now grow and shrink, from 50 to 300 and back every 3 seconds.",
+      highlight: { block: "shape_circle", pick: [{ type: "time_osc" }] },
+      learn: learn("time_osc"),
+      check: ({ ws }) => circleSwings(ws).length > 0,
+    },
+    {
+      title: "Keep the knob",
+      body: "Drag the `size` knob that popped out onto the swing’s 300. Now the knob sets how big the circles grow.",
+      highlight: { block: "time_osc" },
+      check: ({ ws }) => circleSwings(ws).some((o) => inputContains(o, "B", "knob_get")),
+    },
+    {
+      title: "Breathe once per loop",
+      body: "In the swing block, change 3 seconds to 6, the same as the loop. Each circle now breathes once per loop and ends at the size it started.",
+      highlight: { block: "time_osc" },
+      check: ({ ws }) => swingsOncePerLoop(ws),
+    },
+    {
+      title: "Colors in order",
+      body: "Open Color and drop “color number 0 of palette” onto “random color from” in “fill with”. The random color pops out: select it and press Delete. Every circle now takes the first color.",
+      highlight: { block: "color_fill", pick: [{ type: "color_from_palette" }] },
+      learn: learn("color_from_palette"),
+      check: ({ ws }) => ringFill(ws).some((f) => inputContains(f, "COLOR", "color_from_palette")),
+    },
+    {
+      title: "Count through the colors",
+      body: "The repeat counts with `i`: 0 the first time round, then 1, 2 and so on. Drop “i” from Variables onto the 0. Circle 0 takes the first color, circle 1 the next, and after the last color the palette starts again.",
+      highlight: { block: "color_from_palette", pick: [{ type: "variables_get", fields: { VAR: "i" } }] },
+      check: ({ ws }) =>
+        ringFill(ws).some((f) => {
+          const color = f.getInputTargetBlock("COLOR");
+          return color?.type === "color_from_palette" && inputContains(color, "INDEX", "variables_get");
+        }),
+    },
+    {
+      title: "Close the ring evenly",
+      body: "The palette has 5 colors, but there are 24 circles, so the order jumps where the ring closes. Make it repeat 20 times and turn by 18 degrees. 20 is 4 rounds of 5 colors, and 20 × 18 is still 360.",
+      highlight: { block: "repeat_times" },
+      check: ({ ws }) => colorsComeRoundEvenly(ws),
+    },
+    {
+      title: "Your breathing ring",
+      body: "That’s a finished loop. Change the swing to 3 seconds for two breaths per loop, or try 15 circles turned by 24.",
     },
   ],
 };
@@ -1044,4 +1063,4 @@ const wind: Tutorial = {
   ],
 };
 
-export const TUTORIALS: Tutorial[] = [firstPiece, knobsAndSeeds, makeItLoop, yourData, tileMaze, mirrorShape, stringArt, ripples, wind];
+export const TUTORIALS: Tutorial[] = [firstPiece, knobsAndSeeds, makeItLoop, breathing, yourData, tileMaze, mirrorShape, stringArt, ripples, wind];
