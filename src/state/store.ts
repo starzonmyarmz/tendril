@@ -191,6 +191,8 @@ export function errorMessage(e: unknown) {
   return e instanceof Error ? e.message : String(e);
 }
 
+const isOpen = (id: string) => getState().current?.id === id;
+
 function updateMeta(fn: (m: SketchMeta) => SketchMeta, persist = true) {
   const cur = getState().current;
   if (!cur) return;
@@ -443,10 +445,10 @@ export const actions = {
   },
 
   async deleteSketch(id: string) {
-    if (getState().current?.id === id) await persistMetaNow();
+    if (isOpen(id)) await persistMetaNow();
     await backend.deleteSketch(id);
     setState((s) => ({ thumbs: new Map([...s.thumbs].filter(([key]) => key !== id)) }));
-    if (getState().current?.id === id) setState({ current: null, schema: {} });
+    if (isOpen(id)) setState({ current: null, schema: {} });
     const lib = await actions.loadLibrary();
     if (!getState().current && lib[0]) await actions.openSketch(lib[0].id);
   },
@@ -470,7 +472,7 @@ export const actions = {
   /** The open sketch, or another one by its ID. */
   async renameSketch(title: string, id = getState().current?.id) {
     if (!id) return;
-    if (getState().current?.id === id) {
+    if (isOpen(id)) {
       updateMeta((m) => ({ ...m, title }));
       await persistMetaNow();
     } else {
