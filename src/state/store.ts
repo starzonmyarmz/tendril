@@ -2,6 +2,7 @@ import type { KnobAnimation, KnobSchema, KnobValue, KnobValues } from "../../run
 import { backend, type SketchSummary } from "../lib/backend";
 import { sameSize, shownSize, withSize, writtenSize, type CanvasSize } from "../lib/canvasSize";
 import { prefersReducedMotion } from "../lib/motion";
+import { flag, saved, text } from "../lib/saved";
 import { sameValue } from "../lib/sameValue";
 import {
   indexHtml,
@@ -18,6 +19,9 @@ import {
 import { dataJs } from "../sketch/sketchInit";
 import { createStore } from "./createStore";
 import { UndoSteps, type PlayValues } from "./undoSteps";
+
+export const lastSketch = saved<string | null>("tendril.lastSketch", null, text);
+export const savedShowFrameRate = saved("tendril.showFrameRate", false, flag);
 
 export type View = "canvas" | "blocks";
 
@@ -152,6 +156,11 @@ export function toast(message: string, tone: Toast["tone"] = "info", action?: To
   setTimeout(() => dismissToast(id), action ? 8000 : lasts);
 }
 
+/** An error toast with what went wrong, after `what` failed (e.g. "Couldn’t save") when it's given. */
+export function toastError(e: unknown, what?: string) {
+  toast(what ? `${what}: ${errorMessage(e)}` : errorMessage(e), "error");
+}
+
 export function dismissToast(id: number) {
   setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
 }
@@ -174,13 +183,15 @@ export async function persistMetaNow() {
   try {
     await backend.writeSketchFiles(cur.id, { "tendril.json": json });
   } catch (e) {
-    toast(`Couldn’t save: ${errorMessage(e)}`, "error");
+    toastError(e, "Couldn’t save");
   }
 }
 
 export function errorMessage(e: unknown) {
   return e instanceof Error ? e.message : String(e);
 }
+
+const isOpen = (id: string) => getState().current?.id === id;
 
 function updateMeta(fn: (m: SketchMeta) => SketchMeta, persist = true) {
   const cur = getState().current;
@@ -346,7 +357,7 @@ export const actions = {
       }
       return library;
     } catch (e) {
-      toast(`Couldn’t load your library: ${errorMessage(e)}`, "error");
+      toastError(e, "Couldn’t load your library");
       setState({ libraryLoaded: true });
       return [];
     }
@@ -372,10 +383,10 @@ export const actions = {
         compare: null,
         browsing: false,
       }));
-      localStorage.setItem("tendril.lastSketch", id);
+      lastSketch.set(id);
       void refreshDataJs(id, res.files);
     } catch (e) {
-      toast(`Couldn’t open that sketch: ${errorMessage(e)}`, "error");
+      toastError(e, "Couldn’t open that sketch");
     }
   },
 
@@ -434,10 +445,10 @@ export const actions = {
   },
 
   async deleteSketch(id: string) {
-    if (getState().current?.id === id) await persistMetaNow();
+    if (isOpen(id)) await persistMetaNow();
     await backend.deleteSketch(id);
     setState((s) => ({ thumbs: new Map([...s.thumbs].filter(([key]) => key !== id)) }));
-    if (getState().current?.id === id) setState({ current: null, schema: {} });
+    if (isOpen(id)) setState({ current: null, schema: {} });
     const lib = await actions.loadLibrary();
     if (!getState().current && lib[0]) await actions.openSketch(lib[0].id);
   },
@@ -454,14 +465,14 @@ export const actions = {
       const meta: SketchMeta = { ...original, title, history: [], created: new Date().toISOString() };
       await actions.createSketch(title, { ...files, "tendril.json": serializeMeta(meta) });
     } catch (e) {
-      toast(`Couldn’t duplicate that sketch: ${errorMessage(e)}`, "error");
+      toastError(e, "Couldn’t duplicate that sketch");
     }
   },
 
   /** The open sketch, or another one by its ID. */
   async renameSketch(title: string, id = getState().current?.id) {
     if (!id) return;
-    if (getState().current?.id === id) {
+    if (isOpen(id)) {
       updateMeta((m) => ({ ...m, title }));
       await persistMetaNow();
     } else {
@@ -469,7 +480,7 @@ export const actions = {
         const { files } = await backend.readSketch(id);
         await backend.writeSketchFiles(id, { "tendril.json": serializeMeta({ ...parseMeta(files["tendril.json"], id), title }) });
       } catch (e) {
-        toast(`Couldn’t rename that sketch: ${errorMessage(e)}`, "error");
+        toastError(e, "Couldn’t rename that sketch");
       }
     }
     await actions.loadLibrary();
@@ -499,7 +510,7 @@ export const actions = {
         await backend.writeSketchFiles(cur.id, script == null ? files : { ...files, "data.js": script });
         if (files["sketch.js"] != null || files["index.html"] != null) void refreshRuntime(cur.id);
       } catch (e) {
-        toast(`Couldn’t save: ${errorMessage(e)}`, "error");
+        toastError(e, "Couldn’t save");
       }
     }
   },
@@ -664,7 +675,7 @@ export const actions = {
   },
   toggleFrameRate() {
     const showFrameRate = !getState().showFrameRate;
-    localStorage.setItem("tendril.showFrameRate", showFrameRate ? "1" : "0");
+    savedShowFrameRate.set(showFrameRate);
     setState({ showFrameRate });
   },
 

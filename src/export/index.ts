@@ -1,6 +1,6 @@
 import { registerCommands } from "../app/commands";
 import { registerDialog } from "../app/registry";
-import { actions, errorMessage, getState, toast } from "../state/store";
+import { actions, getState, toast, toastError } from "../state/store";
 import ExportDialog, { type ExportFormat } from "./ExportDialog";
 import { exportFolder, exportSingleHtml, revealLabel, revealPath, revealSketch } from "./exporters";
 import { listEditors, openInEditor } from "./editors";
@@ -16,7 +16,7 @@ async function attempt(task: () => Promise<unknown>) {
   try {
     await task();
   } catch (e) {
-    toast(errorMessage(e), "error");
+    toastError(e);
   }
 }
 

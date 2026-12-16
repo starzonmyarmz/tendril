@@ -5,6 +5,7 @@ import { dataJson, loadSample } from "../data/store";
 import { createStore } from "../state/createStore";
 import { actions, getState, setState, subscribe } from "../state/store";
 import { jsonFile } from "../lib/jsonFile";
+import { json, saved } from "../lib/saved";
 import { sameValue } from "../lib/sameValue";
 import { newSketchFiles, type SketchMeta } from "../lib/sketchFormat";
 import type { KnobValue } from "../../runtime/tendril.d.ts";
@@ -25,7 +26,7 @@ export interface RunnerState {
   missing: string | null;
 }
 
-const PROGRESS_KEY = "tendril.tutorials";
+const progress = saved<Record<string, TutorialProgress>>("tendril.tutorials", {}, json());
 
 const runner = createStore<RunnerState>({ tutorial: null, step: 0, sketchId: null, satisfied: false, missing: null });
 
@@ -40,17 +41,13 @@ export function useRunner() {
 // ---------- progress ----------
 
 export function readProgress(): Record<string, TutorialProgress> {
-  try {
-    return JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}");
-  } catch {
-    return {};
-  }
+  return progress.get();
 }
 
 function saveProgress(id: string, p: Partial<TutorialProgress>) {
   const all = readProgress();
   all[id] = { ...(all[id] ?? { step: 0, done: false }), ...p };
-  localStorage.setItem(PROGRESS_KEY, JSON.stringify(all));
+  progress.set(all);
   progressVersion.set(progressVersion.get() + 1);
 }
 

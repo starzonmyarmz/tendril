@@ -5,6 +5,7 @@ import { clamp } from "../lib/math";
 import { createStore } from "../state/createStore";
 import { setState } from "../state/store";
 import { trackPointer } from "./trackPointer";
+import { useEscape, useWindowKeydown } from "./useWindowKeydown";
 
 interface ButtonProps extends ComponentProps<"button"> {
   variant?: "default" | "primary" | "danger" | "ghost";
@@ -286,16 +287,10 @@ export function useDismiss(open: boolean, onClose: () => void, ref: RefObject<HT
       if (button?.current?.contains(e.target as Node)) return;
       if (ref.current && !ref.current.contains(e.target as Node)) onClose();
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
     window.addEventListener("pointerdown", onDown, true);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("pointerdown", onDown, true);
-      window.removeEventListener("keydown", onKey);
-    };
+    return () => window.removeEventListener("pointerdown", onDown, true);
   }, [open, onClose, ref, button]);
+  useEscape(onClose, open);
 }
 
 interface DialogProps {
@@ -325,15 +320,11 @@ export function Dialog({ title, onClose, children, width = 520 }: DialogProps) {
   }, []);
 
   // Not the cancel event: browsers let a second Escape close the dialog even when the first was prevented.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented || openDialogs.get().at(-1) !== ref.current) return;
-      e.preventDefault();
-      onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useWindowKeydown((e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || openDialogs.get().at(-1) !== ref.current) return;
+    e.preventDefault();
+    onClose();
+  });
 
   return (
     <dialog

@@ -4,6 +4,7 @@ import clsx from "clsx";
 import type { Block, BlockState, Workspace } from "../engine/model";
 import { toolboxCategories } from "../registry";
 import { addBlockOfType, getEditorState, revealBlock, setEditorState, setEditorView, useEditorState } from "../workspace";
+import { flag, saved } from "../../lib/saved";
 import { BlockCtx, type BlockContext } from "./BlockCtx";
 import { StackView } from "./BlockView";
 import { ContextMenu, type MenuState } from "./ContextMenu";
@@ -15,6 +16,8 @@ import { useCanvasView } from "./useCanvasView";
 
 const STACK_GAP = 32;
 const PASTE_OFFSET = 24;
+
+const toolboxOpenedOnce = saved("tendril.toolboxOpened", false, flag);
 
 let clipboard: BlockState | null = null;
 
@@ -31,10 +34,10 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
   const version = useSyncExternalStore(ws.onRender, () => ws.version);
   const highlightedCategory = useEditorState((s) => s.highlightedCategory);
   const openCategory = useEditorState((s) => s.openCategory);
-  const [toolboxOpened, setToolboxOpened] = useState(() => localStorage.getItem("tendril.toolboxOpened") === "1");
+  const [toolboxOpened, setToolboxOpened] = useState(toolboxOpenedOnce.get);
   useEffect(() => {
     if (!openCategory || toolboxOpened) return;
-    localStorage.setItem("tendril.toolboxOpened", "1");
+    toolboxOpenedOnce.set(true);
     setToolboxOpened(true);
   }, [openCategory, toolboxOpened]);
   const rootRef = useRef<HTMLDivElement>(null);

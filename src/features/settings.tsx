@@ -6,7 +6,7 @@ import { setBlocksUi, useBlocksUi } from "../blocks/workspace";
 import { setPreferredEditor, useEditors, usePreferredEditor } from "../export/editors";
 import { inTauri } from "../lib/backend";
 import { setTheme, useTheme, type Theme } from "../lib/theme";
-import { errorMessage, toast } from "../state/store";
+import { toastError } from "../state/store";
 import { Dialog, Segmented, Select, Toggle } from "../ui/controls";
 import { setAutoCheck, useAutoCheck } from "./updates";
 import "./settings.css";
@@ -18,7 +18,7 @@ const THEMES: { value: Theme; label: string }[] = [
 ];
 
 function pickTheme(theme: Theme) {
-  setTheme(theme).catch((e) => toast(`Couldn’t save the theme: ${errorMessage(e)}`, "error"));
+  setTheme(theme).catch((e) => toastError(e, "Couldn’t save the theme"));
 }
 
 interface SettingProps {

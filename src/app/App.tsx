@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import clsx from "clsx";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "../lib/backend";
-import { actions, getState, isSidebarOpen, setState, useStore } from "../state/store";
+import { actions, getState, isSidebarOpen, lastSketch, savedShowFrameRate, setState, useStore } from "../state/store";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { TitleBar } from "./TitleBar";
 import { Sidebar } from "./Sidebar";
@@ -36,10 +36,10 @@ export function App() {
   const welcomeOpen = useStore((s) => s.welcomeOpen);
 
   useEffect(() => {
-    setState({ showFrameRate: localStorage.getItem("tendril.showFrameRate") === "1" });
+    setState({ showFrameRate: savedShowFrameRate.get() });
     if (!hasSeenWelcome()) setState({ welcomeOpen: true });
     actions.loadLibrary().then((lib) => {
-      const last = localStorage.getItem("tendril.lastSketch");
+      const last = lastSketch.get();
       const pick = lib.find((l) => l.id === last) || lib[0];
       if (pick) actions.openSketch(pick.id);
       else setState({ browsing: true });
