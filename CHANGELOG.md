@@ -11,6 +11,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - A new lesson, Curves from straight lines: draw a row of straight strings, each a little further along, until a curve appears between them.
 - A new lesson, Ripples: size a grid of squares by how far they are from the middle, then set the rings flowing in a seamless loop.
 - Four more examples built with blocks: Pivots, Halftone Moon and Crescendo, which loop, and Weave, a cloth of threads that changes with the seed.
+- A new lesson, A field in the wind: turn a grid of dashes with noise until they flow in currents, then let looping noise set them swaying.
 
 ### Changed
 
