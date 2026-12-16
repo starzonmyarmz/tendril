@@ -70,30 +70,33 @@ function goesAllTheWayRound(ws: Workspace | null) {
   });
 }
 
+/** The ring the first four lessons build on, with what goes inside its repeat. */
+const rosette = (inner: BlockState[], opts: { times?: number; plainFill?: boolean; spin?: boolean } = {}) =>
+  buildWorkspaceJson({
+    mode: opts.spin ? "animated" : "still",
+    setup: opts.spin ? [block("canvas_loop_length", { SECONDS: 6 })] : [],
+    draw: [
+      paperKnob(),
+      block("color_stroke", {}, { COLOR: "#1a1917" }),
+      block("color_stroke_weight", {}, { W: 2 }),
+      ...(opts.plainFill ? [block("color_fill", {}, { COLOR: "#f4f2ee" })] : []),
+      center(),
+      ...(opts.spin ? [block("transform_rotate", {}, { ANGLE: math("MULTIPLY", block("time_phase"), 360) })] : []),
+      block("repeat_times", { VAR: "i" }, { TIMES: opts.times ?? 24, DO: inner }),
+    ],
+  });
+
+const sizeKnob = () => knob("size", 160, 10, 300);
+const randomFill = () => block("color_fill", {}, { COLOR: block("color_random_from_palette", {}, { PALETTE: palette() }) });
+const turn = (angle: number) => block("transform_rotate", {}, { ANGLE: angle });
+
 const firstPiece: Tutorial = {
   id: "first-piece",
   title: "A rosette of circles",
-  summary: "Repeat one circle, turn it, add a knob and color. You’ll end with a finished piece.",
-  minutes: 8,
+  summary: "Repeat one circle and turn it a little each time, until the copies close into a ring.",
+  minutes: 5,
   sketchTitle: "My first rosette",
-  finished: () =>
-    buildWorkspaceJson({
-      mode: "still",
-      draw: [
-        paperKnob(),
-        block("color_stroke", {}, { COLOR: "#1a1917" }),
-        block("color_stroke_weight", {}, { W: 2 }),
-        center(),
-        block("repeat_times", { VAR: "i" }, {
-          TIMES: 24,
-          DO: [
-            block("color_fill", {}, { COLOR: block("color_random_from_palette", {}, { PALETTE: palette() }) }),
-            block("shape_circle", {}, { X: 200, Y: 0, SIZE: knob("size", 160, 10, 300) }),
-            block("transform_rotate", {}, { ANGLE: 15 }),
-          ],
-        }),
-      ],
-    }),
+  finished: () => rosette([block("shape_circle", {}, { X: 200, Y: 0, SIZE: 160 }), turn(15)], { plainFill: true }),
   start: () =>
     buildWorkspaceJson({
       mode: "still",
@@ -138,6 +141,26 @@ const firstPiece: Tutorial = {
       check: ({ ws }) => goesAllTheWayRound(ws),
     },
     {
+      title: "Your first piece",
+      body: "That’s a finished drawing, saved in your sketches. Try 36 copies turned by 10, or move the circle further out. The next lesson, Knobs and seeds, picks up from this ring.",
+    },
+  ],
+};
+
+const knobsAndSeeds: Tutorial = {
+  id: "knobs-and-seeds",
+  title: "Knobs and seeds",
+  summary: "Turn a number into a slider, then give every circle a random color and roll the seed for new ones.",
+  minutes: 5,
+  sketchTitle: "My colored rosette",
+  finished: () => rosette([randomFill(), block("shape_circle", {}, { X: 200, Y: 0, SIZE: sizeKnob() }), turn(15)]),
+  start: () => firstPiece.finished(),
+  steps: [
+    {
+      title: "Where you left off",
+      body: "This is the ring from the first lesson: 24 circles, each turned 15 degrees from the one before. You’ll add a slider for their size, then give each one its own color.",
+    },
+    {
       title: "Add a knob",
       body: "Open Knobs, click New knob… and call it `size`. Then drag the new “size” block onto the circle’s size, where it says 160. A knob turns a number into a slider in the panel on the right.",
       highlight: { pick: [{ type: "knob_get", not: { NAME: "paper" } }] },
@@ -164,8 +187,8 @@ const firstPiece: Tutorial = {
       check: ({ state, startSeed }) => !!state.current && state.current.meta.seed !== startSeed,
     },
     {
-      title: "Your first piece",
-      body: "That’s a finished artwork, saved in your sketches. Try more copies with smaller turns, a bigger knob range, or your own palette colors.",
+      title: "Your colored rosette",
+      body: "Knobs let you explore without touching the blocks, and the seed keeps random choices the same until you roll it. Try a bigger knob range, or your own palette colors.",
     },
   ],
 };
@@ -1021,4 +1044,4 @@ const wind: Tutorial = {
   ],
 };
 
-export const TUTORIALS: Tutorial[] = [firstPiece, makeItLoop, yourData, tileMaze, mirrorShape, stringArt, ripples, wind];
+export const TUTORIALS: Tutorial[] = [firstPiece, knobsAndSeeds, makeItLoop, yourData, tileMaze, mirrorShape, stringArt, ripples, wind];

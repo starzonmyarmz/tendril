@@ -24,6 +24,7 @@ vi.mock("../lib/backend", () => ({
 ensureBlocks();
 
 const first = TUTORIALS.find((t) => t.id === "first-piece")!;
+const knobs = TUTORIALS.find((t) => t.id === "knobs-and-seeds")!;
 const data = TUTORIALS.find((t) => t.id === "your-data")!;
 
 async function begin(id: string) {
@@ -84,8 +85,8 @@ describe("Coach", () => {
   });
 
   test("rolling a new seed completes the seed step", async () => {
-    await begin("first-piece");
-    await pressNext(first.steps.findIndex((s) => s.title === "Try another seed"));
+    await begin("knobs-and-seeds");
+    await pressNext(knobs.steps.findIndex((s) => s.title === "Try another seed"));
     expect(screen.getByRole("button", { name: "Skip" })).toBeInTheDocument();
 
     setState((s) => ({ current: { ...s.current!, meta: { ...s.current!.meta, seed: s.current!.meta.seed + 1 } } }));
@@ -94,8 +95,8 @@ describe("Coach", () => {
   });
 
   test("moving a knob completes the knob step", async () => {
-    await begin("first-piece");
-    await pressNext(first.steps.findIndex((s) => s.title === "Turn the knob"));
+    await begin("knobs-and-seeds");
+    await pressNext(knobs.steps.findIndex((s) => s.title === "Turn the knob"));
     setState((s) => ({ current: { ...s.current!, meta: { ...s.current!.meta, params: { size: 10 } } } }));
     await new Promise((resolve) => setTimeout(resolve, 100));
     setState((s) => ({ current: { ...s.current!, meta: { ...s.current!.meta, params: { size: 20 } } } }));
@@ -146,14 +147,14 @@ describe("Coach", () => {
   });
 
   test("a knobs panel step carries on in Play and opens the panel in both views", async () => {
-    await begin("first-piece");
+    await begin("knobs-and-seeds");
     setState({ panelOpen: { blocks: false, canvas: false } });
-    const knobStep = first.steps.findIndex((s) => s.panel);
+    const knobStep = knobs.steps.findIndex((s) => s.panel);
     await pressNext(knobStep);
     expect(getState().panelOpen).toEqual({ blocks: true, canvas: true });
 
     setState({ view: "canvas" });
-    expect(await screen.findByRole("heading", { name: first.steps[knobStep].title })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: knobs.steps[knobStep].title })).toBeInTheDocument();
   });
 
   test("a data step has an Open data button that opens the data dialog on its picker", async () => {
@@ -186,17 +187,17 @@ describe("Coach", () => {
   });
 
   test("a finished step stays until Next is clicked", async () => {
-    await begin("first-piece");
-    const step = first.steps.findIndex((s) => s.title === "Try another seed");
+    await begin("knobs-and-seeds");
+    const step = knobs.steps.findIndex((s) => s.title === "Try another seed");
     await pressNext(step);
     setState((s) => ({ current: { ...s.current!, meta: { ...s.current!.meta, seed: s.current!.meta.seed + 1 } } }));
     await screen.findByLabelText("Done");
     vi.useFakeTimers();
     try {
       act(() => vi.advanceTimersByTime(5000));
-      expect(screen.getByText(`${step + 1} / ${first.steps.length}`)).toBeInTheDocument();
+      expect(screen.getByText(`${step + 1} / ${knobs.steps.length}`)).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
-      expect(screen.getByRole("heading", { name: first.steps[step + 1].title })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: knobs.steps[step + 1].title })).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

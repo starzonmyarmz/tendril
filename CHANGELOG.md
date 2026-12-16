@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Changed
+
+- The first lesson, A rosette of circles, is shorter: it ends once the ring closes. Knobs, colors and seeds move to a new second lesson, Knobs and seeds, which picks up from that ring.
+
 ## [1.7.0] - 2026-12-16
 
 ### Added

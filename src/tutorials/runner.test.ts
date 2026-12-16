@@ -482,6 +482,10 @@ const SOLUTIONS: Record<string, Solution[]> = {
     { solve: load(firstPiece({})) },
     { solve: load(firstPiece({ turn: 45 })) },
     { solve: load(firstPiece({ turn: 15, times: 24 })) },
+    {},
+  ],
+  "knobs-and-seeds": [
+    {},
     {
       solve: (ws) => {
         ws.load(firstPiece({ turn: 15, times: 24, size: knob("size", 160, 10, 300) }) as never);
