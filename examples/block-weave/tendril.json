@@ -1,0 +1,9 @@
+{
+  "title": "Weave",
+  "techniques": [
+    "grid",
+    "randomness"
+  ],
+  "description": "Built with blocks: each cell of a grid is filled with threads running one way or the other, so the seed weaves a new cloth.",
+  "seed": 2024
+}

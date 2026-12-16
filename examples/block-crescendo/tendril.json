@@ -1,0 +1,10 @@
+{
+  "title": "Crescendo",
+  "techniques": [
+    "radial",
+    "trigonometry",
+    "seamless loop"
+  ],
+  "description": "Built with blocks: nested arcs turn in opposite directions, every other one, while their lengths swell and shrink.",
+  "seed": 2024
+}

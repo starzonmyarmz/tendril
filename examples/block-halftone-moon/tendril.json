@@ -1,0 +1,10 @@
+{
+  "title": "Halftone Moon",
+  "techniques": [
+    "grid",
+    "distance",
+    "seamless loop"
+  ],
+  "description": "Built with blocks: a disc of dots, each sized by how close it is to a light circling the moon, so its phases come and go.",
+  "seed": 2024
+}

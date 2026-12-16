@@ -1,0 +1,10 @@
+{
+  "title": "Pivots",
+  "techniques": [
+    "grid",
+    "easing",
+    "seamless loop"
+  ],
+  "description": "Built with blocks: a grid of bars flips over in a wave from the middle, flashing as each one turns.",
+  "seed": 2024
+}
