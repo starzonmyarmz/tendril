@@ -156,6 +156,11 @@ export function toast(message: string, tone: Toast["tone"] = "info", action?: To
   setTimeout(() => dismissToast(id), action ? 8000 : lasts);
 }
 
+/** An error toast with what went wrong, after `what` failed (e.g. "Couldn’t save") when it's given. */
+export function toastError(e: unknown, what?: string) {
+  toast(what ? `${what}: ${errorMessage(e)}` : errorMessage(e), "error");
+}
+
 export function dismissToast(id: number) {
   setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
 }
@@ -178,7 +183,7 @@ export async function persistMetaNow() {
   try {
     await backend.writeSketchFiles(cur.id, { "tendril.json": json });
   } catch (e) {
-    toast(`Couldn’t save: ${errorMessage(e)}`, "error");
+    toastError(e, "Couldn’t save");
   }
 }
 
@@ -350,7 +355,7 @@ export const actions = {
       }
       return library;
     } catch (e) {
-      toast(`Couldn’t load your library: ${errorMessage(e)}`, "error");
+      toastError(e, "Couldn’t load your library");
       setState({ libraryLoaded: true });
       return [];
     }
@@ -379,7 +384,7 @@ export const actions = {
       lastSketch.set(id);
       void refreshDataJs(id, res.files);
     } catch (e) {
-      toast(`Couldn’t open that sketch: ${errorMessage(e)}`, "error");
+      toastError(e, "Couldn’t open that sketch");
     }
   },
 
@@ -458,7 +463,7 @@ export const actions = {
       const meta: SketchMeta = { ...original, title, history: [], created: new Date().toISOString() };
       await actions.createSketch(title, { ...files, "tendril.json": serializeMeta(meta) });
     } catch (e) {
-      toast(`Couldn’t duplicate that sketch: ${errorMessage(e)}`, "error");
+      toastError(e, "Couldn’t duplicate that sketch");
     }
   },
 
@@ -473,7 +478,7 @@ export const actions = {
         const { files } = await backend.readSketch(id);
         await backend.writeSketchFiles(id, { "tendril.json": serializeMeta({ ...parseMeta(files["tendril.json"], id), title }) });
       } catch (e) {
-        toast(`Couldn’t rename that sketch: ${errorMessage(e)}`, "error");
+        toastError(e, "Couldn’t rename that sketch");
       }
     }
     await actions.loadLibrary();
@@ -503,7 +508,7 @@ export const actions = {
         await backend.writeSketchFiles(cur.id, script == null ? files : { ...files, "data.js": script });
         if (files["sketch.js"] != null || files["index.html"] != null) void refreshRuntime(cur.id);
       } catch (e) {
-        toast(`Couldn’t save: ${errorMessage(e)}`, "error");
+        toastError(e, "Couldn’t save");
       }
     }
   },

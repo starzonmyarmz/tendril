@@ -1,6 +1,6 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { createStore } from "../state/createStore";
-import { actions, errorMessage, getState, toast, useStore } from "../state/store";
+import { actions, getState, toast, toastError, useStore } from "../state/store";
 import { backend, inTauri } from "../lib/backend";
 import { jsonFile } from "../lib/jsonFile";
 import { indexHtml, newSketchFiles, p5Version, serializeMeta } from "../lib/sketchFormat";
@@ -75,7 +75,7 @@ function parse(fileName: string, text: string): LoadedData | null {
     }
     return data;
   } catch (e) {
-    toast(`Couldn’t read ${fileName}: ${errorMessage(e)}`, "error");
+    toastError(e, `Couldn’t read ${fileName}`);
     return null;
   }
 }
@@ -100,7 +100,7 @@ export async function chooseDataFile(): Promise<LoadedData | null> {
       const text = await backend.readTextFile(path);
       return parse(path.split(/[\\/]/).pop() || path, text);
     } catch (e) {
-      toast(`Couldn’t open that file: ${errorMessage(e)}`, "error");
+      toastError(e, "Couldn’t open that file");
       return null;
     }
   }
@@ -115,7 +115,7 @@ export async function loadSample(file: string): Promise<LoadedData | null> {
     if (!res.ok) throw new Error(res.statusText);
     return parse(file, await res.text());
   } catch (e) {
-    toast(`Couldn’t load the sample: ${errorMessage(e)}`, "error");
+    toastError(e, "Couldn’t load the sample");
     return null;
   }
 }

@@ -5,7 +5,7 @@ import { registerDialog } from "../app/registry";
 import { registerCommands } from "../app/commands";
 import { inTauri } from "../lib/backend";
 import { flag, saved, savedStore, text } from "../lib/saved";
-import { actions, errorMessage, getState, toast } from "../state/store";
+import { actions, getState, toast, toastError } from "../state/store";
 import { Button, Dialog } from "../ui/controls";
 
 const lastCheck = saved("tendril.lastUpdateCheck", "", text);
@@ -25,7 +25,7 @@ export async function checkForUpdates({ quiet }: { quiet: boolean }) {
   try {
     update = await check();
   } catch (e) {
-    if (!quiet) toast(`Couldn’t check for updates: ${errorMessage(e)}`, "error");
+    if (!quiet) toastError(e, "Couldn’t check for updates");
     return;
   }
   if (quiet && busy()) return;
@@ -75,7 +75,7 @@ function UpdateDialog({ onClose, props }: UpdateDialogProps) {
                 await update.downloadAndInstall();
                 await relaunch();
               } catch (e) {
-                toast(`Couldn’t install the update: ${errorMessage(e)}`, "error");
+                toastError(e, "Couldn’t install the update");
                 setInstalling(false);
               }
             }}

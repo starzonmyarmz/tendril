@@ -2,7 +2,7 @@ import { useState } from "react";
 import { registerDialog } from "../app/registry";
 import { registerCommands } from "../app/commands";
 import { isWindows } from "../export/exporters";
-import { actions, errorMessage, getState, toast } from "../state/store";
+import { actions, getState, toast, toastError } from "../state/store";
 import { Button, Dialog } from "../ui/controls";
 
 interface DeleteSketchDialogProps {
@@ -44,7 +44,7 @@ function DeleteSketchDialog({ onClose, props }: DeleteSketchDialogProps) {
                 toast(COPY.done(title));
                 onClose();
               } catch (e) {
-                toast(`Couldn’t delete: ${errorMessage(e)}`, "error");
+                toastError(e, "Couldn’t delete");
                 setBusy(false);
               }
             }}

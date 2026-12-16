@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke, inTauri } from "../lib/backend";
 import { savedStore, text } from "../lib/saved";
-import { errorMessage, getState, toast } from "../state/store";
+import { getState, toast, toastError } from "../state/store";
 
 export interface Editor {
   id: string;
@@ -44,6 +44,6 @@ export async function openInEditor(editor: Editor) {
     const opened = await invoke<string>("open_in_editor", { id: cur.id, editor: editor.id });
     if (opened === "folder") toast("No code editor was found, so the sketch folder opened instead.");
   } catch (e) {
-    toast(errorMessage(e), "error");
+    toastError(e);
   }
 }
