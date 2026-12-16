@@ -417,17 +417,25 @@ const mirrorProgram = (opts: { wander?: boolean; mirror?: "x" | "y" | "xy" }): o
   });
 };
 
-const stringArtProgram = (opts: { repeat?: "beside" | "around"; y1?: InputValue; x2?: InputValue; mirror?: "x" | "xy"; color?: InputValue }): object => {
-  const line = block("shape_line", {}, { X1: 0, Y1: opts.y1 ?? 400, X2: opts.x2 ?? 400, Y2: 1080 });
-  const ink = block("color_stroke", {}, { COLOR: opts.color ?? "#1a1917" });
-  const repeat = block("repeat_times", { VAR: "i" }, { TIMES: 28, DO: opts.repeat === "around" ? [...(opts.color ? [ink] : []), line] : [] });
-  const art = opts.mirror ? block("transform_mirror", { AXIS: opts.mirror }, { DO: [repeat] }) : repeat;
-  const strings = opts.repeat === "around" ? [art] : [line, ...(opts.repeat ? [art] : [])];
-  return buildWorkspaceJson({ mode: "still", draw: [paper(), ...(opts.color ? [] : [ink]), block("color_stroke_weight", {}, { W: 2 }), ...strings] });
-};
-
-const timesForty = () => math("MULTIPLY", row("i"), 40);
-const fanned = { repeat: "around", y1: timesForty(), x2: timesForty() } as const;
+const squaresProgram = (opts: { scale?: number; blend?: string }): object =>
+  buildWorkspaceJson({
+    mode: "still",
+    draw: [
+      paper(),
+      ...(opts.blend ? [block("color_blend", { MODE: opts.blend })] : []),
+      block("color_no_stroke"),
+      center(),
+      block("repeat_times", { VAR: "i" }, {
+        TIMES: 20,
+        DO: [
+          block("color_fill", {}, { COLOR: paletteColor(row("i")) }),
+          block("shape_square", {}, { X: 0, Y: 0, SIZE: 900 }),
+          block("transform_rotate", {}, { ANGLE: 9 }),
+          ...(opts.scale ? [block("transform_scale", {}, { S: opts.scale })] : []),
+        ],
+      }),
+    ],
+  });
 
 const ripplesProgram = (size: InputValue, animated = false): object =>
   buildWorkspaceJson({
@@ -552,17 +560,12 @@ const SOLUTIONS: Record<string, Solution[]> = {
     { solve: () => setSeed(getState().current!.meta.seed + 1) },
     {},
   ],
-  "string-art": [
+  squares: [
     {},
-    { solve: load(stringArtProgram({ repeat: "beside" })) },
-    { solve: load(stringArtProgram({ repeat: "around" })) },
-    { solve: load(stringArtProgram({ repeat: "around", y1: math("MULTIPLY", 1, 1) })) },
-    { solve: load(stringArtProgram({ repeat: "around", y1: timesForty() })) },
-    { solve: load(stringArtProgram(fanned)) },
-    { solve: load(stringArtProgram({ ...fanned, mirror: "x" })) },
-    { solve: load(stringArtProgram({ ...fanned, mirror: "xy" })) },
-    { solve: load(stringArtProgram({ ...fanned, mirror: "xy", color: paletteColor(0) })) },
-    { solve: load(stringArtProgram({ ...fanned, mirror: "xy", color: paletteColor(row("i")) })) },
+    { solve: load(squaresProgram({ scale: 0.5 })) },
+    { solve: load(squaresProgram({ scale: 0.9 })) },
+    { solve: load(squaresProgram({ scale: 0.9, blend: "MULTIPLY" })) },
+    { solve: load(squaresProgram({ scale: 0.9, blend: "DIFFERENCE" })) },
     {},
   ],
   ripples: [

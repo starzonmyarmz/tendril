@@ -670,130 +670,81 @@ const mirrorShape: Tutorial = {
   ],
 };
 
-const strings = (ws: Workspace | null) => blocksOf(ws, "shape_line").filter((l) => within(l, "repeat_times"));
-const isCounter = (b: Block | null) => b?.type === "variables_get";
-
 function multiplies(b: Block, input: string) {
   const m = b.getInputTargetBlock(input);
   return m?.type === "math_arithmetic" && m.getFieldValue("OP") === "MULTIPLY";
 }
 
-/** True when `input` of `b` is the counter times `step`, either way round. */
-function countsBy(b: Block, input: string, step: number) {
-  const m = b.getInputTargetBlock(input);
-  if (!m || !multiplies(b, input)) return false;
-  return (isCounter(m.getInputTargetBlock("A")) && numberIn(m, "B") === step) || (isCounter(m.getInputTargetBlock("B")) && numberIn(m, "A") === step);
-}
+const stackScales = (ws: Workspace | null) => blocksOf(ws, "transform_scale").filter((s) => within(s, "repeat_times"));
+const blends = (ws: Workspace | null) => blocksOf(ws, "color_blend").filter((b) => within(b, "canvas_draw"));
 
-const mirrorsStrings = (ws: Workspace | null, axis?: string) =>
-  blocksOf(ws, "transform_mirror").some((m) => (!axis || m.getFieldValue("AXIS") === axis) && m.getDescendants(false).some((d) => d.type === "repeat_times"));
+const stack = (inner: BlockState[], blend?: string) =>
+  buildWorkspaceJson({
+    mode: "still",
+    draw: [
+      paperKnob(),
+      ...(blend ? [block("color_blend", { MODE: blend })] : []),
+      block("color_no_stroke"),
+      center(),
+      block("repeat_times", { VAR: "i" }, {
+        TIMES: 20,
+        DO: [
+          block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: block("variables_get", { VAR: "i" }), PALETTE: palette() }) }),
+          block("shape_square", {}, { X: 0, Y: 0, SIZE: 900 }),
+          turn(9),
+          ...inner,
+        ],
+      }),
+    ],
+  });
 
-const stringArt: Tutorial = {
-  id: "string-art",
-  title: "Curves from straight lines",
-  summary: "Draw a row of straight strings, each one a little further along, until a curve appears between them.",
-  minutes: 8,
-  sketchTitle: "My string art",
-  finished: () =>
-    buildWorkspaceJson({
-      mode: "still",
-      draw: [
-        paperKnob(),
-        block("color_stroke_weight", {}, { W: 2 }),
-        block("transform_mirror", { AXIS: "xy" }, {
-          DO: [
-            block("repeat_times", { VAR: "i" }, {
-              TIMES: 28,
-              DO: [
-                block("color_stroke", {}, { COLOR: block("color_from_palette", {}, { INDEX: block("variables_get", { VAR: "i" }), PALETTE: palette() }) }),
-                block("shape_line", {}, {
-                  X1: 0,
-                  Y1: math("MULTIPLY", block("variables_get", { VAR: "i" }), 40),
-                  X2: math("MULTIPLY", block("variables_get", { VAR: "i" }), 40),
-                  Y2: 1080,
-                }),
-              ],
-            }),
-          ],
-        }),
-      ],
-    }),
-  start: () =>
-    buildWorkspaceJson({
-      mode: "still",
-      draw: [
-        paperKnob(),
-        block("color_stroke", {}, { COLOR: "#1a1917" }),
-        block("color_stroke_weight", {}, { W: 2 }),
-        block("shape_line", {}, { X1: 0, Y1: 400, X2: 400, Y2: 1080 }),
-      ],
-    }),
+const squares: Tutorial = {
+  id: "squares",
+  title: "Squares in squares",
+  summary: "Shrink a stack of turning squares into a spiral, then blend their colors where they overlap.",
+  minutes: 5,
+  sketchTitle: "My squares",
+  finished: () => stack([block("transform_scale", {}, { S: 0.9 })], "DIFFERENCE"),
+  start: () => stack([]),
   steps: [
     {
-      title: "One string",
-      body: "This sketch draws one straight line, from the left edge of the canvas to the bottom edge. A line can’t bend, but lots of them together can draw a curve.",
-      learn: learn("shape_line"),
-    },
-    {
-      title: "Add a repeat",
-      body: "Open Repeat and drag “repeat 10 times” into draw, under the line. Then make it repeat 28 times.",
-      highlight: { block: "repeat_times", pick: [{ type: "repeat_times" }] },
+      title: "A stack of squares",
+      body: "This repeat draws 20 squares in the middle of the canvas, each turned 9 degrees from the last and colored in palette order. They’re all the same size, so the last one covers most of the others.",
       learn: learn("repeat_times"),
-      check: ({ ws }) => blocksOf(ws, "repeat_times").some((r) => numberIn(r, "TIMES") === 28),
     },
     {
-      title: "Put the line inside",
-      body: "Drag the line into the repeat’s gap. It’s drawn 28 times now, but every copy lands in the same place.",
-      highlight: { block: "shape_line" },
-      check: ({ ws }) => strings(ws).length > 0,
+      title: "Shrink each one",
+      body: "Open Move and turn and drag “scale by 0.5” into the repeat, under “turn by”. Scaling adds up like turning does, so each square is half the size of the one before, and they vanish fast.",
+      highlight: { block: "repeat_times", pick: [{ type: "transform_scale" }] },
+      learn: learn("transform_scale"),
+      check: ({ ws }) => stackScales(ws).length > 0,
     },
     {
-      title: "Make room for some math",
-      body: "Open Numbers and drop “1 + 1” onto the line’s first y, where it says 400. Then click the + and choose ×.",
-      highlight: { block: "shape_line", pick: [{ type: "math_arithmetic" }] },
-      check: ({ ws }) => strings(ws).some((l) => multiplies(l, "Y1")),
+      title: "Shrink a little",
+      body: "Change 0.5 to 0.9. Each square is now 90% the size of the one before, so they spiral gently into the middle.",
+      highlight: { block: "transform_scale" },
+      check: ({ ws }) =>
+        stackScales(ws).some((s) => {
+          const by = numberIn(s, "S");
+          return by != null && by >= 0.85 && by < 1;
+        }),
     },
     {
-      title: "Slide the start down",
-      body: "The repeat counts with `i`: 0 the first time round, then 1, 2 and so on up to 27. Drop “i” from Variables onto the first 1, and change the other 1 to 40. Each string now starts 40 further down the left edge, so they fan out.",
-      highlight: { block: "shape_line", pick: [{ type: "variables_get", fields: { VAR: "i" } }] },
-      check: ({ ws }) => strings(ws).some((l) => countsBy(l, "Y1", 40)),
+      title: "Blend the colors",
+      body: "Open Color and drag “blend colors by multiply” into draw, right under “background”. Each square now mixes with the ones under it, like inks printed on top of each other. Every layer darkens the ones below, so twenty of them go nearly black.",
+      highlight: { block: "canvas_draw", pick: [{ type: "color_blend" }] },
+      learn: learn("color_blend"),
+      check: ({ ws }) => blends(ws).some((b) => b.getFieldValue("MODE") !== "BLEND"),
     },
     {
-      title: "Slide the end along",
-      body: "Do the same for the line’s second x, where it says 400: drop “1 + 1”, choose ×, then make it `i` × 40. As each string’s start moves down, its end moves right, and a curve appears that none of the strings draws on its own.",
-      highlight: { block: "shape_line", pick: [{ type: "math_arithmetic", already: 1 }, { type: "variables_get", fields: { VAR: "i" }, already: 1 }] },
-      check: ({ ws }) => strings(ws).some((l) => countsBy(l, "Y1", 40) && countsBy(l, "X2", 40)),
+      title: "Try another blend",
+      body: "Click multiply and choose difference. Each square now takes its colors away from the ones under it, so the spiral flips between dark and bright colors you never picked.",
+      highlight: { block: "color_blend" },
+      check: ({ ws }) => blends(ws).some((b) => !["MULTIPLY", "BLEND"].includes(String(b.getFieldValue("MODE")))),
     },
     {
-      title: "Mirror it",
-      body: "Open Move and turn and drag “mirror left and right” into draw. Then drag the repeat into its gap. The curve is drawn again in the bottom-right corner.",
-      highlight: { block: "transform_mirror", pick: [{ type: "transform_mirror" }] },
-      learn: learn("transform_mirror"),
-      check: ({ ws }) => mirrorsStrings(ws),
-    },
-    {
-      title: "Four corners",
-      body: "Click “left and right” on the mirror block and choose “four ways”. Now every corner has a curve, and the strings cross in the middle.",
-      highlight: { block: "transform_mirror" },
-      check: ({ ws }) => mirrorsStrings(ws, "xy"),
-    },
-    {
-      title: "Color each string",
-      body: "Drag “outline with” down into the repeat, just above the line, so it runs for every string. Then open Color and drop “color number 0 of palette” onto its swatch.",
-      highlight: { block: "color_stroke", pick: [{ type: "color_from_palette" }] },
-      learn: learn("color_from_palette"),
-      check: ({ ws }) => blocksOf(ws, "color_stroke").some((s) => within(s, "repeat_times") && inputContains(s, "COLOR", "color_from_palette")),
-    },
-    {
-      title: "Count through the colors",
-      body: "Drop “i” from Variables onto the 0. String 0 takes the first color, string 1 the next, and after the last color the palette starts again.",
-      highlight: { block: "color_from_palette", pick: [{ type: "variables_get", fields: { VAR: "i" }, already: 2 }] },
-      check: ({ ws }) => blocksOf(ws, "color_from_palette").some((c) => within(c, "repeat_times") && inputContains(c, "INDEX", "variables_get")),
-    },
-    {
-      title: "Your string art",
-      body: "Try 55 strings 20 apart, a thicker outline, or start the strings somewhere other than the edge.",
+      title: "Your squares",
+      body: "Try the other blends too: screen and exclusion each mix colors their own way. Or turn by 4 and scale by 0.95 for a tighter spiral with more squares.",
     },
   ],
 };
@@ -1063,4 +1014,4 @@ const wind: Tutorial = {
   ],
 };
 
-export const TUTORIALS: Tutorial[] = [firstPiece, knobsAndSeeds, makeItLoop, breathing, yourData, tileMaze, mirrorShape, stringArt, ripples, wind];
+export const TUTORIALS: Tutorial[] = [firstPiece, knobsAndSeeds, makeItLoop, breathing, yourData, tileMaze, mirrorShape, squares, ripples, wind];
