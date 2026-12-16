@@ -108,6 +108,8 @@ export function starterWorkspace() {
 const trig = (op: "SIN" | "COS", n: InputValue) => block("math_trig", { OP: op }, { NUM: n });
 const loopTurn = () => math("MULTIPLY", block("time_phase"), 360);
 const center = () => block("transform_move", {}, { X: block("canvas_value", { WHICH: "cx" }), Y: block("canvas_value", { WHICH: "cy" }) });
+const distanceToMiddle = (x: InputValue, y: InputValue) =>
+  block("math_distance", {}, { X1: x, Y1: y, X2: block("canvas_value", { WHICH: "cx" }), Y2: block("canvas_value", { WHICH: "cy" }) });
 
 /** Example programs shipped in examples/ (kept here so they can be recompiled). */
 export const EXAMPLE_PROGRAMS = {
@@ -230,6 +232,162 @@ export const EXAMPLE_PROGRAMS = {
         }),
         center(),
         block("shape_circle", {}, { X: 0, Y: 0, SIZE: 70 }),
+      ],
+    }),
+  "block-pivots": () =>
+    buildWorkspaceJson({
+      mode: "animated",
+      setup: [block("canvas_loop_length", { SECONDS: 6 })],
+      draw: [
+        block("canvas_background", {}, { COLOR: block("knob_color", { NAME: "paper", COLOR: "#efe9dd" }) }),
+        block("color_no_stroke"),
+        block("repeat_grid", { X: "x", Y: "y", SIZE: "cell", I: "i" }, {
+          COLS: knob("cells", 14, 4, 30),
+          ROWS: knob("cells", 14, 4, 30),
+          DO: [
+            block("transform_saved", {}, {
+              DO: [
+                block("transform_move", {}, { X: v("x"), Y: v("y") }),
+                block("variables_set", { VAR: "turn" }, {
+                  VALUE: block("time_ease", { CURVE: "inOut" }, {
+                    T: block("math_constrain", {}, {
+                      VALUE: math(
+                        "MULTIPLY",
+                        block("math_modulo", {}, {
+                          DIVIDEND: math("MINUS", math("ADD", block("time_phase"), 1), math("DIVIDE", distanceToMiddle(v("x"), v("y")), knob("wave", 1200, 800, 4000))),
+                          DIVISOR: 1,
+                        }),
+                        3,
+                      ),
+                      LOW: 0,
+                      HIGH: 1,
+                    }),
+                  }),
+                }),
+                block("transform_rotate", {}, { ANGLE: math("MULTIPLY", v("turn"), 180) }),
+                block("color_fill", {}, {
+                  COLOR: block("color_lerp", {}, {
+                    A: block("knob_color", { NAME: "ink", COLOR: "#243447" }),
+                    B: block("knob_color", { NAME: "flash", COLOR: "#e4572e" }),
+                    T: trig("SIN", math("MULTIPLY", v("turn"), 180)),
+                  }),
+                }),
+                block("shape_rect", {}, { X: 0, Y: 0, W: math("MULTIPLY", v("cell"), 0.85), H: math("MULTIPLY", v("cell"), 0.2) }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    }),
+  "block-halftone-moon": () =>
+    buildWorkspaceJson({
+      mode: "animated",
+      setup: [block("canvas_loop_length", { SECONDS: 10 })],
+      draw: [
+        block("canvas_background", {}, { COLOR: block("knob_color", { NAME: "night", COLOR: "#11161c" }) }),
+        block("color_no_stroke"),
+        block("color_fill", {}, { COLOR: block("knob_color", { NAME: "moon", COLOR: "#f3e7c9" }) }),
+        block("repeat_grid", { X: "x", Y: "y", SIZE: "cell", I: "i" }, {
+          COLS: knob("dots", 44, 16, 90),
+          ROWS: knob("dots", 44, 16, 90),
+          DO: [
+            block("variables_set", { VAR: "inside" }, {
+              VALUE: block("math_constrain", {}, { VALUE: math("DIVIDE", math("MINUS", knob("radius", 420, 150, 520), distanceToMiddle(v("x"), v("y"))), 15), LOW: 0, HIGH: 1 }),
+            }),
+            block("variables_set", { VAR: "lit" }, {
+              VALUE: block("math_constrain", {}, {
+                VALUE: math(
+                  "MINUS",
+                  1,
+                  math(
+                    "DIVIDE",
+                    block("math_distance", {}, {
+                      X1: v("x"),
+                      Y1: v("y"),
+                      X2: math("ADD", block("canvas_value", { WHICH: "cx" }), math("MULTIPLY", trig("COS", loopTurn()), knob("orbit", 380, 0, 600))),
+                      Y2: math("ADD", block("canvas_value", { WHICH: "cy" }), math("MULTIPLY", trig("SIN", loopTurn()), knob("orbit", 380, 0, 600))),
+                    }),
+                    knob("glow", 750, 300, 1500),
+                  ),
+                ),
+                LOW: 0,
+                HIGH: 1,
+              }),
+            }),
+            block("shape_circle", {}, { X: v("x"), Y: v("y"), SIZE: math("MULTIPLY", math("MULTIPLY", v("cell"), v("inside")), v("lit")) }),
+          ],
+        }),
+      ],
+    }),
+  "block-crescendo": () =>
+    buildWorkspaceJson({
+      mode: "animated",
+      setup: [block("canvas_loop_length", { SECONDS: 8 })],
+      draw: [
+        block("canvas_background", {}, { COLOR: block("knob_color", { NAME: "paper", COLOR: "#f5efe4" }) }),
+        block("color_no_fill"),
+        block("color_stroke_weight", {}, { W: knob("thickness", 22, 2, 40) }),
+        center(),
+        block("repeat_times", { VAR: "i" }, {
+          TIMES: knob("rings", 10, 2, 16),
+          DO: [
+            block("color_stroke", {}, {
+              COLOR: block("color_from_palette", {}, { INDEX: v("i"), PALETTE: block("knob_palette", { NAME: "palette", C1: "#1b3a4b", C2: "#e07a5f", C3: "#3d8a7a", C4: "#f2cc8f", C5: "#81425b" }) }),
+            }),
+            block("variables_set", { VAR: "start" }, {
+              VALUE: math("ADD", math("MULTIPLY", v("i"), 37), math("MULTIPLY", loopTurn(), math("MINUS", math("MULTIPLY", block("math_modulo", {}, { DIVIDEND: v("i"), DIVISOR: 2 }), 2), 1))),
+            }),
+            block("variables_set", { VAR: "sweep" }, {
+              VALUE: math("ADD", knob("sweep", 190, 30, 330), math("MULTIPLY", 110, trig("SIN", math("ADD", math("MULTIPLY", loopTurn(), 2), math("MULTIPLY", v("i"), 40))))),
+            }),
+            block("shape_arc", { MODE: "OPEN_EDGE" }, {
+              X: 0,
+              Y: 0,
+              W: math("ADD", 110, math("MULTIPLY", v("i"), knob("gap", 80, 40, 120))),
+              H: math("ADD", 110, math("MULTIPLY", v("i"), knob("gap", 80, 40, 120))),
+              START: v("start"),
+              STOP: math("ADD", v("start"), v("sweep")),
+            }),
+          ],
+        }),
+      ],
+    }),
+  "block-weave": () =>
+    buildWorkspaceJson({
+      mode: "still",
+      draw: [
+        block("canvas_background", {}, { COLOR: block("knob_color", { NAME: "paper", COLOR: "#f2ede3" }) }),
+        block("color_stroke_weight", {}, { W: knob("thread", 4, 1, 12) }),
+        block("repeat_grid", { X: "x", Y: "y", SIZE: "cell", I: "i" }, {
+          COLS: knob("cells", 9, 3, 20),
+          ROWS: knob("cells", 9, 3, 20),
+          DO: [
+            block("transform_saved", {}, {
+              DO: [
+                block("transform_move", {}, { X: v("x"), Y: v("y") }),
+                block("transform_rotate", {}, { ANGLE: block("random_pick", {}, { A: 0, B: 90 }) }),
+                block("color_stroke", {}, {
+                  COLOR: block("color_random_from_palette", {}, { PALETTE: block("knob_palette", { NAME: "palette", C1: "#2b2d42", C2: "#8d5a97", C3: "#d17a22", C4: "#3e7cb1", C5: "#6b8f71" }) }),
+                }),
+                block("variables_set", { VAR: "threads" }, { VALUE: block("random_int", {}, { A: 4, B: knob("most", 10, 4, 20) }) }),
+                block("repeat_times", { VAR: "j" }, {
+                  TIMES: v("threads"),
+                  DO: [
+                    block("variables_set", { VAR: "across" }, {
+                      VALUE: math("MULTIPLY", math("MULTIPLY", math("MINUS", math("DIVIDE", math("ADD", v("j"), 0.5), v("threads")), 0.5), v("cell")), 0.8),
+                    }),
+                    block("shape_line", {}, {
+                      X1: math("MULTIPLY", v("cell"), -0.4),
+                      Y1: v("across"),
+                      X2: math("MULTIPLY", v("cell"), 0.4),
+                      Y2: v("across"),
+                    }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        }),
       ],
     }),
   "block-dot-grid": () =>

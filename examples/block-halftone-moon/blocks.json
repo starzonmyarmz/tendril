@@ -1,0 +1,694 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {
+        "type": "knob_list",
+        "x": 40,
+        "y": -324,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "knob_color",
+              "fields": {
+                "NAME": "night",
+                "COLOR": "#11161c"
+              },
+              "next": {
+                "block": {
+                  "type": "knob_color",
+                  "fields": {
+                    "NAME": "moon",
+                    "COLOR": "#f3e7c9"
+                  },
+                  "next": {
+                    "block": {
+                      "type": "knob_number",
+                      "fields": {
+                        "NAME": "dots"
+                      },
+                      "inputs": {
+                        "VALUE": {
+                          "shadow": {
+                            "type": "math_number",
+                            "fields": {
+                              "NUM": 44
+                            }
+                          }
+                        },
+                        "MIN": {
+                          "shadow": {
+                            "type": "math_number",
+                            "fields": {
+                              "NUM": 16
+                            }
+                          }
+                        },
+                        "MAX": {
+                          "shadow": {
+                            "type": "math_number",
+                            "fields": {
+                              "NUM": 90
+                            }
+                          }
+                        }
+                      },
+                      "next": {
+                        "block": {
+                          "type": "knob_number",
+                          "fields": {
+                            "NAME": "radius"
+                          },
+                          "inputs": {
+                            "VALUE": {
+                              "shadow": {
+                                "type": "math_number",
+                                "fields": {
+                                  "NUM": 420
+                                }
+                              }
+                            },
+                            "MIN": {
+                              "shadow": {
+                                "type": "math_number",
+                                "fields": {
+                                  "NUM": 150
+                                }
+                              }
+                            },
+                            "MAX": {
+                              "shadow": {
+                                "type": "math_number",
+                                "fields": {
+                                  "NUM": 520
+                                }
+                              }
+                            }
+                          },
+                          "next": {
+                            "block": {
+                              "type": "knob_number",
+                              "fields": {
+                                "NAME": "orbit"
+                              },
+                              "inputs": {
+                                "VALUE": {
+                                  "shadow": {
+                                    "type": "math_number",
+                                    "fields": {
+                                      "NUM": 380
+                                    }
+                                  }
+                                },
+                                "MIN": {
+                                  "shadow": {
+                                    "type": "math_number",
+                                    "fields": {
+                                      "NUM": 0
+                                    }
+                                  }
+                                },
+                                "MAX": {
+                                  "shadow": {
+                                    "type": "math_number",
+                                    "fields": {
+                                      "NUM": 600
+                                    }
+                                  }
+                                }
+                              },
+                              "next": {
+                                "block": {
+                                  "type": "knob_number",
+                                  "fields": {
+                                    "NAME": "glow"
+                                  },
+                                  "inputs": {
+                                    "VALUE": {
+                                      "shadow": {
+                                        "type": "math_number",
+                                        "fields": {
+                                          "NUM": 750
+                                        }
+                                      }
+                                    },
+                                    "MIN": {
+                                      "shadow": {
+                                        "type": "math_number",
+                                        "fields": {
+                                          "NUM": 300
+                                        }
+                                      }
+                                    },
+                                    "MAX": {
+                                      "shadow": {
+                                        "type": "math_number",
+                                        "fields": {
+                                          "NUM": 1500
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "canvas_setup",
+        "fields": {
+          "W": 1080,
+          "H": 1080,
+          "MODE": "animated"
+        },
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "canvas_loop_length",
+              "fields": {
+                "SECONDS": 10
+              }
+            }
+          }
+        },
+        "x": 40,
+        "y": 40
+      },
+      {
+        "type": "canvas_draw",
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "canvas_background",
+              "inputs": {
+                "COLOR": {
+                  "block": {
+                    "type": "knob_get",
+                    "fields": {
+                      "NAME": "night"
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "color_no_stroke",
+                  "next": {
+                    "block": {
+                      "type": "color_fill",
+                      "inputs": {
+                        "COLOR": {
+                          "block": {
+                            "type": "knob_get",
+                            "fields": {
+                              "NAME": "moon"
+                            }
+                          }
+                        }
+                      },
+                      "next": {
+                        "block": {
+                          "type": "repeat_grid",
+                          "fields": {
+                            "X": {
+                              "name": "x"
+                            },
+                            "Y": {
+                              "name": "y"
+                            },
+                            "SIZE": {
+                              "name": "cell"
+                            },
+                            "I": {
+                              "name": "i"
+                            }
+                          },
+                          "inputs": {
+                            "COLS": {
+                              "block": {
+                                "type": "knob_get",
+                                "fields": {
+                                  "NAME": "dots"
+                                }
+                              }
+                            },
+                            "ROWS": {
+                              "block": {
+                                "type": "knob_get",
+                                "fields": {
+                                  "NAME": "dots"
+                                }
+                              }
+                            },
+                            "DO": {
+                              "block": {
+                                "type": "variables_set",
+                                "fields": {
+                                  "VAR": {
+                                    "name": "inside"
+                                  }
+                                },
+                                "inputs": {
+                                  "VALUE": {
+                                    "block": {
+                                      "type": "math_constrain",
+                                      "inputs": {
+                                        "VALUE": {
+                                          "block": {
+                                            "type": "math_arithmetic",
+                                            "fields": {
+                                              "OP": "DIVIDE"
+                                            },
+                                            "inputs": {
+                                              "A": {
+                                                "block": {
+                                                  "type": "math_arithmetic",
+                                                  "fields": {
+                                                    "OP": "MINUS"
+                                                  },
+                                                  "inputs": {
+                                                    "A": {
+                                                      "block": {
+                                                        "type": "knob_get",
+                                                        "fields": {
+                                                          "NAME": "radius"
+                                                        }
+                                                      }
+                                                    },
+                                                    "B": {
+                                                      "block": {
+                                                        "type": "math_distance",
+                                                        "inputs": {
+                                                          "X1": {
+                                                            "block": {
+                                                              "type": "variables_get",
+                                                              "fields": {
+                                                                "VAR": {
+                                                                  "name": "x"
+                                                                }
+                                                              }
+                                                            }
+                                                          },
+                                                          "Y1": {
+                                                            "block": {
+                                                              "type": "variables_get",
+                                                              "fields": {
+                                                                "VAR": {
+                                                                  "name": "y"
+                                                                }
+                                                              }
+                                                            }
+                                                          },
+                                                          "X2": {
+                                                            "block": {
+                                                              "type": "canvas_value",
+                                                              "fields": {
+                                                                "WHICH": "cx"
+                                                              }
+                                                            }
+                                                          },
+                                                          "Y2": {
+                                                            "block": {
+                                                              "type": "canvas_value",
+                                                              "fields": {
+                                                                "WHICH": "cy"
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              },
+                                              "B": {
+                                                "shadow": {
+                                                  "type": "math_number",
+                                                  "fields": {
+                                                    "NUM": 15
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "LOW": {
+                                          "shadow": {
+                                            "type": "math_number",
+                                            "fields": {
+                                              "NUM": 0
+                                            }
+                                          }
+                                        },
+                                        "HIGH": {
+                                          "shadow": {
+                                            "type": "math_number",
+                                            "fields": {
+                                              "NUM": 1
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "next": {
+                                  "block": {
+                                    "type": "variables_set",
+                                    "fields": {
+                                      "VAR": {
+                                        "name": "lit"
+                                      }
+                                    },
+                                    "inputs": {
+                                      "VALUE": {
+                                        "block": {
+                                          "type": "math_constrain",
+                                          "inputs": {
+                                            "VALUE": {
+                                              "block": {
+                                                "type": "math_arithmetic",
+                                                "fields": {
+                                                  "OP": "MINUS"
+                                                },
+                                                "inputs": {
+                                                  "A": {
+                                                    "shadow": {
+                                                      "type": "math_number",
+                                                      "fields": {
+                                                        "NUM": 1
+                                                      }
+                                                    }
+                                                  },
+                                                  "B": {
+                                                    "block": {
+                                                      "type": "math_arithmetic",
+                                                      "fields": {
+                                                        "OP": "DIVIDE"
+                                                      },
+                                                      "inputs": {
+                                                        "A": {
+                                                          "block": {
+                                                            "type": "math_distance",
+                                                            "inputs": {
+                                                              "X1": {
+                                                                "block": {
+                                                                  "type": "variables_get",
+                                                                  "fields": {
+                                                                    "VAR": {
+                                                                      "name": "x"
+                                                                    }
+                                                                  }
+                                                                }
+                                                              },
+                                                              "Y1": {
+                                                                "block": {
+                                                                  "type": "variables_get",
+                                                                  "fields": {
+                                                                    "VAR": {
+                                                                      "name": "y"
+                                                                    }
+                                                                  }
+                                                                }
+                                                              },
+                                                              "X2": {
+                                                                "block": {
+                                                                  "type": "math_arithmetic",
+                                                                  "fields": {
+                                                                    "OP": "ADD"
+                                                                  },
+                                                                  "inputs": {
+                                                                    "A": {
+                                                                      "block": {
+                                                                        "type": "canvas_value",
+                                                                        "fields": {
+                                                                          "WHICH": "cx"
+                                                                        }
+                                                                      }
+                                                                    },
+                                                                    "B": {
+                                                                      "block": {
+                                                                        "type": "math_arithmetic",
+                                                                        "fields": {
+                                                                          "OP": "MULTIPLY"
+                                                                        },
+                                                                        "inputs": {
+                                                                          "A": {
+                                                                            "block": {
+                                                                              "type": "math_trig",
+                                                                              "fields": {
+                                                                                "OP": "COS"
+                                                                              },
+                                                                              "inputs": {
+                                                                                "NUM": {
+                                                                                  "block": {
+                                                                                    "type": "math_arithmetic",
+                                                                                    "fields": {
+                                                                                      "OP": "MULTIPLY"
+                                                                                    },
+                                                                                    "inputs": {
+                                                                                      "A": {
+                                                                                        "block": {
+                                                                                          "type": "time_phase"
+                                                                                        }
+                                                                                      },
+                                                                                      "B": {
+                                                                                        "shadow": {
+                                                                                          "type": "math_number",
+                                                                                          "fields": {
+                                                                                            "NUM": 360
+                                                                                          }
+                                                                                        }
+                                                                                      }
+                                                                                    }
+                                                                                  }
+                                                                                }
+                                                                              }
+                                                                            }
+                                                                          },
+                                                                          "B": {
+                                                                            "block": {
+                                                                              "type": "knob_get",
+                                                                              "fields": {
+                                                                                "NAME": "orbit"
+                                                                              }
+                                                                            }
+                                                                          }
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              },
+                                                              "Y2": {
+                                                                "block": {
+                                                                  "type": "math_arithmetic",
+                                                                  "fields": {
+                                                                    "OP": "ADD"
+                                                                  },
+                                                                  "inputs": {
+                                                                    "A": {
+                                                                      "block": {
+                                                                        "type": "canvas_value",
+                                                                        "fields": {
+                                                                          "WHICH": "cy"
+                                                                        }
+                                                                      }
+                                                                    },
+                                                                    "B": {
+                                                                      "block": {
+                                                                        "type": "math_arithmetic",
+                                                                        "fields": {
+                                                                          "OP": "MULTIPLY"
+                                                                        },
+                                                                        "inputs": {
+                                                                          "A": {
+                                                                            "block": {
+                                                                              "type": "math_trig",
+                                                                              "fields": {
+                                                                                "OP": "SIN"
+                                                                              },
+                                                                              "inputs": {
+                                                                                "NUM": {
+                                                                                  "block": {
+                                                                                    "type": "math_arithmetic",
+                                                                                    "fields": {
+                                                                                      "OP": "MULTIPLY"
+                                                                                    },
+                                                                                    "inputs": {
+                                                                                      "A": {
+                                                                                        "block": {
+                                                                                          "type": "time_phase"
+                                                                                        }
+                                                                                      },
+                                                                                      "B": {
+                                                                                        "shadow": {
+                                                                                          "type": "math_number",
+                                                                                          "fields": {
+                                                                                            "NUM": 360
+                                                                                          }
+                                                                                        }
+                                                                                      }
+                                                                                    }
+                                                                                  }
+                                                                                }
+                                                                              }
+                                                                            }
+                                                                          },
+                                                                          "B": {
+                                                                            "block": {
+                                                                              "type": "knob_get",
+                                                                              "fields": {
+                                                                                "NAME": "orbit"
+                                                                              }
+                                                                            }
+                                                                          }
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        },
+                                                        "B": {
+                                                          "block": {
+                                                            "type": "knob_get",
+                                                            "fields": {
+                                                              "NAME": "glow"
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "LOW": {
+                                              "shadow": {
+                                                "type": "math_number",
+                                                "fields": {
+                                                  "NUM": 0
+                                                }
+                                              }
+                                            },
+                                            "HIGH": {
+                                              "shadow": {
+                                                "type": "math_number",
+                                                "fields": {
+                                                  "NUM": 1
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "next": {
+                                      "block": {
+                                        "type": "shape_circle",
+                                        "inputs": {
+                                          "X": {
+                                            "block": {
+                                              "type": "variables_get",
+                                              "fields": {
+                                                "VAR": {
+                                                  "name": "x"
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "Y": {
+                                            "block": {
+                                              "type": "variables_get",
+                                              "fields": {
+                                                "VAR": {
+                                                  "name": "y"
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "SIZE": {
+                                            "block": {
+                                              "type": "math_arithmetic",
+                                              "fields": {
+                                                "OP": "MULTIPLY"
+                                              },
+                                              "inputs": {
+                                                "A": {
+                                                  "block": {
+                                                    "type": "math_arithmetic",
+                                                    "fields": {
+                                                      "OP": "MULTIPLY"
+                                                    },
+                                                    "inputs": {
+                                                      "A": {
+                                                        "block": {
+                                                          "type": "variables_get",
+                                                          "fields": {
+                                                            "VAR": {
+                                                              "name": "cell"
+                                                            }
+                                                          }
+                                                        }
+                                                      },
+                                                      "B": {
+                                                        "block": {
+                                                          "type": "variables_get",
+                                                          "fields": {
+                                                            "VAR": {
+                                                              "name": "inside"
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                },
+                                                "B": {
+                                                  "block": {
+                                                    "type": "variables_get",
+                                                    "fields": {
+                                                      "VAR": {
+                                                        "name": "lit"
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x": 40,
+        "y": 238
+      }
+    ]
+  }
+}

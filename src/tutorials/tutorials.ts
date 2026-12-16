@@ -1,5 +1,5 @@
 import type { Block, Workspace } from "../blocks/engine/model";
-import { block, buildWorkspaceJson, knob, LEARN, math, type BlockPick, type LearnLink } from "../blocks";
+import { block, buildWorkspaceJson, knob, LEARN, math, type BlockPick, type BlockState, type LearnLink } from "../blocks";
 import type { AppState } from "../state/store";
 import { blocksOf, hasBlock, inputContains, isInside, numberIn, within } from "./checks";
 import { circleForEveryRow, circleReads, circleUsesRowNumber, coloredBySky, fillsFromPalette, heightFollowsCanvas, heightScaled, warmDaysOnTop, yearFillsWidth } from "./dataChecks";
@@ -898,4 +898,127 @@ const ripples: Tutorial = {
   ],
 };
 
-export const TUTORIALS: Tutorial[] = [firstPiece, makeItLoop, yourData, tileMaze, mirrorShape, stringArt, ripples];
+const dashTurns = (ws: Workspace | null) => blocksOf(ws, "transform_rotate").filter((t) => within(t, "transform_saved") && inGrid(t));
+
+/** A dash’s turn once it’s something × 360. */
+function wholeTurn(t: Block) {
+  const turn = t.getInputTargetBlock("ANGLE");
+  if (!turn || !multiplies(t, "ANGLE")) return null;
+  return numberIn(turn, "A") === 360 || numberIn(turn, "B") === 360 ? turn : null;
+}
+
+/** The looping noise each dash’s whole turn is multiplied by. */
+const winds = (ws: Workspace | null) =>
+  dashTurns(ws).flatMap((t) => {
+    const turn = wholeTurn(t);
+    return turn ? sides(turn).filter((s): s is Block => s?.type === "time_loop_noise") : [];
+  });
+const isCell = (b: Block | null, name: string) => b?.type === "variables_get" && b.getFieldValue("VAR") === name;
+const readsCell = (b: Block, input: string, name: string) => !!b.getInputTargetBlock(input)?.getDescendants(false).some((d) => isCell(d, name));
+
+function zoomedIn(b: Block, input: string, name: string) {
+  const part = b.getInputTargetBlock(input);
+  if (part?.type !== "math_arithmetic" || part.getFieldValue("OP") !== "DIVIDE") return false;
+  return isCell(part.getInputTargetBlock("A"), name) && (numberIn(part, "B") ?? 0) >= 100;
+}
+
+const dash = () => block("shape_line", {}, { X1: -22, Y1: 0, X2: 22, Y2: 0 });
+
+const windField = (turn: BlockState[], mode: "still" | "animated" = "still") =>
+  buildWorkspaceJson({
+    mode,
+    setup: mode === "animated" ? [block("canvas_loop_length", { SECONDS: 6 })] : [],
+    draw: [
+      paperKnob(),
+      block("color_stroke", {}, { COLOR: "#1d3557" }),
+      block("color_stroke_weight", {}, { W: 6 }),
+      block("repeat_grid", { X: "x", Y: "y", SIZE: "cell", I: "i" }, {
+        COLS: 18,
+        ROWS: 18,
+        DO: [block("transform_saved", {}, { DO: [block("transform_move", {}, { X: cellVar("x"), Y: cellVar("y") }), ...turn, dash()] })],
+      }),
+    ],
+  });
+
+const wind: Tutorial = {
+  id: "wind",
+  title: "A field in the wind",
+  summary: "Turn a grid of dashes with noise until they flow in currents, then let looping noise set them swaying.",
+  minutes: 10,
+  sketchTitle: "My windy field",
+  finished: () =>
+    windField(
+      [
+        block("transform_rotate", {}, {
+          ANGLE: math(
+            "MULTIPLY",
+            block("time_loop_noise", {}, { X: math("DIVIDE", cellVar("x"), 300), Y: math("DIVIDE", cellVar("y"), 300), R: 0.4 }),
+            360,
+          ),
+        }),
+      ],
+      "animated",
+    ),
+  start: () => windField([]),
+  steps: [
+    {
+      title: "A field of dashes",
+      body: "Every cell of this 18 by 18 grid moves to its middle and draws a short dash. You’ll turn each dash with noise, so they flow like grass in the wind, then set them swaying.",
+      learn: learn("repeat_grid"),
+    },
+    {
+      title: "Turn them",
+      body: "Open Move and turn and drag “turn by 45” into “with saved position”, between “move by” and the line. Every dash leans the same way.",
+      highlight: { block: "transform_saved", pick: [{ type: "transform_rotate" }] },
+      learn: learn("transform_rotate"),
+      check: ({ ws }) => dashTurns(ws).length > 0,
+    },
+    {
+      title: "Make room for some math",
+      body: "Drop “1 + 1” from Numbers onto the 45. Click the + and choose ×, then change the second 1 to 360. That’s one whole turn, so the dashes lie flat again.",
+      highlight: { block: "transform_rotate", pick: [{ type: "math_arithmetic" }] },
+      check: ({ ws }) => dashTurns(ws).some((t) => wholeTurn(t) != null),
+    },
+    {
+      title: "Add some noise",
+      body: "Open Time and drop “looping noise at x 0 y 0” onto the first 1. Noise is a number between 0 and 1 that changes smoothly from place to place. Every dash reads it at the same place, 0 and 0, so they all turn together.",
+      highlight: { block: "transform_rotate", pick: [{ type: "time_loop_noise" }] },
+      learn: learn("time_loop_noise"),
+      check: ({ ws }) => winds(ws).length > 0,
+    },
+    {
+      title: "A place for every dash",
+      body: "Drop “x” from Variables onto the noise’s x, and “y” onto its y. Each dash now reads the noise at its own cell and turns its own way. But the cells are far apart in the noise, so the dashes look scattered.",
+      highlight: { block: "time_loop_noise", pick: [{ type: "variables_get", fields: { VAR: "x" }, already: 1 }, { type: "variables_get", fields: { VAR: "y" }, already: 1 }] },
+      check: ({ ws }) => winds(ws).some((n) => readsCell(n, "X", "x") && readsCell(n, "Y", "y")),
+    },
+    {
+      title: "Zoom in",
+      body: "Drop “1 + 1” onto the noise’s x. The `x` pops out, above draw: drag it into the first 1, then choose ÷ and make the other 1 300. Do the same for y. Neighbors now read the noise close together, so they turn nearly alike, and the dashes flow in currents.",
+      highlight: { block: "time_loop_noise", pick: [{ type: "math_arithmetic", already: 1 }, { type: "math_arithmetic", already: 2 }] },
+      check: ({ ws }) => winds(ws).some((n) => zoomedIn(n, "X", "x") && zoomedIn(n, "Y", "y")),
+    },
+    {
+      title: "Make it an animation",
+      body: "In the “setup” block, click “a still image” and choose “an animation”. Then open Canvas and drag “loop every 6 seconds” into setup. Looping noise walks a small circle through the noise once a loop, so the dashes sway and come back to where they began.",
+      highlight: { block: "canvas_setup", pick: [{ type: "canvas_loop_length" }] },
+      learn: learn("canvas_loop_length"),
+      check: ({ ws }) => blocksOf(ws, "canvas_setup").some((b) => b.getFieldValue("MODE") === "animated") && loopSeconds(ws) != null,
+    },
+    {
+      title: "Calm the wind",
+      body: "The noise’s radius is how big that circle is. Change it from 1 to 0.4 and the dashes sway gently instead of spinning.",
+      highlight: { block: "time_loop_noise" },
+      check: ({ ws }) => winds(ws).some((n) => {
+        const r = numberIn(n, "R");
+        return r != null && r > 0 && r < 1;
+      }),
+    },
+    {
+      title: "Your windy field",
+      body: "That’s a finished loop. Try ÷ 150 for smaller gusts, a longer dash, or a grid of 30 with a thinner outline.",
+    },
+  ],
+};
+
+export const TUTORIALS: Tutorial[] = [firstPiece, makeItLoop, yourData, tileMaze, mirrorShape, stringArt, ripples, wind];

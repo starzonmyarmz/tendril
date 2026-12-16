@@ -443,6 +443,33 @@ const toMiddle = () => block("math_distance", {}, { X1: row("x"), Y1: row("y"), 
 const quarter = (size: InputValue) => math("DIVIDE", size, 4);
 const remainder = (DIVIDEND: InputValue) => block("math_modulo", {}, { DIVIDEND, DIVISOR: 180 });
 
+const windProgram = (turn: InputValue, animated = false): object =>
+  buildWorkspaceJson({
+    mode: animated ? "animated" : "still",
+    setup: animated ? [block("canvas_loop_length", { SECONDS: 6 })] : [],
+    draw: [
+      paper(),
+      block("color_stroke", {}, { COLOR: "#1d3557" }),
+      block("color_stroke_weight", {}, { W: 6 }),
+      block("repeat_grid", { X: "x", Y: "y", SIZE: "cell", I: "i" }, {
+        COLS: 18,
+        ROWS: 18,
+        DO: [
+          block("transform_saved", {}, {
+            DO: [
+              block("transform_move", {}, { X: row("x"), Y: row("y") }),
+              block("transform_rotate", {}, { ANGLE: turn }),
+              block("shape_line", {}, { X1: -22, Y1: 0, X2: 22, Y2: 0 }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  });
+
+const blown = (X: InputValue, Y: InputValue, R = 1) => math("MULTIPLY", block("time_loop_noise", {}, { X, Y, R }), 360);
+const zoomed = (name: string) => math("DIVIDE", row(name), 300);
+
 interface Solution {
   /** What the learner does on this step; omitted for read-only steps that offer Next. */
   solve?: Solve;
@@ -534,6 +561,17 @@ const SOLUTIONS: Record<string, Solution[]> = {
     { solve: load(ripplesProgram(quarter(remainder(math("ADD", toMiddle(), 1))), true)) },
     { solve: load(ripplesProgram(quarter(remainder(math("ADD", toMiddle(), math("MULTIPLY", 1, 180)))), true)) },
     { solve: load(ripplesProgram(quarter(remainder(math("ADD", toMiddle(), math("MULTIPLY", block("time_phase"), 180)))), true)) },
+    {},
+  ],
+  wind: [
+    {},
+    { solve: load(windProgram(45)) },
+    { solve: load(windProgram(math("MULTIPLY", 1, 360))) },
+    { solve: load(windProgram(blown(0, 0))) },
+    { solve: load(windProgram(blown(row("x"), row("y")))) },
+    { solve: load(windProgram(blown(zoomed("x"), zoomed("y")))) },
+    { solve: load(windProgram(blown(zoomed("x"), zoomed("y")), true)) },
+    { solve: load(windProgram(blown(zoomed("x"), zoomed("y"), 0.4), true)) },
     {},
   ],
 };
