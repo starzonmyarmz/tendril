@@ -37,21 +37,20 @@ const programs: Array<[string, () => object]> = [
   ]),
 ];
 
-/**
- * Programs that don't come back exactly yet: blocks that add helper functions (data groups, mirror) aren't read from code.
- */
-const DIFFERENT = new Set(["your-data lesson end", "mirror-shape lesson end"]);
+/** Programs whose code doesn't come back exactly yet: blocks that add helper functions, like mirror, aren't read from code. */
+const DIFFERENT_CODE = new Set(["mirror-shape lesson end"]);
+/** Without the sketch's data, `row.high` can't be told from other code, so it comes back as a code block. */
+const DIFFERENT_BLOCKS = new Set([...DIFFERENT_CODE, "your-data lesson end"]);
 
 describe.each(programs)("%s", (name, build) => {
   const code = compileWorkspaceJson(build());
   const read = decompile(code);
-  const comesBack = DIFFERENT.has(name) ? test.fails : test;
 
-  comesBack("reads its code back into blocks that write the same code", () => {
+  (DIFFERENT_CODE.has(name) ? test.fails : test)("reads its code back into blocks that write the same code", () => {
     expect(compileWorkspaceJson(read)).toBe(code);
   });
 
-  comesBack("reads its code back into the same blocks", () => {
+  (DIFFERENT_BLOCKS.has(name) ? test.fails : test)("reads its code back into the same blocks", () => {
     expect(shape(read)).toEqual(shape(build()));
   });
 });

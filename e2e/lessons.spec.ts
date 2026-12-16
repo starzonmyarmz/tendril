@@ -92,14 +92,6 @@ test("the data lesson can be finished by doing what each step says", async ({ pa
   await expectMissing(page, "Now drop width from Canvas onto the scale block’s 1080, so the days reach the right edge at any width.");
   await dragNew(page, "Canvas", "width", slot(slot(circle, "X"), "D"));
 
-  await nextStep(page, "Pick from a palette");
-  await drag(page, block(page, FILL), gap(page), "top");
-  await expectMissing(page, "Now drop color number 0 of palette from Color onto its swatch.");
-  await dragNew(page, "Color", "color number of", slot(block(page, FILL), "COLOR"));
-
-  await nextStep(page, "Color by the sky");
-  await dragNew(page, "Data", "group number of of", slot(slot(block(page, FILL), "COLOR"), "INDEX"));
-
   await nextStep(page, "Now bring your own");
   await card(page).getByRole("button", { name: "Open data" }).click();
   await expect(page.getByRole("dialog", { name: "Data" }).getByRole("button", { name: "Choose a file…" })).toBeVisible();

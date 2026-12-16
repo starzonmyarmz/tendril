@@ -9,6 +9,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 - The first lesson, A rosette of circles, is shorter: it ends once the ring closes. Knobs, colors and seeds move to a new second lesson, Knobs and seeds, which picks up from that ring.
 - Make it loop starts from the ring you colored in Knobs and seeds and ends once it turns seamlessly. Swinging the circles’ size moves to a new lesson, Breathing circles, which also colors them in order around the ring.
 - A new lesson, Squares in squares, takes the place of Curves from straight lines, which taught little that earlier lessons hadn’t. Shrink a stack of turning squares into a spiral with scale, then blend their colors where they overlap.
+- Bring your own data is now the last lesson, after the ones on knobs, loops and grids, and ends once the days fill the canvas. It no longer colors the days by their sky.
 
 ## [1.7.0] - 2026-12-16
 

@@ -366,16 +366,16 @@ const warmOnTop = () => scale(column("high"), -0.9, 28.4, 1080, 0);
 const fitsHeight = () => scale(column("high"), -0.9, 28.4, canvasSize("height"), 0);
 const paletteColor = (INDEX: InputValue) => block("color_from_palette", {}, { INDEX, PALETTE: palette() });
 
-/** The weather lesson's program, with whatever the learner has put in the circle, and in a fill above it. */
-const dataProgram = (circleInputs: Record<string, InputValue>, fill?: InputValue) =>
+/** The weather lesson's program, with whatever the learner has put in the circle. */
+const dataProgram = (circleInputs: Record<string, InputValue>) =>
   buildWorkspaceJson({
     mode: "still",
     draw: [
       paper(),
       block("color_no_stroke"),
-      ...(fill ? [] : [block("color_fill", {}, { COLOR: "#1a1917" })]),
+      block("color_fill", {}, { COLOR: "#1a1917" }),
       block("data_each_row_numbered", { ROW: "row", I: "n" }, {
-        DO: [...(fill ? [block("color_fill", {}, { COLOR: fill })] : []), circle({ X: 540, Y: 540, SIZE: 200, ...circleInputs })],
+        DO: [circle({ X: 540, Y: 540, SIZE: 200, ...circleInputs })],
       }),
     ],
   });
@@ -539,8 +539,6 @@ const SOLUTIONS: Record<string, Solution[]> = {
     { solve: load(dataProgram({ SIZE: column("rain"), X: row("n"), Y: warmOnTop() })) },
     { solve: load(dataProgram({ SIZE: column("rain"), X: row("n"), Y: fitsHeight() })) },
     { solve: load(dataProgram({ SIZE: column("rain"), X: scale(row("n"), 0, 364, 0, canvasSize("width")), Y: fitsHeight() })) },
-    { solve: load(dataProgram({ Y: fitsHeight() }, paletteColor(0))) },
-    { solve: load(dataProgram({ Y: fitsHeight() }, paletteColor(block("data_category", { FIELD: "sky" }, { ROW: row("row") })))) },
     {},
   ],
   "tile-maze": [

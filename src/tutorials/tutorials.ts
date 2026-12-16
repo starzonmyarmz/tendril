@@ -2,7 +2,7 @@ import type { Block, Workspace } from "../blocks/engine/model";
 import { block, buildWorkspaceJson, knob, LEARN, math, type BlockPick, type BlockState, type LearnLink } from "../blocks";
 import type { AppState } from "../state/store";
 import { blocksOf, hasBlock, inputContains, isInside, numberIn, within } from "./checks";
-import { circleForEveryRow, circleReads, circleUsesRowNumber, coloredBySky, fillsFromPalette, heightFollowsCanvas, heightScaled, warmDaysOnTop, yearFillsWidth } from "./dataChecks";
+import { circleForEveryRow, circleReads, circleUsesRowNumber, heightFollowsCanvas, heightScaled, warmDaysOnTop, yearFillsWidth } from "./dataChecks";
 
 export interface CheckContext {
   ws: Workspace | null;
@@ -376,7 +376,7 @@ const yourData: Tutorial = {
   id: "your-data",
   title: "Bring your own data",
   summary: "Turn a year of weather into a picture, one circle per day, then swap in data of your own.",
-  minutes: 12,
+  minutes: 10,
   sketchTitle: "My first data piece",
   sampleData: "weather-2025.json",
   finished: () =>
@@ -385,9 +385,9 @@ const yourData: Tutorial = {
       draw: [
         paperKnob(),
         block("color_no_stroke"),
+        block("color_fill", {}, { COLOR: "#1a1917" }),
         block("data_each_row_numbered", { ROW: "row", I: "n" }, {
           DO: [
-            block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: rowValue("data_category", "sky"), PALETTE: palette() }) }),
             block("shape_circle", {}, {
               X: block("data_map", {}, { V: block("variables_get", { VAR: "n" }), A: 0, B: 364, C: 0, D: canvasSize("width") }),
               Y: block("data_map", {}, { V: rowValue("data_field", "high"), A: -0.9, B: 28.4, C: canvasSize("height"), D: 0 }),
@@ -459,18 +459,6 @@ const yourData: Tutorial = {
       body: "The days need the same help going across. Drop another scale block onto the circle’s x, then drag “n” from above draw into its first slot. Then drop “width” from Canvas onto its 1080. The first row lands on the left edge and the last on the right, however wide the canvas is.",
       highlight: { block: "shape_circle", pick: [{ type: "data_map", already: 1 }, { type: "canvas_value", fields: { WHICH: "width" } }] },
       check: ({ ws }) => yearFillsWidth(ws),
-    },
-    {
-      title: "Pick from a palette",
-      body: "Drag “fill with” into the “for each” block, above the circle, so it runs for every day. Then drop “color number 0 of palette” from Color onto its swatch. Every circle takes the first color.",
-      highlight: { block: "color_fill", pick: [{ type: "color_from_palette" }] },
-      check: ({ ws }) => fillsFromPalette(ws),
-    },
-    {
-      title: "Color by the sky",
-      body: "Drop “group number of sky of row” from Data onto the 0. It counts each kind of sky: the first is 0, the next 1, and so on. Every kind gets its own color.",
-      highlight: { block: "color_from_palette", pick: [{ type: "data_category" }] },
-      check: ({ ws }) => coloredBySky(ws),
     },
     {
       title: "Now bring your own",
@@ -1014,4 +1002,4 @@ const wind: Tutorial = {
   ],
 };
 
-export const TUTORIALS: Tutorial[] = [firstPiece, knobsAndSeeds, makeItLoop, breathing, yourData, tileMaze, mirrorShape, squares, ripples, wind];
+export const TUTORIALS: Tutorial[] = [firstPiece, knobsAndSeeds, makeItLoop, breathing, tileMaze, mirrorShape, squares, ripples, wind, yourData];
