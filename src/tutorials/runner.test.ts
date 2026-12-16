@@ -335,18 +335,20 @@ const firstPiece = (opts: { repeat?: "empty" | "full"; turn?: number; times?: nu
 };
 
 const fullTurn = () => math("MULTIPLY", block("time_phase"), 360);
-const swing = (to: number, seconds: number) => block("time_osc", {}, { A: 50, B: to, PERIOD: seconds });
+const swing = (to: InputValue, seconds: number) => block("time_osc", {}, { A: 50, B: to, PERIOD: seconds });
+const sizeKnob = () => knob("size", 160, 10, 300);
 
-const loopProgram = (opts: { animated?: boolean; loop?: boolean; spin?: InputValue; size?: InputValue }): object => {
-  const draw: BlockState[] = [paper(), block("color_no_stroke"), center()];
+/** The ring that Make it loop and Breathing circles start from, with what the learner has changed. */
+const loopProgram = (opts: { animated?: boolean; loop?: boolean; spin?: InputValue; size?: InputValue; color?: InputValue; times?: number; angle?: number }): object => {
+  const draw: BlockState[] = [paper(), block("color_stroke", {}, { COLOR: "#1a1917" }), block("color_stroke_weight", {}, { W: 2 }), center()];
   if (opts.spin !== undefined) draw.push(block("transform_rotate", {}, { ANGLE: opts.spin }));
   draw.push(
     block("repeat_times", { VAR: "i" }, {
-      TIMES: 12,
+      TIMES: opts.times ?? 24,
       DO: [
-        block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: row("i"), PALETTE: palette() }) }),
-        circle({ X: 220, Y: 0, SIZE: opts.size ?? 70 }),
-        block("transform_rotate", {}, { ANGLE: 30 }),
+        block("color_fill", {}, { COLOR: opts.color ?? block("color_random_from_palette", {}, { PALETTE: palette() }) }),
+        circle({ X: 200, Y: 0, SIZE: opts.size ?? sizeKnob() }),
+        block("transform_rotate", {}, { ANGLE: opts.angle ?? 15 }),
       ],
     }),
   );
@@ -364,16 +366,16 @@ const warmOnTop = () => scale(column("high"), -0.9, 28.4, 1080, 0);
 const fitsHeight = () => scale(column("high"), -0.9, 28.4, canvasSize("height"), 0);
 const paletteColor = (INDEX: InputValue) => block("color_from_palette", {}, { INDEX, PALETTE: palette() });
 
-/** The weather lesson's program, with whatever the learner has put in the circle, and in a fill above it. */
-const dataProgram = (circleInputs: Record<string, InputValue>, fill?: InputValue) =>
+/** The weather lesson's program, with whatever the learner has put in the circle. */
+const dataProgram = (circleInputs: Record<string, InputValue>) =>
   buildWorkspaceJson({
     mode: "still",
     draw: [
       paper(),
       block("color_no_stroke"),
-      ...(fill ? [] : [block("color_fill", {}, { COLOR: "#1a1917" })]),
+      block("color_fill", {}, { COLOR: "#1a1917" }),
       block("data_each_row_numbered", { ROW: "row", I: "n" }, {
-        DO: [...(fill ? [block("color_fill", {}, { COLOR: fill })] : []), circle({ X: 540, Y: 540, SIZE: 200, ...circleInputs })],
+        DO: [circle({ X: 540, Y: 540, SIZE: 200, ...circleInputs })],
       }),
     ],
   });
@@ -415,17 +417,25 @@ const mirrorProgram = (opts: { wander?: boolean; mirror?: "x" | "y" | "xy" }): o
   });
 };
 
-const stringArtProgram = (opts: { repeat?: "beside" | "around"; y1?: InputValue; x2?: InputValue; mirror?: "x" | "xy"; color?: InputValue }): object => {
-  const line = block("shape_line", {}, { X1: 0, Y1: opts.y1 ?? 400, X2: opts.x2 ?? 400, Y2: 1080 });
-  const ink = block("color_stroke", {}, { COLOR: opts.color ?? "#1a1917" });
-  const repeat = block("repeat_times", { VAR: "i" }, { TIMES: 28, DO: opts.repeat === "around" ? [...(opts.color ? [ink] : []), line] : [] });
-  const art = opts.mirror ? block("transform_mirror", { AXIS: opts.mirror }, { DO: [repeat] }) : repeat;
-  const strings = opts.repeat === "around" ? [art] : [line, ...(opts.repeat ? [art] : [])];
-  return buildWorkspaceJson({ mode: "still", draw: [paper(), ...(opts.color ? [] : [ink]), block("color_stroke_weight", {}, { W: 2 }), ...strings] });
-};
-
-const timesForty = () => math("MULTIPLY", row("i"), 40);
-const fanned = { repeat: "around", y1: timesForty(), x2: timesForty() } as const;
+const squaresProgram = (opts: { scale?: number; blend?: string }): object =>
+  buildWorkspaceJson({
+    mode: "still",
+    draw: [
+      paper(),
+      ...(opts.blend ? [block("color_blend", { MODE: opts.blend })] : []),
+      block("color_no_stroke"),
+      center(),
+      block("repeat_times", { VAR: "i" }, {
+        TIMES: 20,
+        DO: [
+          block("color_fill", {}, { COLOR: paletteColor(row("i")) }),
+          block("shape_square", {}, { X: 0, Y: 0, SIZE: 900 }),
+          block("transform_rotate", {}, { ANGLE: 9 }),
+          ...(opts.scale ? [block("transform_scale", {}, { S: opts.scale })] : []),
+        ],
+      }),
+    ],
+  });
 
 const ripplesProgram = (size: InputValue, animated = false): object =>
   buildWorkspaceJson({
@@ -482,6 +492,10 @@ const SOLUTIONS: Record<string, Solution[]> = {
     { solve: load(firstPiece({})) },
     { solve: load(firstPiece({ turn: 45 })) },
     { solve: load(firstPiece({ turn: 15, times: 24 })) },
+    {},
+  ],
+  "knobs-and-seeds": [
+    {},
     {
       solve: (ws) => {
         ws.load(firstPiece({ turn: 15, times: 24, size: knob("size", 160, 10, 300) }) as never);
@@ -502,10 +516,17 @@ const SOLUTIONS: Record<string, Solution[]> = {
     { solve: load(loopProgram({ animated: true, loop: true, spin: math("ADD", block("time_phase"), 1) })) },
     { solve: load(loopProgram({ animated: true, loop: true, spin: math("MULTIPLY", block("time_phase"), 1) })) },
     { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn() })) },
-    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(300, 3) })) },
-    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(110, 3) })) },
-    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(110, 6) })) },
     {},
+    {},
+  ],
+  breathing: [
+    {},
+    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(300, 3) })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(sizeKnob(), 3) })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(sizeKnob(), 6) })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(sizeKnob(), 6), color: paletteColor(0) })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(sizeKnob(), 6), color: paletteColor(row("i")) })) },
+    { solve: load(loopProgram({ animated: true, loop: true, spin: fullTurn(), size: swing(sizeKnob(), 6), color: paletteColor(row("i")), times: 20, angle: 18 })) },
     {},
   ],
   "your-data": [
@@ -518,8 +539,6 @@ const SOLUTIONS: Record<string, Solution[]> = {
     { solve: load(dataProgram({ SIZE: column("rain"), X: row("n"), Y: warmOnTop() })) },
     { solve: load(dataProgram({ SIZE: column("rain"), X: row("n"), Y: fitsHeight() })) },
     { solve: load(dataProgram({ SIZE: column("rain"), X: scale(row("n"), 0, 364, 0, canvasSize("width")), Y: fitsHeight() })) },
-    { solve: load(dataProgram({ Y: fitsHeight() }, paletteColor(0))) },
-    { solve: load(dataProgram({ Y: fitsHeight() }, paletteColor(block("data_category", { FIELD: "sky" }, { ROW: row("row") })))) },
     {},
   ],
   "tile-maze": [
@@ -539,17 +558,12 @@ const SOLUTIONS: Record<string, Solution[]> = {
     { solve: () => setSeed(getState().current!.meta.seed + 1) },
     {},
   ],
-  "string-art": [
+  squares: [
     {},
-    { solve: load(stringArtProgram({ repeat: "beside" })) },
-    { solve: load(stringArtProgram({ repeat: "around" })) },
-    { solve: load(stringArtProgram({ repeat: "around", y1: math("MULTIPLY", 1, 1) })) },
-    { solve: load(stringArtProgram({ repeat: "around", y1: timesForty() })) },
-    { solve: load(stringArtProgram(fanned)) },
-    { solve: load(stringArtProgram({ ...fanned, mirror: "x" })) },
-    { solve: load(stringArtProgram({ ...fanned, mirror: "xy" })) },
-    { solve: load(stringArtProgram({ ...fanned, mirror: "xy", color: paletteColor(0) })) },
-    { solve: load(stringArtProgram({ ...fanned, mirror: "xy", color: paletteColor(row("i")) })) },
+    { solve: load(squaresProgram({ scale: 0.5 })) },
+    { solve: load(squaresProgram({ scale: 0.9 })) },
+    { solve: load(squaresProgram({ scale: 0.9, blend: "MULTIPLY" })) },
+    { solve: load(squaresProgram({ scale: 0.9, blend: "DIFFERENCE" })) },
     {},
   ],
   ripples: [

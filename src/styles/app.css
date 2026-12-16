@@ -1410,6 +1410,7 @@ body[data-resizing] {
   max-width: 1080px;
   margin-inline: auto;
   padding: var(--space-6) var(--space-5);
+  container-type: inline-size;
 }
 
 .browse-hero {
@@ -1467,6 +1468,14 @@ body[data-resizing] {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.lesson-grid {
+  grid-template-columns: repeat(2, 1fr);
+
+  @container (width >= 900px) {
+    grid-template-columns: repeat(5, 1fr);
+  }
 }
 
 .example-card {

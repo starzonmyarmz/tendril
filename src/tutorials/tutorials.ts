@@ -2,7 +2,7 @@ import type { Block, Workspace } from "../blocks/engine/model";
 import { block, buildWorkspaceJson, knob, LEARN, math, type BlockPick, type BlockState, type LearnLink } from "../blocks";
 import type { AppState } from "../state/store";
 import { blocksOf, hasBlock, inputContains, isInside, numberIn, within } from "./checks";
-import { circleForEveryRow, circleReads, circleUsesRowNumber, coloredBySky, fillsFromPalette, heightFollowsCanvas, heightScaled, warmDaysOnTop, yearFillsWidth } from "./dataChecks";
+import { circleForEveryRow, circleReads, circleUsesRowNumber, heightFollowsCanvas, heightScaled, warmDaysOnTop, yearFillsWidth } from "./dataChecks";
 
 export interface CheckContext {
   ws: Workspace | null;
@@ -70,30 +70,33 @@ function goesAllTheWayRound(ws: Workspace | null) {
   });
 }
 
+/** The ring the first four lessons build on, with what goes inside its repeat. */
+const rosette = (inner: BlockState[], opts: { times?: number; plainFill?: boolean; spin?: boolean } = {}) =>
+  buildWorkspaceJson({
+    mode: opts.spin ? "animated" : "still",
+    setup: opts.spin ? [block("canvas_loop_length", { SECONDS: 6 })] : [],
+    draw: [
+      paperKnob(),
+      block("color_stroke", {}, { COLOR: "#1a1917" }),
+      block("color_stroke_weight", {}, { W: 2 }),
+      ...(opts.plainFill ? [block("color_fill", {}, { COLOR: "#f4f2ee" })] : []),
+      center(),
+      ...(opts.spin ? [block("transform_rotate", {}, { ANGLE: math("MULTIPLY", block("time_phase"), 360) })] : []),
+      block("repeat_times", { VAR: "i" }, { TIMES: opts.times ?? 24, DO: inner }),
+    ],
+  });
+
+const sizeKnob = () => knob("size", 160, 10, 300);
+const randomFill = () => block("color_fill", {}, { COLOR: block("color_random_from_palette", {}, { PALETTE: palette() }) });
+const turn = (angle: number) => block("transform_rotate", {}, { ANGLE: angle });
+
 const firstPiece: Tutorial = {
   id: "first-piece",
   title: "A rosette of circles",
-  summary: "Repeat one circle, turn it, add a knob and color. You’ll end with a finished piece.",
-  minutes: 8,
+  summary: "Repeat one circle and turn it a little each time, until the copies close into a ring.",
+  minutes: 5,
   sketchTitle: "My first rosette",
-  finished: () =>
-    buildWorkspaceJson({
-      mode: "still",
-      draw: [
-        paperKnob(),
-        block("color_stroke", {}, { COLOR: "#1a1917" }),
-        block("color_stroke_weight", {}, { W: 2 }),
-        center(),
-        block("repeat_times", { VAR: "i" }, {
-          TIMES: 24,
-          DO: [
-            block("color_fill", {}, { COLOR: block("color_random_from_palette", {}, { PALETTE: palette() }) }),
-            block("shape_circle", {}, { X: 200, Y: 0, SIZE: knob("size", 160, 10, 300) }),
-            block("transform_rotate", {}, { ANGLE: 15 }),
-          ],
-        }),
-      ],
-    }),
+  finished: () => rosette([block("shape_circle", {}, { X: 200, Y: 0, SIZE: 160 }), turn(15)], { plainFill: true }),
   start: () =>
     buildWorkspaceJson({
       mode: "still",
@@ -138,6 +141,26 @@ const firstPiece: Tutorial = {
       check: ({ ws }) => goesAllTheWayRound(ws),
     },
     {
+      title: "Your first piece",
+      body: "That’s a finished drawing, saved in your sketches. Try 36 copies turned by 10, or move the circle further out. The next lesson, Knobs and seeds, picks up from this ring.",
+    },
+  ],
+};
+
+const knobsAndSeeds: Tutorial = {
+  id: "knobs-and-seeds",
+  title: "Knobs and seeds",
+  summary: "Turn a number into a slider, then give every circle a random color and roll the seed for new ones.",
+  minutes: 5,
+  sketchTitle: "My colored rosette",
+  finished: () => rosette([randomFill(), block("shape_circle", {}, { X: 200, Y: 0, SIZE: sizeKnob() }), turn(15)]),
+  start: () => firstPiece.finished(),
+  steps: [
+    {
+      title: "Where you left off",
+      body: "This is the ring from the first lesson: 24 circles, each turned 15 degrees from the one before. You’ll add a slider for their size, then give each one its own color.",
+    },
+    {
       title: "Add a knob",
       body: "Open Knobs, click New knob… and call it `size`. Then drag the new “size” block onto the circle’s size, where it says 160. A knob turns a number into a slider in the panel on the right.",
       highlight: { pick: [{ type: "knob_get", not: { NAME: "paper" } }] },
@@ -164,8 +187,8 @@ const firstPiece: Tutorial = {
       check: ({ state, startSeed }) => !!state.current && state.current.meta.seed !== startSeed,
     },
     {
-      title: "Your first piece",
-      body: "That’s a finished artwork, saved in your sketches. Try more copies with smaller turns, a bigger knob range, or your own palette colors.",
+      title: "Your colored rosette",
+      body: "Knobs let you explore without touching the blocks, and the seed keeps random choices the same until you roll it. Try a bigger knob range, or your own palette colors.",
     },
   ],
 };
@@ -202,54 +225,15 @@ function swingsOncePerLoop(ws: Workspace | null) {
 const makeItLoop: Tutorial = {
   id: "make-it-loop",
   title: "Make it loop",
-  summary: "Turn a still ring into an animation that loops seamlessly, using loop progress and a swing.",
-  minutes: 8,
+  summary: "Turn the still ring into an animation that loops seamlessly, using loop progress.",
+  minutes: 6,
   sketchTitle: "My first loop",
-  finished: () =>
-    buildWorkspaceJson({
-      mode: "animated",
-      setup: [block("canvas_loop_length", { SECONDS: 6 })],
-      draw: [
-        paperKnob(),
-        block("color_no_stroke"),
-        center(),
-        block("transform_rotate", {}, { ANGLE: math("MULTIPLY", block("time_phase"), 360) }),
-        block("repeat_times", { VAR: "i" }, {
-          TIMES: 12,
-          DO: [
-            block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: block("variables_get", { VAR: "i" }), PALETTE: palette() }) }),
-            block("shape_circle", {}, { X: 220, Y: 0, SIZE: block("time_osc", {}, { A: 50, B: 110, PERIOD: 6 }) }),
-            block("transform_rotate", {}, { ANGLE: 30 }),
-          ],
-        }),
-      ],
-    }),
-  start: () =>
-    buildWorkspaceJson({
-      mode: "still",
-      draw: [
-        paperKnob(),
-        block("color_no_stroke"),
-        center(),
-        block("repeat_times", { VAR: "i" }, {
-          TIMES: 12,
-          DO: [
-            block("color_fill", {}, {
-              COLOR: block("color_from_palette", {}, {
-                INDEX: block("variables_get", { VAR: "i" }),
-                PALETTE: palette(),
-              }),
-            }),
-            block("shape_circle", {}, { X: 220, Y: 0, SIZE: 70 }),
-            block("transform_rotate", {}, { ANGLE: 30 }),
-          ],
-        }),
-      ],
-    }),
+  finished: () => rosette([randomFill(), block("shape_circle", {}, { X: 200, Y: 0, SIZE: sizeKnob() }), turn(15)], { spin: true }),
+  start: () => knobsAndSeeds.finished(),
   steps: [
     {
       title: "Loops that never end",
-      body: "Animations in Tendril are loops: the last frame leads straight back into the first, so they can play forever without a jump. Let’s make this ring move.",
+      body: "Animations in Tendril are loops: the last frame leads straight back into the first, so they can play forever without a jump. Let’s make the ring from Knobs and seeds move.",
     },
     {
       title: "Make it an animation",
@@ -298,31 +282,89 @@ const makeItLoop: Tutorial = {
       check: ({ ws }) => seamlessSpin(ws),
     },
     {
-      title: "Let the circles breathe",
-      body: "Open Time and drop “swing between 50 and 300” onto the circle’s size, where it says 70. The circles now grow and shrink, but they get big enough to overlap.",
-      highlight: { block: "shape_circle", pick: [{ type: "time_osc" }] },
-      learn: learn("time_osc"),
-      check: ({ ws }) => circleSwings(ws).length > 0,
-    },
-    {
-      title: "Keep them apart",
-      body: "In the swing block, change 300 to 110. The circles now stop growing just before they touch.",
-      highlight: { block: "time_osc" },
-      check: ({ ws }) => circleSwings(ws).some((o) => (numberIn(o, "B") ?? Infinity) <= 110),
-    },
-    {
-      title: "Slow the breathing down",
-      body: "In the swing block, change 3 seconds to 6, the same as the loop. Each circle now breathes once per loop and ends at the size it started.",
-      highlight: { block: "time_osc" },
-      check: ({ ws }) => swingsOncePerLoop(ws),
-    },
-    {
       title: "Watch it loop",
       body: "Watch the time bar under the canvas. When it wraps around, nothing jumps: that’s a seamless loop.",
     },
     {
       title: "A loop of your own",
-      body: "That’s a finished loop, and you can save it as a video or GIF with Export. To keep exploring, change 360 to 720 for two turns per loop, or the swing back to 3 seconds for two breaths.",
+      body: "That’s a finished loop, and you can save it as a video or GIF with Export. Change 360 to 720 for two turns per loop, or to -360 to turn the other way.",
+    },
+  ],
+};
+
+const ringFill = (ws: Workspace | null) => blocksOf(ws, "color_fill").filter((f) => within(f, "repeat_times"));
+
+/** True when the ring has a whole number of rounds through the palette’s 5 colors, so they don’t jump where it closes. */
+function colorsComeRoundEvenly(ws: Workspace | null) {
+  return goesAllTheWayRound(ws) && blocksOf(ws, "repeat_times").some((r) => (numberIn(r, "TIMES") ?? 1) % 5 === 0);
+}
+
+const breathing: Tutorial = {
+  id: "breathing",
+  title: "Breathing circles",
+  summary: "Let every circle grow and shrink once a loop, then color them in order around the ring.",
+  minutes: 6,
+  sketchTitle: "My breathing ring",
+  finished: () =>
+    rosette(
+      [
+        block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: block("variables_get", { VAR: "i" }), PALETTE: palette() }) }),
+        block("shape_circle", {}, { X: 200, Y: 0, SIZE: block("time_osc", {}, { A: 50, B: sizeKnob(), PERIOD: 6 }) }),
+        turn(18),
+      ],
+      { spin: true, times: 20 },
+    ),
+  start: () => makeItLoop.finished(),
+  steps: [
+    {
+      title: "Where you left off",
+      body: "The ring from Make it loop turns once every 6 seconds. Now each circle will grow and shrink as it turns, and take its color in order instead of at random.",
+    },
+    {
+      title: "Let the circles breathe",
+      body: "Open Time and drop “swing between 50 and 300” onto the circle’s size, where the `size` knob is. The knob pops out, above draw. The circles now grow and shrink, from 50 to 300 and back every 3 seconds.",
+      highlight: { block: "shape_circle", pick: [{ type: "time_osc" }] },
+      learn: learn("time_osc"),
+      check: ({ ws }) => circleSwings(ws).length > 0,
+    },
+    {
+      title: "Keep the knob",
+      body: "Drag the `size` knob that popped out onto the swing’s 300. Now the knob sets how big the circles grow.",
+      highlight: { block: "time_osc" },
+      check: ({ ws }) => circleSwings(ws).some((o) => inputContains(o, "B", "knob_get")),
+    },
+    {
+      title: "Breathe once per loop",
+      body: "In the swing block, change 3 seconds to 6, the same as the loop. Each circle now breathes once per loop and ends at the size it started.",
+      highlight: { block: "time_osc" },
+      check: ({ ws }) => swingsOncePerLoop(ws),
+    },
+    {
+      title: "Colors in order",
+      body: "Open Color and drop “color number 0 of palette” onto “random color from” in “fill with”. The random color pops out: select it and press Delete. Every circle now takes the first color.",
+      highlight: { block: "color_fill", pick: [{ type: "color_from_palette" }] },
+      learn: learn("color_from_palette"),
+      check: ({ ws }) => ringFill(ws).some((f) => inputContains(f, "COLOR", "color_from_palette")),
+    },
+    {
+      title: "Count through the colors",
+      body: "The repeat counts with `i`: 0 the first time round, then 1, 2 and so on. Drop “i” from Variables onto the 0. Circle 0 takes the first color, circle 1 the next, and after the last color the palette starts again.",
+      highlight: { block: "color_from_palette", pick: [{ type: "variables_get", fields: { VAR: "i" } }] },
+      check: ({ ws }) =>
+        ringFill(ws).some((f) => {
+          const color = f.getInputTargetBlock("COLOR");
+          return color?.type === "color_from_palette" && inputContains(color, "INDEX", "variables_get");
+        }),
+    },
+    {
+      title: "Close the ring evenly",
+      body: "The palette has 5 colors, but there are 24 circles, so the order jumps where the ring closes. Make it repeat 20 times and turn by 18 degrees. 20 is 4 rounds of 5 colors, and 20 × 18 is still 360.",
+      highlight: { block: "repeat_times" },
+      check: ({ ws }) => colorsComeRoundEvenly(ws),
+    },
+    {
+      title: "Your breathing ring",
+      body: "That’s a finished loop. Change the swing to 3 seconds for two breaths per loop, or try 15 circles turned by 24.",
     },
   ],
 };
@@ -334,7 +376,7 @@ const yourData: Tutorial = {
   id: "your-data",
   title: "Bring your own data",
   summary: "Turn a year of weather into a picture, one circle per day, then swap in data of your own.",
-  minutes: 12,
+  minutes: 10,
   sketchTitle: "My first data piece",
   sampleData: "weather-2025.json",
   finished: () =>
@@ -343,9 +385,9 @@ const yourData: Tutorial = {
       draw: [
         paperKnob(),
         block("color_no_stroke"),
+        block("color_fill", {}, { COLOR: "#1a1917" }),
         block("data_each_row_numbered", { ROW: "row", I: "n" }, {
           DO: [
-            block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: rowValue("data_category", "sky"), PALETTE: palette() }) }),
             block("shape_circle", {}, {
               X: block("data_map", {}, { V: block("variables_get", { VAR: "n" }), A: 0, B: 364, C: 0, D: canvasSize("width") }),
               Y: block("data_map", {}, { V: rowValue("data_field", "high"), A: -0.9, B: 28.4, C: canvasSize("height"), D: 0 }),
@@ -417,18 +459,6 @@ const yourData: Tutorial = {
       body: "The days need the same help going across. Drop another scale block onto the circle’s x, then drag “n” from above draw into its first slot. Then drop “width” from Canvas onto its 1080. The first row lands on the left edge and the last on the right, however wide the canvas is.",
       highlight: { block: "shape_circle", pick: [{ type: "data_map", already: 1 }, { type: "canvas_value", fields: { WHICH: "width" } }] },
       check: ({ ws }) => yearFillsWidth(ws),
-    },
-    {
-      title: "Pick from a palette",
-      body: "Drag “fill with” into the “for each” block, above the circle, so it runs for every day. Then drop “color number 0 of palette” from Color onto its swatch. Every circle takes the first color.",
-      highlight: { block: "color_fill", pick: [{ type: "color_from_palette" }] },
-      check: ({ ws }) => fillsFromPalette(ws),
-    },
-    {
-      title: "Color by the sky",
-      body: "Drop “group number of sky of row” from Data onto the 0. It counts each kind of sky: the first is 0, the next 1, and so on. Every kind gets its own color.",
-      highlight: { block: "color_from_palette", pick: [{ type: "data_category" }] },
-      check: ({ ws }) => coloredBySky(ws),
     },
     {
       title: "Now bring your own",
@@ -628,130 +658,81 @@ const mirrorShape: Tutorial = {
   ],
 };
 
-const strings = (ws: Workspace | null) => blocksOf(ws, "shape_line").filter((l) => within(l, "repeat_times"));
-const isCounter = (b: Block | null) => b?.type === "variables_get";
-
 function multiplies(b: Block, input: string) {
   const m = b.getInputTargetBlock(input);
   return m?.type === "math_arithmetic" && m.getFieldValue("OP") === "MULTIPLY";
 }
 
-/** True when `input` of `b` is the counter times `step`, either way round. */
-function countsBy(b: Block, input: string, step: number) {
-  const m = b.getInputTargetBlock(input);
-  if (!m || !multiplies(b, input)) return false;
-  return (isCounter(m.getInputTargetBlock("A")) && numberIn(m, "B") === step) || (isCounter(m.getInputTargetBlock("B")) && numberIn(m, "A") === step);
-}
+const stackScales = (ws: Workspace | null) => blocksOf(ws, "transform_scale").filter((s) => within(s, "repeat_times"));
+const blends = (ws: Workspace | null) => blocksOf(ws, "color_blend").filter((b) => within(b, "canvas_draw"));
 
-const mirrorsStrings = (ws: Workspace | null, axis?: string) =>
-  blocksOf(ws, "transform_mirror").some((m) => (!axis || m.getFieldValue("AXIS") === axis) && m.getDescendants(false).some((d) => d.type === "repeat_times"));
+const stack = (inner: BlockState[], blend?: string) =>
+  buildWorkspaceJson({
+    mode: "still",
+    draw: [
+      paperKnob(),
+      ...(blend ? [block("color_blend", { MODE: blend })] : []),
+      block("color_no_stroke"),
+      center(),
+      block("repeat_times", { VAR: "i" }, {
+        TIMES: 20,
+        DO: [
+          block("color_fill", {}, { COLOR: block("color_from_palette", {}, { INDEX: block("variables_get", { VAR: "i" }), PALETTE: palette() }) }),
+          block("shape_square", {}, { X: 0, Y: 0, SIZE: 900 }),
+          turn(9),
+          ...inner,
+        ],
+      }),
+    ],
+  });
 
-const stringArt: Tutorial = {
-  id: "string-art",
-  title: "Curves from straight lines",
-  summary: "Draw a row of straight strings, each one a little further along, until a curve appears between them.",
-  minutes: 8,
-  sketchTitle: "My string art",
-  finished: () =>
-    buildWorkspaceJson({
-      mode: "still",
-      draw: [
-        paperKnob(),
-        block("color_stroke_weight", {}, { W: 2 }),
-        block("transform_mirror", { AXIS: "xy" }, {
-          DO: [
-            block("repeat_times", { VAR: "i" }, {
-              TIMES: 28,
-              DO: [
-                block("color_stroke", {}, { COLOR: block("color_from_palette", {}, { INDEX: block("variables_get", { VAR: "i" }), PALETTE: palette() }) }),
-                block("shape_line", {}, {
-                  X1: 0,
-                  Y1: math("MULTIPLY", block("variables_get", { VAR: "i" }), 40),
-                  X2: math("MULTIPLY", block("variables_get", { VAR: "i" }), 40),
-                  Y2: 1080,
-                }),
-              ],
-            }),
-          ],
-        }),
-      ],
-    }),
-  start: () =>
-    buildWorkspaceJson({
-      mode: "still",
-      draw: [
-        paperKnob(),
-        block("color_stroke", {}, { COLOR: "#1a1917" }),
-        block("color_stroke_weight", {}, { W: 2 }),
-        block("shape_line", {}, { X1: 0, Y1: 400, X2: 400, Y2: 1080 }),
-      ],
-    }),
+const squares: Tutorial = {
+  id: "squares",
+  title: "Squares in squares",
+  summary: "Shrink a stack of turning squares into a spiral, then blend their colors where they overlap.",
+  minutes: 5,
+  sketchTitle: "My squares",
+  finished: () => stack([block("transform_scale", {}, { S: 0.9 })], "DIFFERENCE"),
+  start: () => stack([]),
   steps: [
     {
-      title: "One string",
-      body: "This sketch draws one straight line, from the left edge of the canvas to the bottom edge. A line can’t bend, but lots of them together can draw a curve.",
-      learn: learn("shape_line"),
-    },
-    {
-      title: "Add a repeat",
-      body: "Open Repeat and drag “repeat 10 times” into draw, under the line. Then make it repeat 28 times.",
-      highlight: { block: "repeat_times", pick: [{ type: "repeat_times" }] },
+      title: "A stack of squares",
+      body: "This repeat draws 20 squares in the middle of the canvas, each turned 9 degrees from the last and colored in palette order. They’re all the same size, so the last one covers most of the others.",
       learn: learn("repeat_times"),
-      check: ({ ws }) => blocksOf(ws, "repeat_times").some((r) => numberIn(r, "TIMES") === 28),
     },
     {
-      title: "Put the line inside",
-      body: "Drag the line into the repeat’s gap. It’s drawn 28 times now, but every copy lands in the same place.",
-      highlight: { block: "shape_line" },
-      check: ({ ws }) => strings(ws).length > 0,
+      title: "Shrink each one",
+      body: "Open Move and turn and drag “scale by 0.5” into the repeat, under “turn by”. Scaling adds up like turning does, so each square is half the size of the one before, and they vanish fast.",
+      highlight: { block: "repeat_times", pick: [{ type: "transform_scale" }] },
+      learn: learn("transform_scale"),
+      check: ({ ws }) => stackScales(ws).length > 0,
     },
     {
-      title: "Make room for some math",
-      body: "Open Numbers and drop “1 + 1” onto the line’s first y, where it says 400. Then click the + and choose ×.",
-      highlight: { block: "shape_line", pick: [{ type: "math_arithmetic" }] },
-      check: ({ ws }) => strings(ws).some((l) => multiplies(l, "Y1")),
+      title: "Shrink a little",
+      body: "Change 0.5 to 0.9. Each square is now 90% the size of the one before, so they spiral gently into the middle.",
+      highlight: { block: "transform_scale" },
+      check: ({ ws }) =>
+        stackScales(ws).some((s) => {
+          const by = numberIn(s, "S");
+          return by != null && by >= 0.85 && by < 1;
+        }),
     },
     {
-      title: "Slide the start down",
-      body: "The repeat counts with `i`: 0 the first time round, then 1, 2 and so on up to 27. Drop “i” from Variables onto the first 1, and change the other 1 to 40. Each string now starts 40 further down the left edge, so they fan out.",
-      highlight: { block: "shape_line", pick: [{ type: "variables_get", fields: { VAR: "i" } }] },
-      check: ({ ws }) => strings(ws).some((l) => countsBy(l, "Y1", 40)),
+      title: "Blend the colors",
+      body: "Open Color and drag “blend colors by multiply” into draw, right under “background”. Each square now mixes with the ones under it, like inks printed on top of each other. Every layer darkens the ones below, so twenty of them go nearly black.",
+      highlight: { block: "canvas_draw", pick: [{ type: "color_blend" }] },
+      learn: learn("color_blend"),
+      check: ({ ws }) => blends(ws).some((b) => b.getFieldValue("MODE") !== "BLEND"),
     },
     {
-      title: "Slide the end along",
-      body: "Do the same for the line’s second x, where it says 400: drop “1 + 1”, choose ×, then make it `i` × 40. As each string’s start moves down, its end moves right, and a curve appears that none of the strings draws on its own.",
-      highlight: { block: "shape_line", pick: [{ type: "math_arithmetic", already: 1 }, { type: "variables_get", fields: { VAR: "i" }, already: 1 }] },
-      check: ({ ws }) => strings(ws).some((l) => countsBy(l, "Y1", 40) && countsBy(l, "X2", 40)),
+      title: "Try another blend",
+      body: "Click multiply and choose difference. Each square now takes its colors away from the ones under it, so the spiral flips between dark and bright colors you never picked.",
+      highlight: { block: "color_blend" },
+      check: ({ ws }) => blends(ws).some((b) => !["MULTIPLY", "BLEND"].includes(String(b.getFieldValue("MODE")))),
     },
     {
-      title: "Mirror it",
-      body: "Open Move and turn and drag “mirror left and right” into draw. Then drag the repeat into its gap. The curve is drawn again in the bottom-right corner.",
-      highlight: { block: "transform_mirror", pick: [{ type: "transform_mirror" }] },
-      learn: learn("transform_mirror"),
-      check: ({ ws }) => mirrorsStrings(ws),
-    },
-    {
-      title: "Four corners",
-      body: "Click “left and right” on the mirror block and choose “four ways”. Now every corner has a curve, and the strings cross in the middle.",
-      highlight: { block: "transform_mirror" },
-      check: ({ ws }) => mirrorsStrings(ws, "xy"),
-    },
-    {
-      title: "Color each string",
-      body: "Drag “outline with” down into the repeat, just above the line, so it runs for every string. Then open Color and drop “color number 0 of palette” onto its swatch.",
-      highlight: { block: "color_stroke", pick: [{ type: "color_from_palette" }] },
-      learn: learn("color_from_palette"),
-      check: ({ ws }) => blocksOf(ws, "color_stroke").some((s) => within(s, "repeat_times") && inputContains(s, "COLOR", "color_from_palette")),
-    },
-    {
-      title: "Count through the colors",
-      body: "Drop “i” from Variables onto the 0. String 0 takes the first color, string 1 the next, and after the last color the palette starts again.",
-      highlight: { block: "color_from_palette", pick: [{ type: "variables_get", fields: { VAR: "i" }, already: 2 }] },
-      check: ({ ws }) => blocksOf(ws, "color_from_palette").some((c) => within(c, "repeat_times") && inputContains(c, "INDEX", "variables_get")),
-    },
-    {
-      title: "Your string art",
-      body: "Try 55 strings 20 apart, a thicker outline, or start the strings somewhere other than the edge.",
+      title: "Your squares",
+      body: "Try the other blends too: screen and exclusion each mix colors their own way. Or turn by 4 and scale by 0.95 for a tighter spiral with more squares.",
     },
   ],
 };
@@ -1021,4 +1002,4 @@ const wind: Tutorial = {
   ],
 };
 
-export const TUTORIALS: Tutorial[] = [firstPiece, makeItLoop, yourData, tileMaze, mirrorShape, stringArt, ripples, wind];
+export const TUTORIALS: Tutorial[] = [firstPiece, knobsAndSeeds, makeItLoop, breathing, tileMaze, mirrorShape, squares, ripples, wind, yourData];
