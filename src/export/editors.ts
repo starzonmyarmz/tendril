@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { invoke, inTauri } from "../lib/backend";
-import { createStore } from "../state/createStore";
+import { savedStore, text } from "../lib/saved";
 import { errorMessage, getState, toast } from "../state/store";
 
 export interface Editor {
@@ -8,9 +8,7 @@ export interface Editor {
   name: string;
 }
 
-const PREF_KEY = "tendril.editor";
-
-const preference = createStore(localStorage.getItem(PREF_KEY));
+const preference = savedStore<string | null>("tendril.editor", null, text);
 
 let editorsPromise: Promise<Editor[]> | null = null;
 
@@ -36,7 +34,6 @@ export function usePreferredEditor(): Editor | undefined {
 }
 
 export function setPreferredEditor(id: string) {
-  localStorage.setItem(PREF_KEY, id);
   preference.set(id);
 }
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { clamp } from "../lib/math";
+import { number, saved } from "../lib/saved";
 
 const KEY_STEP = 2;
 const PERCENT = 100;
@@ -9,15 +10,15 @@ const round2 = (n: number) => Math.round(n * PERCENT) / PERCENT;
 
 export function useSplit(storageKey: string, fallback: number) {
   const [value, setValue] = useState(() => {
-    const saved = Number(localStorage.getItem(storageKey));
-    return saved > 0 && saved < PERCENT ? saved : fallback;
+    const split = saved(storageKey, fallback, number).get();
+    return split > 0 && split < PERCENT ? split : fallback;
   });
   const update = useCallback(
     (next: number) => {
       setValue(next);
-      localStorage.setItem(storageKey, String(next));
+      saved(storageKey, fallback, number).set(next);
     },
-    [storageKey],
+    [storageKey, fallback],
   );
   return [value, update] as const;
 }

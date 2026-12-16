@@ -2,6 +2,7 @@ import type { KnobAnimation, KnobSchema, KnobValue, KnobValues } from "../../run
 import { backend, type SketchSummary } from "../lib/backend";
 import { sameSize, shownSize, withSize, writtenSize, type CanvasSize } from "../lib/canvasSize";
 import { prefersReducedMotion } from "../lib/motion";
+import { flag, saved, text } from "../lib/saved";
 import { sameValue } from "../lib/sameValue";
 import {
   indexHtml,
@@ -18,6 +19,9 @@ import {
 import { dataJs } from "../sketch/sketchInit";
 import { createStore } from "./createStore";
 import { UndoSteps, type PlayValues } from "./undoSteps";
+
+export const lastSketch = saved<string | null>("tendril.lastSketch", null, text);
+export const savedShowFrameRate = saved("tendril.showFrameRate", false, flag);
 
 export type View = "canvas" | "blocks";
 
@@ -372,7 +376,7 @@ export const actions = {
         compare: null,
         browsing: false,
       }));
-      localStorage.setItem("tendril.lastSketch", id);
+      lastSketch.set(id);
       void refreshDataJs(id, res.files);
     } catch (e) {
       toast(`Couldn’t open that sketch: ${errorMessage(e)}`, "error");
@@ -664,7 +668,7 @@ export const actions = {
   },
   toggleFrameRate() {
     const showFrameRate = !getState().showFrameRate;
-    localStorage.setItem("tendril.showFrameRate", showFrameRate ? "1" : "0");
+    savedShowFrameRate.set(showFrameRate);
     setState({ showFrameRate });
   },
 

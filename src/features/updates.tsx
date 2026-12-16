@@ -4,26 +4,23 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { registerDialog } from "../app/registry";
 import { registerCommands } from "../app/commands";
 import { inTauri } from "../lib/backend";
-import { createStore } from "../state/createStore";
+import { flag, saved, savedStore, text } from "../lib/saved";
 import { actions, errorMessage, getState, toast } from "../state/store";
 import { Button, Dialog } from "../ui/controls";
 
-const LAST_CHECK_KEY = "tendril.lastUpdateCheck";
-const DISMISSED_KEY = "tendril.dismissedUpdate";
-const AUTO_CHECK_KEY = "tendril.autoUpdateCheck";
+const lastCheck = saved("tendril.lastUpdateCheck", "", text);
+const dismissed = saved<string | null>("tendril.dismissedUpdate", null, text);
+const autoCheck = savedStore("tendril.autoUpdateCheck", true, flag);
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-const autoCheck = createStore(localStorage.getItem(AUTO_CHECK_KEY) !== "0");
 
 export const useAutoCheck = () => autoCheck.use();
 
 export function setAutoCheck(on: boolean) {
-  localStorage.setItem(AUTO_CHECK_KEY, on ? "1" : "0");
   autoCheck.set(on);
 }
 
 export async function checkForUpdates({ quiet }: { quiet: boolean }) {
-  if (quiet && (!autoCheck.get() || busy() || Date.now() - Number(localStorage.getItem(LAST_CHECK_KEY)) < DAY_MS)) return;
+  if (quiet && (!autoCheck.get() || busy() || Date.now() - Number(lastCheck.get()) < DAY_MS)) return;
   let update: Update | null;
   try {
     update = await check();
@@ -32,12 +29,12 @@ export async function checkForUpdates({ quiet }: { quiet: boolean }) {
     return;
   }
   if (quiet && busy()) return;
-  localStorage.setItem(LAST_CHECK_KEY, String(Date.now()));
+  lastCheck.set(String(Date.now()));
   if (!update) {
     if (!quiet) toast("Tendril is up to date");
     return;
   }
-  if (quiet && localStorage.getItem(DISMISSED_KEY) === update.version) return;
+  if (quiet && dismissed.get() === update.version) return;
   actions.openDialog("update", { update });
 }
 
@@ -55,7 +52,7 @@ function UpdateDialog({ onClose, props }: UpdateDialogProps) {
   const update = props.update as Update;
   const [installing, setInstalling] = useState(false);
   const later = () => {
-    localStorage.setItem(DISMISSED_KEY, update.version);
+    dismissed.set(update.version);
     onClose();
   };
   return (

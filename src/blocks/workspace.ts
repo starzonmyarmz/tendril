@@ -6,6 +6,7 @@ import { blockCatalog } from "./registry";
 import { addToKnobList, freeKnob, KNOB_DECLARATIONS, uniqueKnobName } from "./defs/knobs";
 import type { Block, BlockState, Workspace } from "./engine/model";
 import { createStore } from "../state/createStore";
+import { flag, saved, text } from "../lib/saved";
 import { actions } from "../state/store";
 
 let active: Workspace | null = null;
@@ -49,23 +50,25 @@ interface BlocksUi {
   showInfo: boolean;
 }
 
-const PANEL_KEY = "tendril.blocks.panel";
+const panel = saved<string | null>("tendril.blocks.panel", null, text);
+const showCode = saved("tendril.blocks.showCode", false, flag);
+const showInfo = saved("tendril.blocks.showInfo", true, flag);
 
 /** Older versions saved only whether the code was open. */
 function savedPanel(): BlocksPanel | null {
-  const saved = localStorage.getItem(PANEL_KEY) ?? (localStorage.getItem("tendril.blocks.showCode") === "1" ? "code" : "");
-  return saved === "code" || saved === "data" ? saved : null;
+  const name = panel.get() ?? (showCode.get() ? "code" : "");
+  return name === "code" || name === "data" ? name : null;
 }
 
 const uiStore = createStore<BlocksUi>({
   openPanel: savedPanel(),
-  showInfo: localStorage.getItem("tendril.blocks.showInfo") !== "0",
+  showInfo: showInfo.get(),
 });
 
 export function setBlocksUi(patch: Partial<BlocksUi>) {
   const ui = { ...uiStore.get(), ...patch };
-  localStorage.setItem(PANEL_KEY, ui.openPanel ?? "");
-  localStorage.setItem("tendril.blocks.showInfo", ui.showInfo ? "1" : "0");
+  panel.set(ui.openPanel ?? "");
+  showInfo.set(ui.showInfo);
   uiStore.set(ui);
 }
 
