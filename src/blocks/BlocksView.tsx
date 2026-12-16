@@ -6,6 +6,7 @@ import { useSketchData } from "../data/store";
 import { useRunner } from "../tutorials/runner";
 import { Button } from "../ui/controls";
 import { Divider, useSplit } from "../ui/Divider";
+import { useWindowKeydown } from "../ui/useWindowKeydown";
 import { compileWorkspace, ensureBlocks } from "./registry";
 import { blocksFile, workspaceFor } from "./sync";
 import { codeError, decompile } from "./decompile";
@@ -246,28 +247,24 @@ export function BlocksView() {
     [ws, save],
   );
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey) return;
-      const key = e.key.toLowerCase();
-      const cleaning = key === "l" && !e.shiftKey;
-      if (key !== "z" && key !== "y" && !cleaning) return;
-      const { dialog, paletteOpen, welcomeOpen } = getState();
-      if (dialog || paletteOpen || welcomeOpen) return;
-      const target = e.target as Element;
-      if (target.closest?.("[role=dialog]")) return;
-      if (cleaning) {
-        e.preventDefault();
-        cleanUpBlocks();
-        return;
-      }
-      if (target.closest?.("input, textarea, select, [contenteditable]")) return;
+  useWindowKeydown((e) => {
+    if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey) return;
+    const key = e.key.toLowerCase();
+    const cleaning = key === "l" && !e.shiftKey;
+    if (key !== "z" && key !== "y" && !cleaning) return;
+    const { dialog, paletteOpen, welcomeOpen } = getState();
+    if (dialog || paletteOpen || welcomeOpen) return;
+    const target = e.target as Element;
+    if (target.closest?.("[role=dialog]")) return;
+    if (cleaning) {
       e.preventDefault();
-      undo(key === "y" || e.shiftKey);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [undo]);
+      cleanUpBlocks();
+      return;
+    }
+    if (target.closest?.("input, textarea, select, [contenteditable]")) return;
+    e.preventDefault();
+    undo(key === "y" || e.shiftKey);
+  });
 
   function onPointerOver(e: React.PointerEvent) {
     if (!showCode) return;

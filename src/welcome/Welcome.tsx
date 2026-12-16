@@ -5,6 +5,7 @@ import { Button } from "../ui/controls";
 import { Icon } from "../ui/Icon";
 import { startTutorial } from "../tutorials/runner";
 import { TUTORIALS } from "../tutorials/tutorials";
+import { useEscape } from "../ui/useWindowKeydown";
 import "./welcome.css";
 
 const SEEN_KEY = "tendril.welcomed";
@@ -26,22 +27,12 @@ function finish(browsing: boolean) {
   setState(browsing ? { welcomeOpen: false, browsing: true } : { welcomeOpen: false });
 }
 
-function useSkipOnEscape() {
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") finish(true);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-}
-
 export function Welcome() {
   const first = TUTORIALS[0];
   const startRef = useRef<HTMLButtonElement>(null);
   useEffect(() => startRef.current?.focus(), []);
 
-  useSkipOnEscape();
+  useEscape(() => finish(true));
 
   function lesson() {
     finish(false);
@@ -110,7 +101,7 @@ interface WelcomeErrorProps {
 }
 
 export function WelcomeError({ message }: WelcomeErrorProps) {
-  useSkipOnEscape();
+  useEscape(() => finish(true));
 
   return (
     <div className="welcome" role="alert">
