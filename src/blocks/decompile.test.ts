@@ -42,6 +42,8 @@ describe("hand-written code that blocks generate exactly", () => {
     ["random", "function draw() {\n  circle(random(0, 5), 1, 2);\n}\n", ["random_between"]],
     ["data", "function draw() {\n  circle(data().length, 1, map(2, 0, 1, 0, 100));\n}\n", ["data_count", "data_map"]],
     ["math", "function draw() {\n  circle(sqrt(9), abs(x), constrain(x, 0, 10));\n  strokeWeight(dist(0, 0, 3, 4));\n}\n", ["math_single", "math_constrain", "math_distance"]],
+    ["a scale that stays in range", "function draw() {\n  circle(map(x, 0, 10, 0, 100, true), 1, 2);\n}\n", ["data_map"]],
+    ["a point around another", "function setup() {\n  angleMode(DEGREES);\n}\n\nfunction draw() {\n  circle(width / 2 + cos(phase() * 360) * 200, 50 + sin(30) * r, 2);\n}\n", ["math_around"]],
   ])("%s", (_name, code, expected) => {
     expect(typesOf(code)).toEqual(expect.arrayContaining(expected));
     expect(regenerate(code)).toBe(code);
@@ -167,6 +169,7 @@ describe("angle and rect modes", () => {
     ["transform_rotate", "rotate(radians(30));"],
     ["shape_arc", "arc(1, 2, 3, 4, radians(0), radians(90), PIE);"],
     ["math_trig", "circle(sin(radians(30)), cos(radians(x)), degrees(atan(1)));"],
+    ["math_around", "circle(10 + cos(radians(30)) * 5, 10 + sin(radians(30)) * 5, 1);"],
   ])("without it, %s reads an angle that radians() converts", (type, line) => {
     const code = draw(line);
     expect(typesOf(code)).toContain(type);

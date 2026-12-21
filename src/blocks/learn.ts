@@ -176,7 +176,7 @@ export const LEARN: Record<string, LearnEntry> = {
 
   data_each_row_numbered: { label: "For each row", hint: "Repeats once for every row of the loaded data. `n` is the row’s number, counting from 0.", links: [L.loops, ref("loadJSON")] },
   data_field: { label: "Row field", hint: "One value from a row, by its column name.", links: [ref("loadJSON")] },
-  data_map: { label: "Scale to a range", hint: "Takes a number from one range to the same spot in another, with p5.js’s `map()`: 50 from 0 – 100 to 0 – 1080 gives 540. y counts down from the top, so put the bigger number first to draw high values higher up.", links: [ref("map"), L.map] },
+  data_map: { label: "Scale to a range", hint: "Takes a number from one range to the same spot in another, with p5.js’s `map()`: 50 from 0 – 100 to 0 – 1080 gives 540. y counts down from the top, so put the bigger number first to draw high values higher up. Tick “stay in range” to stop numbers past the ends from going further.", links: [ref("map"), L.map] },
   data_count: { label: "Number of rows", hint: "How many rows the loaded data has.", links: [ref("loadJSON")] },
 
   time_seconds: { label: "Seconds", hint: "Seconds since the animation started.", links: [ref("millis"), L.sine, own("time")] },
@@ -212,6 +212,11 @@ export const LEARN: Record<string, LearnEntry> = {
   math_single: { label: "Square root and absolute", hint: "The square root of a number, or its absolute value: its distance from 0, so -5 gives 5. The menu has a few more.", links: [ref("sqrt"), ref("abs")] },
   math_constrain: { label: "Constrain", hint: "Keeps a number between a low and a high value. Anything past an end becomes that end.", links: [ref("constrain")] },
   math_distance: { label: "Distance", hint: "How far apart two points are, in pixels. In a grid, use it to size or color each cell by how far it is from the center.", links: [ref("dist")] },
+  math_around: {
+    label: "Around a point",
+    hint: "The x or y of a spot on a circle: the middle’s x or y, plus the distance in the angle’s direction. Use one for x and one for y with the same angle and distance to place something on a circle, or with loop progress × 360 to send it around.",
+    links: [L.polar, ref("cos"), ref("sin")],
+  },
   math_modulo: { label: "Remainder", hint: "What’s left over after dividing. Useful for every-other patterns.", links: [L.conditionals] },
   logic_compare: { label: "Compare", hint: "Checks whether two values are equal, bigger or smaller.", links: [L.conditionals] },
   logic_operation: { label: "And / or", hint: "Combines two true-or-false checks.", links: [L.conditionals] },

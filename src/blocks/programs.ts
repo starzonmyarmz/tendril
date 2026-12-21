@@ -107,6 +107,8 @@ export function starterWorkspace() {
 
 const trig = (op: "SIN" | "COS", n: InputValue) => block("math_trig", { OP: op }, { NUM: n });
 const loopTurn = () => math("MULTIPLY", block("time_phase"), 360);
+/** A scale block that stays in range. */
+const scale = (value: InputValue, a: InputValue, b: InputValue, c: InputValue, d: InputValue) => block("data_map", { CLAMP: "TRUE" }, { V: value, A: a, B: b, C: c, D: d });
 const center = () => block("transform_move", {}, { X: block("canvas_value", { WHICH: "cx" }), Y: block("canvas_value", { WHICH: "cy" }) });
 const distanceToMiddle = (x: InputValue, y: InputValue) =>
   block("math_distance", {}, { X1: x, Y1: y, X2: block("canvas_value", { WHICH: "cx" }), Y2: block("canvas_value", { WHICH: "cy" }) });
@@ -287,33 +289,22 @@ export const EXAMPLE_PROGRAMS = {
         block("canvas_background", {}, { COLOR: block("knob_color", { NAME: "night", COLOR: "#11161c" }) }),
         block("color_no_stroke"),
         block("color_fill", {}, { COLOR: block("knob_color", { NAME: "moon", COLOR: "#f3e7c9" }) }),
+        block("variables_set", { VAR: "lightX" }, {
+          VALUE: block("math_around", { AXIS: "X" }, { CENTER: block("canvas_value", { WHICH: "cx" }), ANGLE: loopTurn(), DISTANCE: knob("orbit", 380, 0, 600) }),
+        }),
+        block("variables_set", { VAR: "lightY" }, {
+          VALUE: block("math_around", { AXIS: "Y" }, { CENTER: block("canvas_value", { WHICH: "cy" }), ANGLE: loopTurn(), DISTANCE: knob("orbit", 380, 0, 600) }),
+        }),
         block("repeat_grid", { X: "x", Y: "y", SIZE: "cell", I: "i" }, {
           COLS: knob("dots", 44, 16, 90),
           ROWS: knob("dots", 44, 16, 90),
           DO: [
+            block("variables_set", { VAR: "toMiddle" }, { VALUE: distanceToMiddle(v("x"), v("y")) }),
+            block("variables_set", { VAR: "toLight" }, { VALUE: block("math_distance", {}, { X1: v("x"), Y1: v("y"), X2: v("lightX"), Y2: v("lightY") }) }),
             block("variables_set", { VAR: "inside" }, {
-              VALUE: block("math_constrain", {}, { VALUE: math("DIVIDE", math("MINUS", knob("radius", 420, 150, 520), distanceToMiddle(v("x"), v("y"))), 15), LOW: 0, HIGH: 1 }),
+              VALUE: scale(v("toMiddle"), knob("radius", 420, 150, 520), math("MINUS", knob("radius", 420, 150, 520), 15), 0, 1),
             }),
-            block("variables_set", { VAR: "lit" }, {
-              VALUE: block("math_constrain", {}, {
-                VALUE: math(
-                  "MINUS",
-                  1,
-                  math(
-                    "DIVIDE",
-                    block("math_distance", {}, {
-                      X1: v("x"),
-                      Y1: v("y"),
-                      X2: math("ADD", block("canvas_value", { WHICH: "cx" }), math("MULTIPLY", trig("COS", loopTurn()), knob("orbit", 380, 0, 600))),
-                      Y2: math("ADD", block("canvas_value", { WHICH: "cy" }), math("MULTIPLY", trig("SIN", loopTurn()), knob("orbit", 380, 0, 600))),
-                    }),
-                    knob("glow", 750, 300, 1500),
-                  ),
-                ),
-                LOW: 0,
-                HIGH: 1,
-              }),
-            }),
+            block("variables_set", { VAR: "lit" }, { VALUE: scale(v("toLight"), 0, knob("glow", 750, 300, 1500), 1, 0) }),
             block("shape_circle", {}, { X: v("x"), Y: v("y"), SIZE: math("MULTIPLY", math("MULTIPLY", v("cell"), v("inside")), v("lit")) }),
           ],
         }),

@@ -2,6 +2,7 @@ import { isMac, modKey, REDO_SHORTCUT } from "../../app/commands";
 import { Menu, MenuItem } from "../../ui/Menu";
 import { openLink } from "../../lib/openLink";
 import type { Block, Workspace } from "../engine/model";
+import { canExtract } from "../extract";
 import { LEARN, type LearnSource } from "../learn";
 import { CLEAN_UP_SHORTCUT } from "../workspace";
 import { SINGLETONS } from "./shared";
@@ -19,6 +20,7 @@ interface ContextMenuProps {
   onDuplicate: (b: Block) => void;
   onDelete: (b: Block) => void;
   onComment: (b: Block) => void;
+  onExtract: (b: Block) => void;
   onCleanUp: () => void;
 }
 
@@ -29,12 +31,13 @@ const LINK_LABELS: Record<LearnSource, string> = {
   "The Nature of Code": "Read in The Nature of Code",
 };
 
-export function ContextMenu({ menu, ws, onClose, onDuplicate, onDelete, onComment, onCleanUp }: ContextMenuProps) {
+export function ContextMenu({ menu, ws, onClose, onDuplicate, onDelete, onComment, onExtract, onCleanUp }: ContextMenuProps) {
   const b = menu.block;
   const items: Array<{ label: string; run: () => void; disabled?: boolean; shortcut?: string }> = [];
   if (b) {
     const count = countInside(b);
     items.push({ label: "Duplicate", run: () => onDuplicate(b), disabled: SINGLETONS.has(b.type), shortcut: `${modKey}D` });
+    if (canExtract(b)) items.push({ label: "Turn into a variable…", run: () => onExtract(b) });
     items.push({ label: b.comment ? "Edit comment" : "Add comment", run: () => onComment(b) });
     if (b.comment)
       items.push({

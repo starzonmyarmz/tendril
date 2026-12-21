@@ -47,6 +47,13 @@ describe("scaleExample", () => {
     expect(example(eachRow(circleAt(scale(value))), 1)).toBe(text);
   });
 
+  test("stops at the ends when it stays in range", () => {
+    const stays = (value: number) => block("data_map", { CLAMP: "TRUE" }, { V: value, A: 0, B: 100, C: 1080, D: 0 });
+    expect(example(circleAt(stays(150)))).toBe("150 → 0");
+    expect(example(circleAt(stays(-50)))).toBe("-50 → 1,080");
+    expect(example(circleAt(stays(50)))).toBe("50 → 540");
+  });
+
   test("reads the canvas size and the knobs", () => {
     const ends = [0, 100, block("knob_get", { NAME: "top" }), block("canvas_value", { WHICH: "width" })];
     expect(example(circleAt(scale(50, ends)))).toBe("50 → 225");
