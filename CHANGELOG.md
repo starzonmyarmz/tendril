@@ -8,6 +8,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 - A new Numbers block, “x around … at angle … distance …”, gives the x or y of a spot on a circle, so circling something no longer takes a cosine, a sine and four math blocks.
 - The scale block has a “stay in range” box: tick it, and numbers past either end stop at that end instead of going further.
+- Right-click a value block and choose “Turn into a variable…” to move it into its own “set” block just above, with the variable left in its place. Long nested math reads as named steps.
 
 ### Changed
 

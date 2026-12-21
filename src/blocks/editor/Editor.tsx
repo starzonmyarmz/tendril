@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { flushSync } from "react-dom";
 import clsx from "clsx";
 import type { Block, BlockState, Workspace } from "../engine/model";
+import { extractToVariable, nameInUse } from "../extract";
 import { toolboxCategories } from "../registry";
 import { addBlockOfType, getEditorState, revealBlock, setEditorState, setEditorView, useEditorState } from "../workspace";
 import { flag, saved } from "../../lib/saved";
@@ -210,6 +211,16 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
     [ws, askText],
   );
 
+  const extract = async (b: Block) => {
+    let title = "New variable";
+    for (;;) {
+      const name = (await askText(title, ""))?.trim();
+      if (!name) return;
+      if (!nameInUse(ws, name)) return extractToVariable(ws, b, name);
+      title = `“${name}” is already used. New variable`;
+    }
+  };
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (isInteractive(e.target as Element)) return;
     const mod = e.metaKey || e.ctrlKey;
@@ -307,6 +318,7 @@ export const Editor = memo(function Editor({ ws }: EditorProps) {
           onDuplicate={(b) => paste(ws.copyState(b), b)}
           onDelete={deleteBlock}
           onComment={(b) => void editComment(b)}
+          onExtract={(b) => void extract(b)}
           onCleanUp={cleanUp}
         />
       )}
