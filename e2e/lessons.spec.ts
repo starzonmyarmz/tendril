@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const LOOP = "for each number in the data";
 const CIRCLE = "circle at x y size";
-const SCALE = "scale from – to –";
+const SCALE = "scale from – to – stay in range";
 const FILL = "fill with";
 
 type DropSpot = "middle" | "top" | "under";
