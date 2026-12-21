@@ -4,6 +4,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-21
+
 ### Added
 
 - A new Numbers block, “x around … at angle … distance …”, gives the x or y of a spot on a circle, so circling something no longer takes a cosine, a sine and four math blocks.
