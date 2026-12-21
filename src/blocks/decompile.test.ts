@@ -42,6 +42,7 @@ describe("hand-written code that blocks generate exactly", () => {
     ["random", "function draw() {\n  circle(random(0, 5), 1, 2);\n}\n", ["random_between"]],
     ["data", "function draw() {\n  circle(data().length, 1, map(2, 0, 1, 0, 100));\n}\n", ["data_count", "data_map"]],
     ["math", "function draw() {\n  circle(sqrt(9), abs(x), constrain(x, 0, 10));\n  strokeWeight(dist(0, 0, 3, 4));\n}\n", ["math_single", "math_constrain", "math_distance"]],
+    ["a scale that stays in range", "function draw() {\n  circle(map(x, 0, 10, 0, 100, true), 1, 2);\n}\n", ["data_map"]],
   ])("%s", (_name, code, expected) => {
     expect(typesOf(code)).toEqual(expect.arrayContaining(expected));
     expect(regenerate(code)).toBe(code);

@@ -66,8 +66,8 @@ export const dataModule: BlockModule = {
     },
     {
       type: "data_map",
-      message0: "scale %1 from %2 – %3 to %4 – %5",
-      args0: [numberInput("V"), numberInput("A"), numberInput("B"), numberInput("C"), numberInput("D")],
+      message0: "scale %1 from %2 – %3 to %4 – %5 %6 stay in range",
+      args0: [numberInput("V"), numberInput("A"), numberInput("B"), numberInput("C"), numberInput("D"), { type: "field_checkbox", name: "CLAMP", checked: false }],
       inputsInline: true,
       output: "Number",
       style,
@@ -112,8 +112,10 @@ export const dataModule: BlockModule = {
   ],
   generators: {
     data_field: (b, g) => [fieldAccess(g.value(b, "ROW", Order.MEMBER, "{}"), b.getFieldValue("FIELD") || "value"), Order.MEMBER],
-    data_map: (b, g) =>
-      [`map(${g.value(b, "V")}, ${g.value(b, "A")}, ${g.value(b, "B", Order.NONE, "1")}, ${g.value(b, "C")}, ${g.value(b, "D", Order.NONE, "1")})`, Order.FUNCTION_CALL],
+    data_map: (b, g) => {
+      const clamp = b.getFieldValue("CLAMP") === "TRUE" ? ", true" : "";
+      return [`map(${g.value(b, "V")}, ${g.value(b, "A")}, ${g.value(b, "B", Order.NONE, "1")}, ${g.value(b, "C")}, ${g.value(b, "D", Order.NONE, "1")}${clamp})`, Order.FUNCTION_CALL];
+    },
     data_count: (_b, g) => [`${g.rows()}.length`, Order.MEMBER],
     data_each_row_numbered: (b, g) => {
       const row = g.loopVar(b, "ROW");

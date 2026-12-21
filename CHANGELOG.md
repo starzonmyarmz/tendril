@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Added
+
+- The scale block has a “stay in range” box: tick it, and numbers past either end stop at that end instead of going further.
+
 ## [1.8.0] - 2026-12-17
 
 ### Changed

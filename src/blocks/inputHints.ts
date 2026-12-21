@@ -165,6 +165,7 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     B: "Number: the high end of the range it comes from",
     C: "Number: where the low end lands",
     D: "Number: where the high end lands",
+    CLAMP: "True or false: when it’s ticked, numbers past either end stop at where that end lands",
   },
   data_category: { FIELD: "Column: the column whose groups to number", ROW: "Row: the row to read from" },
   data_days: { FIELD: "Column: the column with the dates", ROW: "Row: the row to read from" },

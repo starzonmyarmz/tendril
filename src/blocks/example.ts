@@ -1,5 +1,6 @@
 import { formatNum, sampleText } from "../data/format";
 import type { LoadedData } from "../data/schema";
+import { clamp } from "../lib/math";
 import { DEFAULT_FROM } from "./defs/data";
 import type { Block } from "./engine/model";
 
@@ -110,14 +111,17 @@ function valueOf(block: Block | null, scope: ExampleScope): unknown {
     case "data_count":
       return scope.records.length;
     case "data_map":
-      return numbers(["V", "A", "B", "C", "D"], scaled);
+      return numbers(["V", "A", "B", "C", "D"], (v, a, b, c, d) => scaled(v, a, b, c, d, field("CLAMP") === "TRUE"));
     default:
       return undefined;
   }
 }
 
 /** p5's `map()`. */
-const scaled = (v: number, a: number, b: number, c: number, d: number) => ((v - a) / (b - a)) * (d - c) + c;
+function scaled(v: number, a: number, b: number, c: number, d: number, stay: boolean) {
+  const result = ((v - a) / (b - a)) * (d - c) + c;
+  return stay ? clamp(result, Math.min(c, d), Math.max(c, d)) : result;
+}
 
 /** What a scale block does to one row's value, like `-0.4 → 803.7`. Null when that can't be told without running the sketch. */
 export function scaleExample(scale: Block, scope: ExampleScope): string | null {
@@ -126,7 +130,7 @@ export function scaleExample(scale: Block, scope: ExampleScope): string | null {
   if (value === undefined || (value && typeof value === "object") || !range.every((n) => typeof n === "number")) return null;
   const [a, b, c, d] = range;
   // JavaScript counts an empty value as 0, so the sketch does too.
-  const result = scaled(Number(value), a, b, c, d);
+  const result = scaled(Number(value), a, b, c, d, scale.getFieldValue("CLAMP") === "TRUE");
   return `${sampleText(value) || "empty"} → ${Number.isFinite(result) ? formatNum(result) : "not a number"}`;
 }
 
