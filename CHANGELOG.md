@@ -6,7 +6,12 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ### Added
 
+- A new Numbers block, “x around … at angle … distance …”, gives the x or y of a spot on a circle, so circling something no longer takes a cosine, a sine and four math blocks.
 - The scale block has a “stay in range” box: tick it, and numbers past either end stop at that end instead of going further.
+
+### Changed
+
+- The Halftone Moon example is built from named steps with the new blocks, so it’s easier to read and change.
 
 ## [1.8.0] - 2026-12-17
 

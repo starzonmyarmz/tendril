@@ -151,6 +151,11 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     X2: "Number: the x coordinate of the second point",
     Y2: "Number: the y coordinate of the second point",
   },
+  math_around: {
+    CENTER: "Number: the x or y of the middle to go around",
+    ANGLE: "Number: how far around, in degrees clockwise from the right",
+    DISTANCE: "Number: how far from the middle, in pixels",
+  },
   math_change: { VAR: "Variable: the variable to add to", DELTA: "Number: how much to add, or a negative number to take away" },
   logic_compare: { A: "Value: the first value to compare", B: "Value: the second value to compare" },
   logic_operation: { A: "True or false: the first check", B: "True or false: the second check" },

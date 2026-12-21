@@ -212,6 +212,11 @@ export const LEARN: Record<string, LearnEntry> = {
   math_single: { label: "Square root and absolute", hint: "The square root of a number, or its absolute value: its distance from 0, so -5 gives 5. The menu has a few more.", links: [ref("sqrt"), ref("abs")] },
   math_constrain: { label: "Constrain", hint: "Keeps a number between a low and a high value. Anything past an end becomes that end.", links: [ref("constrain")] },
   math_distance: { label: "Distance", hint: "How far apart two points are, in pixels. In a grid, use it to size or color each cell by how far it is from the center.", links: [ref("dist")] },
+  math_around: {
+    label: "Around a point",
+    hint: "The x or y of a spot on a circle: the middle’s x or y, plus the distance in the angle’s direction. Use one for x and one for y with the same angle and distance to place something on a circle, or with loop progress × 360 to send it around.",
+    links: [L.polar, ref("cos"), ref("sin")],
+  },
   math_modulo: { label: "Remainder", hint: "What’s left over after dividing. Useful for every-other patterns.", links: [L.conditionals] },
   logic_compare: { label: "Compare", hint: "Checks whether two values are equal, bigger or smaller.", links: [L.conditionals] },
   logic_operation: { label: "And / or", hint: "Combines two true-or-false checks.", links: [L.conditionals] },
