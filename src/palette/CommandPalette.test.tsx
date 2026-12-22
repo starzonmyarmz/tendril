@@ -135,6 +135,16 @@ describe("CommandPalette", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  test.each([
+    ["Chromium", { isComposing: true, keyCode: 229 }],
+    ["WebKit", { isComposing: false, keyCode: 229 }],
+  ])("the Enter that confirms a word from an input method doesn't run a command, as %s sends it", async (_, sent) => {
+    await open();
+    fireEvent.keyDown(search(), { key: "Enter", ...sent });
+    expect(run.newSketch).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   test("clicking a command runs it and closes", async () => {
     await open();
     await userEvent.click(screen.getByRole("option", { name: "New sketch" }));

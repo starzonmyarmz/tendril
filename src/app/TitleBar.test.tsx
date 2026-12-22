@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { backend } from "../lib/backend";
@@ -83,6 +83,14 @@ describe("TitleBar", () => {
     expect(getState().current!.meta.title).toBe("Rosette");
     expect(title()).toHaveValue("Rosette");
     expect(backend.writeSketchFiles).toHaveBeenCalledWith("sketch", { "tendril.json": expect.stringContaining("Rosette") });
+  });
+
+  test("confirming a word from an input method keeps the title being edited", async () => {
+    show();
+    await userEvent.type(title(), " 花");
+    fireEvent.keyDown(title(), { key: "Enter", keyCode: 229 });
+    expect(title()).toHaveFocus();
+    expect(getState().current!.meta.title).toBe("Sketch");
   });
 
   test("an empty title is put back instead of saved", async () => {

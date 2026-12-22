@@ -4,6 +4,7 @@ import { allCommands, useCommandsVersion, type Command } from "../app/commands";
 import { loadExamples, type ExampleInfo } from "../app/BrowseView";
 import { actions, getState, useStore } from "../state/store";
 import { Icon } from "../ui/Icon";
+import { isComposing } from "../ui/isComposing";
 import "./palette.css";
 
 interface CommandPaletteProps {
@@ -100,6 +101,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
+    if (isComposing(e.nativeEvent)) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setActive((a) => (flat.length ? (a + 1) % flat.length : 0));

@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useSyncExternalStore } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -170,6 +170,14 @@ describe("BlockView fields", () => {
     await userEvent.type(input, "99{Escape}");
     expect(input).toHaveValue("12");
     expect(top.getFieldValue("NUM")).toBe(12);
+  });
+
+  test("confirming a word from an input method keeps a text field being edited", async () => {
+    show(block("knob_color", { NAME: "ink" }));
+    const input = screen.getByRole("textbox", { name: "color knob" });
+    await userEvent.click(input);
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(input).toHaveFocus();
   });
 
   test("a text field the validator rejects doesn't change the block", async () => {

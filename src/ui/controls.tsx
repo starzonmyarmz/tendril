@@ -4,6 +4,7 @@ import { Icon } from "./Icon";
 import { clamp } from "../lib/math";
 import { createStore } from "../state/createStore";
 import { setState } from "../state/store";
+import { isComposing } from "./isComposing";
 import { trackPointer } from "./trackPointer";
 import { useEscape, useWindowKeydown } from "./useWindowKeydown";
 
@@ -213,7 +214,7 @@ export function NumberField({ value, step, min = -Infinity, max = Infinity, labe
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
-          if (e.key !== "Enter" && e.key !== "Escape") return;
+          if (isComposing(e.nativeEvent) || (e.key !== "Enter" && e.key !== "Escape")) return;
           // Or the same Enter would press the button that gets focus, and Escape would close the dialog around it.
           e.preventDefault();
           refocus.current = true;
@@ -321,7 +322,7 @@ export function Dialog({ title, onClose, children, width = 520 }: DialogProps) {
 
   // Not the cancel event: browsers let a second Escape close the dialog even when the first was prevented.
   useWindowKeydown((e) => {
-    if (e.key !== "Escape" || e.defaultPrevented || openDialogs.get().at(-1) !== ref.current) return;
+    if (e.key !== "Escape" || e.defaultPrevented || isComposing(e) || openDialogs.get().at(-1) !== ref.current) return;
     e.preventDefault();
     onClose();
   });
