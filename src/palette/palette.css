@@ -1,15 +1,7 @@
-.cmdk-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--layer-palette);
-  display: grid;
-  place-items: start center;
-  padding-block-start: 14vh;
-  background: var(--scrim);
-  animation: fade var(--fast) var(--ease);
-}
-
 .cmdk {
+  inset: 0;
+  margin: 14vh auto auto;
+  padding: 0;
   display: flex;
   flex-direction: column;
   width: min(560px, calc(100vw - 48px));
@@ -17,8 +9,14 @@
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-l);
   background: var(--paper-raised);
+  color: var(--ink);
   overflow: hidden;
-  animation: rise var(--calm) var(--ease);
+  animation: dialog-rise var(--calm) var(--ease);
+
+  &::backdrop {
+    background: var(--scrim);
+    animation: fade var(--fast) var(--ease);
+  }
 }
 
 .cmdk-search {

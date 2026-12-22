@@ -94,10 +94,9 @@ Stacking uses named layers, lowest to highest:
 | `--layer-popover` | 40 | Menus, the tutorial coach. |
 | `--layer-context` | 50 | Context menus. |
 | `--layer-dialog` | 80 | The welcome screen. |
-| `--layer-palette` | 85 | The command palette. |
 | `--layer-toast` | 90 | Toasts. |
 
-Dialogs are native modal `<dialog>` elements, which the browser puts above every layer. The rest of the page is inert while one is open, so toasts move into it.
+Dialogs and the command palette are native modal `<dialog>` elements, which the browser puts above every layer. The rest of the page is inert while one is open, so toasts move into it.
 
 Small values (1–9) inside one component’s own stacking context stay raw.
 

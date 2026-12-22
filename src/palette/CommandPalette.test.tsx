@@ -181,7 +181,7 @@ describe("CommandPalette", () => {
     await open();
     await userEvent.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(1);
-    fireEvent.pointerDown(document.body);
+    fireEvent.pointerDown(screen.getByRole("dialog", { name: "Search actions" }), { clientX: 10, clientY: 10 });
     expect(onClose).toHaveBeenCalledTimes(2);
     expect(run.newSketch).not.toHaveBeenCalled();
   });

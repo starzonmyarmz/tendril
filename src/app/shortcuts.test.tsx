@@ -110,6 +110,7 @@ test("a held key saves or makes a sketch once", () => {
 test("the palette opens and closes, but not over a dialog", () => {
   expect(press("mod+k")).toEqual(["kept"]);
   expect(getState().paletteOpen).toBe(true);
+  openDialogs.set([document.createElement("dialog")]);
   press("mod+k");
   expect(getState().paletteOpen).toBe(false);
   openDialogs.set([document.createElement("dialog")]);
@@ -191,6 +192,13 @@ test("Space is for the button that has the focus, unless a click put it there", 
   expect(press(" ", button())).toEqual(["togglePlay", "kept"]);
   press("Tab", button());
   expect(press(" ", button())).toEqual([]);
+});
+
+test("a click in a dialog doesn't change that, because the button gets focus back", () => {
+  const { container } = render(<dialog open>Restart from the beginning</dialog>);
+  button().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  container.querySelector("dialog")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  expect(press(" ", button())).toEqual(["togglePlay", "kept"]);
 });
 
 test("a click from before the listener restarted doesn't count", () => {

@@ -294,21 +294,14 @@ export function useDismiss(open: boolean, onClose: () => void, ref: RefObject<HT
   useEscape(onClose, open);
 }
 
-interface DialogProps {
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-  width?: number;
-}
-
 /** The top one is last. */
 export const openDialogs = createStore<HTMLDialogElement[]>([]);
 
-export function Dialog({ title, onClose, children, width = 520 }: DialogProps) {
+/** Shows a `<dialog>` as a modal while it's mounted. Escape or a press outside closes it. */
+export function useModal(onClose: () => void) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
 
-  // The content waits for showModal(), because autoFocus does nothing in a closed dialog.
   useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
@@ -327,16 +320,28 @@ export function Dialog({ title, onClose, children, width = 520 }: DialogProps) {
     onClose();
   });
 
+  function onPointerDown(e: React.PointerEvent<HTMLDialogElement>) {
+    if (e.target === e.currentTarget && !isInside(e, e.currentTarget)) onClose();
+  }
+
+  return {
+    /** Content with autoFocus waits for this, because autoFocus does nothing in a closed dialog. */
+    open,
+    modalProps: { ref, onPointerDown },
+  };
+}
+
+interface DialogProps {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  width?: number;
+}
+
+export function Dialog({ title, onClose, children, width = 520 }: DialogProps) {
+  const { open, modalProps } = useModal(onClose);
   return (
-    <dialog
-      ref={ref}
-      className="dialog"
-      aria-label={title}
-      style={{ width }}
-      onPointerDown={(e) => {
-        if (e.target === e.currentTarget && !isInside(e, e.currentTarget)) onClose();
-      }}
-    >
+    <dialog className="dialog" aria-label={title} style={{ width }} {...modalProps}>
       <header className="dialog-head">
         <h2>{title}</h2>
         <IconButton icon="close" label="Close" onClick={onClose} />

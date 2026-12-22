@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { allCommands, useCommandsVersion, type Command } from "../app/commands";
 import { loadExamples, type ExampleInfo } from "../app/BrowseView";
 import { actions, getState, useStore } from "../state/store";
+import { useModal } from "../ui/controls";
 import { Icon } from "../ui/Icon";
 import { isComposing } from "../ui/isComposing";
 import "./palette.css";
@@ -30,7 +31,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const { open, modalProps } = useModal(onClose);
 
   useEffect(() => {
     loadExamples().then(setExamples);
@@ -86,14 +87,6 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
     listRef.current?.querySelector(".cmdk-item.is-active")?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node)) onClose();
-    };
-    window.addEventListener("pointerdown", onDown, true);
-    return () => window.removeEventListener("pointerdown", onDown, true);
-  }, [onClose]);
-
   function run(cmd: Command | undefined) {
     if (!cmd) return;
     onClose();
@@ -111,10 +104,6 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
     } else if (e.key === "Enter") {
       e.preventDefault();
       run(flat[active]);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      onClose();
     }
   }
 
@@ -122,71 +111,73 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
   const activeId = flat[active] ? `cmdk-${flat[active].id}` : undefined;
 
   return (
-    <div className="cmdk-backdrop">
-      <div ref={panelRef} className="cmdk" role="dialog" aria-modal="true" aria-label="Search actions">
-        <div className="cmdk-search">
-          <Icon name="search" size={16} />
-          <input
-            autoFocus
-            className="cmdk-input"
-            placeholder="Search actions, sketches and examples"
-            aria-label="Search actions, sketches and examples"
-            role="combobox"
-            aria-expanded="true"
-            aria-controls="cmdk-list"
-            aria-activedescendant={activeId}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={onKeyDown}
-          />
-        </div>
-        <div ref={listRef} id="cmdk-list" className="cmdk-list" role="listbox" aria-label="Results">
-          {flat.length === 0 && <p className="cmdk-empty">Nothing matches “{query}”.</p>}
-          {groups.map((g) => (
-            <div key={g.group} className="cmdk-group" role="group" aria-label={g.group}>
-              <div className="cmdk-group-label eyebrow" aria-hidden="true">
-                {g.group}
+    <dialog className="cmdk" aria-label="Search actions" {...modalProps}>
+      {open && (
+        <>
+          <div className="cmdk-search">
+            <Icon name="search" size={16} />
+            <input
+              autoFocus
+              className="cmdk-input"
+              placeholder="Search actions, sketches and examples"
+              aria-label="Search actions, sketches and examples"
+              role="combobox"
+              aria-expanded="true"
+              aria-controls="cmdk-list"
+              aria-activedescendant={activeId}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={onKeyDown}
+            />
+          </div>
+          <div ref={listRef} id="cmdk-list" className="cmdk-list" role="listbox" tabIndex={-1} aria-label="Results">
+            {flat.length === 0 && <p className="cmdk-empty">Nothing matches “{query}”.</p>}
+            {groups.map((g) => (
+              <div key={g.group} className="cmdk-group" role="group" aria-label={g.group}>
+                <div className="cmdk-group-label eyebrow" aria-hidden="true">
+                  {g.group}
+                </div>
+                {g.items.map((cmd) => {
+                  index++;
+                  const i = index;
+                  return (
+                    <div
+                      key={cmd.id}
+                      id={`cmdk-${cmd.id}`}
+                      role="option"
+                      aria-selected={i === active}
+                      className={clsx("cmdk-item", i === active && "is-active")}
+                      onPointerMove={() => i !== active && setActive(i)}
+                      onClick={() => run(cmd)}
+                    >
+                      <span className="cmdk-title">{cmd.title}</span>
+                      {cmd.shortcut && (
+                        <span className="cmdk-shortcut">
+                          {shortcutKeys(cmd.shortcut).map((k) => (
+                            <kbd key={k}>{k}</kbd>
+                          ))}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-              {g.items.map((cmd) => {
-                index++;
-                const i = index;
-                return (
-                  <div
-                    key={cmd.id}
-                    id={`cmdk-${cmd.id}`}
-                    role="option"
-                    aria-selected={i === active}
-                    className={clsx("cmdk-item", i === active && "is-active")}
-                    onPointerMove={() => i !== active && setActive(i)}
-                    onClick={() => run(cmd)}
-                  >
-                    <span className="cmdk-title">{cmd.title}</span>
-                    {cmd.shortcut && (
-                      <span className="cmdk-shortcut">
-                        {shortcutKeys(cmd.shortcut).map((k) => (
-                          <kbd key={k}>{k}</kbd>
-                        ))}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-        <div className="cmdk-foot" aria-hidden="true">
-          <span>
-            <kbd>↑</kbd> <kbd>↓</kbd> to move
-          </span>
-          <span>
-            <kbd>↵</kbd> to run
-          </span>
-          <span>
-            <kbd>esc</kbd> to close
-          </span>
-        </div>
-      </div>
-    </div>
+            ))}
+          </div>
+          <div className="cmdk-foot" aria-hidden="true">
+            <span>
+              <kbd>↑</kbd> <kbd>↓</kbd> to move
+            </span>
+            <span>
+              <kbd>↵</kbd> to run
+            </span>
+            <span>
+              <kbd>esc</kbd> to close
+            </span>
+          </div>
+        </>
+      )}
+    </dialog>
   );
 }
 

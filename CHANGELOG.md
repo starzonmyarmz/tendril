@@ -7,6 +7,7 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 ### Fixed
 
 - When you type Japanese, Chinese or Korean, the Enter that confirms a word no longer runs a command in the command palette, or stops you editing a sketch’s title or a block’s text.
+- Tab no longer leaves the command palette for the buttons behind it, and closing the palette puts you back where you were.
 
 ## [1.9.0] - 2026-12-21
 
