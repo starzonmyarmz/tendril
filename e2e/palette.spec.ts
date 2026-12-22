@@ -28,6 +28,34 @@ test("Escape closes the command palette", async ({ page }) => {
   await expect(palette).toBeHidden();
 });
 
+test("Tab stays in the command palette, and closing it gives focus back", async ({ page }) => {
+  await openKnobsSketch(page);
+  const slider = page.getByRole("slider", { name: "Size" });
+  await slider.focus();
+  await page.keyboard.press("ControlOrMeta+k");
+  const palette = page.getByRole("dialog", { name: "Search actions" });
+  await expect(page.getByRole("combobox", { name: "Search actions, sketches and examples" })).toBeFocused();
+
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press("Tab");
+    const behind = await palette.evaluate((el) => document.activeElement !== document.body && !el.contains(document.activeElement));
+    expect(behind).toBe(false);
+  }
+
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(palette).toBeHidden();
+  await expect(slider).toBeFocused();
+});
+
+test("a press outside closes the command palette", async ({ page }) => {
+  await openKnobsSketch(page);
+  await page.keyboard.press("ControlOrMeta+k");
+  const palette = page.getByRole("dialog", { name: "Search actions" });
+  await expect(palette).toBeVisible();
+  await page.mouse.click(5, 300);
+  await expect(palette).toBeHidden();
+});
+
 test("a sketch with no randomness has no New seed command or R shortcut", async ({ page }) => {
   await openKnobsSketch(page, { random: false });
   await expect(page.getByRole("button", { name: /^Seed: / })).toHaveCount(0);

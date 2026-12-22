@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import clsx from "clsx";
 import { sketchData, useSketchData } from "../../data/store";
 import { Select } from "../../ui/controls";
+import { isComposing } from "../../ui/isComposing";
 import { knobNames, knobOutput, wouldLoop } from "../defs/knobs";
 import { placesIn, stepNumber, type FieldSpec } from "../engine/fields";
 import type { Block, Workspace } from "../engine/model";
@@ -110,6 +111,7 @@ function TextField({ block, spec, value, disabled, label, hint }: TextFieldProps
         if (v !== null) commit(ws, block, spec.name, v);
       }}
       onKeyDown={(e) => {
+        if (isComposing(e.nativeEvent)) return;
         if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
       }}
     />
@@ -158,6 +160,7 @@ function NumberInput({ block, name, value, disabled, label, hint }: NumberInputP
       }}
       onBlur={done}
       onKeyDown={(e) => {
+        if (isComposing(e.nativeEvent)) return;
         if (e.key === "ArrowUp" || e.key === "ArrowDown") {
           e.preventDefault();
           step((e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 10 : 1));

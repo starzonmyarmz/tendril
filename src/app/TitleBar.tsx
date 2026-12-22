@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { actions, isSidebarOpen, useStore, type View } from "../state/store";
 import { IconButton, Button } from "../ui/controls";
+import { isComposing } from "../ui/isComposing";
 import { isMac } from "./commands";
 import { SHORTCUTS } from "./shortcuts";
 
@@ -82,6 +83,7 @@ function SketchTitle({ title }: { title: string }) {
         canceled.current = false;
       }}
       onKeyDown={(e) => {
+        if (isComposing(e.nativeEvent)) return;
         if (e.key === "Enter") e.currentTarget.blur();
         if (e.key === "Escape") {
           canceled.current = true;

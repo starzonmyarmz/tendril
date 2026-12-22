@@ -4,6 +4,7 @@ import { Icon } from "./Icon";
 import { clamp } from "../lib/math";
 import { createStore } from "../state/createStore";
 import { setState } from "../state/store";
+import { isComposing } from "./isComposing";
 import { trackPointer } from "./trackPointer";
 import { useEscape, useWindowKeydown } from "./useWindowKeydown";
 
@@ -213,7 +214,7 @@ export function NumberField({ value, step, min = -Infinity, max = Infinity, labe
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
-          if (e.key !== "Enter" && e.key !== "Escape") return;
+          if (isComposing(e.nativeEvent) || (e.key !== "Enter" && e.key !== "Escape")) return;
           // Or the same Enter would press the button that gets focus, and Escape would close the dialog around it.
           e.preventDefault();
           refocus.current = true;
@@ -293,21 +294,14 @@ export function useDismiss(open: boolean, onClose: () => void, ref: RefObject<HT
   useEscape(onClose, open);
 }
 
-interface DialogProps {
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-  width?: number;
-}
-
 /** The top one is last. */
 export const openDialogs = createStore<HTMLDialogElement[]>([]);
 
-export function Dialog({ title, onClose, children, width = 520 }: DialogProps) {
+/** Shows a `<dialog>` as a modal while it's mounted. Escape or a press outside closes it. */
+export function useModal(onClose: () => void) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
 
-  // The content waits for showModal(), because autoFocus does nothing in a closed dialog.
   useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
@@ -321,21 +315,33 @@ export function Dialog({ title, onClose, children, width = 520 }: DialogProps) {
 
   // Not the cancel event: browsers let a second Escape close the dialog even when the first was prevented.
   useWindowKeydown((e) => {
-    if (e.key !== "Escape" || e.defaultPrevented || openDialogs.get().at(-1) !== ref.current) return;
+    if (e.key !== "Escape" || e.defaultPrevented || isComposing(e) || openDialogs.get().at(-1) !== ref.current) return;
     e.preventDefault();
     onClose();
   });
 
+  function onPointerDown(e: React.PointerEvent<HTMLDialogElement>) {
+    if (e.target === e.currentTarget && !isInside(e, e.currentTarget)) onClose();
+  }
+
+  return {
+    /** Content with autoFocus waits for this, because autoFocus does nothing in a closed dialog. */
+    open,
+    modalProps: { ref, onPointerDown },
+  };
+}
+
+interface DialogProps {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  width?: number;
+}
+
+export function Dialog({ title, onClose, children, width = 520 }: DialogProps) {
+  const { open, modalProps } = useModal(onClose);
   return (
-    <dialog
-      ref={ref}
-      className="dialog"
-      aria-label={title}
-      style={{ width }}
-      onPointerDown={(e) => {
-        if (e.target === e.currentTarget && !isInside(e, e.currentTarget)) onClose();
-      }}
-    >
+    <dialog className="dialog" aria-label={title} style={{ width }} {...modalProps}>
       <header className="dialog-head">
         <h2>{title}</h2>
         <IconButton icon="close" label="Close" onClick={onClose} />

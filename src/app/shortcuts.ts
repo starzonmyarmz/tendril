@@ -43,7 +43,8 @@ const canUndoHere = (e: KeyboardEvent) => inPlay() && !getState().paletteOpen &&
 export const SHORTCUTS = {
   palette: withMod("k", {
     run: () => {
-      if (!openDialogs.get().length) setState((s) => ({ paletteOpen: !s.paletteOpen }));
+      const { paletteOpen } = getState();
+      if (paletteOpen || !openDialogs.get().length) setState({ paletteOpen: !paletteOpen });
     },
   }),
   saveVersion: withMod("s", {
@@ -124,7 +125,9 @@ function isForButton(e: KeyboardEvent) {
 }
 
 function onPointerDown(e: PointerEvent) {
-  clicked = (e.target as Element).closest("button");
+  const target = e.target as Element;
+  // A dialog gives focus back to the button from before it, so that click still counts.
+  if (!target.closest("dialog")) clicked = target.closest("button");
 }
 
 function onKey(e: KeyboardEvent) {
