@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { frameSource } from "../lib/sketchFormat";
-import { buildSrcdoc } from "./srcdoc";
+import { buildSrcdoc, SKETCH_SANDBOX } from "./srcdoc";
 import { sketchInit } from "./sketchInit";
 import { FrameController, onFrameMessage, uid } from "./bridge";
 import { repeatKey } from "./forwardKeys";
@@ -52,14 +52,15 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
     // Rebuild only on a new revision: params and seed go over postMessage.
   }, [frameId]);
 
-  useEffect(() => {
+  // Before the page can send anything: a request for a frame that nobody hears would stop the sketch.
+  useLayoutEffect(() => {
     const controller = new FrameController(frameId);
     liveController.current = controller;
     controller.iframe = ref.current;
     registerLiveSender((msg) => controller.send(msg as never));
     patchRuntime({ error: null, errorLine: null, ready: false });
 
-    const off = onFrameMessage(frameId, (m) => {
+    const off = onFrameMessage(controller, (m) => {
       switch (m.type) {
         case "ready":
           actions.setSchema(m.schema || {}, m.values);
@@ -87,6 +88,9 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
         }
         case "key":
           repeatKey(ref.current, m.pressed);
+          break;
+        case "wantFrame":
+          requestAnimationFrame(() => controller.send({ type: "animationFrame" }));
           break;
         case "error":
           patchRuntime({ error: m.message || "Something went wrong", errorLine: Number.isInteger(m.line) && m.line! > 0 ? m.line! : null });
@@ -124,7 +128,8 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
       className={className}
       title={current.meta.title}
       srcDoc={srcdoc}
-      sandbox="allow-scripts allow-same-origin"
+      sandbox={SKETCH_SANDBOX}
+      allow="accelerometer; autoplay; camera; clipboard-write; fullscreen; gamepad; geolocation; gyroscope; magnetometer; microphone; midi"
     />
   );
 }

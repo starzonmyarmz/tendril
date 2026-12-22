@@ -4,6 +4,14 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Changed
+
+- What a sketch keeps with `storeItem()` or `localStorage` now lasts only until it reloads in Tendril. Exported pages still remember it.
+
+### Security
+
+- Sketches run on their own, apart from the rest of Tendril. Before, code in a sketch from someone else could have read or changed files on your computer once you opened it or its picture was drawn.
+
 ## [1.9.0] - 2026-12-21
 
 ### Added

@@ -1,5 +1,5 @@
 import type { SketchInit } from "./sketchInit";
-import { buildSrcdoc, type FrameInit } from "./srcdoc";
+import { buildSrcdoc, SKETCH_SANDBOX, type FrameInit } from "./srcdoc";
 import { FrameController, onFrameMessage, uid, type SketchMessage } from "./bridge";
 
 export interface OffscreenSource {
@@ -12,6 +12,7 @@ function mountHidden(src: OffscreenSource, init: FrameInit, width = 400, height 
   const iframe = document.createElement("iframe");
   iframe.setAttribute("aria-hidden", "true");
   iframe.tabIndex = -1;
+  iframe.setAttribute("sandbox", SKETCH_SANDBOX);
   Object.assign(iframe.style, {
     position: "fixed",
     left: "-10000px",
@@ -27,9 +28,9 @@ function mountHidden(src: OffscreenSource, init: FrameInit, width = 400, height 
   return iframe;
 }
 
-function waitFor(frameId: string, types: SketchMessage["type"][], timeoutMs: number, signal?: AbortSignal): Promise<SketchMessage> {
+function waitFor(frameId: string, iframe: HTMLIFrameElement, types: SketchMessage["type"][], timeoutMs: number, signal?: AbortSignal): Promise<SketchMessage> {
   return new Promise((resolve, reject) => {
-    const off = onFrameMessage(frameId, (m) => {
+    const off = onFrameMessage({ frameId, iframe }, (m) => {
       if (m.type === "error") {
         stop();
         reject(new Error(m.message || "The sketch has an error."));
@@ -71,7 +72,7 @@ export function renderThumbnail(src: OffscreenSource, init: SketchInit, thumbWid
     const frameId = uid("thumb");
     const iframe = mountHidden(src, { ...init, frameId, mode: "thumbnail", thumbWidth, paused: true });
     try {
-      const m = await waitFor(frameId, ["thumbnail"], 15000, signal);
+      const m = await waitFor(frameId, iframe, ["thumbnail"], 15000, signal);
       return m.dataUrl!;
     } finally {
       iframe.remove();
@@ -84,7 +85,7 @@ export function renderSvg(src: OffscreenSource, init: SketchInit): Promise<strin
     const frameId = uid("svg");
     const iframe = mountHidden(src, { ...init, frameId, mode: "svg", paused: true });
     try {
-      const m = await waitFor(frameId, ["svg"], 60000);
+      const m = await waitFor(frameId, iframe, ["svg"], 60000);
       if (m.error) throw new Error(m.error);
       return m.svg!;
     } finally {
@@ -95,8 +96,8 @@ export function renderSvg(src: OffscreenSource, init: SketchInit): Promise<strin
 
 export async function mountExportFrame(src: OffscreenSource, init: SketchInit) {
   const frameId = uid("export");
-  const ready = waitFor(frameId, ["firstFrame"], 30000);
   const iframe = mountHidden(src, { ...init, frameId, mode: "export", paused: true });
+  const ready = waitFor(frameId, iframe, ["firstFrame"], 30000);
   const controller = new FrameController(frameId);
   controller.iframe = iframe;
   try {

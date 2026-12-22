@@ -39,8 +39,11 @@ test("right-clicking the canvas shows the frame rate, and keeps it after a reloa
 
   await canvas.click({ button: "right" });
   await expect(item).toBeVisible();
-  await canvas.click({ position: { x: 5, y: 5 }, force: true });
-  await expect(item).toBeHidden();
+  // Chromium takes a frame to stop sending presses to the sketch, so a click right after the menu opens can miss.
+  await expect(async () => {
+    await canvas.click({ position: { x: 5, y: 5 }, force: true });
+    await expect(item).toBeHidden({ timeout: 500 });
+  }).toPass();
 
   await page.getByRole("region", { name: "Canvas" }).click({ button: "right", position: { x: 8, y: 8 } });
   await expect(item).toBeFocused();

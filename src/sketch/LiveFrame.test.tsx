@@ -7,9 +7,10 @@ vi.mock("../lib/backend", () => ({ backend: { writeSketchFiles: vi.fn(async () =
 vi.mock("../app/VariationStrip", () => ({ VariationStrip: () => null }));
 
 function sketchIsReady(width: unknown, height: unknown) {
-  const frameId = /"frameId":"([^"]+)"/.exec(screen.getByTitle("Sketch").getAttribute("srcdoc")!)![1];
+  const iframe = screen.getByTitle<HTMLIFrameElement>("Sketch");
+  const frameId = /"frameId":"([^"]+)"/.exec(iframe.getAttribute("srcdoc")!)![1];
   act(() => {
-    window.dispatchEvent(new MessageEvent("message", { data: { source: "tendril-sketch", type: "ready", frameId, width, height } }));
+    window.dispatchEvent(new MessageEvent("message", { data: { source: "tendril-sketch", type: "ready", frameId, width, height }, source: iframe.contentWindow }));
   });
 }
 
@@ -19,6 +20,18 @@ beforeEach(() => {
     compare: null,
     runtime: { ...s.runtime, width: 0, height: 0, ready: false },
   }));
+});
+
+test("the sketch's page can't reach the app's", () => {
+  render(<Stage />);
+  expect(screen.getByTitle("Sketch")).toHaveAttribute("sandbox", "allow-scripts");
+});
+
+test("a sketch can still copy and find where it is, but not read what was copied", () => {
+  render(<Stage />);
+  const allowed = screen.getByTitle("Sketch").getAttribute("allow")!.split("; ");
+  expect(allowed).toEqual(expect.arrayContaining(["clipboard-write", "geolocation"]));
+  expect(allowed).not.toContain("clipboard-read");
 });
 
 describe("the size a sketch reports", () => {

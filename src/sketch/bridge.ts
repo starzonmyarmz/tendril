@@ -4,7 +4,7 @@ import type { SketchKey } from "./forwardKeys";
 export interface SketchMessage {
   source: "tendril-sketch";
   frameId: string;
-  type: "ready" | "schema" | "loop" | "tick" | "error" | "contextmenu" | "key" | "firstFrame" | "thumbnail" | "svg" | "frame";
+  type: "ready" | "schema" | "loop" | "tick" | "error" | "contextmenu" | "key" | "wantFrame" | "firstFrame" | "thumbnail" | "svg" | "frame";
   schema?: KnobSchema;
   values?: KnobValues;
   loopSeconds?: number;
@@ -29,28 +29,31 @@ export interface SketchMessage {
 
 type Handler = (m: SketchMessage) => void;
 
-const handlers = new Map<string, Set<Handler>>();
+/** A sketch's iframe, and the ID its messages carry. */
+interface Frame {
+  frameId: string;
+  iframe: HTMLIFrameElement | null;
+}
+
+const listeners = new Set<(ev: MessageEvent) => void>();
 let listening = false;
 
 function ensureListening() {
   if (listening) return;
   listening = true;
-  window.addEventListener("message", (ev) => {
-    const m = ev.data as SketchMessage;
-    if (!m || m.source !== "tendril-sketch" || !m.frameId) return;
-    handlers.get(m.frameId)?.forEach((h) => h(m));
-  });
+  window.addEventListener("message", (ev) => listeners.forEach((l) => l(ev)));
 }
 
-export function onFrameMessage(frameId: string, handler: Handler) {
+/** Hears only what the frame's own page sends, so one sketch can't answer for another. */
+export function onFrameMessage(frame: Frame, handler: Handler) {
   ensureListening();
-  let set = handlers.get(frameId);
-  if (!set) handlers.set(frameId, (set = new Set()));
-  set.add(handler);
-  return () => {
-    set!.delete(handler);
-    if (!set!.size) handlers.delete(frameId);
+  const listener = (ev: MessageEvent) => {
+    const m = ev.data as SketchMessage;
+    if (m?.source !== "tendril-sketch" || m.frameId !== frame.frameId) return;
+    if (ev.source && ev.source === frame.iframe?.contentWindow) handler(m);
   };
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
 }
 
 let counter = 0;
@@ -69,6 +72,7 @@ export type HostMessage =
   | { type: "setTime"; time: number; replay?: boolean }
   | { type: "setSpeed"; speed: number }
   | { type: "restart" }
+  | { type: "animationFrame" }
   | { type: "capture"; scale?: number; requestId: string; time?: number }
   | { type: "picture"; width: number; requestId: string }
   | { type: "renderFrame"; time: number; requestId: string };
@@ -85,7 +89,7 @@ export class FrameController {
 
   request(msg: HostMessage & { requestId: string }, timeoutMs = 30000): Promise<SketchMessage> {
     return new Promise((resolve, reject) => {
-      const off = onFrameMessage(this.frameId, (m) => {
+      const off = onFrameMessage(this, (m) => {
         if (m.requestId === msg.requestId && (m.type === "frame" || m.type === "svg")) {
           off();
           clearTimeout(timer);
