@@ -11,6 +11,8 @@ interface LoadOptions {
   source?: string;
   canvas?: { width: number; height: number; toDataURL: () => string } | null;
   extra?: Record<string, unknown>;
+  /** Whether reading localStorage throws, as it does in the app's frame. */
+  noStorage?: boolean;
 }
 
 function mulberry32(seed: number) {
@@ -64,6 +66,13 @@ function load(opts: LoadOptions = {}) {
     setup: () => calls.setup++,
     ...opts.extra,
   };
+  if (opts.noStorage)
+    Object.defineProperty(win, "localStorage", {
+      configurable: true,
+      get: () => {
+        throw new Error("SecurityError");
+      },
+    });
   win.parent = hosted ? { postMessage: (m: Any) => posted.push(m) } : win;
   const fn: Any = { _svgCaptureAdapters: () => ({}) };
   if (opts.p5) win.p5 = { registerAddon: (addon: Any) => addon(win.p5, fn, hooks) };
@@ -1587,6 +1596,116 @@ describe("p5 hooks", () => {
     t.send({ type: "play" });
     t.hooks.postdraw.call(self);
     expect(t.sent("tick")[1].fps).toBe(60);
+  });
+});
+
+describe("animation frames", () => {
+  test("come from the app, once for everything that asked", () => {
+    const t = load({ init: { mode: "live" } });
+    const ran: string[] = [];
+    t.win.requestAnimationFrame(() => {
+      ran.push("a");
+      t.win.requestAnimationFrame(() => ran.push("next"));
+    });
+    t.win.requestAnimationFrame(() => ran.push("b"));
+    expect(t.sent("wantFrame")).toHaveLength(1);
+    t.send({ type: "animationFrame" });
+    expect(ran).toEqual(["a", "b"]);
+    expect(t.sent("wantFrame")).toHaveLength(2);
+    t.send({ type: "animationFrame" });
+    expect(ran).toEqual(["a", "b", "next"]);
+  });
+
+  test("can be canceled, even by one that runs in the same frame", () => {
+    const t = load({ init: { mode: "live" } });
+    const later = vi.fn();
+    let id = 0;
+    t.win.requestAnimationFrame(() => t.win.cancelAnimationFrame(id));
+    id = t.win.requestAnimationFrame(later);
+    t.send({ type: "animationFrame" });
+    expect(later).not.toHaveBeenCalled();
+  });
+
+  test("keep going after one fails, which is reported", () => {
+    const t = load({ init: { mode: "live" } });
+    const next = vi.fn();
+    t.win.requestAnimationFrame(() => {
+      throw new Error("oops");
+    });
+    t.win.requestAnimationFrame(next);
+    t.send({ type: "animationFrame" });
+    expect(next).toHaveBeenCalledOnce();
+    expect(t.sent("error")).toEqual([expect.objectContaining({ message: "oops" })]);
+  });
+
+  test.each([["a thumbnail", { init: { mode: "thumbnail" } }], ["a page outside Tendril", { hosted: false }]])("are the browser's own in %s", (_, opts) => {
+    expect(load(opts).win.requestAnimationFrame).toBeUndefined();
+  });
+});
+
+describe("localStorage", () => {
+  test("works in the app's frame, which has none of its own", () => {
+    const { localStorage } = load({ noStorage: true }).win;
+    expect(localStorage.getItem("best")).toBeNull();
+    localStorage.setItem("best", 12);
+    expect(localStorage.getItem("best")).toBe("12");
+    expect([localStorage.length, localStorage.key(0), localStorage.key(1)]).toEqual([1, "best", null]);
+    localStorage.removeItem("best");
+    expect(localStorage.length).toBe(0);
+  });
+
+  test("lists what's kept as properties, which p5's clearStorage() goes by", () => {
+    const { localStorage } = load({ noStorage: true }).win;
+    localStorage.setItem("score", 3);
+    localStorage.best = 5;
+    expect(Object.keys(localStorage)).toEqual(["score", "best"]);
+    expect([localStorage.score, localStorage.getItem("best"), localStorage.missing]).toEqual(["3", "5", undefined]);
+    expect(["score" in localStorage, "missing" in localStorage]).toEqual([true, false]);
+    delete localStorage.score;
+    expect(localStorage.getItem("score")).toBeNull();
+    localStorage.clear();
+    expect(Object.keys(localStorage)).toEqual([]);
+  });
+
+  test("is the browser's own outside Tendril", () => {
+    const own = {};
+    expect(load({ hosted: false, extra: { localStorage: own } }).win.localStorage).toBe(own);
+  });
+});
+
+describe("keys pressed in the sketch", () => {
+  function press(t: ReturnType<typeof load>, key: string, more: Record<string, unknown> = {}) {
+    const ev = { key, target: { closest: () => null }, preventDefault: vi.fn(), ...more };
+    t.listeners.keydown?.forEach((fn) => fn(ev));
+    return { prevented: ev.preventDefault.mock.calls.length > 0, sent: t.sent("key").map((m) => m.pressed.key) };
+  }
+  const inField = (matches: string) => ({ target: { closest: (fields: string) => (fields.split(", ").includes(matches) ? {} : null) } });
+  const live = (sketch = false) => load({ init: { mode: "live", keys: { app: ["k", "z"], sketch } } });
+
+  test("go to the app, which gets to use its own shortcuts first", () => {
+    expect(press(live(), "k", { metaKey: true })).toEqual({ prevented: true, sent: ["k"] });
+    expect(press(live(), " ")).toEqual({ prevented: true, sent: [" "] });
+    expect(press(live(), "f")).toEqual({ prevented: false, sent: ["f"] });
+  });
+
+  test("leave shortcuts the app doesn't have to the system", () => {
+    expect(press(live(), "q", { metaKey: true }).prevented).toBe(false);
+  });
+
+  test("stay with a sketch that listens for them, except shortcuts and Escape", () => {
+    expect(press(live(true), "f").sent).toEqual([]);
+    expect(press(live(true), "k", { ctrlKey: true }).sent).toEqual(["k"]);
+    expect(press(live(true), "Escape").sent).toEqual(["Escape"]);
+  });
+
+  test("stay with a field the sketch made, along with its undo", () => {
+    expect(press(live(), "f", inField("textarea")).sent).toEqual([]);
+    expect(press(live(), "z", { metaKey: true, ...inField("textarea") })).toEqual({ prevented: false, sent: [] });
+    expect(press(live(), "k", { metaKey: true, ...inField("textarea") }).sent).toEqual(["k"]);
+  });
+
+  test("aren't listened for in a thumbnail", () => {
+    expect(load({ init: { mode: "thumbnail" } }).listeners.keydown).toBeUndefined();
   });
 });
 

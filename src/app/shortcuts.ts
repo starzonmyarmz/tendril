@@ -6,6 +6,8 @@ import { modKey, REDO_SHORTCUT } from "./commands";
 import { openSettings } from "./openSettings";
 
 export interface Shortcut {
+  /** The key pressed with ⌘ or Ctrl, if that's how it's pressed. */
+  mod?: string;
   /** As menus and tooltips show it. */
   label: string;
   matches: (e: KeyboardEvent) => boolean;
@@ -22,6 +24,7 @@ type ShortcutOptions = Partial<Shortcut> & Pick<Shortcut, "run">;
 /** A key with ⌘ or Ctrl. Unless it's `exact`, Shift and Alt don't matter. */
 function withMod(key: string, { exact = false, ...rest }: ShortcutOptions & { exact?: boolean }): Shortcut {
   return {
+    mod: key,
     label: modKey + key.toUpperCase(),
     matches: (e) => isMod(e) && e.key.toLowerCase() === key && !(exact && (e.shiftKey || e.altKey)),
     ...rest,
@@ -83,6 +86,9 @@ export const SHORTCUTS = {
   step: plain(".", { when: inPlay, run: () => actions.step(1) }),
   leaveFocus: plain("Escape", { when: () => getState().focusMode, run: () => setState({ focusMode: false }) }),
 };
+
+/** Every key the app uses with ⌘ or Ctrl. */
+export const MOD_KEYS = Object.values(SHORTCUTS).flatMap((s) => s.mod ?? []);
 
 function viewShortcut(key: string, view: "canvas" | "blocks") {
   return withMod(key, {

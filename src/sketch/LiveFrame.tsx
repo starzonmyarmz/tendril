@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { frameSource } from "../lib/sketchFormat";
-import { buildSrcdoc } from "./srcdoc";
+import { buildSrcdoc, SKETCH_SANDBOX } from "./srcdoc";
 import { sketchInit } from "./sketchInit";
 import { FrameController, onFrameMessage, uid } from "./bridge";
-import { forwardKeys } from "./forwardKeys";
+import { repeatKey } from "./forwardKeys";
+import { MOD_KEYS } from "../app/shortcuts";
 import { usesKeyboard } from "../lib/usesKeyboard";
 import { actions, getState, patchRuntime, registerLiveSender, useStore } from "../state/store";
 
@@ -45,19 +46,21 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
         ...sketchInit(current, { paused: s.paused, time: s.runtime.time }),
         frameId,
         mode: "live",
+        keys: { app: MOD_KEYS, sketch: usesKeyboard(current.files["sketch.js"]) },
       },
     });
     // Rebuild only on a new revision: params and seed go over postMessage.
   }, [frameId]);
 
-  useEffect(() => {
+  // Before the page can send anything: a request for a frame that nobody hears would stop the sketch.
+  useLayoutEffect(() => {
     const controller = new FrameController(frameId);
     liveController.current = controller;
     controller.iframe = ref.current;
     registerLiveSender((msg) => controller.send(msg as never));
     patchRuntime({ error: null, errorLine: null, ready: false });
 
-    const off = onFrameMessage(frameId, (m) => {
+    const off = onFrameMessage(controller, (m) => {
       switch (m.type) {
         case "ready":
           actions.setSchema(m.schema || {}, m.values);
@@ -83,6 +86,12 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
           if (box) contextMenu.current?.({ x: Math.round(box.left + (m.x ?? 0)), y: Math.round(box.top + (m.y ?? 0)) });
           break;
         }
+        case "key":
+          repeatKey(ref.current, m.pressed);
+          break;
+        case "wantFrame":
+          requestAnimationFrame(() => controller.send({ type: "animationFrame" }));
+          break;
         case "error":
           patchRuntime({ error: m.message || "Something went wrong", errorLine: Number.isInteger(m.line) && m.line! > 0 ? m.line! : null });
           break;
@@ -99,12 +108,16 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
 
   useEffect(() => {
     if (!ready) return;
-    const timer = setTimeout(() => {
+    let outdated = false;
+    const timer = setTimeout(async () => {
       if (getState().runtime.error) return;
-      const picture = liveController.current?.picture(THUMB_WIDTH);
-      if (picture) void actions.saveThumbnail(picture);
+      const picture = await liveController.current?.picture(THUMB_WIDTH);
+      if (picture && !outdated) void actions.saveThumbnail(picture);
     }, THUMB_DELAY_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      outdated = true;
+      clearTimeout(timer);
+    };
   }, [frameId, ready, seed, params, animations]);
 
   if (!current) return null;
@@ -115,8 +128,8 @@ export function LiveFrame({ className, onContextMenu }: LiveFrameProps) {
       className={className}
       title={current.meta.title}
       srcDoc={srcdoc}
-      onLoad={(e) => forwardKeys(e.currentTarget, () => usesKeyboard(getState().current?.files["sketch.js"]))}
-      sandbox="allow-scripts allow-same-origin"
+      sandbox={SKETCH_SANDBOX}
+      allow="accelerometer; autoplay; camera; clipboard-write; fullscreen; gamepad; geolocation; gyroscope; magnetometer; microphone; midi"
     />
   );
 }

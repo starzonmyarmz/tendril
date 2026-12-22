@@ -2,12 +2,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { P5_VERSIONS, type Sketch } from "../lib/sketchFormat";
 
 const flags = vi.hoisted(() => ({ mac: false, tauri: false, params: {} as Record<string, unknown> }));
-const backend = vi.hoisted(() => ({ writeBinaryFile: vi.fn(), writeTextFile: vi.fn() }));
+const backend = vi.hoisted(() => ({ pickSavePath: vi.fn(), writeBinaryFile: vi.fn(), writeTextFile: vi.fn() }));
 const live = vi.hoisted(() => ({ capture: vi.fn() }));
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/path", () => ({ join: vi.fn() }));
-vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn(), save: vi.fn() }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ revealItemInDir: vi.fn() }));
 vi.mock("../app/commands", () => ({
   get isMac() {
@@ -29,7 +28,6 @@ vi.mock("../state/store", () => ({
   runtimeJs: async () => "/* runtime */",
 }));
 
-const { save } = await import("@tauri-apps/plugin-dialog");
 const { renderSvg } = await import("../sketch/offscreen");
 const { getState } = await import("../state/store");
 const { exportPng, exportSingleHtml, exportSvg, revealLabel, singleHtml, usesPixelFeatures } = await import("./exporters");
@@ -243,20 +241,20 @@ describe("saving an export", () => {
     });
 
     test.each(exports)("asks where to save $name and returns the path", async ({ label, ext, name, run }) => {
-      vi.mocked(save).mockResolvedValue(`/art/${name}`);
+      backend.pickSavePath.mockResolvedValue(`/art/${name}`);
       expect(await run()).toEqual({ path: `/art/${name}` });
-      expect(save).toHaveBeenCalledWith({ defaultPath: name, filters: [{ name: label, extensions: [ext] }] });
+      expect(backend.pickSavePath).toHaveBeenCalledWith(name, label, ext);
     });
 
     test.each(exports)("writes nothing when saving $name is canceled", async ({ run }) => {
-      vi.mocked(save).mockResolvedValue(null);
+      backend.pickSavePath.mockResolvedValue(null);
       expect(await run()).toBeNull();
       expect(backend.writeBinaryFile).not.toHaveBeenCalled();
       expect(backend.writeTextFile).not.toHaveBeenCalled();
     });
 
     test("writes a PNG as binary, and SVG and HTML as text", async () => {
-      vi.mocked(save).mockResolvedValue("/art/out");
+      backend.pickSavePath.mockResolvedValue("/art/out");
       await exportPng(1);
       expect(backend.writeBinaryFile).toHaveBeenCalledExactlyOnceWith("/art/out", dataUrl);
       expect(backend.writeTextFile).not.toHaveBeenCalled();
@@ -287,7 +285,7 @@ describe("saving an export", () => {
       expect(await run()).toEqual({ downloaded: true });
       expect(link.download).toBe(name);
       expect(link.click).toHaveBeenCalledOnce();
-      expect(save).not.toHaveBeenCalled();
+      expect(backend.pickSavePath).not.toHaveBeenCalled();
     });
 
     test("downloads a PNG from its data URL, and SVG and HTML as typed blobs", async () => {

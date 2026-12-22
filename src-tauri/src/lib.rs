@@ -2,6 +2,7 @@ mod editors;
 mod export;
 mod library;
 mod menu;
+mod picked;
 mod theme;
 mod watch;
 
@@ -14,6 +15,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .manage(export::VideoSessions::default())
+        .manage(picked::Picked::default())
         .manage(watch::SketchWatch::default())
         .setup(|app| {
             theme::restore(app.handle());
@@ -32,6 +34,9 @@ pub fn run() {
             library::write_binary_file,
             library::write_text_file,
             library::read_text_file,
+            picked::pick_save_path,
+            picked::pick_folder,
+            picked::pick_file,
             export::find_ffmpeg,
             export::video_start,
             export::video_frame,

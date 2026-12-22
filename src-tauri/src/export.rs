@@ -8,6 +8,8 @@ use std::sync::{Arc, Mutex};
 use tauri::ipc::{InvokeBody, Request};
 use tauri::State;
 
+use crate::picked::Picked;
+
 struct Session {
     child: Child,
     stdin: Option<ChildStdin>,
@@ -133,10 +135,12 @@ fn output_args(format: &str) -> Result<Vec<&'static str>, String> {
 #[tauri::command]
 pub fn video_start(
     state: State<'_, VideoSessions>,
+    picked: State<'_, Picked>,
     path: String,
     fps: u32,
     format: String,
 ) -> Result<u32, String> {
+    let path = picked.check(&path)?;
     let ffmpeg = locate_ffmpeg().ok_or("Couldn’t find ffmpeg.")?;
     let mut cmd = Command::new(ffmpeg);
     cmd.args(["-y", "-hide_banner", "-loglevel", "error", "-nostats"])
@@ -170,7 +174,7 @@ pub fn video_start(
         stdin,
         stderr,
         reader,
-        path: PathBuf::from(path),
+        path,
     };
     state
         .sessions

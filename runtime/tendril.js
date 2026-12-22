@@ -66,6 +66,77 @@
     window.parent.postMessage(msg, "*");
   }
 
+  // ---------- the app's frame ----------
+
+  // Sketches run in a page of their own origin, where reading localStorage throws. This one lasts until the sketch reloads.
+  if (hosted) ["localStorage", "sessionStorage"].forEach(function (name) {
+    try {
+      if (window[name]) return;
+    } catch (e) { /* The page has no storage. */ }
+    Object.defineProperty(window, name, { configurable: true, value: memoryStorage() });
+  });
+
+  function memoryStorage() {
+    var items = new Map();
+    var storage = {
+      get length() { return items.size; },
+      key: function (i) { return Array.from(items.keys())[i] || null; },
+      getItem: function (key) { return items.has(String(key)) ? items.get(String(key)) : null; },
+      setItem: function (key, value) { items.set(String(key), String(value)); },
+      removeItem: function (key) { items.delete(String(key)); },
+      clear: function () { items.clear(); },
+    };
+    // Items are properties too, as in a browser's: p5's clearStorage() finds them with Object.keys().
+    return new Proxy(storage, {
+      get: function (target, key) { return key in target ? target[key] : items.get(key); },
+      set: function (target, key, value) {
+        if (!(key in target)) items.set(key, String(value));
+        return true;
+      },
+      has: function (target, key) { return key in target || items.has(key); },
+      deleteProperty: function (target, key) {
+        items.delete(key);
+        return true;
+      },
+      ownKeys: function () { return Array.from(items.keys()); },
+      getOwnPropertyDescriptor: function (target, key) {
+        return items.has(key) ? { value: items.get(key), writable: true, enumerable: true, configurable: true } : undefined;
+      },
+    });
+  }
+
+  var frames = { waiting: new Map(), running: new Map(), asked: false, lastId: 0 };
+
+  // WebKit runs a page of another origin at about 20 frames a second until someone clicks it, so the app passes on its own frames.
+  if (hosted && mode === "live") {
+    window.requestAnimationFrame = function (callback) {
+      frames.waiting.set(++frames.lastId, callback);
+      if (!frames.asked) {
+        frames.asked = true;
+        post("wantFrame");
+      }
+      return frames.lastId;
+    };
+    window.cancelAnimationFrame = function (id) {
+      frames.waiting.delete(id);
+      frames.running.delete(id);
+    };
+  }
+
+  function runAnimationFrame() {
+    var now = performance.now();
+    frames.asked = false;
+    frames.running = frames.waiting;
+    frames.waiting = new Map();
+    frames.running.forEach(function (callback) {
+      try {
+        callback(now);
+      } catch (e) {
+        reportError(e);
+      }
+    });
+  }
+
   // ---------- knobs ----------
 
   function isHex(v) {
@@ -658,16 +729,27 @@
     };
   });
 
-  function sendThumbnail() {
-    var c = canvasEl();
-    if (!c) return;
-    var w = (init && init.thumbWidth) || 240;
+  function pictureOf(c, w) {
     var h = Math.round((w * c.height) / c.width);
     var off = document.createElement("canvas");
     off.width = w;
     off.height = h;
     off.getContext("2d").drawImage(c, 0, 0, w, h);
-    post("thumbnail", { dataUrl: off.toDataURL("image/png"), requestId: init.requestId });
+    return off.toDataURL("image/png");
+  }
+
+  function sendThumbnail() {
+    var c = canvasEl();
+    if (!c) return;
+    post("thumbnail", { dataUrl: pictureOf(c, (init && init.thumbWidth) || 240), requestId: init.requestId });
+  }
+
+  /** The canvas as it is, without drawing it again. */
+  function sendPicture(width, requestId) {
+    attempt(function () {
+      var c = canvasEl();
+      post("frame", { dataUrl: pictureOf(c, Math.min(width, c.width)), requestId: requestId });
+    }, failFrame(requestId));
   }
 
   // ---------- SVG ----------
@@ -823,6 +905,12 @@
       case "capture":
         captureFrame(m.scale, m.requestId, m.time);
         break;
+      case "animationFrame":
+        runAnimationFrame();
+        break;
+      case "picture":
+        sendPicture(m.width, m.requestId);
+        break;
       case "renderFrame":
         state.fixedTime = true;
         state.playing = false;
@@ -842,6 +930,21 @@
       if (ev.defaultPrevented) return;
       ev.preventDefault();
       post("contextmenu", { x: ev.clientX, y: ev.clientY });
+    });
+
+    var TEXT_FIELDS = "input:not([type=color]), textarea, [contenteditable]";
+    var TAKES_KEYS = "input, textarea, select, button, a[href], [contenteditable]";
+
+    // Neither do keys. Shortcuts with ⌘ or Ctrl, and Escape, always go to the app, except undo and redo in a text field the sketch made.
+    window.addEventListener("keydown", function (ev) {
+      if (!init.keys) return;
+      var target = ev.target;
+      var within = function (fields) { return !!(target.closest && target.closest(fields)); };
+      var mod = ev.metaKey || ev.ctrlKey;
+      if (!mod && ev.key !== "Escape" && (init.keys.sketch || within(TAKES_KEYS))) return;
+      if (/^[zy]$/i.test(ev.key) && within(TEXT_FIELDS)) return;
+      if (mod ? init.keys.app.indexOf(ev.key.toLowerCase()) !== -1 : ev.key === " ") ev.preventDefault();
+      post("key", { pressed: { key: ev.key, code: ev.code, metaKey: ev.metaKey, ctrlKey: ev.ctrlKey, shiftKey: ev.shiftKey, altKey: ev.altKey, repeat: ev.repeat } });
     });
   }
 

@@ -13,7 +13,7 @@ vi.mock("../lib/backend", () => ({
     return flags.tauri;
   },
 }));
-vi.mock("../app/commands", () => ({ isMac: true }));
+vi.mock("../app/commands", async (original) => ({ ...(await original<typeof import("../app/commands")>()), isMac: true }));
 vi.mock("./exporters", async () => {
   const actual = await vi.importActual<typeof import("./exporters")>("./exporters");
   return {
@@ -30,7 +30,6 @@ vi.mock("./exporters", async () => {
 });
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/path", () => ({ join: vi.fn() }));
-vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn(), save: vi.fn() }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ revealItemInDir: vi.fn() }));
 
 const exporters = vi.mocked(await import("./exporters"));

@@ -3,6 +3,7 @@ import { renderThumbnail } from "./offscreen";
 
 const { mounted } = vi.hoisted(() => ({ mounted: [] as string[] }));
 vi.mock("./srcdoc", () => ({
+  SKETCH_SANDBOX: "allow-scripts",
   buildSrcdoc: ({ init }: { init: { frameId: string } }) => {
     mounted.push(init.frameId);
     return "";
@@ -17,8 +18,8 @@ function draw(signal?: AbortSignal) {
   return renderThumbnail({ sketchJs: "" }, init, 100, signal);
 }
 
-function answer(frameId: string) {
-  window.dispatchEvent(new MessageEvent("message", { data: { source: "tendril-sketch", frameId, type: "thumbnail", dataUrl: `drawn ${frameId}` } }));
+function answer(frameId: string, source: MessageEventSource | null = document.querySelector("iframe")!.contentWindow) {
+  window.dispatchEvent(new MessageEvent("message", { data: { source: "tendril-sketch", frameId, type: "thumbnail", dataUrl: `drawn ${frameId}` }, source }));
 }
 
 beforeEach(() => void (mounted.length = 0));
@@ -36,6 +37,19 @@ describe("renderThumbnail", () => {
     expect(mounted).toHaveLength(2);
     answer(mounted[1]);
     await b;
+  });
+
+  test("draws in a page that can't reach the app's, and takes an answer only from that page", async () => {
+    const picture = draw();
+    const taken = vi.fn();
+    void picture.then(taken);
+    await settle();
+    expect(document.querySelector("iframe")).toHaveAttribute("sandbox", "allow-scripts");
+    answer(mounted[0], window);
+    await settle();
+    expect(taken).not.toHaveBeenCalled();
+    answer(mounted[0]);
+    await picture;
   });
 
   test("a render dropped while it waits never mounts", async () => {
