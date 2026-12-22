@@ -1,4 +1,3 @@
-import { open } from "@tauri-apps/plugin-dialog";
 import { createStore } from "../state/createStore";
 import { actions, getState, toast, toastError, useStore } from "../state/store";
 import { backend, inTauri } from "../lib/backend";
@@ -94,8 +93,8 @@ function pickInBrowser(): Promise<File | null> {
 /** Asks for a JSON, CSV or TSV file and parses it. */
 export async function chooseDataFile(): Promise<LoadedData | null> {
   if (inTauri) {
-    const path = await open({ multiple: false, directory: false, filters: [{ name: "Data", extensions: ["json", "csv", "tsv"] }] });
-    if (typeof path !== "string") return null;
+    const path = await backend.pickFile("Data", ["json", "csv", "tsv"]);
+    if (!path) return null;
     try {
       const text = await backend.readTextFile(path);
       return parse(path.split(/[\\/]/).pop() || path, text);

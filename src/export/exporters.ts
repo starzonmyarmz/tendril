@@ -1,6 +1,5 @@
 import { invoke as tauriInvoke } from "@tauri-apps/api/core";
 import { join } from "@tauri-apps/api/path";
-import { open, save } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { isMac } from "../app/commands";
 import { backend, inTauri, invoke } from "../lib/backend";
@@ -81,7 +80,7 @@ async function saveAs(base: string, { label, ext }: SaveType, contents: SaveCont
     else downloadText(contents.text, name, contents.mime);
     return { downloaded: true };
   }
-  const path = await save({ defaultPath: name, filters: [{ name: label, extensions: [ext] }] });
+  const path = await backend.pickSavePath(name, label, ext);
   if (!path) return null;
   if ("dataUrl" in contents) await backend.writeBinaryFile(path, contents.dataUrl);
   else await backend.writeTextFile(path, contents.text);
@@ -151,11 +150,10 @@ export async function exportVideo(opts: VideoOptions, job: VideoJob): Promise<Ex
   const total = Math.max(1, Math.round(opts.seconds * opts.fps));
   let target: string | null;
   if (opts.format === "png-sequence") {
-    const picked = await open({ directory: true, title: "Choose a folder for the frames" });
-    target = typeof picked === "string" ? picked : null;
+    target = await backend.pickFolder("Choose a folder for the frames");
   } else {
     const f = VIDEO_FILTERS[opts.format];
-    target = await save({ defaultPath: `${baseName(cur)}.${f.ext}`, filters: [{ name: f.name, extensions: [f.ext] }] });
+    target = await backend.pickSavePath(`${baseName(cur)}.${f.ext}`, f.name, f.ext);
   }
   if (!target) return null;
 
@@ -199,8 +197,8 @@ export async function exportVideo(opts: VideoOptions, job: VideoJob): Promise<Ex
 export async function exportFolder(): Promise<ExportResult> {
   const cur = requireSketch();
   if (!inTauri) throw new Error("Exporting a folder needs the desktop app. Try a single HTML file instead.");
-  const picked = await open({ directory: true, title: "Choose where to put the sketch folder" });
-  if (typeof picked !== "string") return null;
+  const picked = await backend.pickFolder("Choose where to put the sketch folder");
+  if (!picked) return null;
   const dir = await join(picked, cur.id);
   const data = dataJs(cur.files["data.json"]);
   const html = indexHtml(cur.meta.title, { data: data != null, p5: p5Version(cur.files["index.html"]), init: initJs(cur) });

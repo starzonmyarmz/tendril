@@ -1,6 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { open } from "@tauri-apps/plugin-dialog";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import cities from "../../public/sample-data/big-cities.csv?raw";
 import plants from "../../public/sample-data/plant-family.json?raw";
@@ -13,10 +12,10 @@ import { loadDataText } from "./schema";
 import { setLoadedData } from "./store";
 import { suggestSketches } from "./suggest";
 
-vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 vi.mock("../lib/backend", () => ({
   inTauri: true,
   backend: {
+    pickFile: vi.fn(),
     readTextFile: vi.fn(),
     writeSketchFiles: vi.fn(async () => {}),
     createSketch: vi.fn(async () => "new-sketch"),
@@ -111,7 +110,7 @@ describe("DataDialog", () => {
   });
 
   test("choosing a file reads it from disk", async () => {
-    vi.mocked(open).mockResolvedValue("/home/me/data/trips.csv");
+    vi.mocked(backend.pickFile).mockResolvedValue("/home/me/data/trips.csv");
     vi.mocked(backend.readTextFile).mockResolvedValue("city,visits\nOslo,3\nRome,9\n");
     show();
     await userEvent.click(screen.getByRole("button", { name: "Choose a file…" }));
@@ -121,7 +120,7 @@ describe("DataDialog", () => {
   });
 
   test("canceling the file chooser stays on the picker", async () => {
-    vi.mocked(open).mockResolvedValue(null);
+    vi.mocked(backend.pickFile).mockResolvedValue(null);
     show();
     await userEvent.click(screen.getByRole("button", { name: "Choose a file…" }));
     expect(screen.getByRole("button", { name: "Choose a file…" })).toBeEnabled();
@@ -129,7 +128,7 @@ describe("DataDialog", () => {
   });
 
   test("a file with no readable rows is explained", async () => {
-    vi.mocked(open).mockResolvedValue("/data/empty.json");
+    vi.mocked(backend.pickFile).mockResolvedValue("/data/empty.json");
     vi.mocked(backend.readTextFile).mockResolvedValue("[]");
     show();
     await userEvent.click(screen.getByRole("button", { name: "Choose a file…" }));
@@ -138,7 +137,7 @@ describe("DataDialog", () => {
   });
 
   test("a file that isn't valid data names the file in the error", async () => {
-    vi.mocked(open).mockResolvedValue("/data/broken.json");
+    vi.mocked(backend.pickFile).mockResolvedValue("/data/broken.json");
     vi.mocked(backend.readTextFile).mockResolvedValue("{ not json");
     show();
     await userEvent.click(screen.getByRole("button", { name: "Choose a file…" }));
@@ -147,7 +146,7 @@ describe("DataDialog", () => {
   });
 
   test("a file that can't be opened shows an error toast", async () => {
-    vi.mocked(open).mockResolvedValue("/data/locked.csv");
+    vi.mocked(backend.pickFile).mockResolvedValue("/data/locked.csv");
     vi.mocked(backend.readTextFile).mockRejectedValue(new Error("permission denied"));
     show();
     await userEvent.click(screen.getByRole("button", { name: "Choose a file…" }));
