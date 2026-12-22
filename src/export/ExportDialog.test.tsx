@@ -13,7 +13,7 @@ vi.mock("../lib/backend", () => ({
     return flags.tauri;
   },
 }));
-vi.mock("../app/commands", () => ({ isMac: true }));
+vi.mock("../app/commands", async (original) => ({ ...(await original<typeof import("../app/commands")>()), isMac: true }));
 vi.mock("./exporters", async () => {
   const actual = await vi.importActual<typeof import("./exporters")>("./exporters");
   return {

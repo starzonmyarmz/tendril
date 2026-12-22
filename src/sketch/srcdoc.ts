@@ -17,6 +17,8 @@ export interface FrameInit {
   density?: number;
   thumbWidth?: number;
   requestId?: string;
+  /** `app` are the keys the app uses with ⌘ or Ctrl. When `sketch` is set, the sketch keeps plain keys to itself. */
+  keys?: { app: string[]; sketch: boolean };
 }
 
 const base = new URL(import.meta.env.BASE_URL, window.location.href).href;

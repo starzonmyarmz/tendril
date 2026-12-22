@@ -54,8 +54,8 @@ Sketches should be a pure function of seed + knobs + `time()` so that any frame 
 
 Inside the app the runtime reads `window.__TENDRIL_INIT__` (`FrameInit` in `src/sketch/srcdoc.ts`) and talks over `postMessage`:
 
-- host → sketch (`{source: "tendril-host", type, …}`): `setKnobs`, `setSeed`, `setAnimations`, `play`, `pause`, `step`, `setTime`, `setSpeed`, `restart`, `capture {scale, time, requestId}`, `renderFrame {time, requestId}`.
-- sketch → host (`{source: "tendril-sketch", frameId, type, …}`): `ready`, `schema`, `loop`, `tick`, `error`, `contextmenu {x, y}`, `firstFrame`, `thumbnail`, `svg`, `frame`.
+- host → sketch (`{source: "tendril-host", type, …}`): `setKnobs`, `setSeed`, `setAnimations`, `play`, `pause`, `step`, `setTime`, `setSpeed`, `restart`, `capture {scale, time, requestId}`, `picture {width, requestId}`, `renderFrame {time, requestId}`.
+- sketch → host (`{source: "tendril-sketch", frameId, type, …}`): `ready`, `schema`, `loop`, `tick`, `error`, `contextmenu {x, y}`, `key {pressed}`, `firstFrame`, `thumbnail`, `svg`, `frame`.
 
 It hooks into p5 2 as an add-on (`registerAddon`). p5’s `redraw()` is async, so anything that reads the canvas waits for it. SVG export uses p5’s own recorder, which is experimental and leaves out text, so the runtime adds text.
 
@@ -65,7 +65,7 @@ Outside the app (in a browser) it shows a lil-gui panel instead.
 
 - `src/state/store.ts`: one global store (`useStore(selector)`, `setState`, `actions`). `actions.updateFiles(files)` saves files and reloads the canvas. `sendLive(msg)` talks to the live iframe.
 - `src/state/undoSteps.ts`: undo for what’s set in Play (knobs, seeds, animations and canvas size), apart from the workspace’s undo in Edit. An action calls `remember` in the store with the values it’s about to replace. A step holds only those, so undoing it keeps what Edit changed since. Quick changes to one thing are one step, and a step adds at most one version to History.
-- `src/sketch/`: `buildSrcdoc` (iframe document), `sketchInit` (the seed, params, animations, size and data a sketch starts from, for the canvas, thumbnails and exports), `bridge.ts` (`FrameController`, `onFrameMessage`), `LiveFrame.tsx` (stage iframe; `liveController.current` is its controller), `forwardKeys.ts` (repeats keys pressed in the stage iframe to the app, keeping plain ones for a sketch that handles keys), `offscreen.ts` (`renderThumbnail`, `renderSvg`, `mountExportFrame` for frame-by-frame export), `useThumbnail`.
+- `src/sketch/`: `buildSrcdoc` (iframe document), `sketchInit` (the seed, params, animations, size and data a sketch starts from, for the canvas, thumbnails and exports), `bridge.ts` (`FrameController`, `onFrameMessage`), `LiveFrame.tsx` (stage iframe; `liveController.current` is its controller), `forwardKeys.ts` (repeats keys pressed in the stage iframe to the app; the runtime sends them, keeping plain ones for a sketch that handles keys), `offscreen.ts` (`renderThumbnail`, `renderSvg`, `mountExportFrame` for frame-by-frame export), `useThumbnail`.
 - `src/app/`: shell (TitleBar, Sidebar, Stage, PlaybackBar, VariationStrip, KnobPanel).
 - `src/tutorials/`: lessons (`tutorials.ts`), the runner that checks each step as the sketch changes, and the Coach card. A step’s `check` returns true once it’s done, a sentence saying what’s missing while the learner is partway, or false. Check what the numbers do, not only that a block is there (`dataChecks.ts`), or a step can be ticked while the picture is wrong. A lesson with `sampleData` starts with that file attached.
 - Extension points: `registerDialog(name, Component)` in `src/app/registry.ts` (open with `actions.openDialog(name, props)`), and `registerCommands(key, provider)` in `src/app/commands.ts` (feeds the ⌘K palette). Feature modules register themselves as side effects and are imported from `src/features/index.ts`.

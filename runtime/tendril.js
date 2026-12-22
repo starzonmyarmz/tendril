@@ -658,16 +658,27 @@
     };
   });
 
-  function sendThumbnail() {
-    var c = canvasEl();
-    if (!c) return;
-    var w = (init && init.thumbWidth) || 240;
+  function pictureOf(c, w) {
     var h = Math.round((w * c.height) / c.width);
     var off = document.createElement("canvas");
     off.width = w;
     off.height = h;
     off.getContext("2d").drawImage(c, 0, 0, w, h);
-    post("thumbnail", { dataUrl: off.toDataURL("image/png"), requestId: init.requestId });
+    return off.toDataURL("image/png");
+  }
+
+  function sendThumbnail() {
+    var c = canvasEl();
+    if (!c) return;
+    post("thumbnail", { dataUrl: pictureOf(c, (init && init.thumbWidth) || 240), requestId: init.requestId });
+  }
+
+  /** The canvas as it is, without drawing it again. */
+  function sendPicture(width, requestId) {
+    attempt(function () {
+      var c = canvasEl();
+      post("frame", { dataUrl: pictureOf(c, Math.min(width, c.width)), requestId: requestId });
+    }, failFrame(requestId));
   }
 
   // ---------- SVG ----------
@@ -823,6 +834,9 @@
       case "capture":
         captureFrame(m.scale, m.requestId, m.time);
         break;
+      case "picture":
+        sendPicture(m.width, m.requestId);
+        break;
       case "renderFrame":
         state.fixedTime = true;
         state.playing = false;
@@ -842,6 +856,21 @@
       if (ev.defaultPrevented) return;
       ev.preventDefault();
       post("contextmenu", { x: ev.clientX, y: ev.clientY });
+    });
+
+    var TEXT_FIELDS = "input:not([type=color]), textarea, [contenteditable]";
+    var TAKES_KEYS = "input, textarea, select, button, a[href], [contenteditable]";
+
+    // Neither do keys. Shortcuts with ⌘ or Ctrl, and Escape, always go to the app, except undo and redo in a text field the sketch made.
+    window.addEventListener("keydown", function (ev) {
+      if (!init.keys) return;
+      var target = ev.target;
+      var within = function (fields) { return !!(target.closest && target.closest(fields)); };
+      var mod = ev.metaKey || ev.ctrlKey;
+      if (!mod && ev.key !== "Escape" && (init.keys.sketch || within(TAKES_KEYS))) return;
+      if (/^[zy]$/i.test(ev.key) && within(TEXT_FIELDS)) return;
+      if (mod ? init.keys.app.indexOf(ev.key.toLowerCase()) !== -1 : ev.key === " ") ev.preventDefault();
+      post("key", { pressed: { key: ev.key, code: ev.code, metaKey: ev.metaKey, ctrlKey: ev.ctrlKey, shiftKey: ev.shiftKey, altKey: ev.altKey, repeat: ev.repeat } });
     });
   }
 

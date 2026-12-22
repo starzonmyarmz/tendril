@@ -1590,6 +1590,42 @@ describe("p5 hooks", () => {
   });
 });
 
+describe("keys pressed in the sketch", () => {
+  function press(t: ReturnType<typeof load>, key: string, more: Record<string, unknown> = {}) {
+    const ev = { key, target: { closest: () => null }, preventDefault: vi.fn(), ...more };
+    t.listeners.keydown?.forEach((fn) => fn(ev));
+    return { prevented: ev.preventDefault.mock.calls.length > 0, sent: t.sent("key").map((m) => m.pressed.key) };
+  }
+  const inField = (matches: string) => ({ target: { closest: (fields: string) => (fields.split(", ").includes(matches) ? {} : null) } });
+  const live = (sketch = false) => load({ init: { mode: "live", keys: { app: ["k", "z"], sketch } } });
+
+  test("go to the app, which gets to use its own shortcuts first", () => {
+    expect(press(live(), "k", { metaKey: true })).toEqual({ prevented: true, sent: ["k"] });
+    expect(press(live(), " ")).toEqual({ prevented: true, sent: [" "] });
+    expect(press(live(), "f")).toEqual({ prevented: false, sent: ["f"] });
+  });
+
+  test("leave shortcuts the app doesn't have to the system", () => {
+    expect(press(live(), "q", { metaKey: true }).prevented).toBe(false);
+  });
+
+  test("stay with a sketch that listens for them, except shortcuts and Escape", () => {
+    expect(press(live(true), "f").sent).toEqual([]);
+    expect(press(live(true), "k", { ctrlKey: true }).sent).toEqual(["k"]);
+    expect(press(live(true), "Escape").sent).toEqual(["Escape"]);
+  });
+
+  test("stay with a field the sketch made, along with its undo", () => {
+    expect(press(live(), "f", inField("textarea")).sent).toEqual([]);
+    expect(press(live(), "z", { metaKey: true, ...inField("textarea") })).toEqual({ prevented: false, sent: [] });
+    expect(press(live(), "k", { metaKey: true, ...inField("textarea") }).sent).toEqual(["k"]);
+  });
+
+  test("aren't listened for in a thumbnail", () => {
+    expect(load({ init: { mode: "thumbnail" } }).listeners.keydown).toBeUndefined();
+  });
+});
+
 describe("right-clicking", () => {
   const rightClick = (t: ReturnType<typeof load>, defaultPrevented = false) => {
     const ev = { clientX: 12, clientY: 34, defaultPrevented, preventDefault: vi.fn() };

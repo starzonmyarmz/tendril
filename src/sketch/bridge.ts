@@ -1,9 +1,10 @@
 import type { KnobSchema, KnobValues } from "../../runtime/tendril.d.ts";
+import type { SketchKey } from "./forwardKeys";
 
 export interface SketchMessage {
   source: "tendril-sketch";
   frameId: string;
-  type: "ready" | "schema" | "loop" | "tick" | "error" | "contextmenu" | "firstFrame" | "thumbnail" | "svg" | "frame";
+  type: "ready" | "schema" | "loop" | "tick" | "error" | "contextmenu" | "key" | "firstFrame" | "thumbnail" | "svg" | "frame";
   schema?: KnobSchema;
   values?: KnobValues;
   loopSeconds?: number;
@@ -17,6 +18,7 @@ export interface SketchMessage {
   y?: number;
   frameCount?: number;
   playing?: boolean;
+  pressed?: SketchKey;
   message?: string;
   line?: number;
   dataUrl?: string;
@@ -68,7 +70,10 @@ export type HostMessage =
   | { type: "setSpeed"; speed: number }
   | { type: "restart" }
   | { type: "capture"; scale?: number; requestId: string; time?: number }
+  | { type: "picture"; width: number; requestId: string }
   | { type: "renderFrame"; time: number; requestId: string };
+
+const PICTURE_TIMEOUT_MS = 5000;
 
 export class FrameController {
   iframe: HTMLIFrameElement | null = null;
@@ -97,19 +102,11 @@ export class FrameController {
   }
 
   /** The canvas as it looks right now, at most `width` wide. Unlike `capture`, it doesn't draw the sketch again. Null if it can't be read. */
-  picture(width: number): string | null {
-    const canvas = this.iframe?.contentDocument?.querySelector("canvas");
-    if (!canvas) return null;
-    const scale = Math.min(1, width / canvas.width);
-    const out = document.createElement("canvas");
-    out.width = Math.round(canvas.width * scale);
-    out.height = Math.round(canvas.height * scale);
-    try {
-      out.getContext("2d")!.drawImage(canvas, 0, 0, out.width, out.height);
-      return out.toDataURL("image/png");
-    } catch {
-      return null;
-    }
+  picture(width: number): Promise<string | null> {
+    return this.request({ type: "picture", width, requestId: uid("r") }, PICTURE_TIMEOUT_MS).then(
+      (m) => m.dataUrl ?? null,
+      () => null,
+    );
   }
 
   capture(scale = 1, time?: number) {
