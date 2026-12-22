@@ -106,6 +106,10 @@ export const backend = {
   createSketch: (name: string, files: Record<string, string>) => invoke<string>("create_sketch", { name, files }),
   deleteSketch: (id: string) => invoke<void>("delete_sketch", { id }),
   writeSketchThumb: (id: string, base64Png: string) => invoke<void>("write_sketch_thumb", { id, base64Png }),
+  // Files outside the library can only be read and written once they're picked in one of these.
+  pickSavePath: (name: string, label: string, extension: string) => invoke<string | null>("pick_save_path", { name, label, extension }),
+  pickFolder: (title: string) => invoke<string | null>("pick_folder", { title }),
+  pickFile: (label: string, extensions: string[]) => invoke<string | null>("pick_file", { label, extensions }),
   writeBinaryFile: (path: string, base64Data: string) => invoke<void>("write_binary_file", { path, base64Data }),
   writeTextFile: (path: string, contents: string) => invoke<void>("write_text_file", { path, contents }),
   readTextFile: (path: string) => invoke<string>("read_text_file", { path }),

@@ -4,6 +4,15 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Changed
+
+- What a sketch keeps with `storeItem()` or `localStorage` now lasts only until it reloads in Tendril. Exported pages still remember it.
+
+### Security
+
+- Sketches run on their own, apart from the rest of Tendril. Before, code in a sketch from someone else could have read or changed files on your computer once you opened it or its picture was drawn.
+- Outside your library, Tendril can now only read and write the files and folders you pick.
+
 ### Fixed
 
 - When you type Japanese, Chinese or Korean, the Enter that confirms a word no longer runs a command in the command palette, or stops you editing a sketch’s title or a block’s text.

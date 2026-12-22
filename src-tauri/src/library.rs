@@ -5,6 +5,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
+use tauri::State;
+
+use crate::picked::Picked;
+
 const TEXT_FILES: &[&str] = &[
     "index.html",
     "sketch.js",
@@ -273,26 +277,35 @@ pub fn decode_b64(s: &str) -> Result<Vec<u8>, String> {
         .map_err(|e| e.to_string())
 }
 
-#[tauri::command]
-pub fn write_binary_file(path: String, base64_data: String) -> Result<(), String> {
-    let bytes = decode_b64(&base64_data)?;
-    if let Some(parent) = Path::new(&path).parent() {
-        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
-    fs::write(path, bytes).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-pub fn write_text_file(path: String, contents: String) -> Result<(), String> {
-    if let Some(parent) = Path::new(&path).parent() {
+fn write_picked(picked: &Picked, path: &str, contents: &[u8]) -> Result<(), String> {
+    let path = picked.check(path)?;
+    if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     fs::write(path, contents).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn read_text_file(path: String) -> Result<String, String> {
-    fs::read_to_string(path).map_err(|e| e.to_string())
+pub fn write_binary_file(
+    picked: State<'_, Picked>,
+    path: String,
+    base64_data: String,
+) -> Result<(), String> {
+    write_picked(&picked, &path, &decode_b64(&base64_data)?)
+}
+
+#[tauri::command]
+pub fn write_text_file(
+    picked: State<'_, Picked>,
+    path: String,
+    contents: String,
+) -> Result<(), String> {
+    write_picked(&picked, &path, contents.as_bytes())
+}
+
+#[tauri::command]
+pub fn read_text_file(picked: State<'_, Picked>, path: String) -> Result<String, String> {
+    fs::read_to_string(picked.check(&path)?).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
