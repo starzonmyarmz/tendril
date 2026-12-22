@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Changed
+
+- 1.10.0 never came out, because its Mac version couldn’t be built. This version has everything listed under it: sketches run apart from the rest of Tendril and your files, `storeItem()` lasts only until a sketch reloads, and typing and Tab stay where they belong in the command palette.
+
 ## [1.10.0] - 2026-12-22
 
 ### Changed
