@@ -52,6 +52,7 @@ What was learned the hard way. Add to this list whenever something breaks in a w
 - The Mac app runs in macOS’s own WebKit, which can be older than Safari’s or Playwright’s, so WebKit tests can pass on a layout that’s broken in the app. In macOS 26.7’s, a `flex: 1` child of a column `<dialog>` with no set height collapses to its padding, which hid every result in the command palette. Leave `flex` off so the child takes its content’s height and still shrinks to scroll.
 - `@codemirror/view` is pinned to 6.44.0: 6.44.1 logs every key and click to the console.
 - A tag's GitHub Actions cache can't be read by the next tag, only `main`'s can. So `warm-release-cache.yml` builds the release caches on `main` and `release.yml` only reads them: their `shared-key`s, matrix and toolchain setup must match.
+- macOS sizes the traffic lights by the SDK the app was built with, so the Mac release runner has to be macOS 26 or later. Built on macOS 15, `trafficLightPosition` puts them 4px too low, though a local build looks right.
 - The Playwright container image in `check.yml` must match `@playwright/test` in `package-lock.json`.
 - The sketch library lives in `~/Documents/Tendril/Sketches/`, not in the app's data folder, so it doesn't depend on the bundle ID. Front-end state such as the last open sketch and lesson progress is in the webview's localStorage, which does.
 - The theme is saved by `src-tauri/src/theme.rs`, not in localStorage, because it has to be applied before the page loads or the window flashes the other theme.
