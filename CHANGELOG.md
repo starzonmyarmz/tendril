@@ -4,6 +4,8 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-23
+
 ### Added
 
 - ⌘R / Ctrl+R runs the open sketch again from scratch. It’s in the View menu and the command palette too, as Reload Sketch.
