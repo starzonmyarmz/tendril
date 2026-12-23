@@ -4,6 +4,16 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Added
+
+- ⌘R / Ctrl+R runs the open sketch again from scratch. It’s in the View menu and the command palette too, as Reload Sketch.
+
+### Fixed
+
+- The command palette shows its results again on Macs where it opened with only the search field.
+- The card for a name in the code panel lines up the name with where it comes from, and its reference link is no longer underlined.
+- On Mac, the close, minimize and zoom buttons are centered in the title bar again.
+
 ## [1.10.1] - 2026-12-22
 
 ### Changed

@@ -26,7 +26,7 @@ export function helpCard(help: CodeHelp, { link }: { link: boolean }) {
   }
   const open = help.from === "Tendril" ? () => openReference(help.entry.name) : help.url && (() => openLink(help.url!));
   if (link && open) {
-    const button = element("button", "link", help.from === "Tendril" ? "Open the tendril.js reference" : "Open the p5.js reference") as HTMLButtonElement;
+    const button = element("button", "link dim", help.from === "Tendril" ? "Open the tendril.js reference" : "Open the p5.js reference") as HTMLButtonElement;
     button.type = "button";
     button.addEventListener("click", open);
     card.append(button);

@@ -306,6 +306,25 @@ describe("undo in Play", () => {
   });
 });
 
+describe("reloadSketch", () => {
+  test("runs the open sketch again with the same seed", async () => {
+    await open({ seed: 5 });
+    const { revision } = getState();
+    actions.reloadSketch();
+    expect(getState().revision).toBe(revision + 1);
+    expect(meta().seed).toBe(5);
+  });
+
+  test.each([{ current: null }, { browsing: true }, { dialog: "export" }])("does nothing with %j", async (state) => {
+    await open();
+    setState({ browsing: false, dialog: null, ...state });
+    const { revision } = getState();
+    actions.reloadSketch();
+    expect(getState().revision).toBe(revision);
+    setState({ browsing: false, dialog: null });
+  });
+});
+
 describe("openSketch", () => {
   const reduceMotion = (reduce: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: reduce }));
 

@@ -67,6 +67,12 @@ export function App() {
     return () => void off.then((stop) => stop());
   }, []);
 
+  useEffect(() => {
+    if (!inTauri) return;
+    const off = listen("reload-sketch", actions.reloadSketch);
+    return () => void off.then((stop) => stop());
+  }, []);
+
   useEffect(listenForShortcuts, []);
 
   const Dialog = dialog ? dialogs[dialog] : null;
@@ -134,6 +140,7 @@ function coreCommands() {
       { id: "play", title: s.paused ? "Play" : "Pause", group: "Playback", ...fromShortcut(SHORTCUTS.play) },
       { id: "step", title: "Step one frame", group: "Playback", ...fromShortcut(SHORTCUTS.step) },
       { id: "restart", title: "Restart from the beginning", group: "Playback", run: actions.restart },
+      { id: "reload", title: "Reload sketch", group: "Playback", keywords: "refresh rerun", ...fromShortcut(SHORTCUTS.reload) },
       { id: "duplicate", title: "Duplicate sketch", group: "Sketch", run: () => void actions.duplicateSketch() },
       { id: "save-history", title: "Save this version to history", group: "Sketch", ...fromShortcut(SHORTCUTS.saveVersion) },
       { id: "rename", title: "Rename sketch", group: "Sketch", run: () => actions.openDialog("rename") },

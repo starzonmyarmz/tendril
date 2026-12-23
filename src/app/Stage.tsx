@@ -2,7 +2,7 @@ import { memo, useMemo, useState, type CSSProperties } from "react";
 import clsx from "clsx";
 import { codeError } from "../blocks/decompile";
 import { showInCode } from "../blocks/workspace";
-import { actions, setState, useStore } from "../state/store";
+import { actions, useStore } from "../state/store";
 import { LiveFrame } from "../sketch/LiveFrame";
 import { PlaybackBar } from "./PlaybackBar";
 import { VariationStrip } from "./VariationStrip";
@@ -98,7 +98,7 @@ function SketchError({ message, code }: SketchErrorProps) {
       <p className="mono">{syntax && message === "Script error." ? syntax.message : message}</p>
       <div className="row-gap">
         <Button onClick={() => showInCode(line)}>Show in code</Button>
-        <Button onClick={() => setState((s) => ({ revision: s.revision + 1 }))}>Try again</Button>
+        <Button onClick={actions.reloadSketch}>Try again</Button>
       </div>
     </div>
   );

@@ -69,3 +69,17 @@ test("a sketch with no randomness has no New seed command or R shortcut", async 
   await page.keyboard.press("r");
   await expect.poll(async () => (await storedMeta(page)).seed).toBe(7);
 });
+
+test("the reload shortcut runs the sketch again without reloading the app", async ({ page }) => {
+  await openKnobsSketch(page);
+  const slider = page.getByRole("slider", { name: "Size" });
+  await slider.press("ArrowRight");
+  await expect(slider).toHaveAttribute("aria-valuenow", "41");
+  const frame = await page.locator('iframe[title="Knobs"]').elementHandle();
+  await page.evaluate(() => document.body.setAttribute("data-same-page", ""));
+
+  await page.keyboard.press("ControlOrMeta+r");
+  await expect.poll(() => frame!.evaluate((el) => el.isConnected)).toBe(false);
+  await expect(page.locator("body")).toHaveAttribute("data-same-page");
+  await expect(slider).toHaveAttribute("aria-valuenow", "41");
+});
