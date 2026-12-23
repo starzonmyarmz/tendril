@@ -67,6 +67,13 @@ export const SHORTCUTS = {
       void actions.createBlankSketch();
     },
   }),
+  // Kept even with nothing to reload, or the webview on Windows reloads the whole app.
+  reload: withMod("r", {
+    exact: true,
+    run: (e) => {
+      if (!e?.repeat) actions.reloadSketch();
+    },
+  }),
   toggleLibrary: withMod("\\", { run: () => actions.toggleSidebar() }),
   canvas: viewShortcut("1", "canvas"),
   blocks: viewShortcut("2", "blocks"),

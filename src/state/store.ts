@@ -649,6 +649,11 @@ export const actions = {
   restart() {
     sendLive({ type: "restart" });
   },
+  /** Runs the open sketch again from scratch, keeping its knobs and seed. */
+  reloadSketch() {
+    const { current, browsing, dialog } = getState();
+    if (current && !browsing && !dialog) setState((s) => ({ revision: s.revision + 1 }));
+  },
 
   setView(view: View) {
     steps.seal();

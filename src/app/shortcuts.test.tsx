@@ -18,6 +18,7 @@ const WATCHED = [
   "toggleFocus",
   "shuffleSeed",
   "step",
+  "reloadSketch",
 ] as const;
 
 let called: string[];
@@ -91,7 +92,8 @@ test.each([
   ["f", ["toggleFocus"]],
   ["mod+f", []],
   ["r", ["shuffleSeed"]],
-  ["mod+r", []],
+  ["mod+r", ["reloadSketch", "kept"]],
+  ["mod+shift+R", []],
   [".", ["step"]],
   ["q", []],
 ])("%s does %j", (keys, does) => {
@@ -102,7 +104,8 @@ test("⌘ works like Ctrl", () => {
   expect(press("s", document.body, { metaKey: true })).toEqual(["saveVersion", "kept"]);
 });
 
-test("a held key saves or makes a sketch once", () => {
+test("a held key saves, reloads or makes a sketch once", () => {
+  expect(press("mod+r", document.body, { repeat: true })).toEqual(["kept"]);
   expect(press("mod+s", document.body, { repeat: true })).toEqual(["kept"]);
   expect(press("mod+n", document.body, { repeat: true })).toEqual([]);
 });

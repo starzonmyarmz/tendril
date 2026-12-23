@@ -1,4 +1,4 @@
-use tauri::menu::{Menu, MenuEvent, MenuItem, HELP_SUBMENU_ID};
+use tauri::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu, HELP_SUBMENU_ID};
 use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
 
 const ABOUT_ID: &str = "tendril-about";
@@ -8,6 +8,7 @@ const REFERENCE_LABEL: &str = "reference";
 const WELCOME_ID: &str = "tendril-welcome";
 const UPDATES_ID: &str = "tendril-updates";
 const SETTINGS_ID: &str = "tendril-settings";
+const RELOAD_ID: &str = "tendril-reload";
 
 pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let menu = Menu::default(app)?;
@@ -22,6 +23,21 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         true,
         None::<&str>,
     )?;
+
+    let reload = MenuItem::with_id(app, RELOAD_ID, "Reload Sketch", true, Some("CmdOrCtrl+R"))?;
+    let items = menu.items()?;
+    let view = items
+        .iter()
+        .filter_map(|i| i.as_submenu())
+        .find(|m| m.text().is_ok_and(|t| t == "View"));
+    if let Some(view) = view {
+        view.insert(&reload, 0)?;
+        view.insert(&PredefinedMenuItem::separator(app)?, 1)?;
+    } else {
+        // Only the Mac's default menu has a View menu. It goes before Window and Help.
+        let view = Submenu::with_items(app, "View", true, &[&reload])?;
+        menu.insert(&view, items.len().saturating_sub(2))?;
+    }
 
     #[cfg(target_os = "macos")]
     let app_menu = menu.items()?.into_iter().next();
@@ -57,6 +73,8 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
         tell_main(app, "check-for-updates");
     } else if event.id() == SETTINGS_ID {
         tell_main(app, "show-settings");
+    } else if event.id() == RELOAD_ID {
+        tell_main(app, "reload-sketch");
     }
 }
 

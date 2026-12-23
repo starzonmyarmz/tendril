@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Added
+
+- ⌘R / Ctrl+R runs the open sketch again from scratch. It’s in the View menu and the command palette too, as Reload Sketch.
+
 ### Fixed
 
 - The command palette shows its results again on Macs where it opened with only the search field.
