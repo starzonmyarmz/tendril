@@ -4,6 +4,10 @@ What changed for people using Tendril, newest first. Code-only work stays in the
 
 ## [Unreleased]
 
+### Fixed
+
+- The command palette shows its results again on Macs where it opened with only the search field.
+
 ## [1.10.1] - 2026-12-22
 
 ### Changed
